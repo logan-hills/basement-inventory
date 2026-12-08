@@ -3400,3 +3400,8 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .live-edit-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .live-edit-row label { width: 170px; }
 .live-change { justify-self: start; }
+.putaway-pick { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.putaway-pick label { font-weight: 700; }
+.putaway-pick select { flex: 1 1 220px; min-height: 52px; font-size: 1.05rem; }
+.update-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--safe-b)); z-index: 60; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px; border-radius: 999px; background: var(--raised); border: 1px solid var(--gold); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-weight: 600; max-width: calc(100vw - 24px); }
+@media (max-width: 860px) { .update-bar { bottom: calc(96px + var(--safe-b)); } }
