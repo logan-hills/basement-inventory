@@ -1767,6 +1767,28 @@ input, select, textarea { min-height: 48px; font-size: 17px; }
 .tag21.roomy .tag21-price { font-size: 10pt; }
 .tag21.roomy.is-sale .tag21-price { font-size: 11pt; }
 .tag21.roomy .tag21-name { font-size: 6pt; line-height: 1; }
+/* ===== QR TAGS: QR code on the left, big live number, price and name on the right. One layout for every label. =====
+   `safe` (thermal rolls and sheets): a 2 in roll in a 4 in printer never lands exactly in the middle and drifts a little
+   over a long run, so nothing comes closer than about 4 mm to the sides or 2.5 mm to the top and bottom. */
+.tagqr { height: 100%; padding: .05in .09in; display: flex; align-items: center; gap: .08in; font-family: Arial, Helvetica, sans-serif; color: #000; overflow: hidden; }
+.tagqr.safe { padding: .11in .15in .1in; }
+.tagqr.roomy { padding: .17in .12in; }
+.tagqr-code { flex: none; display: flex; flex-direction: column; align-items: center; gap: .01in; }
+.tagqr-code span { font-size: 5.5pt; font-weight: 700; letter-spacing: .3px; line-height: 1; }
+.crisp-qr { display: block; flex: none; }
+.tagqr-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .02in; line-height: 1; }
+.tagqr-live { font-size: 22pt; font-weight: 900; letter-spacing: -.5px; white-space: nowrap; }
+.tagqr-price { font-size: 14pt; font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: .04in; }
+.tagqr-name s { font-weight: 600; }
+.tagqr.is-sale .tagqr-price { font-size: 13pt; }
+.tagqr .tag21-sale { font-size: 6.5pt; }
+.tagqr-name { font-size: 7.5pt; font-weight: 700; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tagqr.roomy .tagqr-live { font-size: 18pt; }
+.tagqr.roomy .tagqr-price { font-size: 12pt; }
+.tagqr.roomy .tagqr-name { font-size: 6.5pt; -webkit-line-clamp: 1; }
+.tagqr.wide .tagqr-live { font-size: 26pt; }
+.tagqr.wide .tagqr-price { font-size: 16pt; }
+.tagqr.wide .tagqr-name { font-size: 9pt; }
 .tag21.wide .tag21-live { font-size: 17pt; }
 .tag21.wide .tag21-price { font-size: 14pt; }
 .tag21.wide .tag21-name { font-size: 8pt; }
@@ -3094,6 +3116,9 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .late-pad .btn { min-width: 56px; font-size: 1.4rem; }
 
 /* Direct print (beta) */
+.other-print { border-top: 1px solid var(--line, rgba(0,0,0,.08)); padding-top: 10px; }
+.other-print > summary { cursor: pointer; padding: 8px 0; color: var(--gold); }
+.other-print[open] > summary { margin-bottom: 8px; }
 .direct-print { padding: 14px 16px; border-radius: 16px; border: 2px solid rgba(255, 211, 110, .55); background: linear-gradient(160deg, rgba(255, 211, 110, .12), var(--surface) 70%); }
 .direct-print ul { margin: 8px 0 8px 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .direct-on { color: #6FD19B; font-weight: 700; }

@@ -1,11 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
-import JsBarcode from 'jsbarcode'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/data'
-import CrispBarcode from '../components/CrispBarcode'
-import SaveForPrinterApp from '../components/SaveForPrinterApp'
+import CrispQr from '../components/CrispQr'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import { printPage } from '../lib/airPrint'
@@ -55,56 +53,25 @@ const FORMATS = {
 } satisfies Record<string, LabelFormat>
 type FormatKey = keyof typeof FORMATS
 
-function Barcode({ value }: { value: string }) {
-  const ref = useRef<SVGSVGElement>(null)
-  useLayoutEffect(() => {
-    if (ref.current) JsBarcode(ref.current, value, { format: 'CODE128', displayValue: false, margin: 0, height: 40, width: 2 })
-  }, [value])
-  return <svg ref={ref} className="barcode" preserveAspectRatio="none" />
-}
-
-/** One-tag-per-label tag (2×1 thermal, DYMO). Pure black so it prints sharp on white or yellow rolls.
+/** One tag: a QR code on the left, and a big live number, price and name on the right. Pure black, so it prints
+    sharp on white or yellow rolls. Every format uses this same layout. `qrIn` is the most room the QR code may take;
     DYMO LabelWriters print at 300 dots per inch, thermal shipping printers at 203. */
-function RollTag({ t, sale, widthIn = 2, dpi = 203, roomy = false }: { t: Tag; sale: number | null; widthIn?: number; dpi?: number; roomy?: boolean }) {
+function RollTag({ t, sale, widthIn = 2, qrIn = 0.62, dpi = 203, roomy = false, safe = false }: { t: Tag; sale: number | null; widthIn?: number; qrIn?: number; dpi?: number; roomy?: boolean; safe?: boolean }) {
   const name = `${t.name}${t.variant && t.variant !== 'One size' ? ` · ${t.variant}` : ''}`
   return (
-    <div className={`tag21 ${sale != null ? 'is-sale' : ''} ${widthIn >= 3 ? 'wide' : ''} ${roomy ? 'roomy' : ''}`}>
-      <div className="tag21-top">
-        {sale != null && <span className="tag21-sale">SALE</span>}
-        <span className="tag21-live">#{t.live_number}</span>
-        <span className="tag21-price">{money(sale ?? t.price)}</span>
+    <div className={`tagqr ${sale != null ? 'is-sale' : ''} ${widthIn >= 3 ? 'wide' : ''} ${roomy ? 'roomy' : ''} ${safe ? 'safe' : ''}`}>
+      <div className="tagqr-code">
+        <CrispQr value={t.tag_code} maxIn={qrIn} dpi={dpi} />
+        <span>{t.tag_code}</span>
       </div>
-      <div className="tag21-name">
-        <span>{name}</span>
-        {sale != null && t.price != null && <s>{money(t.price)}</s>}
+      <div className="tagqr-info">
+        <span className="tagqr-live">#{t.live_number}</span>
+        <span className="tagqr-price">
+          {sale != null && <span className="tag21-sale">SALE</span>}
+          {money(sale ?? t.price)}
+        </span>
+        <span className="tagqr-name">{sale != null && t.price != null && <><s>{money(t.price)}</s> </>}{name}</span>
       </div>
-      <CrispBarcode value={t.tag_code} heightIn={roomy ? (sale != null ? 0.24 : 0.27) : sale != null ? 0.32 : 0.36} maxWidthIn={Math.min(2.6, widthIn - 0.2)} dpi={dpi} maxDots={dpi > 250 ? 4 : 3} />
-      <div className="tag21-code">{t.tag_code}</div>
-    </div>
-  )
-}
-
-function TagLabel({ t, sale }: { t: Tag; sale?: number | null }) {
-  if (sale != null) return (
-    <div className="tag is-sale">
-      <div className="tag-top">
-        <span className="tag-live"><span className="tag21-sale">SALE</span> #{t.live_number}</span>
-        <span className="tag-price">{money(sale)} {t.price != null && <s>{money(t.price)}</s>}</span>
-      </div>
-      <div className="tag-name">{t.name}{t.variant && t.variant !== 'One size' ? ` · ${t.variant}` : ''}</div>
-      <Barcode value={t.tag_code} />
-      <div className="tag-code">{t.tag_code}</div>
-    </div>
-  )
-  return (
-    <div className="tag">
-      <div className="tag-top">
-        <span className="tag-live">#{t.live_number}</span>
-        <span className="tag-price">{money(t.price)}</span>
-      </div>
-      <div className="tag-name">{t.name}{t.variant && t.variant !== 'One size' ? ` · ${t.variant}` : ''}</div>
-      <Barcode value={t.tag_code} />
-      <div className="tag-code">{t.tag_code}</div>
     </div>
   )
 }
@@ -173,7 +140,7 @@ export default function Labels() {
   const turned = !!f.turn && !(dymo && noTurn)
   // DYMO rolls are 1 in wide. In a 4 in printer that sits the roll in the middle, a 1 in page prints on the left edge of the
   // print head, off the roll (a blank label). "Middle" mode prints a 4 in wide page with the tag in the middle, under the roll.
-  const [rollMiddle, setRollMiddle] = useState(() => { try { return localStorage.getItem('dymoRollMiddle') === '1' } catch { return false } })
+  const [rollMiddle] = useState(() => { try { return localStorage.getItem('dymoRollMiddle') === '1' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('dymoRollMiddle', rollMiddle ? '1' : '0') } catch { /* ignore */ } }, [rollMiddle])
   const head4 = format === 'dymoThermal' && rollMiddle
   const printed = head4 ? { w: 4, h: f.page.w } : printedPage(f, turned)
@@ -198,9 +165,10 @@ export default function Labels() {
   const shownPages = testOne ? pages.slice(0, 1) : pages
 
 
-  const tagFor = (t: Tag) => (single
-    ? <RollTag t={t} sale={saleFor(t)} widthIn={f.label.w} dpi={dymo ? 300 : 203} roomy={format === 'dymoThermal'} />
-    : <TagLabel t={t} sale={saleFor(t)} />)
+  // Room for the QR code: the label's height less its white border. DYMO-in-thermal keeps a wider band top and bottom.
+  const safe = f.group !== 'dymo' && format !== 'dymoThermal'
+  const qrIn = format === 'dymoThermal' ? 0.5 : safe ? f.label.h - 0.38 : f.label.h - 0.3
+  const tagFor = (t: Tag) => <RollTag t={t} sale={saleFor(t)} widthIn={f.label.w} qrIn={qrIn} dpi={dymo ? 300 : 203} roomy={format === 'dymoThermal'} safe={safe} />
 
   return (
     <div className="labels-page stack">
@@ -268,61 +236,15 @@ export default function Labels() {
                 <button className="btn gold big" onClick={() => setFormat('dymoThermal')}>Yes, switch to my thermal printer</button>
               </div>
             )}
-            {f.group === 'thermal' && (() => {
+            {f.group === 'thermal' ? (() => {
               const bf: LabelFormat = FORMATS[format]
               const base = printedPage(bf, !!bf.turn)
               return <DirectPrint w={base.w} h={base.h} turn={!!bf.turn} count={pages.length} sizeName={sizeText(bf.label.w, bf.label.h)}
-                prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : 0} />
-            })()}
-            {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
-            {format === 'roll2x1' && (
-              <div className="printer-tip small">
-                <b>Thermal printer setup (one time)</b>
-                <ol>
-                  <li>Load the 2×1 roll, then hold the printer's feed button until it feeds a label or two, so it learns the gap.</li>
-                  <li>In the print window, choose your thermal printer and set paper size to <b>2 x 1 in</b> (50.8 x 25.4 mm). If it isn't listed, add it under the printer's Preferences or Paper size.</li>
-                  <li>Scale <b>100%</b> (or Actual size), margins <b>None</b>, headers and footers off.</li>
-                  <li>Print lands a little to one side? Open <b>Nudge it</b> below and line it up once. The app remembers it.</li>
-                </ol>
-                <span className="muted">Each tag prints on its own label. White roll for regular tags, yellow roll for sale tags.</span>
-              </div>
-            )}
-            {format === 'dymoThermal' && (
-              <details className="printer-tip small dymo-thermal-tip">
-                <summary><b>Using the print window instead? One-time setup</b></summary>
-                <p>Your printer feeds these labels the long way: <b>1 inch across, 2⅛ inches long</b>. The print window has to know that size, or one tag gets stretched over two labels.</p>
-                <ol>
-                  <li>Load the DYMO roll so the labels come out one after another, the long way. Slide the roll guides in snug so it can't wander. Hold the feed button until a label feeds out, so the printer finds the gaps.</li>
-                  <li>Tap <b>Print 1 test tag</b> below. In the print window, pick your <b>Core Innovations</b> printer (or other shipping printer).</li>
-                  <li>Set <b>Paper size</b> to <b>{rollMiddle ? '4 x 2.125 in' : '1 x 2.125 in'}</b> ({rollMiddle ? '101.6' : '25'} x 54 mm). Not there yet? Add it once:
-                    <ul>
-                      <li><b>Windows:</b> under More settings, click <i>Print using system dialog</i>, then Preferences. On the Page Setup or Paper tab, click New (or Custom), and make a size {rollMiddle ? '4.00' : '1.00'} in wide by 2.13 in tall ({rollMiddle ? '101.6' : '25'} by 54 mm). Save it and pick it.</li>
-                      <li><b>Mac:</b> Paper Size, then Manage Custom Sizes, then +. Width {rollMiddle ? '4' : '1'} in, height 2.125 in, all margins 0. Pick your printer under Non-Printable Area, click OK and pick the new size.</li>
-                    </ul>
-                  </li>
-                  <li>Layout <b>Portrait</b>, margins <b>None</b>, scale <b>100</b> (never Fit to page), headers and footers off.</li>
-                  <li>One whole tag on one label? You're set. The computer remembers the paper size, so after this just tap Print.</li>
-                </ol>
-                <div className="roll-spot">
-                  <b>Tag spills onto the next label, and one gets skipped?</b> Your printer starts a little way into each label. Measure how far the first letter sits from the label's edge, set it here, then print 1 test tag again:
-                  <div className="late-pad" role="group" aria-label="Printer starts late by">
-                    <button className="btn ghost" onClick={() => setLate(v => Math.max(0, v - 1))} disabled={!late} aria-label="Less">−</button>
-                    <b>{late ? `Starts ${late} mm late` : 'Starts on time'}</b>
-                    <button className="btn ghost" onClick={() => setLate(v => Math.min(20, v + 1))} disabled={late >= 20} aria-label="More">+</button>
-                  </div>
-                  {late > 0 && <p>The tag is now {Math.round(54 - late)} mm long, so it ends right at the label's end. If your print window asks for a paper size, make the custom size {rollMiddle ? '4' : '1'} in wide by <b>{(2.125 - late / 25.4).toFixed(2)} in</b> long ({rollMiddle ? '101.6' : '25'} x {Math.round(54 - late)} mm).</p>}
-                </div>
-                <div className="roll-spot">
-                  <b>Test tag came out blank?</b> Your printer probably holds the roll in the <b>middle</b>, so the tag printed off to the side of it. Pick where your roll sits, then print 1 test tag again:
-                  <div className="seg" role="group" aria-label="Where the roll sits">
-                    <button className={!rollMiddle ? 'on' : ''} aria-pressed={!rollMiddle} onClick={() => setRollMiddle(false)}>Roll against the left side</button>
-                    <button className={rollMiddle ? 'on' : ''} aria-pressed={rollMiddle} onClick={() => setRollMiddle(true)}>Roll in the middle</button>
-                  </div>
-                  {rollMiddle && <p>With the roll in the middle, set Paper size to <b>4 x 2.125 in</b> (101.6 x 54 mm) instead, Portrait. Add it once the same way as above. The app puts the tag right in the middle, under your roll.</p>}
-                </div>
-                <span className="muted">On a phone, tap <b>Save for printer app</b> and print the picture in the printer's app at 25 x 54 mm. Still a little off to one side? Use <b>Nudge it</b> below.</span>
-              </details>
-            )}
+                prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : format === 'roll2x1' ? 4 : 0} />
+            })() : (
+              <>
+                {single && tags.length > 1 && <button className="btn ghost big" onClick={printTest}>Print 1 test tag</button>}
+                <button className={`btn big ${style === 'sale' ? 'sale-btn' : 'primary'}`} onClick={() => window.print()}>Print {tags.length} tag{tags.length === 1 ? '' : 's'}</button>
             {dymo && (
               <div className="printer-tip small">
                 <b>DYMO LabelWriter setup (one time)</b>
@@ -337,10 +259,9 @@ export default function Labels() {
               </div>
             )}
             {!single && <p className="muted small">In the print window, set scale to 100% (or "Actual size") and margins to None.</p>}
-            {single && tags.length > 1 && <button className="btn ghost big" onClick={printTest}>Print 1 test tag</button>}
-            <button className={`btn big ${style === 'sale' ? 'sale-btn' : 'primary'}`} onClick={() => window.print()}>Print {tags.length} tag{tags.length === 1 ? '' : 's'}</button>
-            <SaveForPrinterApp name={style === 'sale' ? 'sale-tags' : 'tags'} turn={turned && f.group === 'thermal'} />
-            <PrintNudge w={printed.w} h={printed.h} label={dymo ? `DYMO ${format === 'dymo30336' ? '30336' : '30252'} labels` : format === 'dymoThermal' ? 'DYMO labels in your thermal printer' : undefined} />
+              <PrintNudge w={printed.w} h={printed.h} label={dymo ? `DYMO ${format === 'dymo30336' ? '30336' : '30252'} labels` : format === 'dymoThermal' ? 'DYMO labels in your thermal printer' : undefined} />
+              </>
+            )}
             <p className="muted small">Need a printer or labels? See <Link to="/gear">Recommended gear</Link>.</p>
           </section>
         </div>

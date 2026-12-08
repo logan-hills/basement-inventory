@@ -1,11 +1,15 @@
 import { toCanvas } from 'html-to-image'
+import { Capacitor } from '@capacitor/core'
+import { BleClient } from '@capacitor-community/bluetooth-le'
 
 /* Direct print (beta): Chrome and Edge on a computer can talk to a thermal label printer themselves, over a USB cable
    (WebUSB), Bluetooth (Web Bluetooth), or a paired Bluetooth printer that shows up as a serial port (Web Serial).
    We send TSPL, the printer language most 4 inch thermal label printers speak (Core Innovations, MUNBYN, iDPRT, Nelko
    and many more). Every job carries the exact label size and gap, so nobody has to set a paper size, and the printer
    never runs past a label and skips the next one.
-   Each label is turned into a 203 dpi black and white picture (8 dots per mm) and sent as a TSPL BITMAP. */
+   Each label is turned into a 203 dpi black and white picture (8 dots per mm) and sent as a TSPL BITMAP.
+   In the iPhone and iPad app, Safari's missing Web Bluetooth is replaced by the app's own Bluetooth (CoreBluetooth,
+   through @capacitor-community/bluetooth-le), so the phone sends the very same print jobs as the computer. */
 
 const DPI = 203
 const DOTS_PER_MM = 8
@@ -14,18 +18,20 @@ export type Link = 'usb' | 'bluetooth' | 'serial'
 type Conn = { kind: Link; name: string; write: (data: Uint8Array) => Promise<void>; close?: () => Promise<void> }
 
 const nav = navigator as any
-export const directPrintSupport = () => ({
-  usb: !!nav.usb,
-  bluetooth: !!nav.bluetooth,
-  serial: !!nav.serial,
-})
+/** The iPhone or iPad app, which talks Bluetooth itself instead of through the browser. */
+export const nativeBluetooth = () => Capacitor.isNativePlatform()
+export const directPrintSupport = () => nativeBluetooth()
+  ? { usb: false, bluetooth: true, serial: false }
+  : { usb: !!nav.usb, bluetooth: !!nav.bluetooth, serial: !!nav.serial }
 export const canDirectPrint = () => { const s = directPrintSupport(); return s.usb || s.bluetooth || s.serial }
 
 let conn: Conn | null = null
+/** Label sizes the printer has measured since we connected. */
+const learned = new Set<string>()
 export const connected = () => conn
 const listeners = new Set<() => void>()
 export const onConnChange = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
-const changed = () => listeners.forEach(f => f())
+const changed = () => { learned.clear(); listeners.forEach(f => f()) }
 
 async function openUsb(device: any): Promise<Conn> {
   await device.open()
@@ -51,6 +57,11 @@ async function openUsb(device: any): Promise<Conn> {
 export async function reconnect(): Promise<boolean> {
   if (conn) return true
   try {
+    if (nativeBluetooth()) {
+      const id = localStorage.getItem('blePrinter')
+      if (id) { await BleClient.initialize(); conn = await openNativeBle(id, localStorage.getItem('blePrinterName') || 'Bluetooth printer'); changed(); return true }
+      return false
+    }
     if (nav.usb) {
       const devs = await nav.usb.getDevices()
       if (devs.length) { conn = await openUsb(devs[0]); changed(); return true }
@@ -80,7 +91,37 @@ const BLE_SERVICES = [
 ]
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
+/** The iPhone app's own Bluetooth. Finds the printer's "send print jobs here" spot, just like the website does. */
+async function openNativeBle(deviceId: string, name: string): Promise<Conn> {
+  await BleClient.connect(deviceId, () => { if (conn?.kind === 'bluetooth') { conn = null; changed() } }, { timeout: 8000 })
+  let svc = '', chr = '', confirmed = false
+  for (const s of await BleClient.getServices(deviceId)) {
+    const c = s.characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse)
+    if (c) { svc = s.uuid; chr = c.uuid; confirmed = !!c.properties.write; break }
+  }
+  if (!chr) { await BleClient.disconnect(deviceId).catch(() => {}); throw new Error('That Bluetooth device has no place to send print jobs.') }
+  return {
+    kind: 'bluetooth', name,
+    write: async (data) => {
+      for (let i = 0; i < data.length; i += 180) {
+        const part = data.slice(i, i + 180)
+        const view = new DataView(part.buffer, part.byteOffset, part.byteLength)
+        if (confirmed) await BleClient.write(deviceId, svc, chr, view)
+        else { await BleClient.writeWithoutResponse(deviceId, svc, chr, view); await sleep(25) }
+      }
+    },
+    close: async () => { try { await BleClient.disconnect(deviceId) } catch { /* ignore */ } },
+  }
+}
+
 export async function connectBluetooth() {
+  if (nativeBluetooth()) {
+    await BleClient.initialize()
+    const d = await BleClient.requestDevice({ optionalServices: BLE_SERVICES })
+    conn = await openNativeBle(d.deviceId, d.name || 'Bluetooth printer')
+    try { localStorage.setItem('blePrinter', d.deviceId); localStorage.setItem('blePrinterName', conn.name) } catch { /* ignore */ }
+    changed(); return
+  }
   const device = await nav.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES })
   const server = await device.gatt.connect()
   let ch: any = null
@@ -121,7 +162,11 @@ export async function connectSerial() {
   conn = await openSerial(port); changed()
 }
 
-export async function disconnect() { await conn?.close?.(); conn = null; changed() }
+export async function disconnect() {
+  await conn?.close?.(); conn = null
+  try { localStorage.removeItem('blePrinter') } catch { /* ignore */ }
+  changed()
+}
 
 /** Turns a canvas into black and white TSPL bitmap rows. In TSPL a 0 bit prints black. */
 function toBits(c: HTMLCanvasElement) {
@@ -193,6 +238,11 @@ export async function printDirect(job: DirectJob, onProgress?: (done: number, to
   const headMm = 104
   const sizeW = job.middle ? headMm : wMm
   const x = Math.max(0, Math.round(((job.middle ? (headMm - wMm) / 2 : 0) + (job.shiftMm ?? 0)) * DOTS_PER_MM))
+  // The first job on a fresh connection lets the printer measure the label and its gap (one or two labels feed out blank).
+  // Without that, a printer still set for a different label drifts: tags start above the label, cross the gap, and every
+  // so often a blank label slips out. Once per connection and size is enough.
+  const sizeKey = `${job.w}x${job.h}`
+  if (!learned.has(sizeKey)) { await learnLabel(job); learned.add(sizeKey); await sleep(2500) }
   const areas = [...document.querySelectorAll<HTMLElement>('.print-area')]
   areas.forEach(a => a.classList.add('capturing'))
   try {
@@ -205,7 +255,7 @@ export async function printDirect(job: DirectJob, onProgress?: (done: number, to
         `SIZE ${sizeW} mm,${hMm} mm\r\n`,
         `GAP ${job.gapMm ?? 3} mm,0 mm\r\n`,
         `DIRECTION ${job.flip ? 1 : 0}\r\n`,
-        'REFERENCE 0,0\r\nDENSITY 8\r\nSPEED 3\r\nCLS\r\n',
+        'REFERENCE 0,0\r\nOFFSET 0 mm\r\nSET TEAR ON\r\nDENSITY 8\r\nSPEED 3\r\nCLS\r\n',
         `BITMAP ${x},0,${wb},${h},0,`, bits, '\r\n',
         'PRINT 1,1\r\n',
       ])

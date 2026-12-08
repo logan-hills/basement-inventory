@@ -57,7 +57,7 @@ export const GEAR: Gear[] = [
   {
     id: 'netum', group: 'Scanners', name: 'NetumScan handheld scanner', badge: 'Budget pick', asin: 'B098NKCR1G',
     why: 'A sturdy, low-cost scanner for your receiving table. Plug it into a computer and it just works.',
-    facts: ['USB plug and play', 'Wireless versions too', 'Reads 1D barcodes'],
+    facts: ['USB plug and play', 'Wireless versions too', 'Reads 1D barcodes only: bin labels and older tags, not the new QR tags. Get a 2D version for QR.'],
     setup: [
       'Plug the USB end into your computer (or pair it if yours is the wireless one).',
       'Open Scan in Dazzle Warehouse and scan a tag.',
