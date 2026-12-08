@@ -4,6 +4,7 @@ import { loadBins, type Bin, binLabel } from '../lib/locations'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { addUnits, uploadPhotos } from '../lib/data'
+import type { JustSaved } from '../components/SavedNote'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, cleanLiveNumber, isLiveNumberClash, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
@@ -27,7 +28,6 @@ export default function Intake() {
   const [photos, setPhotos] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const [saved, setSaved] = useState<{ id: string; name: string; lives: string[]; tags: number } | null>(null)
   const [bins, setBins] = useState<Bin[]>([])
   const [binId, setBinId] = useState('')
   useEffect(() => { loadBins().then(setBins).catch(() => {}) }, [])
@@ -56,12 +56,6 @@ export default function Intake() {
 
   function update(key: number, patch: Partial<Row>) {
     setRows(rs => rs.map(r => (r.key === key ? { ...r, ...patch } : r)))
-  }
-
-  /** Clears the form for the next product. The bin stays picked, since a batch usually goes in one bin. */
-  function startFresh() {
-    setName(''); setBrand(''); setCategory(''); setDescription(''); setExtra({}); setTags([])
-    setRows([newRow('One size')]); setPhotos([]); setChecks({}); setMsg('')
   }
 
   async function save(e: FormEvent) {
@@ -115,10 +109,9 @@ export default function Intake() {
 
       if (photos.length) await uploadPhotos(shop.id, item.id, photos)
       if (andPrint) { navigate(`/labels?item=${item.id}`); return }
-      setSaved({ id: item.id, name: name.trim(), lives: (variants ?? []).map(v => v.live_number as string), tags: totalTags })
-      startFresh()
-      setBusy(false)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      // Plain Save: back to Stock, where the green Saved note offers to print now or add another.
+      const saved: JustSaved = { id: item.id, name: name.trim(), lives: (variants ?? []).map(v => v.live_number as string), tags: totalTags }
+      navigate('/inventory', { state: { saved } })
     } catch (err: any) {
       setMsg(fieldError(err?.message ?? 'Something went wrong saving this item.'))
       setBusy(false)
@@ -128,18 +121,6 @@ export default function Intake() {
   return (
     <form onSubmit={save} className="stack">
       <div className="page-head"><div><h1>Receive items</h1></div><Link to="/receive/bulk" className="btn outline-gold">Bulk receive from CSV</Link></div>
-
-      {saved && (
-        <section className="card stack success-card saved-note" role="status">
-          <b className="big-text">✓ Saved: {saved.name}</b>
-          <span>Live # {saved.lives.join(', ')} {saved.lives.length === 1 ? 'is' : 'are'} in your stock. No tags printed yet. Print them now or any time from the item's page.</span>
-          <div className="save-pair">
-            <Link className="btn gold big" to={`/labels?item=${saved.id}`}>Print {saved.tags === 1 ? 'its tag' : `its ${saved.tags} tags`} now</Link>
-            <Link className="btn ghost big" to={`/item/${saved.id}`}>See the item</Link>
-          </div>
-          <span className="muted small">The form below is clear and ready for your next product.</span>
-        </section>
-      )}
 
       <section className="card stack">
         <label>Item name<input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Nike Air Max 90" /></label>
@@ -232,7 +213,7 @@ export default function Intake() {
           {busy ? 'Saving…' : `Save and print ${totalTags} tag${totalTags === 1 ? '' : 's'}`}
         </button>
       </div>
-      <p className="muted small center-text">Save keeps the product in your stock without printing. You can print its tags later from the item's page.</p>
+      <p className="muted small center-text">Save keeps the product in your stock without printing. You'll go back to Stock, where you can print its tags now or later.</p>
     </form>
   )
 }
