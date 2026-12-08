@@ -44,13 +44,16 @@ export function nextSimpleBinNumber(bins: Pick<Bin, 'code'>[]) {
 /** Scanners set to a non-US keyboard can turn the dashes into other symbols (A1?S1?B?02), and some add
     spaces or prefixes. This reads the bin out of whatever came through and gives back the clean code. */
 const LOOSE_BIN_RE = /^\W*A\s*(\d+)\W*S\s*(\d+)\W*([A-Z])\W*(\d+)\W*$/
-const LOOSE_SIMPLE_RE = /^\W*BIN\W*(\d{1,5})\W*$/
 type Parsed = { simple: false; aisle: number; section: number; level: string; bin: number } | { simple: true; n: number }
+/** Reads a bin out of whatever a scanner typed. Scanners vary a lot: some add a prefix (]C1, ]Q1), some turn the
+    dash into another symbol or into "SS" (a German keyboard's ß, upper-cased), some add spaces. So we drop
+    everything that isn't a letter or digit and look for BIN + number, or the aisle address, at the end. */
 function parseBin(code: string): Parsed | null {
-  const c = code.trim().toUpperCase()
-  const s = c.match(LOOSE_SIMPLE_RE)
+  const c = code.trim().toUpperCase().replace(/^\][A-Z]\d/, '')
+  const flat = c.replace(/[^A-Z0-9]/g, '')
+  const s = flat.match(/BIN(?:SS)?0*(\d{1,5})$/)
   if (s && Number(s[1]) > 0) return { simple: true, n: Number(s[1]) }
-  const m = c.match(LOOSE_BIN_RE)
+  const m = c.match(LOOSE_BIN_RE) ?? flat.match(/^A(\d+)(?:SS)?S(\d+)(?:SS)?([A-Z])(?:SS)?(\d+)$/)
   return m ? { simple: false, aisle: Number(m[1]), section: Number(m[2]), level: m[3], bin: Number(m[4]) } : null
 }
 export function normalizeBinCode(code: string): string | null {
