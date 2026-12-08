@@ -3438,3 +3438,9 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .tp-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -2px; background: var(--gold); animation: tp-blink 1s steps(1) infinite; }
 @keyframes tp-blink { 50% { opacity: 0 } }
 @media (max-height: 700px) { .tp-key { min-height: 42px; } .tp-num .tp-key { min-height: 46px; } .tp-sym .tp-key { min-height: 44px; } .tp-digit { min-height: 38px; } }
+
+/* Receive items: plain Save beside Save and print (big, side by side on computers, stacked on phones) */
+.save-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.save-pair .btn.big { min-height: 58px; font-size: 1.1rem; }
+@media (max-width: 600px) { .save-pair { grid-template-columns: 1fr; } }
+.saved-note .big-text { font-size: 1.25rem; }
