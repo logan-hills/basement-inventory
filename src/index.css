@@ -3451,3 +3451,4 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .save-pair .btn.big { min-height: 58px; font-size: 1.1rem; }
 @media (max-width: 600px) { .save-pair { grid-template-columns: 1fr; } }
 .saved-note .big-text { font-size: 1.25rem; }
+.saved-note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

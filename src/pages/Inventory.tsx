@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import SavedNote, { type JustSaved } from '../components/SavedNote'
 import { money, photoUrls } from '../lib/data'
 import { useSession } from '../lib/session'
 import { loadStock, margin, type StockRow } from '../lib/stock'
@@ -58,6 +59,11 @@ const distinct = (xs: (string | null | undefined)[]) => [...new Set(xs.filter(Bo
 export default function Inventory() {
   const { settings } = useSession()
   const phone = usePhone()
+  // Just saved a new product on Receive items (no printing)? Show the green Saved note once.
+  const location = useLocation()
+  const go = useNavigate()
+  const [justSaved, setJustSaved] = useState<JustSaved | null>(() => (location.state as { saved?: JustSaved } | null)?.saved ?? null)
+  useEffect(() => { if (justSaved) go('/inventory', { replace: true, state: null }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [rows, setRows] = useState<StockRow[] | null>(null)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [err, setErr] = useState('')
@@ -189,6 +195,7 @@ export default function Inventory() {
           <Link to="/intake" className="btn primary"><Icon name="plus" size={18} />{phone ? 'Add' : 'Add item'}</Link>
         </div>
       </div>
+      {justSaved && <SavedNote saved={justSaved} onClose={() => setJustSaved(null)} />}
       {all.length > 0 && <CategoryRail cats={catStats} active={cat} onPick={setCat} money={money} compact={phone} />}
 
       <div className="toolbar-simple">
