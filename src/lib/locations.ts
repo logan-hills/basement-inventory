@@ -116,6 +116,23 @@ export async function findBin(code: string, shopId?: string): Promise<Bin | null
   return ((data ?? [])[0] as Bin) ?? null
 }
 
+const flat = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+/** Last resort for a scan that matched nothing: find the bin whose code shows up inside what the scanner typed,
+    ignoring every symbol and space (and a German keyboard's ß, which upper-cases to SS). Longest code wins. */
+export async function matchBinLoose(shopId: string, scanned: string): Promise<Bin | null> {
+  const raw = flat(scanned)
+  const forms = [raw, raw.replace(/SS/g, '')]
+  if (raw.length < 4) return null
+  const { data } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('shop_id', shopId)
+  let best: Bin | null = null
+  for (const b of (data ?? []) as Bin[]) {
+    const c = flat(b.code)
+    if (c.length >= 4 && forms.some(f => f.includes(c)) && (!best || c.length > flat(best.code).length)) best = b
+  }
+  return best
+}
+
 /** Puts a tag into a bin and records the move. Returns the previous bin id for undo. */
 export async function moveUnit(shopId: string, unitId: string, toBin: string | null): Promise<string | null> {
   const { data: before } = await supabase.from('units').select('location_id').eq('id', unitId).single()

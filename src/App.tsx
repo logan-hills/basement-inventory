@@ -22,6 +22,7 @@ import ItemDetail from './pages/ItemDetail'
 import Damaged from './pages/Damaged'
 import BulkReceive from './pages/BulkReceive'
 import Warehouse from './pages/Warehouse'
+import UpdateBar from './components/UpdateBar'
 import BinDetail from './pages/BinDetail'
 import BinLabels from './pages/BinLabels'
 import Orders from './pages/Orders'
@@ -295,6 +296,7 @@ export default function App() {
       <ToastProvider>
         <HashRouter>
           <Shell />
+          <UpdateBar />
         </HashRouter>
       </ToastProvider>
     </SessionProvider>

@@ -6,7 +6,7 @@ import FreeCameraTip from '../components/FreeCameraTip'
 import DamageSheet from '../components/DamageSheet'
 import { findByLiveNumber, findUnit, money, type UnitInfo } from '../lib/data'
 import { feedbackBad, feedbackOk, setSound, soundEnabled } from '../lib/feedback'
-import { createBinFromCode, findBin, isBinCode, loadSiblings, moveUnit, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
+import { binLabel, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, loadSiblings, moveUnit, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { isOrderCode, loadOrderByCode, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
@@ -36,6 +36,19 @@ export default function Scan() {
   // A tag with no bin yet waits here for the next bin scan: scan the tag, then the bin, and they're linked.
   const [pending, setPending] = useState<UnitInfo | null>(null)
   const pendingRef = useRef<UnitInfo | null>(null)
+  // The bins, for "pick the bin from a list" when a label won't scan.
+  const [allBins, setAllBins] = useState<Bin[]>([])
+  const [chosenBin, setChosenBin] = useState('')
+  useEffect(() => { loadBins().then(setAllBins, () => setAllBins([])) }, [])
+  async function putInChosen() {
+    const b = allBins.find(x => x.id === chosenBin)
+    if (!b) return
+    const r = await binScanned(b, b.code)
+    if (!r) return
+    feedbackOk()
+    setChosenBin('')
+    setHits(h => [r, ...h].slice(0, 30))
+  }
   pendingRef.current = pending
   // Big green "Stowed" confirmation after each put-away, plus a count for the open bin.
   const [stow, setStow] = useState<{ big: string; detail: string } | null>(null)
@@ -83,6 +96,38 @@ export default function Scan() {
     return () => clearInterval(id)
   }, [])
 
+  /** A bin label was scanned (or a bin chosen from the list). If a tag is waiting for a bin, it goes in; either way the bin stays open for more tags. Returns null when saving failed. */
+  async function binScanned(bin: Bin | null, code: string): Promise<Hit | null> {
+    const waiting = pendingRef.current
+    if (bin && waiting && shop) {
+      // The bin answers the put-away prompt: link the waiting tag to it, then keep the bin open for more tags.
+      try {
+        const g = groupRef.current
+        const all = !g.justOne && g.list.length > 1
+        if (all) {
+          const undo = await moveUnitsTogether(shop.id, g.list, bin.id)
+          toast(`All ${g.list.length} tags for #${waiting.variant.live_number} are put away in ${bin.code}`, { undo })
+        } else {
+          const from = await moveUnit(shop.id, waiting.id, bin.id)
+          toast(`${waiting.tag_code} is put away in ${bin.code}`, { undo: async () => { await moveUnit(shop.id, waiting.id, from) } })
+        }
+        const movedIds = new Set(all ? g.list.map(u => u.id) : [waiting.id])
+        const loc = { code: bin.code, name: bin.name }
+        setHits(h => h.map(x => (x.kind === 'unit' && movedIds.has(x.unit.id) ? { ...x, unit: { ...x.unit, location: loc } } : x)))
+        setPending(null)
+        setActiveBin(bin)
+        await confirmStow(waiting.variant.id, waiting.variant.live_number, waiting.variant.item.name, bin, movedIds.size)
+        setBinCount(movedIds.size)
+        return { kind: 'bin', code, bin }
+      } catch {
+        toast('That didn\'t save. Check your internet and scan the bin again.')
+        feedbackBad()
+        return null
+      }
+    } else if (bin) { setActiveBin(bin); return { kind: 'bin', code, bin } }
+    return { kind: 'miss', code }
+  }
+
   async function handle(raw: string) {
     const code = raw.trim().toUpperCase()
     if (!code) return
@@ -97,38 +142,24 @@ export default function Scan() {
         bin = await createBinFromCode(shop.id, code)
         if (bin) toast(`New bin ${bin.code} added to your warehouse`)
       }
-      const waiting = pendingRef.current
-      if (bin && waiting && shop) {
-        // The bin answers the put-away prompt: link the waiting tag to it, then keep the bin open for more tags.
-        try {
-          const g = groupRef.current
-          const all = !g.justOne && g.list.length > 1
-          if (all) {
-            const undo = await moveUnitsTogether(shop.id, g.list, bin.id)
-            toast(`All ${g.list.length} tags for #${waiting.variant.live_number} are put away in ${bin.code}`, { undo })
-          } else {
-            const from = await moveUnit(shop.id, waiting.id, bin.id)
-            toast(`${waiting.tag_code} is put away in ${bin.code}`, { undo: async () => { await moveUnit(shop.id, waiting.id, from) } })
-          }
-          const movedIds = new Set(all ? g.list.map(u => u.id) : [waiting.id])
-          const loc = { code: bin.code, name: bin.name }
-          setHits(h => h.map(x => (x.kind === 'unit' && movedIds.has(x.unit.id) ? { ...x, unit: { ...x.unit, location: loc } } : x)))
-          setPending(null)
-          setActiveBin(bin)
-          await confirmStow(waiting.variant.id, waiting.variant.live_number, waiting.variant.item.name, bin, movedIds.size)
-          setBinCount(movedIds.size)
-          hit = { kind: 'bin', code, bin }
-        } catch {
-          toast('That didn\'t save. Check your internet and scan the bin again.')
-          feedbackBad()
-          return
-        }
-      } else if (bin) { setActiveBin(bin); hit = { kind: 'bin', code, bin } } else hit = { kind: 'miss', code }
+      const r = await binScanned(bin, code)
+      if (!r) return
+      hit = r
     } else if (/^\d{4}$/.test(code)) {
       const v = await findByLiveNumber(code)
       hit = v ? { kind: 'variant', code, v } : { kind: 'miss', code }
     } else {
       let unit = await findUnit(code)
+      // Not a tag either? It may still be a bin label that the scanner typed with extra bits (a prefix, odd
+      // symbols for the dash). Match it against this shop's bins by their letters and digits.
+      const loose = !unit && shop ? await matchBinLoose(shop.id, code) : null
+      if (loose) {
+        const r = await binScanned(loose, code)
+        if (!r) return
+        if (r.kind === 'miss') feedbackBad(); else feedbackOk()
+        setHits(h => [r, ...h].slice(0, 30))
+        return
+      }
       const bin = binRef.current
       if (unit && bin && shop && unit.status === 'in_stock') {
         if (unit.location?.code !== bin.code) {
@@ -223,6 +254,18 @@ export default function Scan() {
           ) : (
             <p className="muted">Scan the bin label where this piece will live, and they're linked.</p>
           )}
+          {allBins.length > 0 && (
+            <div className="putaway-pick">
+              <label htmlFor="putaway-pick">Label won't scan? Pick the bin:</label>
+              <div className="row-gap">
+                <select id="putaway-pick" value={chosenBin} onChange={e => setChosenBin(e.target.value)}>
+                  <option value="">Choose a bin…</option>
+                  {allBins.map(b => <option key={b.id} value={b.id}>{binLabel(b)}</option>)}
+                </select>
+                <button className="btn gold big" disabled={!chosenBin} onClick={putInChosen}>Put away here</button>
+              </div>
+            </div>
+          )}
           <p className="muted">Just looking? Skip it.</p>
           <div className="putaway-ask-actions">
             <button className="btn ghost big" onClick={() => setPending(null)}>Skip</button>
@@ -247,7 +290,7 @@ export default function Scan() {
       <div className="stack">
         {hits.map((h, i) => (
           <div key={i} className={`card scan-hit ${h.kind === 'miss' ? 'miss' : ''} ${i === 0 ? 'latest' : ''}`}>
-            {h.kind === 'miss' && <><b>{h.code}</b><span className="danger-text">{isBinCode(h.code) ? 'This bin isn\'t in your shop yet. Check your internet, then scan it again.' : 'Not found in your inventory'}</span></>}
+            {h.kind === 'miss' && <><b className="mono">{h.code}</b><span className="danger-text">{isBinCode(h.code) ? 'This bin isn\'t in your shop yet. Check your internet, then scan it again.' : 'Not found in your inventory or your bins. This is exactly what the scanner sent.'}</span></>}
             {h.kind === 'order' && (
               <>
                 <div className="hit-main"><span className="live-num">Box</span><div className="hit-text"><b className="mono">{h.order.code}</b><span className="muted">{h.order.customer?.name ?? 'Customer'} · {orderUnits(h.order)} items · {STATUS_LABEL[h.order.status] ?? h.order.status}</span></div></div>
