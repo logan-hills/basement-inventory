@@ -65,8 +65,8 @@ export default function Scan() {
 
   useEffect(() => {
     const b = params.get('bin')
-    if (b) findBin(b).then(found => { if (found) setActiveBin(found) })
-  }, [params])
+    if (b) findBin(b, shop?.id).then(found => { if (found) setActiveBin(found) })
+  }, [params, shop?.id])
 
   useEffect(() => { try { localStorage.setItem('scanCamera', camera ? 'on' : 'off') } catch { /* ignore */ } }, [camera])
 
@@ -91,7 +91,7 @@ export default function Scan() {
       const order = await loadOrderByCode(code)
       hit = order ? { kind: 'order', code, order } : { kind: 'miss', code }
     } else if (isBinCode(code)) {
-      let bin = await findBin(code)
+      let bin = await findBin(code, shop?.id)
       // A label printed earlier for a bin that's no longer in the app: add the bin so the label just works.
       if (!bin && shop) {
         bin = await createBinFromCode(shop.id, code)
@@ -247,7 +247,7 @@ export default function Scan() {
       <div className="stack">
         {hits.map((h, i) => (
           <div key={i} className={`card scan-hit ${h.kind === 'miss' ? 'miss' : ''} ${i === 0 ? 'latest' : ''}`}>
-            {h.kind === 'miss' && <><b>{h.code}</b><span className="danger-text">Not found in your inventory</span></>}
+            {h.kind === 'miss' && <><b>{h.code}</b><span className="danger-text">{isBinCode(h.code) ? 'This bin isn\'t in your shop yet. Check your internet, then scan it again.' : 'Not found in your inventory'}</span></>}
             {h.kind === 'order' && (
               <>
                 <div className="hit-main"><span className="live-num">Box</span><div className="hit-text"><b className="mono">{h.order.code}</b><span className="muted">{h.order.customer?.name ?? 'Customer'} · {orderUnits(h.order)} items · {STATUS_LABEL[h.order.status] ?? h.order.status}</span></div></div>

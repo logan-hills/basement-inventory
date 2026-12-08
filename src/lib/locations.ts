@@ -71,7 +71,7 @@ export async function createBinFromCode(shopId: string, code: string): Promise<B
     ? { shop_id: shopId, kind: 'bin', code: simpleBinCode(p.n), name: `Bin ${p.n}` }
     : { shop_id: shopId, kind: 'bin', aisle: p.aisle, section: p.section, level: p.level, bin_no: p.bin, code: binCode(p.aisle, p.section, p.level, p.bin), name: binName(p.aisle, p.section, p.level, p.bin) }
   const { data, error } = await supabase.from('locations').insert(row).select('id,code,name,aisle,section,level,bin_no').single()
-  if (error) return findBin(row.code)
+  if (error) return findBin(row.code, shopId)
   return data as Bin
 }
 
@@ -105,9 +105,12 @@ export async function renameBin(id: string, name: string) {
   if (error) throw error
 }
 
-export async function findBin(code: string): Promise<Bin | null> {
-  const { data } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('code', normalizeBinCode(code) ?? code.trim().toUpperCase()).maybeSingle()
-  return (data as Bin) ?? null
+/** Finds a bin by its label code in this shop. Pass the shop so a person who belongs to two shops gets the right one. */
+export async function findBin(code: string, shopId?: string): Promise<Bin | null> {
+  let q = supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('code', normalizeBinCode(code) ?? code.trim().toUpperCase())
+  if (shopId) q = q.eq('shop_id', shopId)
+  const { data } = await q.limit(1)
+  return ((data ?? [])[0] as Bin) ?? null
 }
 
 /** Puts a tag into a bin and records the move. Returns the previous bin id for undo. */
