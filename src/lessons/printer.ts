@@ -74,7 +74,7 @@ const lesson: Lesson = {
         ['A blank label between every tag', 'Paper size set taller than the label', 'Set paper size to exactly 2 x 1 in'],
         ['Faint or gray print', 'Darkness set low, or a dirty print head', 'Raise darkness in the printer settings; wipe the head with an alcohol pad'],
         ['Crooked tags', 'Guides not touching the roll', 'Slide the guides in snug'],
-        ['Print sits a few millimeters to one side or cut off at the top', 'Small roll not quite centered in a 4 inch printer', 'Every 2×1 tag now keeps a 4 mm white border, so a few millimeters is fine. More than that? Nudge it (◀ ▶ in Direct print) until it sits on the label'],
+        ['Print sits a few millimeters to one side or cut off at the top', 'Small roll not quite centered in a 4 inch printer', 'Every 2×1 tag keeps about 6 mm of white on each side, so up to 5 mm off is fine. More than that? Nudge it (◀ ▶ in Direct print) until it sits on the label'],
         ['Phone print sheet can\'t find the printer', 'AirPrint only reaches Wi-Fi printers', 'Use the Dazzle Warehouse app\'s Connect by Bluetooth, or Save for printer app'],
       ] } },
     { kind: 'learn', title: 'Nudge it into place', text: 'A 2 inch roll in a 4 inch printer (like the Core Innovations or the Nelko) can sit a hair off center, so the print lands a few millimeters to one side. Every print page has a "Print lands a little off the label? Nudge it" box with big Up, Down, Left and Right buttons. Each tap moves the print half a millimeter. Line it up once and the app remembers it for that label size on your device.',
