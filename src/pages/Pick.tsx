@@ -41,7 +41,7 @@ export default function Pick() {
   const { shop } = useSession()
   const toast = useToast()
   const [orders, setOrders] = useState<Order[] | null>(null)
-  const [stock, setStock] = useState<Record<string, { code: string; n: number }[]>>({})
+  const [stock, setStock] = useState<Record<string, { code: string; n: number; name?: string }[]>>({})
   const [held, setHeld] = useState<Held | null>(null)
   const [msg, setMsg] = useState<Msg>({ kind: 'info', text: 'Go to the bin shown. Scan the bin label to check it, then scan the tag (or tap "Picked it").' })
   const [manual, setManual] = useState('')
@@ -61,14 +61,16 @@ export default function Pick() {
     setOrders(active)
     const variantIds = [...new Set(active.flatMap(o => o.lines.filter(l => l.variant_id && lineRemaining(l) > 0).map(l => l.variant_id!)))]
     if (variantIds.length) {
-      const { data } = await supabase.from('units').select('variant_id, location:locations(code)').eq('status', 'in_stock').in('variant_id', variantIds)
+      const { data } = await supabase.from('units').select('variant_id, location:locations(code,name)').eq('status', 'in_stock').in('variant_id', variantIds)
       const map: Record<string, Record<string, number>> = {}
+      const names: Record<string, string> = {}
       for (const u of (data ?? []) as any[]) {
         const code = u.location?.code ?? 'No bin'
+        if (u.location?.name) names[code] = u.location.name
         map[u.variant_id] ??= {}
         map[u.variant_id][code] = (map[u.variant_id][code] ?? 0) + 1
       }
-      setStock(Object.fromEntries(Object.entries(map).map(([v, m]) => [v, Object.entries(m).map(([code, n]) => ({ code, n })).sort((a, b) => a.code.localeCompare(b.code))])))
+      setStock(Object.fromEntries(Object.entries(map).map(([v, m]) => [v, Object.entries(m).map(([code, n]) => ({ code, n, name: names[code] as string | undefined })).sort((a, b) => a.code.localeCompare(b.code))])))
       let { data: vs, error } = await supabase.from('variants').select('id,upc, item:items(photos:item_photos(path,sort))').in('id', variantIds)
       if (error) ({ data: vs } = await supabase.from('variants').select('id, item:items(photos:item_photos(path,sort))').in('id', variantIds) as any)
       const firstPhoto = (v: any) => [...(v.item?.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)[0]?.path ?? null
@@ -262,6 +264,11 @@ export default function Pick() {
                   <span><small>Section</small><b>{where.section}</b></span>
                   <span><small>Shelf</small><b>{where.shelf}</b></span>
                   <span><small>Bin</small><b>{where.bin}</b></span>
+                </div>
+              ) : t.bins[0] && /^BIN-\d+$/.test(held?.fromBin ?? t.bins[0].code) ? (
+                <div className="pick-where named">
+                  <span><small>Bin</small><b>{held?.fromBin ?? t.bins[0].code}</b></span>
+                  {(() => { const nm = t.bins.find(b => b.code === (held?.fromBin ?? t.bins[0].code))?.name; return nm && <span className="pick-binname"><small>Look for</small><b>{nm}</b></span> })()}
                 </div>
               ) : <p className="pick-nobin">{t.bins[0] ? `Location: ${t.bins[0].code}` : 'Not in a bin yet. Check the "No bin" pile.'}</p>}
               {t.bins.length > 1 && <span className="muted small">Also in: {t.bins.slice(1).map(b => b.code).join(', ')}</span>}

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { moveUnit, type Bin } from '../lib/locations'
+import { isSimpleBin, moveUnit, renameBin, type Bin } from '../lib/locations'
+import Sheet from '../components/Sheet'
 import { money } from '../lib/data'
 import SwipeRow from '../components/SwipeRow'
 
@@ -14,6 +15,13 @@ export default function BinDetail() {
   const [bin, setBin] = useState<Bin | null>(null)
   const [units, setUnits] = useState<any[] | null>(null)
   const navigate = useNavigate()
+  const [renaming, setRenaming] = useState(false)
+  const [newName, setNewName] = useState('')
+  async function saveName() {
+    if (!bin || !newName.trim()) return
+    try { await renameBin(bin.id, newName); toast('Name saved', { kind: 'ok' }); setRenaming(false); load() }
+    catch (e: any) { toast(e.message, { kind: 'bad' }) }
+  }
 
   async function removeBin() {
     if (!bin || (units ?? []).length) return
@@ -48,7 +56,10 @@ export default function BinDetail() {
     <div className="stack wide-gap">
       <Link to="/locations" className="back-link">‹ Warehouse</Link>
       <div className="page-head">
-        <div><span className="eyebrow">{bin.name}</span><h1 className="mono">{bin.code}</h1></div>
+        <div>
+          <span className="eyebrow">{bin.name}</span><h1 className="mono">{bin.code}</h1>
+          {isSimpleBin(bin) && <button className="link-btn" onClick={() => { setNewName(bin.name); setRenaming(true) }}>Rename this bin</button>}
+        </div>
         <div className="row-gap">
           <Link className="btn ghost" to={`/bin-labels?ids=${bin.id}`}>Print bin label</Link>
           <Link className="btn outline-gold" to={`/scan?bin=${bin.code}`}>Put items here</Link>
@@ -75,6 +86,15 @@ export default function BinDetail() {
           ))}
         </div>
       )}
+      <Sheet open={renaming} onClose={() => setRenaming(false)} title="Rename this bin">
+        <div className="stack">
+          <label>What do you call it?
+            <input value={newName} maxLength={60} autoFocus placeholder="Like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveName() }} />
+          </label>
+          <p className="muted small">The code <b className="mono">{bin.code}</b> stays the same, so the label you printed keeps working.</p>
+          <button className="btn primary big" disabled={!newName.trim()} onClick={saveName}>Save name</button>
+        </div>
+      </Sheet>
     </div>
   )
 }

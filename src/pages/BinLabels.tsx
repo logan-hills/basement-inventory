@@ -4,7 +4,7 @@ import SaveForPrinterApp from '../components/SaveForPrinterApp'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import JsBarcode from 'jsbarcode'
-import { loadBins, type Bin } from '../lib/locations'
+import { isSimpleBin, loadBins, type Bin } from '../lib/locations'
 import { useSession } from '../lib/session'
 import CrispBarcode from '../components/CrispBarcode'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
@@ -15,9 +15,11 @@ function LandscapeBin({ b, shop }: { b: Bin; shop: string }) {
     <div className="bin-land">
       <div className="bin-land-head"><span>{shop}</span><span>Bin location</span></div>
       <div className="bin-land-code" style={{ fontSize: `${Math.min(64, Math.floor(380 / (b.code.length * 0.64)))}pt`, whiteSpace: 'nowrap' }}>{b.code}</div>
-      <div className="bin-land-parts">
-        {parts.map(([k, v]) => <div key={k}><span>{k}</span><b>{v ?? '—'}</b></div>)}
-      </div>
+      {isSimpleBin(b) ? <div className="bin-land-name">{b.name}</div> : (
+        <div className="bin-land-parts">
+          {parts.map(([k, v]) => <div key={k}><span>{k}</span><b>{v ?? '—'}</b></div>)}
+        </div>
+      )}
       <Barcode value={b.code} height={70} />
       <div className="bin-land-foot">Scan this label, then scan items to put them away here.</div>
     </div>
@@ -31,13 +33,21 @@ function SquareBin({ b, shop }: { b: Bin; shop: string }) {
     <div className="bin44">
       <div className="bin44-head"><span>{shop}</span><span>Bin</span></div>
       <div className="bin44-code" style={{ fontSize: `${Math.min(60, Math.floor(250 / (b.code.length * 0.64)))}pt` }}>{b.code}</div>
-      <div className="bin44-parts">
-        {parts.map(([k, v]) => <div key={k}><span>{k}</span><b>{v ?? '—'}</b></div>)}
-      </div>
+      {isSimpleBin(b) ? <div className="bin44-name">{b.name}</div> : (
+        <div className="bin44-parts">
+          {parts.map(([k, v]) => <div key={k}><span>{k}</span><b>{v ?? '—'}</b></div>)}
+        </div>
+      )}
       <CrispBarcode value={b.code} heightIn={1.05} maxWidthIn={3.5} maxDots={4} />
       <div className="bin44-foot">Scan this label, then scan items to put them away here.</div>
     </div>
   )
+}
+
+/** The small line under the code: the seller's name for a named bin, or the aisle address. */
+function place(b: Bin, short: boolean) {
+  if (isSimpleBin(b)) return b.name
+  return short ? `Aisle ${b.aisle} · Sec ${b.section} · Lvl ${b.level} · Bin ${b.bin_no}` : `Aisle ${b.aisle} · Section ${b.section} · Level ${b.level} · Bin ${b.bin_no}`
 }
 
 const FORMATS = {
@@ -72,7 +82,8 @@ export default function BinLabels() {
   useEffect(() => { loadBins().then(setBins) }, [])
 
   const aisles = [...new Set(bins.map(b => b.aisle).filter(a => a != null))] as number[]
-  const list = useMemo(() => bins.filter(b => (ids ? ids.includes(b.id) : aisle === 'all' || String(b.aisle) === aisle)), [bins, ids, aisle])
+  const hasSimple = bins.some(isSimpleBin)
+  const list = useMemo(() => bins.filter(b => (ids ? ids.includes(b.id) : aisle === 'all' || (aisle === 'named' ? isSimpleBin(b) : String(b.aisle) === aisle))), [bins, ids, aisle])
 
   const f: LabelFormat = FORMATS[format]
   const dymo = f.group === 'dymo'
@@ -92,7 +103,7 @@ export default function BinLabels() {
       <div className={`bin21 ${f.label.w >= 3 ? 'wide' : ''}`}>
         <div className="bin21-code">{b.code}</div>
         <CrispBarcode value={b.code} heightIn={0.42} maxWidthIn={Math.min(3, f.label.w - 0.2)} dpi={dymo ? 300 : 203} maxDots={dymo ? 4 : 3} minDotsToThin={3} />
-        <div className="bin21-name">Aisle {b.aisle} · Sec {b.section} · Lvl {b.level} · Bin {b.bin_no}</div>
+        <div className="bin21-name">{place(b, true)}</div>
       </div>
     )
     const tall = f.label.h >= 4
@@ -100,7 +111,7 @@ export default function BinLabels() {
       <div className={`bin-label ${tall ? 'tall' : ''}`}>
         <div className="bin-label-code">{b.code}</div>
         <Barcode value={b.code} height={tall ? 120 : 50} />
-        <div className="bin-label-name">Aisle {b.aisle} · Section {b.section} · Level {b.level} · Bin {b.bin_no}</div>
+        <div className="bin-label-name">{place(b, false)}</div>
       </div>
     )
   }
@@ -127,10 +138,11 @@ export default function BinLabels() {
             <h2 className="preview-title">1. Pick your label size</h2>
             <p className="muted small">Use whatever labels you have. Every size here works, and you'll see a preview before anything prints.</p>
             <LabelSizePicker formats={FORMATS} value={format} onChange={setFormat} />
-            {!ids && aisles.length > 1 && (
+            {!ids && aisles.length + (hasSimple ? 1 : 0) > 1 && (
               <label>Which bins
                 <select value={aisle} onChange={e => setAisle(e.target.value)}>
-                  <option value="all">All aisles</option>
+                  <option value="all">All bins</option>
+                  {hasSimple && <option value="named">My named bins (BIN-001 and up)</option>}
                   {aisles.map(a => <option key={a} value={a}>Aisle {a}</option>)}
                 </select>
               </label>
@@ -147,7 +159,7 @@ export default function BinLabels() {
             ))}
           </LabelPreview>
         ) : (
-          <section className="card empty no-print"><b>No bins yet</b><span className="muted">Add bins in <Link to="/warehouse">Warehouse</Link>, then print their labels here.</span></section>
+          <section className="card empty no-print"><b>No bins yet</b><span className="muted">Make bins in <Link to="/locations">Warehouse</Link>, then print their labels here.</span></section>
         )}
 
         <section className="card stack no-print">

@@ -331,6 +331,24 @@ button { font: inherit; cursor: pointer; }
 .bin-cell:hover { border-color: var(--gold); transform: translateY(-1px); }
 .bin-cell.full { background: rgba(255, 211, 110, calc(var(--fill, .5) * .55)); border-color: var(--gold); color: var(--text); }
 .bin-cell small { font-size: .62rem; color: var(--gold-hi); }
+.ok-box { margin: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid #1F5A3C; background: rgba(31, 163, 107, .12); color: #A8E6C4; font-size: 1.05rem; }
+/* Named bins (no aisle needed): big tap tiles, easy to read */
+.wh-simple-head { justify-content: space-between; align-items: baseline; }
+.wh-simple-head h2, .wh-map + h2 { font-family: Fraunces, Georgia, serif; }
+.bin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.bin-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; min-height: 108px; text-align: left; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: transform .12s var(--ease), border-color .15s; }
+.bin-tile:hover { border-color: var(--gold); transform: translateY(-1px); }
+.bin-tile.full { border-color: var(--gold); background: linear-gradient(160deg, rgba(255, 211, 110, .14), var(--surface)); }
+.bin-tile-code { color: var(--gold); font-size: 1.15rem; font-weight: 700; letter-spacing: .02em; }
+.bin-tile-name { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .bin-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .bin-tile { padding: 14px; } }
+.wh-layout-note { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.wh-layout-note > div { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; }
+.wh-count { max-width: 240px; }
+.wh-count input { flex: 1; text-align: center; border: 0; background: none; font-size: 1.4rem; font-weight: 700; min-height: 52px; }
+.wh-count button { width: 60px; height: 56px; font-size: 1.6rem; }
+.wh-start { max-width: 640px; }
+.wh-start .link-btn { margin-top: 4px; }
 .stat-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .unit-row.wide { grid-template-columns: 70px 1fr auto; }
 .putaway-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #0E3B27, var(--emerald-deep)); border: 1px solid #1F5A3C; max-width: 560px; animation: pop-in .25s var(--ease); }
@@ -421,6 +439,7 @@ button { font: inherit; cursor: pointer; }
 .bin-land-parts div { border: 2px solid #000; border-radius: 6px; display: flex; flex-direction: column; align-items: center; padding: .03in 0; }
 .bin-land-parts span { font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
 .bin-land-parts b { font-size: 26pt; line-height: 1; }
+.bin-land-name { border: 2px solid #000; border-radius: 6px; padding: .05in .1in; text-align: center; font-size: 22pt; font-weight: 800; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .bin-land .barcode { height: .75in; width: 100%; }
 .bin-land-foot { font-size: 8pt; text-align: center; font-weight: 600; }
 /* Turned labels (DYMO, landscape 4x6): upright on screen, turned a quarter turn onto the printer's page */
@@ -1617,6 +1636,10 @@ input, select, textarea { min-height: 48px; font-size: 17px; }
 .pick-where small { font-size: .78rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #6B5530; }
 .pick-where b { font-family: Fraunces, Georgia, serif; font-size: 2.3rem; line-height: 1; }
 .pick-nobin { margin: 0; font-size: 1.15rem; color: #FFB49E; }
+.pick-where.named { grid-template-columns: auto 1fr; }
+.pick-where.named span:first-child { padding: 10px 14px; }
+.pick-where.named span:first-child b { font-size: 1.9rem; white-space: nowrap; }
+.pick-where .pick-binname b { font-size: 1.2rem; line-height: 1.2; overflow-wrap: anywhere; }
 .pick-upc { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 14px; border-radius: 12px; background: #fff; color: #1B1210; align-self: flex-start; max-width: 100%; }
 .pick-upc svg { max-width: 100%; height: 46px; }
 .pick-upc span { font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; letter-spacing: 1.5px; }
@@ -2478,6 +2501,7 @@ button.uni-step:hover, button.uni-step:focus-visible { transform: translateY(-2p
 .bin44-parts div { border: 2px solid #000; border-radius: 6px; display: flex; flex-direction: column; align-items: center; padding: .03in 0; }
 .bin44-parts span { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; }
 .bin44-parts b { font-size: 22pt; line-height: 1; }
+.bin44-name { width: 100%; border: 2px solid #000; border-radius: 6px; padding: .04in .08in; text-align: center; font-size: 18pt; font-weight: 800; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .bin44-foot { font-size: 8pt; font-weight: 700; }
 
 /* ---------- Test prints and receipts ---------- */

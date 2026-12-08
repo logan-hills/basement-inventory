@@ -42,7 +42,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Item name', detail: 'Color + material or pattern + what it is + one detail. This is the only box you must fill in to save.', example: 'Emerald quilted crossbody, chain strap' },
         { title: 'Brand and Category', detail: 'Brand if it has one you\'d mention on live. Category from your list (you can change the list in Settings).' },
-        { title: 'Put in bin (optional)', detail: 'If you already know where it\'s going, pick the bin. Otherwise leave No bin yet and scan it into a bin when you put it away.' },
+        { title: 'Put in bin (optional)', detail: 'If you already know where it\'s going, pick the bin. Named bins show their name too, like BIN-004 · Shoe rack. Otherwise leave No bin yet and scan it into a bin when you put it away.' },
         { title: 'Tags, Notes and More details', detail: 'Tags are your own labels, like "church" or "plus size". Notes are for measurements and flaws. More details holds condition, color, material, season, supplier and the date you bought it.' },
         { title: 'Photos', detail: 'Snap the whole piece, a close-up and any flaw.' },
         { title: 'Variations', detail: 'One row per size or color: the Variation name, Price, Cost (what you paid) and Qty (how many tags to print). + Add variation adds a row with the last price and cost already filled in.', example: 'Black: $28, cost $9, qty 2. Emerald: $28, cost $9, qty 1.' },

@@ -19,18 +19,44 @@ export function binName(aisle: number, section: number, level: string, bin: numb
   return `Aisle ${aisle} · Section ${section} · Level ${level.toUpperCase()} · Bin ${bin}`
 }
 
-export const BIN_CODE_RE = /^A\d+-S\d+-[A-Z]-\d+$/
+export const BIN_CODE_RE = /^(A\d+-S\d+-[A-Z]-\d+|BIN-\d+)$/
+
+/** A bin with no aisle address: the seller just names it (a tote, a rack, a corner), and the label says BIN-007. */
+export function simpleBinCode(n: number) {
+  return `BIN-${String(n).padStart(3, '0')}`
+}
+
+/** Is this one of the "just name it" bins (no aisle, section, level)? */
+export const isSimpleBin = (b: Pick<Bin, 'aisle'>) => b.aisle == null
+
+/** What to show in a bin picker: the code, plus the seller's own name for no-aisle bins. */
+export function binLabel(b: Pick<Bin, 'code' | 'name' | 'aisle'>) {
+  return isSimpleBin(b) && b.name && b.name !== b.code ? `${b.code} · ${b.name}` : b.code
+}
+
+/** The next free BIN-### number for this shop. */
+export function nextSimpleBinNumber(bins: Pick<Bin, 'code'>[]) {
+  let max = 0
+  for (const b of bins) { const m = b.code.match(/^BIN-(\d+)$/); if (m) max = Math.max(max, Number(m[1])) }
+  return max + 1
+}
 
 /** Scanners set to a non-US keyboard can turn the dashes into other symbols (A1?S1?B?02), and some add
     spaces or prefixes. This reads the bin out of whatever came through and gives back the clean code. */
 const LOOSE_BIN_RE = /^\W*A\s*(\d+)\W*S\s*(\d+)\W*([A-Z])\W*(\d+)\W*$/
-function parseBin(code: string) {
-  const m = code.trim().toUpperCase().match(LOOSE_BIN_RE)
-  return m ? { aisle: Number(m[1]), section: Number(m[2]), level: m[3], bin: Number(m[4]) } : null
+const LOOSE_SIMPLE_RE = /^\W*BIN\W*(\d{1,5})\W*$/
+type Parsed = { simple: false; aisle: number; section: number; level: string; bin: number } | { simple: true; n: number }
+function parseBin(code: string): Parsed | null {
+  const c = code.trim().toUpperCase()
+  const s = c.match(LOOSE_SIMPLE_RE)
+  if (s && Number(s[1]) > 0) return { simple: true, n: Number(s[1]) }
+  const m = c.match(LOOSE_BIN_RE)
+  return m ? { simple: false, aisle: Number(m[1]), section: Number(m[2]), level: m[3], bin: Number(m[4]) } : null
 }
 export function normalizeBinCode(code: string): string | null {
   const p = parseBin(code)
-  return p ? binCode(p.aisle, p.section, p.level, p.bin) : null
+  if (!p) return null
+  return p.simple ? simpleBinCode(p.n) : binCode(p.aisle, p.section, p.level, p.bin)
 }
 
 export function isBinCode(code: string) {
@@ -41,19 +67,42 @@ export function isBinCode(code: string) {
 export async function createBinFromCode(shopId: string, code: string): Promise<Bin | null> {
   const p = parseBin(code)
   if (!p) return null
-  const row = { shop_id: shopId, kind: 'bin', aisle: p.aisle, section: p.section, level: p.level, bin_no: p.bin, code: binCode(p.aisle, p.section, p.level, p.bin), name: binName(p.aisle, p.section, p.level, p.bin) }
+  const row: { code: string } & Record<string, unknown> = p.simple
+    ? { shop_id: shopId, kind: 'bin', code: simpleBinCode(p.n), name: `Bin ${p.n}` }
+    : { shop_id: shopId, kind: 'bin', aisle: p.aisle, section: p.section, level: p.level, bin_no: p.bin, code: binCode(p.aisle, p.section, p.level, p.bin), name: binName(p.aisle, p.section, p.level, p.bin) }
   const { data, error } = await supabase.from('locations').insert(row).select('id,code,name,aisle,section,level,bin_no').single()
   if (error) return findBin(row.code)
   return data as Bin
 }
 
+/** Aisle bins in address order, then the no-aisle bins by number (BIN-002 before BIN-010). */
 export async function loadBins(): Promise<Bin[]> {
   const { data, error } = await supabase
     .from('locations')
     .select('id,code,name,aisle,section,level,bin_no')
     .order('aisle').order('section').order('level').order('bin_no')
   if (error) throw error
+  const all = (data ?? []) as Bin[]
+  const simple = all.filter(isSimpleBin).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+  return [...all.filter(b => !isSimpleBin(b)), ...simple]
+}
+
+/** Makes `count` new no-aisle bins with the seller's name for them. Gives back the new bins. */
+export async function createSimpleBins(shopId: string, existing: Pick<Bin, 'code'>[], name: string, count: number): Promise<Bin[]> {
+  const start = nextSimpleBinNumber(existing)
+  const base = name.trim()
+  const rows = Array.from({ length: count }, (_, i) => {
+    const n = start + i
+    return { shop_id: shopId, kind: 'bin', code: simpleBinCode(n), name: base ? (count > 1 ? `${base} ${i + 1}` : base) : `Bin ${n}` }
+  })
+  const { data, error } = await supabase.from('locations').insert(rows).select('id,code,name,aisle,section,level,bin_no')
+  if (error) throw error
   return (data ?? []) as Bin[]
+}
+
+export async function renameBin(id: string, name: string) {
+  const { error } = await supabase.from('locations').update({ name: name.trim() }).eq('id', id)
+  if (error) throw error
 }
 
 export async function findBin(code: string): Promise<Bin | null> {
