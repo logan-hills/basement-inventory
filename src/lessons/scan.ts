@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Scanning is how you stop typing and start flying. Once you get the rhythm, putting away a whole haul feels like a game. Let's learn it together.",
     signoff: "Scan the bin, then the pieces. Do a little count each week. That simple rhythm keeps your whole shop accurate.",
   },
-  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-08',
   slides: [
     { chapter: 'Put away', queen: "Say it out loud while you learn: bin first, pieces next. Your hands will learn it in a week.", kind: 'learn', title: 'Scan the bin, then the pieces', nova: 'This is my favorite part. Beep, beep, beep, done.',
       text: 'Scan a bin label and a gold banner shows the bin you\'re putting away into. Every tag you scan next goes in that bin. Tap Done when you move on.',
@@ -27,7 +27,7 @@ const lesson: Lesson = {
         { label: 'Scan each tag', note: 'A check for every piece' },
         { label: 'Tap Done', note: 'Move to the next bin' },
       ] },
-      term: { word: 'Bin label', meaning: 'The barcode label on a shelf spot or tub, like A1-S2-B-03 (aisle, section, shelf, bin). Scanning it tells the app where the next pieces are going.' } },
+      term: { word: 'Bin label', meaning: 'The QR code label with a black band on a shelf spot or tub, like BIN-004 for a named bin or A1-S2-B-03 for an aisle bin. Scanning it tells the app where the next pieces are going. If the bin isn\'t in the app yet, scanning the label adds it.' } },
     { kind: 'order', title: 'Practice', prompt: 'Put away three pieces. Tap the steps in order.', steps: ['Open Scan', 'Scan the bin label', 'Scan each tag', 'Tap Done'] },
     { kind: 'learn', title: 'A tag with no bin? The app asks', queen: "Don't let a piece float around homeless. The moment you touch it, give it a bin. Future you will thank you on live night.",
       text: 'Scan a tag on its own, and if that piece has no bin yet, a gold box pops up: Scan a bin to put this away. Scan the bin label, and every tag of that Live # goes in, whatever the last number: 2447-001, 2447-002 and the rest, all at once. A big green Stowed box shows the count, like "4 of 4 of #2447 are in A1-S2-B-03".',

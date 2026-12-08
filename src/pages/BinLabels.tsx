@@ -1,53 +1,56 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import SaveForPrinterApp from '../components/SaveForPrinterApp'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
-import JsBarcode from 'jsbarcode'
 import { isSimpleBin, loadBins, type Bin } from '../lib/locations'
 import { useSession } from '../lib/session'
-import CrispBarcode from '../components/CrispBarcode'
+import CrispQr from '../components/CrispQr'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
 
-function LandscapeBin({ b, shop }: { b: Bin; shop: string }) {
-  const parts: [string, string | number | null][] = [['Aisle', b.aisle], ['Section', b.section], ['Level', b.level], ['Bin', b.bin_no]]
+/**
+ * One bin label, for every size. Built to look nothing like an item tag: the bin code sits in white on a solid
+ * black band across the top (item tags are plain white), with a big QR code below and the bin's name or aisle
+ * address beside it. QR codes scan from any angle, first time, even a little smudged. Sizes are worked out from
+ * the label's inches so a 2 × 1 and a 4 × 6 both come out bold and readable.
+ */
+function BinTag({ b, shop, w, h, dpi, safe }: { b: Bin; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
+  const pad = safe ? (h <= 1.25 ? 0.13 : 0.18) : (h <= 1.25 ? 0.05 : 0.14)
+  const iw = w - pad * 2, ih = h - pad * 2
+  const tall = ih > iw * 1.2
+  const tiny = ih < 1.2
+  const bandH = tiny ? ih * 0.4 : Math.min(1.25, Math.max(0.42, ih * (tall ? 0.2 : 0.3)))
+  const codePt = Math.min(bandH * 72 * 0.72, ((iw - (tiny ? 0.1 : 0.3)) * 72) / (b.code.length * 0.6))
+  const bodyH = ih - bandH - (tiny ? 0.04 : 0.1)
+  const qrIn = tall ? Math.min(iw * 0.7, bodyH * 0.55) : Math.min(bodyH, iw * (tiny ? 0.34 : 0.45))
+  const named = isSimpleBin(b)
+  const text = named ? b.name : `Aisle ${b.aisle} · Section ${b.section} · Level ${b.level} · Bin ${b.bin_no}`
+  const textW = tall ? iw : iw - qrIn - 0.08
+  const textH = tall ? bodyH - qrIn - 0.1 : bodyH
+  // Name size: as big as fits about 3 lines in the space beside the QR code.
+  const namePt = Math.max(6, Math.min(tiny ? 9 : 30, (textH * 72) / 3.4, (textW * 72 * 3) / Math.max(8, text.length) / 0.55))
+  const parts: [string, string | number | null][] = [['Aisle', b.aisle], ['Sec', b.section], ['Lvl', b.level], ['Bin', b.bin_no]]
   return (
-    <div className="bin-land">
-      <div className="bin-land-head"><span>{shop}</span><span>Bin location</span></div>
-      <div className="bin-land-code" style={{ fontSize: `${Math.min(64, Math.floor(380 / (b.code.length * 0.64)))}pt`, whiteSpace: 'nowrap' }}>{b.code}</div>
-      {isSimpleBin(b) ? <div className="bin-land-name">{b.name}</div> : (
-        <div className="bin-land-parts">
-          {parts.map(([k, v]) => <div key={k}><span>{k}</span><b>{v ?? '—'}</b></div>)}
+    <div className={`bintag ${tall ? 'tall' : ''} ${tiny ? 'tiny' : ''}`} style={{ padding: `${pad}in` }}>
+      <div className="bintag-band" style={{ height: `${bandH}in` }}>
+        {!tiny && <span className="bintag-kicker" style={{ fontSize: `${Math.max(6, Math.min(11, bandH * 72 * 0.16))}pt` }}>Bin</span>}
+        <b className="bintag-code" style={{ fontSize: `${codePt}pt` }}>{b.code}</b>
+      </div>
+      <div className="bintag-body" style={{ height: `${bodyH}in` }}>
+        <CrispQr value={b.code} maxIn={qrIn} dpi={dpi} quiet={tiny ? 1 : 2} maxDots={24} />
+        <div className="bintag-text" style={{ width: `${textW}in` }}>
+          {named || bodyH < 1.2
+            ? <span className="bintag-name" style={{ fontSize: `${namePt}pt` }}>{text}</span>
+            : (
+              <div className="bintag-parts">
+                {parts.map(([k, v]) => <div key={k}><span>{k}</span><b style={{ fontSize: `${Math.min(26, namePt * 1.3)}pt` }}>{v ?? '—'}</b></div>)}
+              </div>
+            )}
+          {h >= 3 && <span className="bintag-foot">{shop ? `${shop} · ` : ''}Scan, then scan items to put them here</span>}
         </div>
-      )}
-      <Barcode value={b.code} height={70} />
-      <div className="bin-land-foot">Scan this label, then scan items to put them away here.</div>
+      </div>
     </div>
   )
-}
-
-/** 4×4 bin label: our recommended bin size (MUNBYN 4×4 roll). Big code you can read across the room. */
-function SquareBin({ b, shop }: { b: Bin; shop: string }) {
-  const parts: [string, string | number | null][] = [['Aisle', b.aisle], ['Sec', b.section], ['Level', b.level], ['Bin', b.bin_no]]
-  return (
-    <div className="bin44">
-      <div className="bin44-head"><span>{shop}</span><span>Bin</span></div>
-      <div className="bin44-code" style={{ fontSize: `${Math.min(60, Math.floor(250 / (b.code.length * 0.64)))}pt` }}>{b.code}</div>
-      {isSimpleBin(b) ? <div className="bin44-name">{b.name}</div> : (
-        <div className="bin44-parts">
-          {parts.map(([k, v]) => <div key={k}><span>{k}</span><b>{v ?? '—'}</b></div>)}
-        </div>
-      )}
-      <CrispBarcode value={b.code} heightIn={1.05} maxWidthIn={3.5} maxDots={4} />
-      <div className="bin44-foot">Scan this label, then scan items to put them away here.</div>
-    </div>
-  )
-}
-
-/** The small line under the code: the seller's name for a named bin, or the aisle address. */
-function place(b: Bin, short: boolean) {
-  if (isSimpleBin(b)) return b.name
-  return short ? `Aisle ${b.aisle} · Sec ${b.section} · Lvl ${b.level} · Bin ${b.bin_no}` : `Aisle ${b.aisle} · Section ${b.section} · Level ${b.level} · Bin ${b.bin_no}`
 }
 
 const FORMATS = {
@@ -62,12 +65,6 @@ const FORMATS = {
   sheet10: { name: 'Letter sheet, 10 per page', sub: '4 × 2 in, Avery 5163 size', group: 'paper', page: { w: 8.5, h: 11 }, cols: 2, rows: 5, label: { w: 4, h: 2 }, margin: { top: 0.5, left: 0.156 }, gap: { x: 0.188, y: 0 } },
 } satisfies Record<string, LabelFormat>
 type FormatKey = keyof typeof FORMATS
-
-function Barcode({ value, height }: { value: string; height: number }) {
-  const ref = useRef<SVGSVGElement>(null)
-  useLayoutEffect(() => { if (ref.current) JsBarcode(ref.current, value, { format: 'CODE128', displayValue: false, margin: 0, height, width: 2 }) }, [value, height])
-  return <svg ref={ref} className="barcode" preserveAspectRatio="none" />
-}
 
 export default function BinLabels() {
   const [params] = useSearchParams()
@@ -96,25 +93,7 @@ export default function BinLabels() {
   for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per))
   const shopName = shop?.name ?? ''
 
-  const labelFor = (b: Bin): ReactNode => {
-    if (format === 'roll4x4') return <SquareBin b={b} shop={shopName} />
-    if (format === 'landscape4x6' || format === 'paper2') return <LandscapeBin b={b} shop={shopName} />
-    if (f.label.h <= 1.25) return (
-      <div className={`bin21 ${f.label.w >= 3 ? 'wide' : ''}`}>
-        <div className="bin21-code">{b.code}</div>
-        <CrispBarcode value={b.code} heightIn={0.42} maxWidthIn={Math.min(3, f.label.w - 0.2)} dpi={dymo ? 300 : 203} maxDots={dymo ? 4 : 3} minDotsToThin={3} />
-        <div className="bin21-name">{place(b, true)}</div>
-      </div>
-    )
-    const tall = f.label.h >= 4
-    return (
-      <div className={`bin-label ${tall ? 'tall' : ''}`}>
-        <div className="bin-label-code">{b.code}</div>
-        <Barcode value={b.code} height={tall ? 120 : 50} />
-        <div className="bin-label-name">{place(b, false)}</div>
-      </div>
-    )
-  }
+  const labelFor = (b: Bin): ReactNode => <BinTag b={b} shop={shopName} w={f.label.w} h={f.label.h} dpi={dymo ? 300 : 203} safe={f.group === 'thermal'} />
 
   const paperTip: Partial<Record<FormatKey, string>> = {
     roll4x4: 'Load the 4×4 roll and set paper size to 4 x 4 in (101.6 x 101.6 mm) in the print window.',

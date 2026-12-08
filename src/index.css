@@ -3036,6 +3036,24 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .bin21.wide .bin21-code { font-size: 20pt; }
 .bin21.wide .bin21-name { font-size: 7.5pt; }
 .slot.cut { outline: 1px dashed #999; }
+/* Bin labels: white code on a solid black band, so a bin label never looks like an item tag. */
+.bintag { width: 100%; height: 100%; display: flex; flex-direction: column; gap: .1in; font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; overflow: hidden; }
+.bintag.tiny { gap: .04in; }
+.bintag-band { flex: none; background: #000; color: #fff; border-radius: .08in; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; overflow: hidden; }
+.bintag.tiny .bintag-band { border-radius: .04in; }
+.bintag-kicker { font-weight: 800; text-transform: uppercase; letter-spacing: .25em; margin-bottom: .04in; }
+.bintag-code { font-weight: 900; letter-spacing: .02em; white-space: nowrap; }
+.bintag-body { display: flex; align-items: center; gap: .08in; min-height: 0; }
+.bintag.tall .bintag-body { flex-direction: column; justify-content: space-around; }
+.bintag-text { display: flex; flex-direction: column; justify-content: center; gap: .08in; min-width: 0; height: 100%; }
+.bintag.tall .bintag-text { height: auto; text-align: center; align-items: center; }
+.bintag-name { font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bintag.tiny .bintag-name { line-height: 1.1; }
+.bintag-parts { display: grid; grid-template-columns: 1fr 1fr; gap: .06in; }
+.bintag-parts div { border: 2px solid #000; border-radius: 6px; display: flex; flex-direction: column; align-items: center; padding: .03in 0; }
+.bintag-parts span { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.bintag-parts b { line-height: 1; }
+.bintag-foot { font-size: 7.5pt; font-weight: 700; }
 @media print { .slot.cut { outline: 1px dashed #999; } }
 
 /* Free camera scanner tip (Scan, Pick and pack) */
