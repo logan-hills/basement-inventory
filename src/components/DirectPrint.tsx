@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Capacitor } from '@capacitor/core'
-import { canDirectPrint, connectBluetooth, connectSerial, connectUsb, connected, directPrintSupport, disconnect, learnLabel, onConnChange, printDirect, reconnect } from '../lib/directPrint'
+import { canDirectPrint, connectBluetooth, connectSerial, connectUsb, connected, directPrintSupport, disconnect, learnLabel, nativeBluetooth, onConnChange, printDirect, reconnect } from '../lib/directPrint'
 
 /** Direct print (beta): print straight to a thermal label printer from Chrome or Edge, with the exact label size
     sent along with every label. No print window, no paper size to set. */
@@ -21,8 +20,9 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
   const [middle, setMiddleState] = useState(() => { try { const v = localStorage.getItem(key); return v == null ? w < 3.5 : v === '1' } catch { return w < 3.5 } })
   useEffect(() => { try { const v = localStorage.getItem(key); setMiddleState(v == null ? w < 3.5 : v === '1') } catch { /* ignore */ } }, [key, w])
   const setMiddle = (v: boolean) => { setMiddleState(v); try { localStorage.setItem(key, v ? '1' : '0') } catch { /* ignore */ } }
-  // v2: starts fresh from the tested defaults below.
-  const shiftKey = `directShift4:${w}x${h}`
+  // Turned tags (DYMO) move toward their top or bottom; flat tags (2 x 1 roll) move left or right.
+  // v5 for flat tags: starts fresh from the tested 2 x 1 default (the print landed about 5 mm left of the label).
+  const shiftKey = turn ? `directShift4:${w}x${h}` : `directShift5:${w}x${h}`
   const readShift = () => { try { const v = localStorage.getItem(shiftKey); return v == null ? defaultShiftMm : Number(v) || 0 } catch { return defaultShiftMm } }
   const [shift, setShiftState] = useState(readShift)
   const setShift = (v: number) => { const n = Math.max(-15, Math.min(15, v)); setShiftState(n); try { localStorage.setItem(shiftKey, String(n)) } catch { /* ignore */ } }
@@ -30,12 +30,17 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
-  if (Capacitor.isNativePlatform() || !canDirectPrint()) return (
-    <div className="direct-print stack">
-      <b>Direct print <span className="chip-mini">Beta</span></b>
-      <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer. {Capacitor.isNativePlatform() ? 'In the iPhone app, tap Print below to use AirPrint, or Save for printer app for a Bluetooth label printer.' : 'Open this page there, or use Print or Save for printer app below.'}</span>
-    </div>
-  )
+  if (!canDirectPrint()) {
+    const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
+    return (
+      <div className="direct-print stack">
+        <b>Direct print <span className="chip-mini">Beta</span></b>
+        {iPhone
+          ? <span className="small muted">Safari on iPhone and iPad can't reach Bluetooth printers. Open the <b>Dazzle Warehouse app</b> instead: it prints straight to your Bluetooth label printer, one tag per label. Or tap <b>Save for printer app</b> below.</span>
+          : <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer, or the Dazzle Warehouse iPhone app. Open this page there, or use Print or Save for printer app below.</span>}
+      </div>
+    )
+  }
   const sup = directPrintSupport()
   const c = connected()
 
@@ -66,6 +71,7 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
       {!c ? (
         <div className="row-gap">
           {sup.bluetooth && <button className="btn gold" disabled={!!busy} onClick={() => run('bt', connectBluetooth)}>Connect by Bluetooth</button>}
+          {nativeBluetooth() && <span className="small muted">Turn your printer on. Pick it from the list (it may show a model number, like the name in your printer's own app). The app remembers it next time. No AirPrint needed.</span>}
           {sup.serial && <button className="btn outline-gold" disabled={!!busy} onClick={() => run('serial', connectSerial)}>Bluetooth printer not listed? Pick it here</button>}
           {sup.usb && <button className="link-btn" disabled={!!busy} onClick={() => run('usb', connectUsb)}>Connect by USB cable (Mac)</button>}
         </div>
@@ -86,14 +92,22 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
             <summary className="gold">Not quite right?</summary>
             <ul>
               <li>Blank labels: switch where the roll sits, then print 1 test label.</li>
-              <li>Labels skip or the print lands across two labels: <button className="link-btn" disabled={!!busy} onClick={() => run('learn', () => learnLabel({ w, h, middle, gapMm }), 'Your printer fed a label to learn the size. Print 1 test label now.')}>Let the printer learn the label</button>, then print 1 test label.</li>
+              <li>Labels skip or the print lands across two labels: slide the roll guides in snug, then <button className="link-btn" disabled={!!busy} onClick={() => run('learn', () => learnLabel({ w, h, middle, gapMm }), 'Your printer fed a label to learn the size. Print 1 test label now.')}>Let the printer learn the label</button>, then print 1 test label.</li>
               <li>Print cut off along one edge of the label:
-                <div className="late-pad" role="group" aria-label="Move the print">
-                  <button className="btn ghost" onClick={() => setShift(shift - 1)} aria-label="Move away from the top">▼</button>
-                  <b>{shift === 0 ? 'Centered' : `${Math.abs(shift)} mm ${shift > 0 ? 'toward the top' : 'toward the bottom'}`}</b>
-                  <button className="btn ghost" onClick={() => setShift(shift + 1)} aria-label="Move toward the top">▲</button>
-                </div>
-                Top of the tag cut off? Tap ▼. Bottom cut off? Tap ▲. Then print 1 test label.</li>
+                {turn ? (
+                  <div className="late-pad" role="group" aria-label="Move the print">
+                    <button className="btn ghost" onClick={() => setShift(shift - 1)} aria-label="Move away from the top">▼</button>
+                    <b>{shift === 0 ? 'Centered' : `${Math.abs(shift)} mm ${shift > 0 ? 'toward the top' : 'toward the bottom'}`}</b>
+                    <button className="btn ghost" onClick={() => setShift(shift + 1)} aria-label="Move toward the top">▲</button>
+                  </div>
+                ) : (
+                  <div className="late-pad" role="group" aria-label="Move the print">
+                    <button className="btn ghost" onClick={() => setShift(shift - 1)} aria-label="Move left">◀</button>
+                    <b>{shift === 0 ? 'Centered' : `${Math.abs(shift)} mm to the ${shift > 0 ? 'right' : 'left'}`}</b>
+                    <button className="btn ghost" onClick={() => setShift(shift + 1)} aria-label="Move right">▶</button>
+                  </div>
+                )}
+                {turn ? 'Top of the tag cut off? Tap ▼. Bottom cut off? Tap ▲.' : 'Left side cut off? Tap ▶. Right side cut off? Tap ◀.'} Then print 1 test label.</li>
               <li>Printing upside down: <label className="check-line"><input type="checkbox" checked={flip} onChange={e => { setFlip(e.target.checked); try { localStorage.setItem('directFlip', e.target.checked ? '1' : '0') } catch { /* ignore */ } }} />Turn it end for end</label></li>
               <li>Nothing happens at all: your printer may use a different printer language. Use Print below instead, and tell us the printer's name.</li>
             </ul>

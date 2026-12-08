@@ -8,6 +8,8 @@
 	<string>The camera scans item, bin and box barcodes and takes item photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick item photos from your library.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Print tags and labels straight to your Bluetooth label printer.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIStatusBarStyle</key>

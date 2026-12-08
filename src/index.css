@@ -1767,6 +1767,14 @@ input, select, textarea { min-height: 48px; font-size: 17px; }
 .tag21.roomy .tag21-price { font-size: 10pt; }
 .tag21.roomy.is-sale .tag21-price { font-size: 11pt; }
 .tag21.roomy .tag21-name { font-size: 6pt; line-height: 1; }
+/* 2 x 1 and 2¼ x 1¼ rolls: a 2 in roll in a 4 in printer never lands exactly in the middle, and drifts a little over a
+   long run. So nothing gets closer than about 4 mm to the sides or 2.5 mm to the top and bottom: a tag that lands
+   a few mm off still prints whole. */
+.tag21.safe { padding: .1in .16in .09in; justify-content: space-evenly; }
+.tag21.safe .tag21-live { font-size: 13pt; }
+.tag21.safe .tag21-price { font-size: 11pt; }
+.tag21.safe.is-sale .tag21-price { font-size: 11.5pt; }
+.tag21.safe .tag21-name { font-size: 6.5pt; line-height: 1.05; }
 .tag21.wide .tag21-live { font-size: 17pt; }
 .tag21.wide .tag21-price { font-size: 14pt; }
 .tag21.wide .tag21-name { font-size: 8pt; }
@@ -3094,6 +3102,9 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .late-pad .btn { min-width: 56px; font-size: 1.4rem; }
 
 /* Direct print (beta) */
+.other-print { border-top: 1px solid var(--line, rgba(0,0,0,.08)); padding-top: 10px; }
+.other-print > summary { cursor: pointer; padding: 8px 0; color: var(--gold); }
+.other-print[open] > summary { margin-bottom: 8px; }
 .direct-print { padding: 14px 16px; border-radius: 16px; border: 2px solid rgba(255, 211, 110, .55); background: linear-gradient(160deg, rgba(255, 211, 110, .12), var(--surface) 70%); }
 .direct-print ul { margin: 8px 0 8px 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .direct-on { color: #6FD19B; font-weight: 700; }

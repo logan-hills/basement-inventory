@@ -9,6 +9,7 @@ import SaveForPrinterApp from '../components/SaveForPrinterApp'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import { printPage } from '../lib/airPrint'
+import { Capacitor } from '@capacitor/core'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
 
 type Tag = { tag_code: string; live_number: string; name: string; variant: string; price: number | null; sale: number | null }
@@ -65,10 +66,10 @@ function Barcode({ value }: { value: string }) {
 
 /** One-tag-per-label tag (2×1 thermal, DYMO). Pure black so it prints sharp on white or yellow rolls.
     DYMO LabelWriters print at 300 dots per inch, thermal shipping printers at 203. */
-function RollTag({ t, sale, widthIn = 2, dpi = 203, roomy = false }: { t: Tag; sale: number | null; widthIn?: number; dpi?: number; roomy?: boolean }) {
+function RollTag({ t, sale, widthIn = 2, dpi = 203, roomy = false, safe = false }: { t: Tag; sale: number | null; widthIn?: number; dpi?: number; roomy?: boolean; safe?: boolean }) {
   const name = `${t.name}${t.variant && t.variant !== 'One size' ? ` · ${t.variant}` : ''}`
   return (
-    <div className={`tag21 ${sale != null ? 'is-sale' : ''} ${widthIn >= 3 ? 'wide' : ''} ${roomy ? 'roomy' : ''}`}>
+    <div className={`tag21 ${sale != null ? 'is-sale' : ''} ${widthIn >= 3 ? 'wide' : ''} ${roomy ? 'roomy' : ''} ${safe ? 'safe' : ''}`}>
       <div className="tag21-top">
         {sale != null && <span className="tag21-sale">SALE</span>}
         <span className="tag21-live">#{t.live_number}</span>
@@ -78,7 +79,7 @@ function RollTag({ t, sale, widthIn = 2, dpi = 203, roomy = false }: { t: Tag; s
         <span>{name}</span>
         {sale != null && t.price != null && <s>{money(t.price)}</s>}
       </div>
-      <CrispBarcode value={t.tag_code} heightIn={roomy ? (sale != null ? 0.24 : 0.27) : sale != null ? 0.32 : 0.36} maxWidthIn={Math.min(2.6, widthIn - 0.2)} dpi={dpi} maxDots={dpi > 250 ? 4 : 3} />
+      <CrispBarcode value={t.tag_code} heightIn={roomy ? (sale != null ? 0.24 : 0.27) : safe ? (sale != null ? 0.26 : 0.29) : sale != null ? 0.32 : 0.36} maxWidthIn={Math.min(2.6, widthIn - (safe ? 0.42 : 0.2))} dpi={dpi} maxDots={dpi > 250 ? 4 : 3} />
       <div className="tag21-code">{t.tag_code}</div>
     </div>
   )
@@ -198,8 +199,12 @@ export default function Labels() {
   const shownPages = testOne ? pages.slice(0, 1) : pages
 
 
+  // In the iPhone app, Print opens AirPrint, which only reaches Wi-Fi printers. Bluetooth label printers go through
+  // the app's own Bluetooth (Direct print), so that section starts open there.
+  const native = Capacitor.isNativePlatform()
+
   const tagFor = (t: Tag) => (single
-    ? <RollTag t={t} sale={saleFor(t)} widthIn={f.label.w} dpi={dymo ? 300 : 203} roomy={format === 'dymoThermal'} />
+    ? <RollTag t={t} sale={saleFor(t)} widthIn={f.label.w} dpi={dymo ? 300 : 203} roomy={format === 'dymoThermal'} safe={format === 'roll2x1' || format === 'roll'} />
     : <TagLabel t={t} sale={saleFor(t)} />)
 
   return (
@@ -268,24 +273,20 @@ export default function Labels() {
                 <button className="btn gold big" onClick={() => setFormat('dymoThermal')}>Yes, switch to my thermal printer</button>
               </div>
             )}
-            {f.group === 'thermal' && (() => {
-              const bf: LabelFormat = FORMATS[format]
-              const base = printedPage(bf, !!bf.turn)
-              return <DirectPrint w={base.w} h={base.h} turn={!!bf.turn} count={pages.length} sizeName={sizeText(bf.label.w, bf.label.h)}
-                prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : 0} />
-            })()}
-            {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
+            {single && tags.length > 1 && <button className="btn ghost big" onClick={printTest}>Print 1 test tag</button>}
+            <button className={`btn big ${style === 'sale' ? 'sale-btn' : 'primary'}`} onClick={() => window.print()}>Print {tags.length} tag{tags.length === 1 ? '' : 's'}</button>
             {format === 'roll2x1' && (
-              <div className="printer-tip small">
-                <b>Thermal printer setup (one time)</b>
+              <details className="printer-tip small">
+                <summary><b>Thermal printer setup (one time)</b></summary>
                 <ol>
-                  <li>Load the 2×1 roll, then hold the printer's feed button until it feeds a label or two, so it learns the gap.</li>
+                  <li>Load the 2×1 roll and slide the roll guides in snug against it, so it can't wander sideways over a long run.</li>
+                  <li>Hold the printer's feed button until it feeds a label or two, so it learns the gap. (Skipped a blank label partway through? It needs this.)</li>
                   <li>In the print window, choose your thermal printer and set paper size to <b>2 x 1 in</b> (50.8 x 25.4 mm). If it isn't listed, add it under the printer's Preferences or Paper size.</li>
                   <li>Scale <b>100%</b> (or Actual size), margins <b>None</b>, headers and footers off.</li>
                   <li>Print lands a little to one side? Open <b>Nudge it</b> below and line it up once. The app remembers it.</li>
                 </ol>
-                <span className="muted">Each tag prints on its own label. White roll for regular tags, yellow roll for sale tags.</span>
-              </div>
+                <span className="muted">Each tag prints on its own label with a white border all around, so a roll that sits a little off center still prints the whole tag. White roll for regular tags, yellow roll for sale tags.</span>
+              </details>
             )}
             {format === 'dymoThermal' && (
               <details className="printer-tip small dymo-thermal-tip">
@@ -337,9 +338,18 @@ export default function Labels() {
               </div>
             )}
             {!single && <p className="muted small">In the print window, set scale to 100% (or "Actual size") and margins to None.</p>}
-            {single && tags.length > 1 && <button className="btn ghost big" onClick={printTest}>Print 1 test tag</button>}
-            <button className={`btn big ${style === 'sale' ? 'sale-btn' : 'primary'}`} onClick={() => window.print()}>Print {tags.length} tag{tags.length === 1 ? '' : 's'}</button>
-            <SaveForPrinterApp name={style === 'sale' ? 'sale-tags' : 'tags'} turn={turned && f.group === 'thermal'} />
+            <details className="other-print" open={native}>
+              <summary><b>{native ? 'Print to your Bluetooth label printer' : 'Other ways to print'}</b></summary>
+              <div className="stack">
+                {f.group === 'thermal' && (() => {
+                  const bf: LabelFormat = FORMATS[format]
+                  const base = printedPage(bf, !!bf.turn)
+                  return <DirectPrint w={base.w} h={base.h} turn={!!bf.turn} count={pages.length} sizeName={sizeText(bf.label.w, bf.label.h)}
+                    prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : format === 'roll2x1' ? 4 : 0} />
+                })()}
+                <SaveForPrinterApp name={style === 'sale' ? 'sale-tags' : 'tags'} turn={turned && f.group === 'thermal'} />
+              </div>
+            </details>
             <PrintNudge w={printed.w} h={printed.h} label={dymo ? `DYMO ${format === 'dymo30336' ? '30336' : '30252'} labels` : format === 'dymoThermal' ? 'DYMO labels in your thermal printer' : undefined} />
             <p className="muted small">Need a printer or labels? See <Link to="/gear">Recommended gear</Link>.</p>
           </section>

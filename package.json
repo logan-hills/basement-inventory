@@ -12,6 +12,7 @@
     "lessons:check": "node scripts/lessons-check.mjs"
   },
   "dependencies": {
+    "@capacitor-community/bluetooth-le": "^8.4.0",
     "@capacitor/core": "^8.6.2",
     "@capacitor/haptics": "^8.0.2",
     "@supabase/supabase-js": "^2.119.2",
