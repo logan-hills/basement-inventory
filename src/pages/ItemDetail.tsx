@@ -163,6 +163,7 @@ export default function ItemDetail() {
           <h1>{item.name}</h1>
           {item.description && <p className="muted">{item.description}</p>}
           <span className="muted small">Received {new Date(item.created_at).toLocaleDateString()} · {Math.floor((Date.now() - new Date(item.created_at).getTime()) / 86400000)} days in stock</span>
+          {item.variants.length > 1 && <div className="row-gap" style={{ marginTop: 10 }}><Link to={`/labels?item=${item.id}`} className="btn gold">Print all tags</Link></div>}
         </div>
 
         <div className="card stack">

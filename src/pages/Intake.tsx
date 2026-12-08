@@ -27,6 +27,7 @@ export default function Intake() {
   const [photos, setPhotos] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [saved, setSaved] = useState<{ id: string; name: string; lives: string[]; tags: number } | null>(null)
   const [bins, setBins] = useState<Bin[]>([])
   const [binId, setBinId] = useState('')
   useEffect(() => { loadBins().then(setBins).catch(() => {}) }, [])
@@ -50,15 +51,26 @@ export default function Intake() {
   }
 
   const previews = useMemo(() => photos.map(f => URL.createObjectURL(f)), [photos])
+  const cantSave = busy || !name.trim() || Object.values(checks).some(c => c.state === 'taken' || c.state === 'bad')
   const totalTags = rows.reduce((s, r) => s + (parseInt(r.qty, 10) || 0), 0)
 
   function update(key: number, patch: Partial<Row>) {
     setRows(rs => rs.map(r => (r.key === key ? { ...r, ...patch } : r)))
   }
 
+  /** Clears the form for the next product. The bin stays picked, since a batch usually goes in one bin. */
+  function startFresh() {
+    setName(''); setBrand(''); setCategory(''); setDescription(''); setExtra({}); setTags([])
+    setRows([newRow('One size')]); setPhotos([]); setChecks({}); setMsg('')
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!shop) return
+    // Two buttons share this form. Only "Save and print" goes to printing. The plain Save button,
+    // the Enter key and the Dazzle keyboard's green key all just save.
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null
+    const andPrint = submitter?.dataset.print === 'yes'
     const labels = rows.map(r => r.label.trim() || 'One size')
     if (new Set(labels.map(l => l.toLowerCase())).size !== labels.length) {
       setMsg('Two variations have the same name. Give each one a different name.')
@@ -102,7 +114,11 @@ export default function Intake() {
       }
 
       if (photos.length) await uploadPhotos(shop.id, item.id, photos)
-      navigate(`/labels?item=${item.id}`)
+      if (andPrint) { navigate(`/labels?item=${item.id}`); return }
+      setSaved({ id: item.id, name: name.trim(), lives: (variants ?? []).map(v => v.live_number as string), tags: totalTags })
+      startFresh()
+      setBusy(false)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err: any) {
       setMsg(fieldError(err?.message ?? 'Something went wrong saving this item.'))
       setBusy(false)
@@ -112,6 +128,18 @@ export default function Intake() {
   return (
     <form onSubmit={save} className="stack">
       <div className="page-head"><div><h1>Receive items</h1></div><Link to="/receive/bulk" className="btn outline-gold">Bulk receive from CSV</Link></div>
+
+      {saved && (
+        <section className="card stack success-card saved-note" role="status">
+          <b className="big-text">✓ Saved: {saved.name}</b>
+          <span>Live # {saved.lives.join(', ')} {saved.lives.length === 1 ? 'is' : 'are'} in your stock. No tags printed yet. Print them now or any time from the item's page.</span>
+          <div className="save-pair">
+            <Link className="btn gold big" to={`/labels?item=${saved.id}`}>Print {saved.tags === 1 ? 'its tag' : `its ${saved.tags} tags`} now</Link>
+            <Link className="btn ghost big" to={`/item/${saved.id}`}>See the item</Link>
+          </div>
+          <span className="muted small">The form below is clear and ready for your next product.</span>
+        </section>
+      )}
 
       <section className="card stack">
         <label>Item name<input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Nike Air Max 90" /></label>
@@ -170,7 +198,7 @@ export default function Intake() {
 
       <section className="card stack">
         <h2>Variations</h2>
-        <p className="muted small">Each variation (size, color…) gets its own Live Number. Leave Live # empty and the app picks one, or type the number you already gave it. Cost is what you paid, so the app can show your profit. Quantity is how many tags to print.</p>
+        <p className="muted small">Each variation (size, color…) gets its own Live Number. Leave Live # empty and the app picks one, or type the number you already gave it. Cost is what you paid, so the app can show your profit. Quantity is how many pieces you have (one tag each).</p>
         {rows.map(r => (
           <div key={r.key} className="variant-block">
           <div className="variant-row">
@@ -195,9 +223,16 @@ export default function Intake() {
       </section>
 
       {msg && <p className="danger-text">{msg}</p>}
-      <button className="btn primary big" disabled={busy || !name.trim() || Object.values(checks).some(c => c.state === 'taken' || c.state === 'bad')}>
-        {busy ? 'Saving…' : `Save and print ${totalTags} tag${totalTags === 1 ? '' : 's'}`}
-      </button>
+      <div className="save-pair">
+        {/* Plain Save comes first, so Enter and the keyboard's green key do the plain save. */}
+        <button className="btn primary big" data-print="no" disabled={cantSave}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+        <button className="btn outline-gold big" data-print="yes" disabled={cantSave}>
+          {busy ? 'Saving…' : `Save and print ${totalTags} tag${totalTags === 1 ? '' : 's'}`}
+        </button>
+      </div>
+      <p className="muted small center-text">Save keeps the product in your stock without printing. You can print its tags later from the item's page.</p>
     </form>
   )
 }
