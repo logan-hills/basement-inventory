@@ -3405,3 +3405,36 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .putaway-pick select { flex: 1 1 220px; min-height: 52px; font-size: 1.05rem; }
 .update-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--safe-b)); z-index: 60; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px; border-radius: 999px; background: var(--raised); border: 1px solid var(--gold); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-weight: 600; max-width: calc(100vw - 24px); }
 @media (max-width: 860px) { .update-bar { bottom: calc(96px + var(--safe-b)); } }
+
+/* Dazzle keyboard (TypingPad): big on-screen keys for when a paired scanner hides the phone's keyboard */
+.typing-pad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 400; padding: 8px 6px calc(8px + var(--safe-b)); background: #241A15; border-top: 2px solid var(--gold); box-shadow: 0 -10px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; animation: tp-up .18s var(--ease); }
+@keyframes tp-up { from { transform: translateY(40%); opacity: 0 } to { transform: none; opacity: 1 } }
+.tp-top { display: flex; gap: 6px; align-items: center; }
+.tp-gap { flex: 1; }
+.tp-tool { min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--raised); color: var(--text); font-size: 1.05rem; font-weight: 600; }
+.tp-hide { background: var(--gold); border-color: var(--gold); color: #2A1A0C; }
+.tp-letters, .tp-numwrap { display: flex; flex-direction: column; gap: 6px; }
+.tp-row { display: flex; gap: 5px; justify-content: center; }
+.tp-indent { padding: 0 4.5%; }
+.tp-key { flex: 1 1 0; min-width: 0; min-height: 50px; border-radius: 10px; border: 0; background: #4A372B; color: #FFF6E8; font-size: 1.4rem; font-weight: 600; box-shadow: 0 2px 0 rgba(0,0,0,.45); padding: 0; }
+.tp-key:active { background: var(--gold); color: #2A1A0C; transform: translateY(1px); }
+.tp-digit { min-height: 44px; font-size: 1.2rem; background: #3A2B22; }
+.tp-wide { flex: 1.5 1 0; font-size: 1.3rem; background: #2F241D; }
+.tp-wide.on { background: var(--gold-hi); color: #2A1A0C; }
+.tp-del { background: #2F241D; }
+.tp-space { flex: 4 1 0; font-size: 1.05rem; color: var(--muted); }
+.tp-enter { flex: 2 1 0; background: var(--emerald); color: #fff; font-size: 1.15rem; }
+.tp-numwrap { flex-direction: row; gap: 8px; }
+.tp-num { flex: 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tp-num .tp-key { min-height: 56px; font-size: 1.7rem; }
+.tp-sym { flex: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; align-content: start; }
+.tp-sym .tp-key { min-height: 52px; font-size: 1.25rem; background: #3A2B22; }
+.tp-show { position: fixed; right: 14px; bottom: calc(84px + var(--safe-b)); z-index: 400; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 26px; border: 0; background: var(--goldgrad); color: #2A1A0C; font-weight: 700; font-size: 1.1rem; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+@media (min-width: 700px) { .typing-pad { left: 50%; right: auto; transform: translateX(-50%); width: min(760px, 100%); border-radius: 22px 22px 0 0; border: 2px solid var(--gold); border-bottom: 0; } @keyframes tp-up { from { opacity: 0 } to { opacity: 1 } } .tp-key { min-height: 58px; } }
+@media print { .typing-pad, .tp-show { display: none !important; } }
+.tp-preview { display: flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 12px; background: #120C09; border: 1px solid var(--border-strong); overflow: hidden; }
+.tp-preview small { color: var(--gold); font-size: .9rem; white-space: nowrap; flex-shrink: 0; }
+.tp-preview b { font-size: 1.25rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; unicode-bidi: plaintext; flex: 1; }
+.tp-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -2px; background: var(--gold); animation: tp-blink 1s steps(1) infinite; }
+@keyframes tp-blink { 50% { opacity: 0 } }
+@media (max-height: 700px) { .tp-key { min-height: 42px; } .tp-num .tp-key { min-height: 46px; } .tp-sym .tp-key { min-height: 44px; } .tp-digit { min-height: 38px; } }

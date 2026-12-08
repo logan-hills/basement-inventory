@@ -7,6 +7,31 @@ import PrintNudge from '../components/PrintNudge'
 import { GEAR, GEAR_GROUPS, TEST_SIZES, amazonLink, type TestSize } from '../lib/gear'
 import { SCANNER_SPEED_MS } from '../lib/scanner'
 import { feedbackOk } from '../lib/feedback'
+import { PAD_MODES, onPadMode, padMode, setPadMode } from '../lib/typingPad'
+
+/** iPhones hide their keyboard while a scanner is paired: here's how typing still works. */
+function TypingWithScanner() {
+  const [mode, setMode] = useState(padMode())
+  useEffect(() => onPadMode(() => setMode(padMode())), [])
+  return (
+    <div className="card stack" id="typing">
+      <span className="eyebrow">Typing while your scanner is paired</span>
+      <p>A Bluetooth scanner counts as a keyboard, so your iPhone (and most Android phones) hide their own keyboard while it's paired. You can still type three ways:</p>
+      <ol className="stack tight-gap">
+        <li><b>The Dazzle keyboard.</b> Tap any box. If your phone's keyboard doesn't come up, our big keyboard pops up in its place. Tap <b>Hide ⌄</b> to put it away, and the gold <b>Keyboard</b> button to bring it back.</li>
+        <li><b>Double-press your scanner's button.</b> On the Eyoyo and NetumScan, two quick presses bring your phone's own keyboard back. Two more hide it again.</li>
+        <li><b>Turn the scanner off</b> (or tap it in Bluetooth settings and choose Disconnect) when you're done scanning.</li>
+      </ol>
+      <span className="eyebrow">Dazzle keyboard</span>
+      <div className="chips" role="radiogroup" aria-label="Dazzle keyboard">
+        {PAD_MODES.map(m => (
+          <button key={m.k} type="button" role="radio" aria-checked={mode === m.k} className={`chip ${mode === m.k ? 'on' : ''}`} onClick={() => setPadMode(m.k)}>{m.label}</button>
+        ))}
+      </div>
+      <p className="muted small">{PAD_MODES.find(m => m.k === mode)?.hint} This choice is saved on this phone.</p>
+    </div>
+  )
+}
 
 type ScanResult = { code: string; avgMs: number | null; ending: 'Enter' | 'Tab' }
 
@@ -160,6 +185,7 @@ export default function Gear() {
           <div><h2 style={{ fontSize: '1.35rem' }}>Check it works</h2><p className="muted">Two quick tests. Do them once when your gear arrives.</p></div>
         </div>
         <div className="no-print"><ScannerTest /></div>
+        <div className="no-print"><TypingWithScanner /></div>
         <TestPrint />
       </section>
 
