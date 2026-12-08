@@ -3452,3 +3452,7 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 @media (max-width: 600px) { .save-pair { grid-template-columns: 1fr; } }
 .saved-note .big-text { font-size: 1.25rem; }
 .saved-note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Print tags: Back and Done at the top, big Done at the bottom */
+.print-nav { display: flex; justify-content: space-between; gap: 12px; }
+.print-nav .btn { min-height: 48px; font-size: 1.05rem; padding: 0 22px; }
+.done-btn { margin-top: 4px; }

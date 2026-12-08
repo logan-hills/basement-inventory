@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/data'
 import CrispQr from '../components/CrispQr'
@@ -170,9 +170,17 @@ export default function Labels() {
   const qrIn = format === 'dymoThermal' ? 0.5 : safe ? Math.min(f.label.h - 0.38, f.label.w * 0.28) : f.label.h - 0.3
   const tagFor = (t: Tag) => <RollTag t={t} sale={saleFor(t)} widthIn={f.label.w} qrIn={qrIn} dpi={dymo ? 300 : 203} roomy={format === 'dymoThermal'} safe={safe} />
 
+  // Back returns to the screen you came from (item page, Stock…); Done always goes to Stock.
+  const navigate = useNavigate()
+  const goBack = () => { if (window.history.length > 1 && (window.history.state?.idx ?? 0) > 0) navigate(-1); else navigate('/inventory') }
+
   return (
     <div className="labels-page stack">
       <style>{head4 ? `@page { size: 4in ${f.page.w}in; margin: 0; }` : pageCss(f, turned)}</style>
+      <div className="no-print print-nav">
+        <button type="button" className="btn ghost" onClick={goBack}>‹ Back</button>
+        <Link to="/inventory" className="btn gold">Done</Link>
+      </div>
       <h1 className="no-print">{style === 'sale' ? 'Sale tags' : tagsParam ? 'Reprint tags' : 'Print tags'}{title ? `: ${title}` : ''}</h1>
       {loading ? <p className="muted">Loading…</p> : tags.length === 0 ? (
         <p className="muted">No tags to print. <Link to="/inventory" className="link-text">Back to inventory</Link></p>
@@ -262,6 +270,7 @@ export default function Labels() {
               <PrintNudge w={printed.w} h={printed.h} label={dymo ? `DYMO ${format === 'dymo30336' ? '30336' : '30252'} labels` : format === 'dymoThermal' ? 'DYMO labels in your thermal printer' : undefined} />
               </>
             )}
+            <Link to="/inventory" className="btn ghost big done-btn">✓ Done, back to Stock</Link>
             <p className="muted small">Need a printer or labels? See <Link to="/gear">Recommended gear</Link>.</p>
           </section>
         </div>
