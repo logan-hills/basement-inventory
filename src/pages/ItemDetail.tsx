@@ -8,6 +8,7 @@ import DamageSheet from '../components/DamageSheet'
 import SwipeRow from '../components/SwipeRow'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
+import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
 type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; units: UnitRow[] }
@@ -26,6 +27,8 @@ export default function ItemDetail() {
   const [damage, setDamage] = useState<{ id: string; tag_code: string; label: string } | null>(null)
   const [addQty, setAddQty] = useState<Record<string, number>>({})
   const [newTags, setNewTags] = useState<Record<string, string[]>>({})
+  const [liveEdit, setLiveEdit] = useState<{ id: string; value: string; note: string; bad: boolean; busy: boolean } | null>(null)
+  const [liveChanged, setLiveChanged] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -106,6 +109,25 @@ export default function ItemDetail() {
     load()
   }
 
+  async function saveLiveNumber(v: VariantRow) {
+    if (!shop || !liveEdit) return
+    const live = cleanLiveNumber(liveEdit.value)
+    if (!live) { setLiveEdit({ ...liveEdit, note: live === '' ? 'Type the Live Number you want, like 4821.' : BAD_LIVE_NUMBER, bad: true }); return }
+    if (live === v.live_number) { setLiveEdit(null); return }
+    setLiveEdit({ ...liveEdit, busy: true, note: 'Checking…', bad: false })
+    try {
+      const owner = await liveNumberOwner(shop.id, live, v.id)
+      if (owner) { setLiveEdit({ ...liveEdit, busy: false, note: takenMessage(live, owner, false), bad: true }); return }
+      const { renamed } = await changeLiveNumber(shop.id, v.id, live)
+      setLiveEdit(null)
+      setLiveChanged(renamed > 0 ? v.id : null)
+      toast(renamed > 0 ? `Live # is now ${live}. Print new tags for ${renamed === 1 ? 'this piece' : `these ${renamed} pieces`}.` : `Live # is now ${live}.`, { kind: 'ok' })
+      load()
+    } catch (err: any) {
+      setLiveEdit({ ...liveEdit, busy: false, note: err?.message ?? 'Could not change the Live Number.', bad: true })
+    }
+  }
+
   async function onPhotos(files: FileList | null) {
     if (!shop || !item || !files?.length) return
     toast('Uploading photos…')
@@ -182,6 +204,26 @@ export default function ItemDetail() {
                 <div className="hit-text"><b>{v.label}</b><span className="muted">{money(v.price)} · {inStock.length} in stock</span></div>
                 <div className="row-gap"><Link to={`/labels?variant=${v.id}`} className="btn ghost">Print tags</Link><Link to={`/labels?variant=${v.id}&style=sale`} className="btn ghost sale-link">Sale tags</Link></div>
               </div>
+              {liveEdit?.id === v.id ? (
+                <div className="live-edit">
+                  <b>Use your own Live Number</b>
+                  <span className="muted small">Already told buyers a number for this one? Type it here. The app makes sure no other item or variation in your shop has it.</span>
+                  <div className="live-edit-row">
+                    <label>New Live #
+                      <input inputMode="numeric" maxLength={5} autoFocus value={liveEdit.value} placeholder={v.live_number}
+                        onChange={e => setLiveEdit({ ...liveEdit, value: e.target.value.replace(/[^0-9#]/g, ''), note: '', bad: false })}
+                        onKeyDown={e => { if (e.key === 'Enter') saveLiveNumber(v) }} />
+                    </label>
+                    <button className="btn primary" disabled={liveEdit.busy} onClick={() => saveLiveNumber(v)}>{liveEdit.busy ? 'Saving…' : 'Save number'}</button>
+                    <button className="btn ghost" disabled={liveEdit.busy} onClick={() => setLiveEdit(null)}>Cancel</button>
+                  </div>
+                  {liveEdit.note && <span className={liveEdit.bad ? 'danger-text' : 'muted'} role="status">{liveEdit.bad ? '✗ ' : ''}{liveEdit.note}</span>}
+                  {v.units.length > 0 && <span className="muted small">Heads up: the {v.units.length} tag{v.units.length === 1 ? '' : 's'} for this variation will be renamed to the new number (like {v.live_number}-001 becomes NEW-001). Print new tags and swap them on, because the old tags won't scan after the change.</span>}
+                </div>
+              ) : (
+                <button className="link-btn live-change" onClick={() => { setLiveChanged(null); setLiveEdit({ id: v.id, value: '', note: '', bad: false, busy: false }) }}>Change Live # {v.live_number}</button>
+              )}
+              {liveChanged === v.id && <Link to={`/labels?variant=${v.id}`} className="btn gold">Print the new tags for #{v.live_number}</Link>}
               <div className="row3">
                 <label>Price
                   <input inputMode="decimal" defaultValue={v.price ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'price', e.target.value)} />
