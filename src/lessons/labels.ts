@@ -106,7 +106,7 @@ const lesson: Lesson = {
         { text: 'On a hang tag looped through the strap ring', best: true, feedback: 'Easy to scan, comes off clean, and the bag stays perfect.' },
         { text: 'Skip the tag, you\'ll remember which bag it is', feedback: 'You might. Your helper won\'t, and the pick screen can\'t scan your memory.' },
       ] },
-    { queen: "Never let printed tags sit in a pile. Tags that wait get mixed up.", kind: 'learn', title: 'Tag the moment you print', text: 'Tags sitting in a pile are how pieces get mixed up. Print by variation, tag those pieces, then move to the next. The tag codes run in order (4821-001, 4821-002…), so you can see right away if one is missing.' },
+    { queen: "Never let printed tags sit in a pile. Tags that wait get mixed up.", kind: 'learn', title: 'Tag the moment you print', text: 'Tags sitting in a pile are how pieces get mixed up. Print by variation, tag those pieces, then move to the next. The tag codes run in order (4821-001, 4821-002…), so you can see right away if one is missing. All tagged? Tap the gold Done at the top, or ✓ Done, back to Stock at the bottom, to go back to your Stock list. ‹ Back takes you to the screen you came from, like the item page.' },
 
     { chapter: 'Fix it fast', kind: 'learn', title: 'Troubleshooting', text: 'Most printing problems take under a minute to fix.',
       table: { head: ['Problem', 'Fix'], rows: [
