@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { loadBins, type Bin } from '../lib/locations'
+import { loadBins, type Bin, binLabel } from '../lib/locations'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { addUnits, uploadPhotos } from '../lib/data'
@@ -123,7 +123,7 @@ export default function Intake() {
           <label>Put in bin (optional)
             <select value={binId} onChange={e => setBinId(e.target.value)}>
               <option value="">No bin yet</option>
-              {bins.map(b => <option key={b.id} value={b.id}>{b.code}</option>)}
+              {bins.map(b => <option key={b.id} value={b.id}>{binLabel(b)}</option>)}
             </select>
           </label>
         )}

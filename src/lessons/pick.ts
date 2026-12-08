@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",
   },
-  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx'], updated: '2026-12-08',
   slides: [
     { chapter: 'Why scan twice', kind: 'learn', title: 'The grocery store way', nova: 'This is the part that makes buyers trust you. Let\'s make it foolproof.',
       text: 'At the grocery store, every item gets scanned at the register, so you pay for exactly what\'s in your cart. Pick and pack works the same way: scan the piece, then scan the buyer\'s box. The two scans together prove the right piece went to the right person.',
@@ -49,7 +49,7 @@ const lesson: Lesson = {
       visual: { type: 'compare', style: 'dodont', caption: 'How you lay out boxes decides how often they get mixed up.', left: { title: 'Do', items: ['One straight row, in label order', 'Names facing you', 'Bigger orders at the end'] }, right: { title: 'Don\'t', items: ['A pile of open mailers', 'Labels added at the end', 'Two buyers\' boxes touching with no label'] } },
       points: ['A long table, or the floor along a wall', 'Labels facing you so you can read the names', 'Bigger orders at the end of the row, so they don\'t block the small ones', 'Thank-you cards and tissue already within reach'] },
 
-    { chapter: 'Pick', kind: 'learn', title: 'Big and clear on your phone', text: 'Tap Pick. The next item fills the screen: its photo, the big Live #, and exactly where it lives in four big boxes: Aisle, Section, Shelf and Bin. If the product has a UPC, its barcode shows too.',
+    { chapter: 'Pick', kind: 'learn', title: 'Big and clear on your phone', text: 'Tap Pick. The next item fills the screen: its photo, the big Live #, and exactly where it lives in four big boxes: Aisle, Section, Shelf and Bin. If the product has a UPC, its barcode shows too. Using named bins instead of aisles? You\'ll see the bin code big, like BIN-007, with its name under Look for, such as Blue tote by the door.',
       points: ['Walk the list in order: it\'s sorted by bin, so you never double back', 'Clip a scanner onto your iPhone and scan the tag or the product barcode', 'Then scan the customer\'s box'],
       screen: { title: 'Picking', rows: ['#4821 Gold hoop set', 'Aisle 1 · Section 2 · Shelf B · Bin 03', 'For Keisha J.'], buttons: ['Picked it', 'Can\'t find it', 'Skip for now'], highlight: 'Picked it' } },
     { kind: 'learn', title: 'Pick the whole live at once', text: 'Picking order by order means walking to the same bin again and again. Pick the whole live in one walk instead: the list groups every buyer who needs the same piece, so you grab all 4 pairs of hoops at once, then drop each pair in its box.',

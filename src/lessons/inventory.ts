@@ -46,7 +46,7 @@ const lesson: Lesson = {
         ['Add a price', 'Shows up when a piece has no price. Type it and Save'],
         ['Got more of these?', 'Tap + for how many you found, then Add. Each gets its own tag'],
         ['Print the new tags', 'Appears right after you add, and prints only the new ones'],
-        ['Put them in a bin', 'Choose a bin and tap Move. Every piece of that Live # goes in'],
+        ['Put them in a bin', 'Choose a bin and tap Move. Every piece of that Live # goes in. Named bins show their name, like BIN-002 · Shoe rack'],
         ['Some are damaged or missing', 'Takes broken or lost pieces out of stock'],
         ['Edit details', 'Opens the full item page for photos, brand, tags and more. Under each gold Live # there is also Change Live #, for when you want a number buyers already know (the app checks no other item has it)'],
       ] } },

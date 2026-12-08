@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { binCode, binName, loadBins, type Bin } from '../lib/locations'
+import { binCode, binName, createSimpleBins, isSimpleBin, loadBins, nextSimpleBinNumber, simpleBinCode, type Bin } from '../lib/locations'
 import Sheet from '../components/Sheet'
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -27,6 +27,23 @@ export default function Warehouse() {
   const [levels, setLevels] = useState('4')
   const [perLevel, setPerLevel] = useState('2')
   const [busy, setBusy] = useState(false)
+
+  // "New bin" sheet: just a name and how many. No aisles needed.
+  const [making, setMaking] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [howMany, setHowMany] = useState(1)
+  const [made, setMade] = useState<Bin[] | null>(null)
+  function openNewBin() { setNewName(''); setHowMany(1); setMade(null); setMaking(true) }
+  async function makeBins() {
+    if (!shop) return
+    setBusy(true)
+    try {
+      const b = await createSimpleBins(shop.id, bins ?? [], newName, howMany)
+      setMade(b)
+      load()
+    } catch (e: any) { toast(e.message, { kind: 'bad' }) }
+    setBusy(false)
+  }
 
   const load = useCallback(async () => {
     const [b, u] = await Promise.all([
@@ -99,10 +116,16 @@ export default function Warehouse() {
     load()
   }
 
+  const aisleBins = useMemo(() => (bins ?? []).filter(b => !isSimpleBin(b)), [bins])
+  const simpleBins = useMemo(() => (bins ?? []).filter(isSimpleBin), [bins])
+  const [sq, setSq] = useState('')
+  const simpleShown = simpleBins.filter(b => !sq || b.code.toLowerCase().includes(sq.toLowerCase()) || b.name.toLowerCase().includes(sq.toLowerCase()))
+  const nextNo = nextSimpleBinNumber(bins ?? [])
+
   // Map structure: aisle → section → level → bins
   const tree = useMemo(() => {
     const t = new Map<number, Map<number, Map<string, Bin[]>>>()
-    for (const b of bins ?? []) {
+    for (const b of aisleBins) {
       if (b.aisle == null || b.section == null || !b.level) continue
       if (!t.has(b.aisle)) t.set(b.aisle, new Map())
       const a = t.get(b.aisle)!
@@ -112,9 +135,9 @@ export default function Warehouse() {
       s.get(b.level)!.push(b)
     }
     return t
-  }, [bins])
+  }, [aisleBins])
 
-  const shown = (bins ?? []).filter(b => !q || b.code.toLowerCase().includes(q.toLowerCase()) || b.name.toLowerCase().includes(q.toLowerCase()))
+  const shown = aisleBins.filter(b => !q || b.code.toLowerCase().includes(q.toLowerCase()) || b.name.toLowerCase().includes(q.toLowerCase()))
   const maxCount = Math.max(1, ...Object.values(counts))
 
   return (
@@ -123,26 +146,50 @@ export default function Warehouse() {
         <div><h1>Warehouse</h1></div>
         <div className="row-gap">
           {bins && bins.length > 0 && <Link className="btn ghost" to="/bin-labels">Print bin labels</Link>}
-          <button className="btn primary" onClick={openLayout}>{bins && bins.length ? 'Edit layout' : '+ Add bins'}</button>
+          <button className="btn primary" onClick={openNewBin}>+ New bin</button>
         </div>
       </div>
 
       {bins && bins.length === 0 && (
-        <div className="empty card">
-          <b>Set up your warehouse</b>
-          <span className="muted">Every bin gets an address: aisle number, section number, shelf level letter and bin number, like <b className="gold mono">A3-S2-C-01</b>. Bins hold many different items. Create them in one go, print their labels, then scan a bin and its items to put stock away.</span>
-          <button className="btn primary" onClick={() => setCreating(true)}>Create bins</button>
+        <div className="empty card wh-start">
+          <b>Make your first bin</b>
+          <span className="muted">A bin is any spot you keep stock: a tote, a box, a rack, a corner shelf. Give it a name you'll know, like <b>Blue tote by the door</b>. The app gives it a short code like <b className="gold mono">BIN-001</b> to print and scan. No map or aisles needed.</span>
+          <button className="btn primary big" onClick={openNewBin}>Make a bin</button>
+          <button className="link-btn" onClick={openLayout}>Have neat rows of shelves? Lay out aisles instead (optional)</button>
         </div>
       )}
 
-      {bins && bins.length > 0 && (
+      {simpleBins.length > 0 && (
+        <section className="stack">
+          <div className="row-gap wh-simple-head">
+            <h2>Your bins</h2>
+            <span className="muted small">{simpleBins.length} bin{simpleBins.length === 1 ? '' : 's'} · {simpleBins.reduce((a, b) => a + (counts[b.id] ?? 0), 0)} pieces put away</span>
+          </div>
+          {simpleBins.length > 8 && <input type="search" className="search" placeholder="Find a bin by name or code" value={sq} onChange={e => setSq(e.target.value)} />}
+          <div className="bin-tiles">
+            {simpleShown.map(b => {
+              const n = counts[b.id] ?? 0
+              return (
+                <button key={b.id} className={`bin-tile ${n ? 'full' : ''}`} onClick={() => navigate(`/bin/${b.id}`)} aria-label={`${b.name}, ${b.code}, ${n} pieces`}>
+                  <span className="bin-tile-code mono">{b.code}</span>
+                  <b className="bin-tile-name">{b.name}</b>
+                  <span className="muted small">{n ? `${n} piece${n === 1 ? '' : 's'}` : 'Empty'}</span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      {aisleBins.length > 0 && simpleBins.length > 0 && <h2>Aisles and shelves</h2>}
+      {aisleBins.length > 0 && (
         <>
           <div className="row-gap">
             <div className="seg" role="tablist">
               <button role="tab" aria-selected={view === 'map'} className={view === 'map' ? 'on' : ''} onClick={() => setView('map')}>Map</button>
               <button role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>List</button>
             </div>
-            <span className="muted small">{bins.length} bins · {Object.values(counts).reduce((a, b) => a + b, 0)} units shelved</span>
+            <span className="muted small">{aisleBins.length} bins · {aisleBins.reduce((a, b) => a + (counts[b.id] ?? 0), 0)} units shelved</span>
           </div>
 
           {view === 'map' && (
@@ -208,9 +255,48 @@ export default function Warehouse() {
         </>
       )}
 
-      <Sheet open={creating} onClose={() => setCreating(false)} title={bins && bins.length ? 'Edit warehouse layout' : 'Add bins'}>
+      {bins && bins.length > 0 && (
+        <div className="card wh-layout-note">
+          <div>
+            <b>{aisleBins.length ? 'Aisle layout' : 'Aisle layout (optional)'}</b>
+            <span className="muted small">{aisleBins.length ? 'Add or change rows of shelving with addresses like A3-S2-C-01.' : 'Only if your space has neat rows of shelves. Your named bins keep working either way.'}</span>
+          </div>
+          <button className="btn ghost" onClick={openLayout}>{aisleBins.length ? 'Edit aisle layout' : 'Lay out aisles'}</button>
+        </div>
+      )}
+
+      <Sheet open={making} onClose={() => setMaking(false)} title={made ? 'Your bin is ready' : 'New bin'}>
+        {made ? (
+          <div className="stack">
+            <p className="ok-box">{made.length === 1 ? <><b className="mono">{made[0].code}</b> · {made[0].name} is ready.</> : <>{made.length} bins are ready: <b className="mono">{made[0].code}</b> to <b className="mono">{made[made.length - 1].code}</b>.</>}</p>
+            <p className="muted">Print the label, stick it on the bin, then scan it on Scan to put items away there.</p>
+            <Link className="btn primary big" to={`/bin-labels?ids=${made.map(b => b.id).join(',')}`}>Print {made.length === 1 ? 'its label' : `${made.length} labels`}</Link>
+            <button className="btn ghost big" onClick={openNewBin}>Make another bin</button>
+          </div>
+        ) : (
+          <div className="stack">
+            <label>What do you call it?
+              <input value={newName} maxLength={60} placeholder="Like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !busy) makeBins() }} />
+            </label>
+            <span className="muted small">Optional. Use whatever helps you find it. You can change it later.</span>
+            <label>How many bins?</label>
+            <div className="stepper wh-count" role="group" aria-label="How many bins">
+              <button type="button" onClick={() => setHowMany(n => Math.max(1, n - 1))} aria-label="One less" disabled={howMany <= 1}>−</button>
+              <input inputMode="numeric" value={howMany} aria-label="How many bins" onChange={e => setHowMany(Math.min(50, Math.max(1, parseInt(e.target.value.replace(/\D/g, '') || '1', 10))))} />
+              <button type="button" onClick={() => setHowMany(n => Math.min(50, n + 1))} aria-label="One more" disabled={howMany >= 50}>+</button>
+            </div>
+            <p className="muted">
+              Label code{howMany > 1 ? 's' : ''}: <b className="gold mono">{simpleBinCode(nextNo)}</b>{howMany > 1 && <> to <b className="gold mono">{simpleBinCode(nextNo + howMany - 1)}</b></>}
+              {howMany > 1 && newName.trim() && <>, named {newName.trim()} 1, {newName.trim()} 2…</>}
+            </p>
+            <button className="btn primary big" disabled={busy} onClick={makeBins}>{busy ? 'Making…' : `Make ${howMany} bin${howMany === 1 ? '' : 's'}`}</button>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={creating} onClose={() => setCreating(false)} title={aisleBins.length ? 'Edit aisle layout' : 'Lay out aisles'}>
         <div className="stack">
-          <p className="muted">Set how the aisles should look. New bins are added, and bins in these aisles that no longer fit can be removed. To change one aisle only, set First and Last aisle to that number.</p>
+          <p className="muted">Optional, for neat rows of shelving. Your named bins (BIN-001 and up) are never touched here. Set how the aisles should look. New bins are added, and bins in these aisles that no longer fit can be removed. To change one aisle only, set First and Last aisle to that number.</p>
           <div className="row2">
             <label>First aisle #<input inputMode="numeric" value={aisleFrom} onChange={e => setAisleFrom(e.target.value.replace(/\D/g, ''))} /></label>
             <label>Last aisle #<input inputMode="numeric" value={aisleTo} onChange={e => setAisleTo(e.target.value.replace(/\D/g, ''))} /></label>

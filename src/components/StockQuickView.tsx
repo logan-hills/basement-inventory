@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Sheet from './Sheet'
 import Icon from './Icon'
 import { addUnits, money } from '../lib/data'
-import { loadBins, loadSiblings, moveUnitsTogether, type Bin } from '../lib/locations'
+import { loadBins, loadSiblings, moveUnitsTogether, type Bin, binLabel } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
@@ -130,7 +130,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
               <div className="qv-stepper-row">
                 <select value={bin} onChange={e => setBin(e.target.value)} aria-label="Choose a bin">
                   <option value="">Choose a bin…</option>
-                  {(bins ?? []).map(b => <option key={b.id} value={b.id}>{b.code}</option>)}
+                  {(bins ?? []).map(b => <option key={b.id} value={b.id}>{binLabel(b)}</option>)}
                 </select>
                 <button className="btn primary" disabled={!bin || busy} onClick={putAway}>Move</button>
               </div>

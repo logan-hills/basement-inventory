@@ -3,7 +3,7 @@ import Sheet from './Sheet'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { loadBins, type Bin } from '../lib/locations'
+import { loadBins, type Bin, binLabel } from '../lib/locations'
 import { EXTRA_FIELDS, fieldError } from '../lib/itemFields'
 import type { StockRow } from '../lib/stock'
 
@@ -172,7 +172,7 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
             <label>Move everything in stock to a bin
               <select value={bin} onChange={e => setBin(e.target.value)}>
                 <option value="">Don't move</option>
-                {bins.map(b => <option key={b.id} value={b.id}>{b.code}</option>)}
+                {bins.map(b => <option key={b.id} value={b.id}>{binLabel(b)}</option>)}
               </select>
             </label>
           )}
