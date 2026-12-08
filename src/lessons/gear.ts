@@ -21,7 +21,7 @@ const lesson: Lesson = {
     welcome: "Good tools make hard work feel easy, but you don't need the most expensive tools to run a great shop. Here's the gear I'd pick for you, and how to set it up so it works the first time.",
     signoff: "Start with what you need today, test everything before a big night, and upgrade when your sales tell you to. Now go make those happy beeps.",
   },
-  covers: ['src/pages/Gear.tsx', 'src/lib/gear.ts', 'src/lib/scanner.ts', 'src/lib/printImage.ts', 'src/pages/Receipt.tsx', 'src/lib/printNudge.ts'], updated: '2026-11-25',
+  covers: ['src/pages/Gear.tsx', 'src/lib/gear.ts', 'src/lib/scanner.ts', 'src/lib/printImage.ts', 'src/pages/Receipt.tsx', 'src/lib/printNudge.ts'], updated: '2026-12-08',
   slides: [
     { chapter: 'Your starter kit', kind: 'learn', title: 'Three things run the whole warehouse', nova: 'Shopping for gear is the fun part. Let\'s spend smart so every dollar pays you back.',
       text: 'You need three things to run Dazzle Warehouse like the big stores do: a scanner, one thermal label printer, and the right rolls of labels. Everything on the Recommended gear page has been picked to work smoothly with the app, so you\'re not guessing on Amazon at midnight.',
@@ -40,7 +40,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Three scanners, three budgets', text: 'Pick the one that fits how you work.',
       table: { head: ['Scanner', 'Best for', 'Good to know'], rows: [
         ['Eyoyo Bluetooth pocket scanner', 'iPhone picking. Clip it to your phone.', 'Pairs by Bluetooth. Can hide the iPhone keyboard while paired.'],
-        ['NetumScan handheld', 'The receiving table, on a budget', 'USB plug and play. Reads regular barcodes.'],
+        ['NetumScan handheld', 'The receiving table, on a budget', 'USB plug and play. Reads striped barcodes only (bin labels, older tags). Item tags are QR codes now, so pick the 2D version.'],
         ['Pro wireless 1D/2D scanner', 'Big warehouses and busy weeks', 'Longer range, faster reads, all-day battery'],
       ] },
       example: 'Dee tags at her dining table with the NetumScan plugged into her laptop, and picks orders in the basement with the Eyoyo clipped to her iPhone. Two scanners, under $80 together.' },
