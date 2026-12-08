@@ -21,8 +21,8 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
   useEffect(() => { try { const v = localStorage.getItem(key); setMiddleState(v == null ? w < 3.5 : v === '1') } catch { /* ignore */ } }, [key, w])
   const setMiddle = (v: boolean) => { setMiddleState(v); try { localStorage.setItem(key, v ? '1' : '0') } catch { /* ignore */ } }
   // Turned tags (DYMO) move toward their top or bottom; flat tags (2 x 1 roll) move left or right.
-  // v5 for flat tags: starts fresh from the tested 2 x 1 default (the print landed about 5 mm left of the label).
-  const shiftKey = turn ? `directShift4:${w}x${h}` : `directShift5:${w}x${h}`
+  // v6 for flat tags: starts centered again. The roll lands a few mm either way from run to run, so the tag's wide border handles it.
+  const shiftKey = turn ? `directShift4:${w}x${h}` : `directShift6:${w}x${h}`
   const readShift = () => { try { const v = localStorage.getItem(shiftKey); return v == null ? defaultShiftMm : Number(v) || 0 } catch { return defaultShiftMm } }
   const [shift, setShiftState] = useState(readShift)
   const setShift = (v: number) => { const n = Math.max(-15, Math.min(15, v)); setShiftState(n); try { localStorage.setItem(shiftKey, String(n)) } catch { /* ignore */ } }

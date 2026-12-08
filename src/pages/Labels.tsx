@@ -167,7 +167,7 @@ export default function Labels() {
 
   // Room for the QR code: the label's height less its white border. DYMO-in-thermal keeps a wider band top and bottom.
   const safe = f.group !== 'dymo' && format !== 'dymoThermal'
-  const qrIn = format === 'dymoThermal' ? 0.5 : safe ? f.label.h - 0.38 : f.label.h - 0.3
+  const qrIn = format === 'dymoThermal' ? 0.5 : safe ? Math.min(f.label.h - 0.38, f.label.w * 0.28) : f.label.h - 0.3
   const tagFor = (t: Tag) => <RollTag t={t} sale={saleFor(t)} widthIn={f.label.w} qrIn={qrIn} dpi={dymo ? 300 : 203} roomy={format === 'dymoThermal'} safe={safe} />
 
   return (
@@ -240,7 +240,7 @@ export default function Labels() {
               const bf: LabelFormat = FORMATS[format]
               const base = printedPage(bf, !!bf.turn)
               return <DirectPrint w={base.w} h={base.h} turn={!!bf.turn} count={pages.length} sizeName={sizeText(bf.label.w, bf.label.h)}
-                prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : format === 'roll2x1' ? 4 : 0} />
+                prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : 0} />
             })() : (
               <>
                 {single && tags.length > 1 && <button className="btn ghost big" onClick={printTest}>Print 1 test tag</button>}
