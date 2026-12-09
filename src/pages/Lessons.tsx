@@ -329,7 +329,7 @@ export default function Lessons() {
                 <div className="nova-presents-text">
                   <span className="uni-feature-tag">✦ Nova presents · new</span>
                   <b className="np-title">Step-by-step courses, read to you by Nova</b>
-                  <p>Publish your first book, sell digital products, and more. Every course walks you through it one step at a time, with pictures, videos to watch and Nova reading along if you like.</p>
+                  <p>Open your live business, read your live numbers, publish your first book, sell digital products and more. Every course walks you through it one step at a time, with pictures, videos to watch and Nova reading along if you like.</p>
                 </div>
                 <div className="uni-rows">{NOVA_PRESENTS.map(id => lessonById(id)).filter((l): l is Lesson => !!l).map(row)}</div>
               </div>
