@@ -23,18 +23,25 @@ export type Visual = { caption?: string } & (
   | { type: 'bars'; unit?: string; prefix?: string; max?: number; bars: { label: string; value: number; note?: string; hl?: boolean }[] }
   | { type: 'stats'; stats: { value: string; label: string }[] }
   | { type: 'split'; total?: string; parts: { label: string; value: number; note?: string }[] }
+  /** page: a book page drawn to show bleed (past the cut), the trim line and the safe margins. Sizes are plain labels like '0.125 in'. */
+  | { type: 'page'; trim: string; bleed?: string; outside: string; gutter: string; note?: string }
 )
 
-/** Fields any slide can carry: a chapter heading, Nova's own line for this slide, and a tip in the Queen's own voice.
+/** A video (or free video library) for further support. Only link real, current videos from official or well-known channels:
+    check every link before it goes in, and never make one up. */
+export type Video = { title: string; by: string; url: string; minutes?: number }
+
+/** Fields any slide can carry: a chapter heading, Nova's own line for this slide, a tip in the Queen's own voice,
+    and `watch`: a video that shows this step for real (opens in a new tab).
     QUEEN RULE: the Queen (our CEO) curates every lesson. Give each lesson a `queen` note and at least two slides a `queen` tip:
     practical, warm advice in her voice, the kind she'd tell her own sellers. Never invent facts about her life. */
-type Common = { chapter?: string; nova?: string; queen?: string }
+type Common = { chapter?: string; nova?: string; queen?: string; watch?: Video }
 
 export type Slide = Common & (
   /** Teach: a title, body text, optional bullet points, a worked table, a real-life example and a tip. */
   | { kind: 'learn'; title: string; text: string; points?: string[]; screen?: Screen; table?: Table; visual?: Visual; term?: { word: string; meaning: string }; example?: string; tip?: string }
-  /** Step by step: a numbered walkthrough, each step with what to do and how (optionally an example). */
-  | { kind: 'howto'; title: string; text?: string; steps: { title: string; detail: string; example?: string }[]; tip?: string }
+  /** Step by step: a numbered walkthrough, each step with what to do and how (optionally an example, and a picture of the screen). */
+  | { kind: 'howto'; title: string; text?: string; steps: { title: string; detail: string; example?: string; screen?: Screen }[]; tip?: string }
   /** Key takeaways: the short summary that closes a module, like a work training. */
   | { kind: 'recap'; title: string; points: string[] }
   /** A ready-to-use script or template the seller can copy and make her own. */
@@ -65,11 +72,12 @@ export const INTERACTIVE: SlideKind[] = [...GRADED, 'reflect', 'checklist']
 export type Source = { org: string; title: string; url: string }
 
 /** Business courses are grouped into schools on the University page. */
-export type School = 'Strategy and growth' | 'Make it official' | 'Money and buying' | 'Brand and marketing' | 'Launching your website' | 'Social media' | 'Tools and apps' | 'AI know-how' | 'Platforms and trends' | 'Operations' | 'Customer care' | 'Mindset and motivation' | 'Life and legacy' | 'Build your team'
+export type School = 'Publishing and digital products' | 'Strategy and growth' | 'Make it official' | 'Money and buying' | 'Brand and marketing' | 'Launching your website' | 'Social media' | 'Tools and apps' | 'AI know-how' | 'Platforms and trends' | 'Operations' | 'Customer care' | 'Mindset and motivation' | 'Life and legacy' | 'Build your team'
 export const SCHOOLS: { id: School; blurb: string; tone: string; icon: string }[] = [
   { id: 'Mindset and motivation', blurb: 'Grow the business by growing you: mindset, passion that lasts, staying power, and taking your seat at the table.', tone: 'rose', icon: 'heart' },
   { id: 'Life and legacy', blurb: 'The owner behind the shop: make room for family, rest without guilt, and build wealth that outlasts you.', tone: 'garnet', icon: 'heart' },
   { id: 'Build your team', blurb: 'From one-woman show to boss: build the hiring process, interview like a hiring manager, onboard your first employee and grow a team.', tone: 'cognac', icon: 'users' },
+  { id: 'Publishing and digital products', blurb: 'Write it once, sell it forever: publish on Amazon KDP and Barnes & Noble, set up a book that prints right, and sell digital products.', tone: 'champagne', icon: 'lessons' },
   { id: 'Strategy and growth', blurb: 'Plan like a CEO: find your strengths and weak spots, set the goals, grow on purpose, and stay ahead.', tone: 'onyx', icon: 'trend' },
   { id: 'Make it official', blurb: 'Licenses, EIN, sales tax and calm tax seasons. Run it like a real business.', tone: 'gold', icon: 'reports' },
   { id: 'Money and buying', blurb: 'Manage your money, buy smarter and build vendors who look out for you.', tone: 'teal', icon: 'dollar' },
@@ -100,6 +108,8 @@ export type Lesson = {
   route?: { to: string; label: string }
   /** Which school a business course belongs to. */
   school?: School
+  /** Videos for further support (official or well-known channels), shown on the cover and the finish page. */
+  videos?: Video[]
   /** Reputable sources the lesson draws on, cited in the lesson. */
   sources?: Source[]
   /** Source files this lesson teaches. Used by lessons:check. */

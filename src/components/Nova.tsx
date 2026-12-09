@@ -239,7 +239,7 @@ export function Nova({ mood = 'happy', size = 96, className = '', talking = fals
 }
 
 /** Nova with a speech bubble. The text types on so she feels like she's talking. */
-export function NovaSays({ mood = 'happy', children, size = 84, side = 'left', typing = true, onNovaClick }: { mood?: NovaMood; children: ReactNode; size?: number; side?: 'left' | 'right'; typing?: boolean; onNovaClick?: () => void }) {
+export function NovaSays({ mood = 'happy', children, size = 84, side = 'left', typing = true, onNovaClick, speaking = false, extra }: { mood?: NovaMood; children: ReactNode; size?: number; side?: 'left' | 'right'; typing?: boolean; onNovaClick?: () => void; speaking?: boolean; extra?: ReactNode }) {
   const text = typeof children === 'string' ? children : null
   const [n, setN] = useState(text && typing ? 0 : Infinity)
   useEffect(() => {
@@ -248,7 +248,7 @@ export function NovaSays({ mood = 'happy', children, size = 84, side = 'left', t
     const t = setInterval(() => setN(x => { if (x >= text.length) { clearInterval(t); return x } return x + 2 }), 16)
     return () => clearInterval(t)
   }, [text, typing])
-  const talkingNow = !!text && n < text.length
+  const talkingNow = speaking || (!!text && n < text.length)
   return (
     <div className={`nova-says ${side}`}>
       {onNovaClick
@@ -257,6 +257,7 @@ export function NovaSays({ mood = 'happy', children, size = 84, side = 'left', t
       <div className="nova-bubble" aria-live="polite">
         <span className="nova-name">Nova</span>
         {text ? <span>{text.slice(0, n)}<span className="nova-ghost">{text.slice(n)}</span></span> : children}
+        {extra}
       </div>
     </div>
   )
