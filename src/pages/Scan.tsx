@@ -47,7 +47,7 @@ export default function Scan() {
     if (!r) return
     feedbackOk()
     setChosenBin('')
-    setHits(h => [r, ...h].slice(0, 30))
+    if (r.kind !== 'bin') setHits(h => [r, ...h].slice(0, 30))
   }
   pendingRef.current = pending
   // Big green "Stowed" confirmation after each put-away, plus a count for the open bin.
@@ -124,7 +124,12 @@ export default function Scan() {
         feedbackBad()
         return null
       }
-    } else if (bin) { setActiveBin(bin); return { kind: 'bin', code, bin } }
+    } else if (bin) {
+      if (binRef.current?.id !== bin.id) toast(`${bin.code} is open. Now scan the items that go in it.`)
+      setStow(null)
+      setActiveBin(bin)
+      return { kind: 'bin', code, bin }
+    }
     return { kind: 'miss', code }
   }
 
@@ -157,7 +162,7 @@ export default function Scan() {
         const r = await binScanned(loose, code)
         if (!r) return
         if (r.kind === 'miss') feedbackBad(); else feedbackOk()
-        setHits(h => [r, ...h].slice(0, 30))
+        if (r.kind !== 'bin') setHits(h => [r, ...h].slice(0, 30))
         return
       }
       const bin = binRef.current
@@ -181,7 +186,9 @@ export default function Scan() {
     if (hit.kind === 'order' || hit.kind === 'variant') setPending(null)
     if (hit.kind === 'miss') feedbackBad()
     else feedbackOk()
-    setHits(h => [hit, ...h].slice(0, 30))
+    // A bin scan only opens the bin (the green banner shows it). It never goes in the list of scanned pieces,
+    // so it can't look like the bin itself was put away.
+    if (hit.kind !== 'bin') setHits(h => [hit, ...h].slice(0, 30))
   }
 
   function submit(e: FormEvent) {
