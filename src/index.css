@@ -3483,3 +3483,8 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
   .variant-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
   .variant-row > label:first-child { grid-column: 1 / -1; }
 }
+
+/* Item page: Save and back to Stock */
+.detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.save-back-top { min-height: 46px; font-size: 1.05rem; }
+.save-back { min-height: 58px; font-size: 1.1rem; margin-top: 8px; }

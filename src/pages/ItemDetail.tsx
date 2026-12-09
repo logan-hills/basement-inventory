@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
@@ -49,48 +49,65 @@ export default function ItemDetail() {
 
   useEffect(() => { load() }, [load])
 
-  async function saveItem(patch: Record<string, unknown>, msg: string) {
+  // Fields save as you leave them. "Save and back to Stock" finishes the box you're in,
+  // waits for every save to land, then goes back to the Stock list.
+  const navigate = useNavigate()
+  const pending = useRef(new Set<Promise<unknown>>())
+  const [leaving, setLeaving] = useState(false)
+  function track<A extends unknown[]>(fn: (...a: A) => Promise<unknown>) {
+    return (...a: A) => { const p = fn(...a); pending.current.add(p); p.finally(() => pending.current.delete(p)); return p }
+  }
+  async function saveAndBack() {
+    setLeaving(true)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await new Promise(res => setTimeout(res, 60))
+    await Promise.allSettled([...pending.current])
+    toast('All changes saved', { kind: 'ok' })
+    navigate('/inventory')
+  }
+
+  const saveItem = track(async (patch: Record<string, unknown>, msg: string) => {
     if (!item) return
     setItem({ ...item, ...patch } as ItemRow)
     const { error } = await supabase.from('items').update(patch).eq('id', item.id)
     if (error) { toast(error.message.includes('tags') ? 'Tags need a quick database update first.' : fieldError(error.message), { kind: 'bad' }); load() }
     else toast(msg, { kind: 'ok' })
-  }
+  })
 
-  async function saveMoney(v: VariantRow, field: 'price' | 'cost', raw: string) {
+  const saveMoney = track(async (v: VariantRow, field: 'price' | 'cost', raw: string) => {
     const val = raw.trim() === '' ? null : Number(raw.replace(/[$,]/g, ''))
     if (val !== null && Number.isNaN(val)) return
     if (val === v[field]) return
     const { error } = await supabase.from('variants').update({ [field]: val }).eq('id', v.id)
     if (error) toast(error.message, { kind: 'bad' })
     else { toast(`${field === 'price' ? 'Price' : 'Cost'} saved`, { kind: 'ok' }); load() }
-  }
+  })
 
-  async function saveWeight(v: VariantRow, raw: string) {
+  const saveWeight = track(async (v: VariantRow, raw: string) => {
     const val = raw.trim() === '' ? null : Number(raw)
     if (val !== null && Number.isNaN(val)) return
     if (val === v.weight_lb) return
     const { error } = await supabase.from('variants').update({ weight_lb: val }).eq('id', v.id)
     if (error) toast(error.message, { kind: 'bad' })
     else { toast(val === null ? 'Weight cleared' : `Weight saved: ${val} lb`, { kind: 'ok' }); load() }
-  }
+  })
 
-  async function saveUpc(v: VariantRow, raw: string) {
+  const saveUpc = track(async (v: VariantRow, raw: string) => {
     const val = raw.replace(/\s+/g, '') || null
     if (val === (v.upc ?? null)) return
     const { error } = await supabase.from('variants').update({ upc: val }).eq('id', v.id)
     if (error) toast(error.message, { kind: 'bad' })
     else { toast(val ? `UPC saved: ${val}` : 'UPC cleared', { kind: 'ok' }); load() }
-  }
+  })
 
-  async function saveVariant(v: VariantRow, field: 'sku' | 'sale_price', raw: string) {
+  const saveVariant = track(async (v: VariantRow, field: 'sku' | 'sale_price', raw: string) => {
     let val: string | number | null = raw.trim() === '' ? null : raw.trim()
     if (field === 'sale_price' && val !== null) { val = Number(String(val).replace(/[$,]/g, '')); if (Number.isNaN(val)) return }
     if (val === (v[field] ?? null)) return
     const { error } = await supabase.from('variants').update({ [field]: val }).eq('id', v.id)
     if (error) toast(fieldError(error.message), { kind: 'bad' })
     else { toast(field === 'sku' ? (val ? `SKU saved: ${val}` : 'SKU cleared') : (val == null ? 'Sale price cleared' : `Sale price saved: ${money(val as number)}`), { kind: 'ok' }); load() }
-  }
+  })
 
   function saveText(field: string, raw: string, label: string) {
     if (!item) return
@@ -173,7 +190,10 @@ export default function ItemDetail() {
   return (
     <div className="detail-layout">
       <section className="detail-media">
-        <Link to="/inventory" className="back-link">‹ Inventory</Link>
+        <div className="detail-top">
+          <Link to="/inventory" className="back-link">‹ Inventory</Link>
+          <button type="button" className="btn primary save-back-top" disabled={leaving} onClick={saveAndBack}>{leaving ? 'Saving…' : '✓ Save'}</button>
+        </div>
         <div className="hero-photo">
           {mainPhoto && urls[mainPhoto.path] ? <img src={urls[mainPhoto.path]} alt={item.name} /> : <span className="muted">No photos yet</span>}
         </div>
@@ -348,6 +368,8 @@ export default function ItemDetail() {
             </div>
           )
         })}
+        <button type="button" className="btn primary big save-back" disabled={leaving} onClick={saveAndBack}>{leaving ? 'Saving…' : '✓ Save and back to Stock'}</button>
+        <p className="muted small center-text">Changes save as you go. This button finishes up and takes you back to your Stock list.</p>
       </section>
 
       {reprint.size > 0 && (

@@ -50,7 +50,11 @@ const lesson: Lesson = {
         ['Add a photo', 'Shows up when a piece has no photo of its own. Take photo or From my photos, and it\'s saved to that Live #'],
         ['Some are damaged or missing', 'Takes broken or lost pieces out of stock'],
         ['Edit details', 'Opens the full item page for photos, brand, tags and more. Under each gold Live # there is also Change Live #, for when you want a number buyers already know (the app checks no other item has it)'],
+        ['✓ Done, back to Stock', 'Closes the pop-up and puts you back on your Stock list'],
       ] } },
+    { kind: 'learn', title: 'Save your changes on the item page', text: 'On the full item page, each box saves when you leave it, and a little note says so, like Price saved. When you\'re finished, tap the green ✓ Save at the top, or ✓ Save and back to Stock at the bottom. It saves the box you\'re still in, waits until every change is stored, says All changes saved, and takes you back to your Stock list.',
+      example: 'Dee fixes a bag\'s brand, adds a sale price of $22 and changes the color to Emerald. She taps ✓ Save and back to Stock and lands on her list, with all three changes saved.',
+      queen: "Make your changes, tap Save, and move on. One tap and you know it's all saved." },
     { kind: 'order', title: 'Found 3 more in a box', prompt: 'You found 3 more of #2447 in a box. Put the steps in order.', steps: [
       'Scan or search 2447 and tap it',
       'Under Got more of these?, tap + until it says 3',
