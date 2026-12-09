@@ -72,11 +72,12 @@ export const INTERACTIVE: SlideKind[] = [...GRADED, 'reflect', 'checklist']
 export type Source = { org: string; title: string; url: string }
 
 /** Business courses are grouped into schools on the University page. */
-export type School = 'Publishing and digital products' | 'Strategy and growth' | 'Make it official' | 'Money and buying' | 'Brand and marketing' | 'Launching your website' | 'Social media' | 'Tools and apps' | 'AI know-how' | 'Platforms and trends' | 'Operations' | 'Customer care' | 'Mindset and motivation' | 'Life and legacy' | 'Build your team'
+export type School = 'Live selling' | 'Publishing and digital products' | 'Strategy and growth' | 'Make it official' | 'Money and buying' | 'Brand and marketing' | 'Launching your website' | 'Social media' | 'Tools and apps' | 'AI know-how' | 'Platforms and trends' | 'Operations' | 'Customer care' | 'Mindset and motivation' | 'Life and legacy' | 'Build your team'
 export const SCHOOLS: { id: School; blurb: string; tone: string; icon: string }[] = [
   { id: 'Mindset and motivation', blurb: 'Grow the business by growing you: mindset, passion that lasts, staying power, and taking your seat at the table.', tone: 'rose', icon: 'heart' },
   { id: 'Life and legacy', blurb: 'The owner behind the shop: make room for family, rest without guilt, and build wealth that outlasts you.', tone: 'garnet', icon: 'heart' },
   { id: 'Build your team', blurb: 'From one-woman show to boss: build the hiring process, interview like a hiring manager, onboard your first employee and grow a team.', tone: 'cognac', icon: 'users' },
+  { id: 'Live selling', blurb: 'Open your live business the right way, read your live numbers like a pro, and grow an audience by serving them first.', tone: 'ruby', icon: 'live' },
   { id: 'Publishing and digital products', blurb: 'Write it once, sell it forever: publish on Amazon KDP and Barnes & Noble, set up a book that prints right, and sell digital products.', tone: 'champagne', icon: 'lessons' },
   { id: 'Strategy and growth', blurb: 'Plan like a CEO: find your strengths and weak spots, set the goals, grow on purpose, and stay ahead.', tone: 'onyx', icon: 'trend' },
   { id: 'Make it official', blurb: 'Licenses, EIN, sales tax and calm tax seasons. Run it like a real business.', tone: 'gold', icon: 'reports' },
