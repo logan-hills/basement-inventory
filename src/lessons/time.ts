@@ -25,6 +25,7 @@ function visualWords(v?: Visual): number {
     case 'bars': return n + all(v.bars.flatMap(x => [x.label, x.note])) + v.bars.length
     case 'stats': return n + all(v.stats.flatMap(x => [x.value, x.label]))
     case 'split': return n + words(v.total) + all(v.parts.flatMap(x => [x.label, x.note])) + v.parts.length
+    case 'page': return n + all([v.trim, v.bleed, v.outside, v.gutter, v.note]) + 12
   }
 }
 
@@ -33,7 +34,7 @@ function slideWords(s: Slide): number {
   switch (s.kind) {
     case 'learn': return n + words(s.title) + words(s.text) + (s.points ?? []).reduce((a, p) => a + words(p), 0) + words(s.example) + words(s.tip)
       + (s.table ? [s.table.head, ...s.table.rows].flat().reduce((a, c) => a + words(c), 0) : 0) + (s.screen ? 10 : 0) + visualWords(s.visual) + (s.term ? words(s.term.word) + words(s.term.meaning) : 0)
-    case 'howto': return n + words(s.title) + words(s.text) + s.steps.reduce((a, x) => a + words(x.title) + words(x.detail) + words(x.example), 0) + words(s.tip)
+    case 'howto': return n + words(s.title) + words(s.text) + s.steps.reduce((a, x) => a + words(x.title) + words(x.detail) + words(x.example) + (x.screen ? 10 : 0), 0) + words(s.tip)
     case 'recap': return n + words(s.title) + all(s.points)
     case 'script': return n + words(s.title) + words(s.text) + s.lines.reduce((a, l) => a + words(l), 0) + words(s.tip)
     case 'tap': return n + words(s.prompt) + words(s.hint) + s.screen.buttons.length * 2

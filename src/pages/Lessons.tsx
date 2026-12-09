@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Ring } from '../components/Charts'
-import { LESSONS, COURSES, lessonById, TRACKS, SCHOOLS, TRACK_TONE, INTERACTIVE, lessonMinutes, lessonTone, type Track, type Lesson } from '../lessons'
+import { LESSONS, COURSES, NOVA_PRESENTS, lessonById, TRACKS, SCHOOLS, TRACK_TONE, INTERACTIVE, lessonMinutes, lessonTone, type Track, type Lesson } from '../lessons'
 import { ASOF, STATE_SALES_TAX, OTHER_STATES, OFFICIAL_LINKS, TAX_DATES, IRS_NUMBERS, NOT_ADVICE } from '../lessons/resources'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
 import { hasAcademy } from '../lib/plan'
-import { NovaSays, type NovaMood } from '../components/Nova'
+import { Nova, NovaSays, type NovaMood } from '../components/Nova'
 import AcademyLocked from '../components/AcademyLocked'
 import CourseBag from '../components/CourseBag'
 import LessonTag from '../components/LessonTag'
@@ -324,13 +324,15 @@ export default function Lessons() {
                 <h2 className="uni-h2">Grow your business</h2>
                 <p className="uni-sub">{COURSES.length} courses, 15 to 20 minutes each, with a workbook and a certificate. Built on Wharton, Harvard Business School, MIT Sloan, McKinsey, Georgia Tech, the SBA, the IRS and the FTC.</p>
               </div>
-              <button type="button" className="uni-feature tone-rose" onClick={() => go('business', { school: 'rose' })}>
-                <span className="uni-feature-tag">✦ New school</span>
-                <b>Mindset and motivation</b>
-                <span>Grow the business by growing you. Keep your passion for the long haul, push through slow seasons, and take your seat at the table.</span>
-                <span className="uni-feature-chips">{['Growth mindset', 'Passion that lasts', 'Persistence', 'Women in business'].map(x => <i key={x}>{x}</i>)}</span>
-                <span className="uni-feature-go">{COURSES.filter(l => l.school === 'Mindset and motivation').length} courses · Start here ›</span>
-              </button>
+              <div className="nova-presents">
+                <Nova mood="wink" size={130} />
+                <div className="nova-presents-text">
+                  <span className="uni-feature-tag">✦ Nova presents · new</span>
+                  <b className="np-title">Step-by-step courses, read to you by Nova</b>
+                  <p>Publish your first book, sell digital products, and more. Every course walks you through it one step at a time, with pictures, videos to watch and Nova reading along if you like.</p>
+                </div>
+                <div className="uni-rows">{NOVA_PRESENTS.map(id => lessonById(id)).filter((l): l is Lesson => !!l).map(row)}</div>
+              </div>
               {starters.length > 0 && (
                 <div className="uni-start-with">
                   <h3 className="uni-h3">New here? Start with these</h3>

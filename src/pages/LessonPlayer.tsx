@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Nova, NovaSays, burst, pick, NOVA_CHEERS, NOVA_OOPS, type NovaMood } from '../components/Nova'
 import type { NovaMove } from '../components/novaMotion'
-import { LESSONS, COURSES, GRADED, INTERACTIVE, lessonById, lessonMinutes, lessonTone, type Lesson, type Screen, type Slide, type Visual } from '../lessons'
+import { LESSONS, COURSES, GRADED, INTERACTIVE, lessonById, lessonMinutes, lessonTone, type Lesson, type Screen, type Slide, type Video, type Visual } from '../lessons'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
 import { hasAcademy } from '../lib/plan'
@@ -12,6 +12,7 @@ import AcademyLocked from '../components/AcademyLocked'
 import { Certificate, CertificateWindow, Medal } from '../components/Certificate'
 import { awardStatus, type AwardStatus } from '../lessons/awards'
 import { NOT_ADVICE, NOT_ADVICE_HIRING } from '../lessons/resources'
+import { canNarrate, narrate, rate, sample, saveVoiceName, savedVoiceName, setRate, stopNarration, useSpeaking, useVoiceSetting, useVoices, voiceIsBasic, voiceUpgradeTip, type Chunk } from '../lib/narrate'
 
 // Finishing a lesson gets a little dance from Nova.
 const FINISH_DANCE: [NovaMove, number] = ['dance', 1]
@@ -256,6 +257,7 @@ function VisualFig({ v }: { v: Visual }) {
       </div>
     )
   }
+  else if (v.type === 'page') body = <PageFig v={v} />
   return (
     <figure className="vis">
       {body}
@@ -264,18 +266,45 @@ function VisualFig({ v }: { v: Visual }) {
   )
 }
 
-function HowtoCard({ slide }: { slide: Extract<Slide, { kind: 'howto' }> }) {
+/** A book page drawn to scale-ish: the bleed past the cut, the trim line, and the safe area inside the margins. */
+function PageFig({ v }: { v: Extract<Visual, { type: 'page' }> }) {
+  // Page box 200 x 280 inside a 260 x 340 frame; the bleed band is 14 units, the gutter sits on the left (a right-hand page).
+  const B = 14, X = 40, Y = 24, W = 200, H = 280, gut = 34, out = 20
+  return (
+    <div className="vis-page">
+      <svg viewBox="0 0 260 330" role="img" aria-label={`A ${v.trim} page with ${v.bleed ?? 'no'} bleed, ${v.gutter} inside margin and ${v.outside} outside margins`}>
+        {v.bleed && <rect x={X - B} y={Y - B} width={W + B} height={H + 2 * B} className="pg-bleed" />}
+        <rect x={X} y={Y} width={W} height={H} className="pg-trim" />
+        <rect x={X + gut} y={Y + out} width={W - gut - out} height={H - 2 * out} className="pg-safe" />
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => <rect key={n} x={X + gut + 10} y={Y + out + 18 + n * 22} width={W - gut - out - 20 - (n % 3 === 2 ? 40 : 0)} height="8" rx="4" className="pg-text" />)}
+        <line x1={X} y1={Y} x2={X} y2={Y + H} className="pg-spine" />
+        <text x={X + 4} y={Y + H / 2} className="pg-lbl" transform={`rotate(-90 ${X + 4} ${Y + H / 2})`} textAnchor="middle" dy="12">spine side</text>
+      </svg>
+      <ul className="vis-page-key">
+        {v.bleed && <li><i className="k-bleed" /><span><b>Bleed {v.bleed}</b> Color or photos that touch the edge run out here. It gets cut off.</span></li>}
+        <li><i className="k-trim" /><span><b>Trim {v.trim}</b> Where the printer cuts. Your finished page size.</span></li>
+        <li><i className="k-safe" /><span><b>Safe area</b> Keep every word in here: {v.gutter} on the spine side (gutter), {v.outside} on the other edges.</span></li>
+        {v.note && <li className="k-note">{v.note}</li>}
+      </ul>
+    </div>
+  )
+}
+
+function HowtoCard({ slide, shown, onMore }: { slide: Extract<Slide, { kind: 'howto' }>; shown: number; onMore: () => void }) {
+  const total = slide.steps.length
   return (
     <div className="stack">
       <span className="eyebrow">Step by step</span>
       <h2>{slide.title}</h2>
       {slide.text && <p>{slide.text}</p>}
       <ol className="howto">
-        {slide.steps.map((x, n) => (
-          <li key={n}><b className="vis-num">{n + 1}</b><div><b>{x.title}</b><p>{x.detail}</p>{x.example && <p className="howto-ex"><span>For example:</span> {x.example}</p>}</div></li>
+        {slide.steps.slice(0, Math.max(1, shown)).map((x, n) => (
+          <li key={n} className="howto-in"><b className="vis-num">{n + 1}</b><div><b>{x.title}</b><p>{x.detail}</p>{x.screen && <div className="howto-shot"><MockScreen s={x.screen} /></div>}{x.example && <p className="howto-ex"><span>For example:</span> {x.example}</p>}</div></li>
         ))}
       </ol>
-      {slide.tip && <p className="lesson-tip"><Icon name="sparkle" size={15} /> {slide.tip}</p>}
+      {Math.max(1, shown) < total
+        ? <button type="button" className="btn outline-gold self-start howto-more" onClick={onMore}>Got it, show step {Math.max(1, shown) + 1} of {total} ›</button>
+        : slide.tip && <p className="lesson-tip"><Icon name="sparkle" size={15} /> {slide.tip}</p>}
     </div>
   )
 }
@@ -381,6 +410,103 @@ function Sources({ lesson, title }: { lesson: Lesson; title: string }) {
   )
 }
 
+const LINES: Record<Slide['kind'], string[]> = { learn: INTROS, howto: HOWTO, recap: RECAP, script: SCRIPT, tap: PRACTICE, order: PRACTICE, quiz: QUIZ, scenario: SCENARIO, number: NUMBER, reflect: REFLECT, checklist: CHECK }
+/** What Nova says above a slide: the lesson's own line, or a friendly default. */
+function novaLineFor(lesson: Lesson, i: number) {
+  const slide = lesson.slides[i]
+  const arr = LINES[slide.kind]
+  return slide.nova ?? (slide.kind === 'learn' && i === 0 ? `Hey love, I'm Nova. ${lesson.why}` : arr[(lesson.id.length + i) % arr.length])
+}
+
+/** The words Nova reads out loud for a slide, in order. A how-to gets one chunk per step so each step appears as she reads it. */
+function slideChunks(lesson: Lesson, i: number, reveal: (n: number) => void): Chunk[] {
+  const s = lesson.slides[i]
+  const c: Chunk[] = []
+  const say = (...t: (string | undefined | false)[]) => { const x = t.filter(Boolean).join(' '); if (x.trim()) c.push({ text: x }) }
+  const end = (t: string) => /[.!?:]$/.test(t.trim()) ? t : `${t}.`
+  if (i === 0) {
+    say(lesson.title + '.', lesson.queen && `First, a note from the Queen. ${lesson.queen.welcome}`)
+    if (lesson.outcomes?.length) say('By the end, you will be able to:', lesson.outcomes.map(end).join(' '))
+  }
+  say(novaLineFor(lesson, i))
+  if (s.kind === 'learn') {
+    say(end(s.title), s.text)
+    if (s.points) say(s.points.map(end).join(' '))
+    if (s.visual) {
+      const v = s.visual
+      if (v.type === 'flow') say('Here is the picture, step by step.', v.steps.map((x, n) => `${n + 1}. ${end(x.label)} ${x.note ? end(x.note) : ''}`).join(' '))
+      else if (v.type === 'compare') say(`On one side, ${end(v.left.title)} ${v.left.items.map(end).join(' ')} On the other side, ${end(v.right.title)} ${v.right.items.map(end).join(' ')}`)
+      else if (v.type === 'stats') say('The numbers to know.', v.stats.map(x => `${x.value}: ${end(x.label)}`).join(' '))
+      else if (v.type === 'page') say(`Look at the page picture. The trim size is ${v.trim}.`, v.bleed ? `The red band is the bleed, ${v.bleed} past the cut. It gets trimmed off.` : '', `Keep every word inside the green safe area: ${v.gutter} on the spine side, and ${v.outside} on the other edges.`, v.note)
+      else say('Take a look at the picture.', v.caption)
+    }
+    if (s.table) say('Take a look at the table on your screen.')
+    if (s.term) say(`Word to know: ${s.term.word}. ${s.term.meaning}`)
+    if (s.example) say('For example.', s.example)
+    if (s.tip) say('Tip.', s.tip)
+  } else if (s.kind === 'howto') {
+    say('Step by step:', end(s.title), s.text)
+    s.steps.forEach((x, n) => c.push({ text: `Step ${n + 1}. ${end(x.title)} ${x.detail} ${x.example ? `For example: ${x.example}` : ''}`, onStart: () => reveal(n + 1) }))
+    if (s.tip) say('Tip.', s.tip)
+  } else if (s.kind === 'recap') say('Key takeaways.', end(s.title), s.points.map(end).join(' '))
+  else if (s.kind === 'script') say(end(s.title), s.text, 'Here are the words.', s.lines.join(' '), s.tip && `Tip. ${s.tip}`)
+  else if (s.kind === 'quiz') say('Quick check.', s.q, s.options.map((o, n) => `Answer ${n + 1}: ${end(o)}`).join(' '))
+  else if (s.kind === 'scenario') say('Real-life scenario.', end(s.title), s.situation, 'What would you do?', s.options.map((o, n) => `Choice ${n + 1}: ${end(o.text)}`).join(' '))
+  else if (s.kind === 'number') say('Do the math.', s.q)
+  else if (s.kind === 'checklist') say('Your action plan.', s.prompt, s.items.map(end).join(' '))
+  else say(s.prompt)
+  if (s.queen) say('A tip from the Queen.', s.queen)
+  return c
+}
+
+/** Pick Nova's voice and speed on this device, hear a sample, and learn where the free, better voices are. */
+function VoicePanel({ onClose }: { onClose: () => void }) {
+  const voices = useVoices()
+  const [name, setName] = useState(savedVoiceName() || voices[0]?.name || '')
+  const [speed, setSpeed] = useState(rate())
+  const speeds: [string, number][] = [['Slower', 0.85], ['Normal', 0.95], ['Faster', 1.1]]
+  return (
+    <div className="voice-panel no-print">
+      <b>Nova's voice on this device</b>
+      {voices.length > 0 ? (
+        <label className="stack tight-gap"><span className="muted small">Voice (the most natural are at the top)</span>
+          <select value={name} onChange={e => { setName(e.target.value); saveVoiceName(e.target.value); sample() }}>
+            {voices.slice(0, 12).map(v => <option key={v.name} value={v.name}>{v.name.replace(/\s*\(.*\)/, '')}{/premium|enhanced|natural|neural|online/i.test(v.name) ? ' ★' : ''}</option>)}
+          </select>
+        </label>
+      ) : <p className="muted small">This device is still loading its voices. Try again in a moment.</p>}
+      <div className="voice-speeds" role="group" aria-label="Reading speed">
+        {speeds.map(([label, r]) => <button key={label} type="button" className={`voice-btn${Math.abs(speed - r) < .01 ? ' on' : ''}`} onClick={() => { setSpeed(r); setRate(r); sample('This is how fast I will read.') }}>{label}</button>)}
+      </div>
+      <div className="row-gap">
+        <button type="button" className="voice-btn" onClick={() => sample()}>▶ Hear Nova</button>
+        <button type="button" className="voice-btn" onClick={onClose}>Done</button>
+      </div>
+      {voiceIsBasic() && <p className="voice-tip"><b>Make Nova sound more natural, free:</b> {voiceUpgradeTip()}</p>}
+    </div>
+  )
+}
+
+/** Videos for further support. They open in a new tab (YouTube or the official help library). */
+function Videos({ lesson, title }: { lesson: Lesson; title: string }) {
+  if (!lesson.videos?.length) return null
+  return (
+    <div className="lesson-videos no-print">
+      <span className="eyebrow">{title}</span>
+      <ul>{lesson.videos.map(v => <li key={v.url}><WatchLink v={v} /></li>)}</ul>
+    </div>
+  )
+}
+
+function WatchLink({ v }: { v: Video }) {
+  return (
+    <a className="watch-link" href={v.url} target="_blank" rel="noreferrer">
+      <span className="watch-play" aria-hidden="true">▶</span>
+      <span><b>{v.title}</b><small>{v.by}{v.minutes ? ` · about ${v.minutes} min` : ''} · opens in a new tab</small></span>
+    </a>
+  )
+}
+
 function Player({ id }: { id?: string }) {
   const nav = useNavigate()
   const { shop } = useSession()
@@ -392,6 +518,21 @@ function Player({ id }: { id?: string }) {
   const [finished, setFinished] = useState(false)
   const [cert, setCert] = useState<AwardStatus | null>(null)
   const [react, setReact] = useState<{ mood: NovaMood; line: string } | null>(null)
+  const [shown, setShown] = useState(0)
+  const [voiceOn, setVoiceOn] = useVoiceSetting()
+  const [voicePanel, setVoicePanel] = useState(false)
+  const speaking = useSpeaking()
+  // Nova reads each slide when the seller turned her voice on. A how-to's steps appear one by one as she reads them.
+  useEffect(() => {
+    if (!lesson || !voiceOn || finished) return
+    narrate(slideChunks(lesson, i, n => setShown(x => Math.max(x, n))))
+    return () => stopNarration()
+  }, [lesson, i, voiceOn, finished])
+  useEffect(() => {
+    if (!lesson || !voiceOn || !finished) return
+    narrate([{ text: `You did it! ${lesson.title}, complete.` }, { text: lesson.queen ? `Before you go, from the Queen. ${lesson.queen.signoff}` : '' }])
+    return () => stopNarration()
+  }, [lesson, voiceOn, finished])
 
   if (!hasAcademy(shop?.plan)) return <AcademyLocked />
   if (!lesson) return <div className="stack"><h1>Lesson not found</h1><Link to="/lessons" className="btn ghost self-start">All lessons</Link></div>
@@ -400,7 +541,8 @@ function Player({ id }: { id?: string }) {
   const list = isCourse ? COURSES : LESSONS
   const slide = lesson.slides[i]
   const interactive = INTERACTIVE.includes(slide.kind)
-  const ready = !interactive || i in results
+  const stepsLeft = slide.kind === 'howto' ? Math.max(0, slide.steps.length - Math.max(1, shown)) : 0
+  const ready = (!interactive || i in results) && stepsLeft === 0
   const graded = lesson.slides.filter(s => GRADED.includes(s.kind))
   const gradedIdx = new Set(lesson.slides.map((s, n) => GRADED.includes(s.kind) ? n : -1).filter(n => n >= 0))
   const minutes = lessonMinutes(lesson)
@@ -411,13 +553,13 @@ function Player({ id }: { id?: string }) {
   const chapter = [...lesson.slides.slice(0, i + 1)].reverse().find(s => s.chapter)?.chapter
   const chapters = lesson.slides.filter(s => s.chapter).map(s => s.chapter!)
 
-  const seedLine = (arr: string[]) => arr[(lesson.id.length + i) % arr.length]
-  const lines: Record<Slide['kind'], string[]> = { learn: INTROS, howto: HOWTO, recap: RECAP, script: SCRIPT, tap: PRACTICE, order: PRACTICE, quiz: QUIZ, scenario: SCENARIO, number: NUMBER, reflect: REFLECT, checklist: CHECK }
-  const novaLine = react?.line ?? slide.nova ?? (slide.kind === 'learn' && i === 0 ? `Hey love, I'm Nova. ${lesson.why}` : seedLine(lines[slide.kind]))
+  const novaLine = react?.line ?? novaLineFor(lesson, i)
   const novaMood: NovaMood = react?.mood ?? (['quiz', 'reflect', 'scenario', 'number'].includes(slide.kind) ? 'think' : slide.kind === 'learn' ? (i === 0 ? 'wink' : 'happy') : 'wow')
 
   function go(n: number) {
-    setReact(null)
+    setReact(null); stopNarration()
+    // Steps already seen stay open when she comes back to a slide.
+    setShown(saved?.completed_at || n < (saved?.step ?? 0) ? 999 : 0)
     if (n >= lesson!.slides.length) {
       const score = total ? Math.round((right / total) * 100) : 100
       save(lesson!.id, { step: lesson!.slides.length, score, completed_at: saved?.completed_at ?? new Date().toISOString() })
@@ -471,9 +613,10 @@ function Player({ id }: { id?: string }) {
             {nextLesson && nextLesson !== lesson && <Link className="btn ghost" to={`/lessons/${nextLesson.id}`}>Next: {nextLesson.title} →</Link>}
           </div>
           <div className="row-gap center-row no-print">
-            <button className="link-btn" onClick={() => { setI(0); setResults({}); setFinished(false) }}>Retake</button>
+            <button className="link-btn" onClick={() => { setI(0); setShown(0); setResults({}); setFinished(false) }}>Retake</button>
             <Link className="link-btn" to="/lessons">All lessons</Link>
           </div>
+          <Videos lesson={lesson} title="Keep learning: videos Nova picked for you" />
           <Sources lesson={lesson} title="Go deeper: the sources behind this lesson" />
         </div>
         <Workbook lessonId={lesson.id} slides={lesson.slides} />
@@ -495,6 +638,7 @@ function Player({ id }: { id?: string }) {
           <LegalNote lesson={lesson} />
           {lesson.outcomes && <div className="stack tight-gap"><span className="eyebrow">By the end you'll be able to</span><ul className="lesson-points">{lesson.outcomes.map(o => <li key={o}>{o}</li>)}</ul></div>}
           {chapters.length > 0 && <div className="chapter-list">{chapters.map((c, n) => <span key={c}><b>{String(n + 1).padStart(2, '0')}</b>{c}</span>)}</div>}
+          <Videos lesson={lesson} title="Watch along: videos Nova picked for you" />
           <Sources lesson={lesson} title="Built on trusted sources" />
         </div>
       )}
@@ -502,11 +646,21 @@ function Player({ id }: { id?: string }) {
         {lesson.slides.map((s, n) => <i key={n} className={`${n < i ? 'past' : n === i ? 'now' : ''}${s.chapter && n > 0 ? ' gap' : ''}`} data-kind={s.kind} />)}
       </div>
 
-      <NovaSays mood={novaMood} key={`${i}-${react?.line ?? ''}`}>{novaLine}</NovaSays>
+      <NovaSays mood={novaMood} key={`${i}-${react?.line ?? ''}`} speaking={speaking} size={96}
+        extra={canNarrate() ? (
+          <div className="voice-row no-print">
+            <button type="button" className={`voice-btn${voiceOn ? ' on' : ''}`} aria-pressed={voiceOn} onClick={() => { tap(); setVoiceOn(!voiceOn) }}>
+              {voiceOn ? (speaking ? '■ Nova is reading · tap to stop' : '🔊 Nova reads to me: on') : '🔈 Have Nova read this to me'}
+            </button>
+            {voiceOn && !speaking && <button type="button" className="voice-btn" onClick={() => { tap(); narrate(slideChunks(lesson, i, n => setShown(x => Math.max(x, n)))) }}>↻ Read it again</button>}
+            <button type="button" className="voice-btn" aria-expanded={voicePanel} onClick={() => { tap(); setVoicePanel(!voicePanel) }}>Voice and speed</button>
+            {voicePanel && <VoicePanel onClose={() => setVoicePanel(false)} />}
+          </div>
+        ) : undefined}>{novaLine}</NovaSays>
 
       <div className="lesson-slide card" key={`${lesson.id}-${i}`}>
         {chapter && <span className="chapter-tag">{chapters.length > 1 ? `Module ${chapters.indexOf(chapter) + 1} · ` : ''}{chapter}</span>}
-        {slide.kind === 'learn' ? <LearnCard slide={slide} /> : slide.kind === 'script' ? <ScriptCard slide={slide} /> : slide.kind === 'howto' ? <HowtoCard slide={slide} /> : slide.kind === 'recap' ? <RecapCard slide={slide} /> : (
+        {slide.kind === 'learn' ? <LearnCard slide={slide} /> : slide.kind === 'script' ? <ScriptCard slide={slide} /> : slide.kind === 'howto' ? <HowtoCard slide={slide} shown={shown} onMore={() => { tap(); setShown(x => Math.max(1, x) + 1) }} /> : slide.kind === 'recap' ? <RecapCard slide={slide} /> : (
           <div className="stack">
             <span className="eyebrow">{{ quiz: 'Quick check', reflect: 'Workbook', checklist: 'Action plan', scenario: 'Real-life scenario', number: 'Do the math' }[slide.kind as string] ?? 'Practice'}</span>
             {'title' in slide && <h2>{slide.title.replace(/^Practice:?\s*/, '') || 'Your turn'}</h2>}
@@ -522,12 +676,13 @@ function Player({ id }: { id?: string }) {
               }} />
           </div>
         )}
+        {slide.watch && <div className="slide-watch no-print"><span className="eyebrow">See it done</span><WatchLink v={slide.watch} /></div>}
         {slide.queen && <QueenTip text={slide.queen} />}
       </div>
 
       <div className="row-between lesson-nav">
         <button className="btn ghost" disabled={i === 0} onClick={() => go(i - 1)}>Back</button>
-        <button className="btn gold" disabled={!ready} onClick={() => go(i + 1)}>{i === lesson.slides.length - 1 ? 'Finish' : interactive && !ready ? (slide.kind === 'reflect' ? 'Save to continue' : 'Answer to continue') : 'Next'}</button>
+        <button className="btn gold" disabled={!ready} onClick={() => go(i + 1)}>{stepsLeft > 0 ? `${stepsLeft} more step${stepsLeft === 1 ? '' : 's'} to see` : i === lesson.slides.length - 1 ? 'Finish' : interactive && !ready ? (slide.kind === 'reflect' ? 'Save to continue' : 'Answer to continue') : 'Next'}</button>
       </div>
     </div>
   )

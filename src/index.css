@@ -1415,6 +1415,7 @@ button.mock-btn:hover { border-color: var(--gold); }
 .tone-onyx { --tone: #2A2522; --tone2: #0E0B0A; }
 .tone-cognac { --tone: #6A3416; --tone2: #2E1508; }
 .tone-champagne { --tone: #6B5530; --tone2: #2C2212; }
+.tone-ruby { --tone: #6A0F22; --tone2: #2C0610; }
 .tone-all { --tone: #2B1C10; --tone2: #120B06; }
 .tone-all .cat-name { font-style: normal; }
 @media (max-width: 640px) { .cat-rail { grid-auto-columns: 150px; } .cat-tile { min-height: 190px; } .cat-art { width: 80px; height: 80px; } }
@@ -1963,6 +1964,8 @@ input, select, textarea { min-height: 48px; font-size: 17px; }
 .uni .tone-sky, .uni-tab.tone-sky, .bag-wrap.tone-sky, .uni-cover.tone-sky, .cert.tone-sky, .medal.tone-sky { --t1: #0A7BD1; --t2: #4FC8F5; --t3: #053F6E; }
 .uni .tone-rose, .uni-tab.tone-rose, .bag-wrap.tone-rose, .uni-cover.tone-rose, .cert.tone-rose, .medal.tone-rose { --t1: #C2185B; --t2: #F48FB1; --t3: #6D0E33; }
 .uni .tone-garnet, .uni-tab.tone-garnet, .bag-wrap.tone-garnet, .uni-cover.tone-garnet, .cert.tone-garnet, .medal.tone-garnet { --t1: #8E1B3A; --t2: #E0607E; --t3: #4A0A1C; }
+.uni .tone-champagne, .uni-tab.tone-champagne, .bag-wrap.tone-champagne, .uni-cover.tone-champagne, .cert.tone-champagne, .medal.tone-champagne { --t1: #A8761E; --t2: #E8C26A; --t3: #5C3E0C; }
+.uni .tone-ruby, .uni-tab.tone-ruby, .bag-wrap.tone-ruby, .uni-cover.tone-ruby, .cert.tone-ruby, .medal.tone-ruby { --t1: #C8102E; --t2: #FF5A6E; --t3: #6E0618; }
 .uni .tone-cognac, .uni-tab.tone-cognac, .bag-wrap.tone-cognac, .uni-cover.tone-cognac, .cert.tone-cognac, .medal.tone-cognac { --t1: #9A4A1C; --t2: #E8945A; --t3: #4A1E08; }
 
 /* Hero */
@@ -3488,3 +3491,59 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .save-back-top { min-height: 46px; font-size: 1.05rem; }
 .save-back { min-height: 58px; font-size: 1.1rem; margin-top: 8px; }
+
+/* Videos for further support, a "see it done" link on a slide, pictures on how-to steps, and the book page diagram. */
+.lesson-videos { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .3); }
+.lesson-videos ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.watch-link { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; text-decoration: none; color: inherit; background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .22); min-height: 56px; transition: transform .15s var(--ease); }
+.watch-link:hover { transform: translateY(-1px); }
+.watch-link > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.watch-link b { font-size: 1.02rem; line-height: 1.3; }
+.watch-link small { font-size: .85rem; opacity: .85; }
+.watch-play { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #E3262E; color: #fff; font-size: .95rem; padding-left: 3px; box-shadow: 0 6px 16px rgba(227, 38, 46, .35); }
+.slide-watch { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.slide-watch .watch-link { background: var(--raised); border-color: var(--border-strong); }
+.howto-shot { margin: 6px 0 4px; max-width: 420px; }
+.howto-shot .mock-screen { box-shadow: 0 10px 24px rgba(0, 0, 0, .3); }
+.vis-page { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: center; }
+.vis-page svg { width: 100%; height: auto; }
+.pg-bleed { fill: rgba(227, 38, 46, .22); stroke: #FF5A6E; stroke-dasharray: 5 4; stroke-width: 1.5; }
+.pg-trim { fill: #FFF8EF; stroke: #1E1612; stroke-width: 2.5; }
+.pg-safe { fill: rgba(43, 211, 151, .10); stroke: #2BD397; stroke-dasharray: 6 4; stroke-width: 2; }
+.pg-text { fill: #CDBBA5; }
+.pg-spine { stroke: #8A6A3A; stroke-width: 6; }
+.pg-lbl { fill: #8A6A3A; font-size: 11px; font-weight: 700; }
+.vis-page-key { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.vis-page-key li { display: grid; grid-template-columns: 22px 1fr; gap: 4px 10px; font-size: .98rem; line-height: 1.45; color: var(--text-2); }
+.vis-page-key li b { color: var(--text); margin-right: 6px; }
+.vis-page-key i { width: 18px; height: 18px; border-radius: 4px; margin-top: 3px; }
+.vis-page-key .k-bleed { background: rgba(227, 38, 46, .35); border: 1.5px dashed #FF5A6E; }
+.vis-page-key .k-trim { background: #FFF8EF; border: 2px solid #8A6A3A; }
+.vis-page-key .k-safe { background: rgba(43, 211, 151, .2); border: 1.5px dashed #2BD397; }
+.vis-page-key .k-note { display: block; font-style: italic; color: var(--muted); }
+@media (max-width: 640px) { .vis-page { grid-template-columns: 1fr; } .vis-page svg { max-width: 240px; margin: 0 auto; } }
+
+/* Nova presents: new courses she hosts, on the Business school page. */
+.nova-presents { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 20px; border-radius: 24px; color: #fff; background: radial-gradient(circle at 10% 20%, rgba(255, 255, 255, .25), transparent 40%), linear-gradient(135deg, #04553D, #00956A 55%, #2BD397); box-shadow: 0 18px 40px rgba(0, 149, 106, .3); }
+.nova-presents-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nova-presents-text b.np-title { font-family: 'Bodoni Moda', Georgia, serif; font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.05; }
+.nova-presents-text p { margin: 0; font-size: 1.05rem; line-height: 1.5; opacity: .95; }
+.nova-presents .uni-rows { grid-column: 1 / -1; }
+@media (max-width: 640px) { .nova-presents { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+
+/* Nova reads to me: the voice buttons in her speech bubble, and how-to steps that appear one at a time. */
+.voice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.voice-btn { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--gold); background: transparent; color: var(--gold); font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; }
+.voice-btn.on { background: var(--gold); color: #2A1A06; }
+.howto-in { animation: howtoIn .45s var(--ease) both; }
+@keyframes howtoIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.howto-more { min-height: 52px; font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .howto-in { animation: none; } }
+.voice-panel { flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px; border-radius: 14px; background: rgba(0, 0, 0, .06); border: 1px solid rgba(0, 0, 0, .12); color: inherit; }
+.voice-panel select { min-height: 48px; font: inherit; font-size: 1rem; padding: 8px 12px; border-radius: 12px; border: 1.5px solid rgba(0, 0, 0, .25); background: #fff; color: #2A1420; }
+.voice-speeds { display: flex; flex-wrap: wrap; gap: 8px; }
+.voice-tip { margin: 0; font-size: .95rem; line-height: 1.5; }
+.nova-bubble .voice-btn { color: #7A4B00; border-color: #C99A2E; }
+.nova-bubble .voice-btn.on { background: #C99A2E; color: #fff; }
+.voice-panel .muted { color: #6E5664; }
+.nova-presents-text .uni-feature-tag { align-self: flex-start; }
