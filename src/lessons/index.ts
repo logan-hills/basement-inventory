@@ -100,6 +100,13 @@ import interview from './business/interview'
 import onboard from './business/onboard'
 import teamgrow from './business/teamgrow'
 import kdp from './business/kdp'
+import ideatest from './business/ideatest'
+import priceit from './business/priceit'
+import brandsafe from './business/brandsafe'
+import funding from './business/funding'
+import licenses from './business/licenses'
+import findwholesale from './business/findwholesale'
+import pallets from './business/pallets'
 import weekplan from './business/weekplan'
 import realplan from './business/realplan'
 import metricool from './business/metricool'
@@ -118,9 +125,9 @@ import gear from './gear'
 import giveaways from './giveaways'
 
 export const LESSONS: Lesson[] = [launch, host, tour, profile, team, settings, gear, receive, inventory, bulk, printer, labels, warehouse, scan, damaged, planner, calendar, sharedpage, liveprep, giveaways, bot, sale, upload, pick, shipping, customers, reports, consult]
-export const COURSES: Lesson[] = [realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
+export const COURSES: Lesson[] = [ideatest, priceit, brandsafe, funding, licenses, findwholesale, pallets, realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
 /** New courses Nova hosts, shown first on the Business school page. */
-export const NOVA_PRESENTS = ['realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
+export const NOVA_PRESENTS = ['ideatest', 'priceit', 'brandsafe', 'funding', 'licenses', 'findwholesale', 'pallets', 'realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
 export const ALL_LESSONS: Lesson[] = [...LESSONS, ...COURSES]
 export const lessonById = (id?: string) => ALL_LESSONS.find(l => l.id === id)
 export * from './types'
