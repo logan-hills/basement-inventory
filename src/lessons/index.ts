@@ -100,9 +100,12 @@ import interview from './business/interview'
 import onboard from './business/onboard'
 import teamgrow from './business/teamgrow'
 import kdp from './business/kdp'
+<<<<<<< HEAD
 import golivebiz from './business/golivebiz'
 import livestats from './business/livestats'
 import audiencefirst from './business/audiencefirst'
+=======
+>>>>>>> c3c69e188b96874451f4ee5c2acf39c9a84e3ba5
 import bookprint from './business/bookprint'
 import bookcanva from './business/bookcanva'
 import bnpress from './business/bnpress'
@@ -113,9 +116,15 @@ import gear from './gear'
 import giveaways from './giveaways'
 
 export const LESSONS: Lesson[] = [launch, host, tour, profile, team, settings, gear, receive, inventory, bulk, printer, labels, warehouse, scan, damaged, planner, calendar, sharedpage, liveprep, giveaways, bot, sale, upload, pick, shipping, customers, reports, consult]
+<<<<<<< HEAD
 export const COURSES: Lesson[] = [golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
 /** New courses Nova hosts, shown first on the Business school page. */
 export const NOVA_PRESENTS = ['golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
+=======
+export const COURSES: Lesson[] = [kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
+/** New courses Nova hosts, shown first on the Business school page. */
+export const NOVA_PRESENTS = ['kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
+>>>>>>> c3c69e188b96874451f4ee5c2acf39c9a84e3ba5
 export const ALL_LESSONS: Lesson[] = [...LESSONS, ...COURSES]
 export const lessonById = (id?: string) => ALL_LESSONS.find(l => l.id === id)
 export * from './types'
