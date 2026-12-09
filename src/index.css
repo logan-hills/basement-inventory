@@ -199,6 +199,26 @@ button { font: inherit; cursor: pointer; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
 .thumb button { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: #000c; color: #fff; }
 
+/* ---------- Variation photos (each scent, size or color) ---------- */
+.var-photo { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border); }
+.var-photo-pic { position: relative; width: 112px; height: 112px; border-radius: 12px; overflow: hidden; background: var(--surface); border: 1px dashed var(--border-strong); display: grid; place-items: center; }
+.var-photo.has-own .var-photo-pic { border: 2px solid var(--gold); }
+.var-photo-pic img { width: 100%; height: 100%; object-fit: cover; }
+.var-photo-pic.borrowed img { opacity: .45; filter: saturate(.6); }
+.var-photo-empty { font-size: 2.2rem; opacity: .6; }
+.var-photo-badge { position: absolute; left: 6px; right: 6px; bottom: 6px; text-align: center; font-size: .72rem; font-weight: 600; padding: 3px 4px; border-radius: 8px; background: #000b; color: var(--text); }
+.var-photo-busy { position: absolute; inset: 0; display: grid; place-items: center; background: #000a; color: var(--gold); font-weight: 600; }
+.var-photo-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.var-photo-title { font-size: 1rem; color: var(--text); }
+.var-photo-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.var-photo-btn { min-height: 48px; font-size: 1rem; cursor: pointer; flex: 1 1 150px; justify-content: center; }
+.var-photo-all { align-self: stretch; min-height: 48px; height: auto; white-space: normal; line-height: 1.25; padding: 8px 16px; text-align: center; justify-content: center; max-width: 100%; }
+.var-photo-remove { align-self: flex-start; }
+@media (max-width: 480px) { .var-photo { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 10px; align-items: start; } .var-photo-pic { width: 104px; height: 104px; } .var-photo-btn { flex-basis: 100%; padding: 0 12px; } }
+.variant-block .var-photo { margin-top: 10px; }
+.var-thumb-name { position: absolute; left: 0; right: 0; bottom: 0; font-size: .6rem; line-height: 1.2; padding: 2px 3px; background: #000b; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb-btn { position: relative; }
+
 /* ---------- Item detail ---------- */
 .detail-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: start; }
 @media (max-width: 899px) { .detail-layout { grid-template-columns: 1fr; gap: 18px; } }
@@ -3456,6 +3476,14 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .print-nav { display: flex; justify-content: space-between; gap: 12px; }
 .print-nav .btn { min-height: 48px; font-size: 1.05rem; padding: 0 22px; }
 .done-btn { margin-top: 4px; }
+
+/* Receive items on phones: variation rows (and their photo box) stay inside the card. */
+.variant-block { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .variant-row { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+  .variant-row > label:first-child { grid-column: 1 / -1; }
+}
+
 /* Item page: Save and back to Stock */
 .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .save-back-top { min-height: 46px; font-size: 1.05rem; }

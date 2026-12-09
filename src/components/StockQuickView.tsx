@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Sheet from './Sheet'
 import Icon from './Icon'
-import { addUnits, money } from '../lib/data'
+import { addUnits, money, setVariationPhoto, uploadPhotos, variationPhotosReady } from '../lib/data'
 import { loadBins, loadSiblings, moveUnitsTogether, type Bin, binLabel } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
@@ -41,6 +41,20 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
       setAdd(1)
       onChanged()
     } catch (e: any) { toast(e.message ?? 'Could not add them. Try again.', { kind: 'bad' }) }
+    setBusy(false)
+  }
+
+  /** A photo from the pop-up: this variation's own photo, or the product photo for a one-size item. */
+  async function addPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!shop || !f) return
+    setBusy(true)
+    try {
+      if (r.label !== 'One size' && await variationPhotosReady()) await setVariationPhoto(shop.id, r.item.id, r.id, f)
+      else await uploadPhotos(shop.id, r.item.id, [f], 1000)
+      toast(`Photo saved for #${r.live_number}`, { kind: 'ok' })
+      onChanged()
+    } catch (err: any) { toast(err?.message ?? 'Could not save that photo. Try again.', { kind: 'bad' }) }
     setBusy(false)
   }
 
@@ -100,6 +114,17 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
             <div className="qv-stepper-row">
               <span className="qv-money"><span>$</span><input inputMode="decimal" placeholder="0.00" value={priceText} onChange={e => setPriceText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') savePrice() }} aria-label="Price" /></span>
               <button className="btn primary" disabled={busy || !priceText.trim()} onClick={savePrice}>Save</button>
+            </div>
+          </section>
+        )}
+
+        {(!photo || (!r.ownPhoto && r.label !== 'One size')) && (
+          <section className="qv-box">
+            <h3>{photo ? `Give ${r.label} its own photo` : 'Add a photo'}</h3>
+            <p className="muted small">{photo ? `Right now #${r.live_number} shows the product photo. A photo of this exact one helps you grab the right one when packing.` : 'A photo helps you and your helpers spot it fast on the shelf and when packing.'}</p>
+            <div className="var-photo-btns">
+              <label className={`btn outline-gold var-photo-btn${busy ? ' disabled' : ''}`}>📷 Take photo<input type="file" accept="image/*" capture="environment" hidden disabled={busy} onChange={addPhoto} /></label>
+              <label className={`btn ghost var-photo-btn${busy ? ' disabled' : ''}`}>🖼️ From my photos<input type="file" accept="image/*" hidden disabled={busy} onChange={addPhoto} /></label>
             </div>
           </section>
         )}

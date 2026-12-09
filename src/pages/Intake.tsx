@@ -3,17 +3,18 @@ import { Link, useNavigate } from 'react-router-dom'
 import { loadBins, type Bin, binLabel } from '../lib/locations'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import { addUnits, uploadPhotos } from '../lib/data'
+import { addUnits, compressImage, setVariationPhoto, uploadPhotos, sharePhotoWith, variationPhotosReady } from '../lib/data'
+import VariationPhoto from '../components/VariationPhoto'
 import type { JustSaved } from '../components/SavedNote'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, cleanLiveNumber, isLiveNumberClash, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
 
-type Row = { key: number; label: string; price: string; cost: string; qty: string; live: string }
+type Row = { key: number; label: string; price: string; cost: string; qty: string; live: string; photo: File | null }
 type LiveCheck = { state: 'checking' | 'free' | 'taken' | 'bad'; text: string }
 
 let nextKey = 1
-const newRow = (label = '', price = '', cost = ''): Row => ({ key: nextKey++, label, price, cost, qty: '1', live: '' })
+const newRow = (label = '', price = '', cost = ''): Row => ({ key: nextKey++, label, price, cost, qty: '1', live: '', photo: null })
 
 export default function Intake() {
   const { shop, settings } = useSession()
@@ -51,6 +52,14 @@ export default function Intake() {
   }
 
   const previews = useMemo(() => photos.map(f => URL.createObjectURL(f)), [photos])
+  // Preview links for each variation's own photo. Rows sharing one photo share one link.
+  const rowPhotoKey = rows.map(r => r.photo ? `${r.photo.name}:${r.photo.size}:${r.photo.lastModified}` : '').join('|')
+  const rowPreviews = useMemo(() => {
+    const m = new Map<File, string>()
+    for (const r of rows) if (r.photo && !m.has(r.photo)) m.set(r.photo, URL.createObjectURL(r.photo))
+    return m
+  }, [rowPhotoKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rowsWithPhoto = rows.filter(r => r.photo).length
   const cantSave = busy || !name.trim() || Object.values(checks).some(c => c.state === 'taken' || c.state === 'bad')
   const totalTags = rows.reduce((s, r) => s + (parseInt(r.qty, 10) || 0), 0)
 
@@ -108,6 +117,23 @@ export default function Intake() {
       }
 
       if (photos.length) await uploadPhotos(shop.id, item.id, photos)
+      // Each variation's own photo. One picture used for several variations is stored once.
+      const byFile = new Map<File, string[]>()
+      for (const v of variants ?? []) {
+        const f = rows[labels.indexOf(v.label)]?.photo
+        if (f) byFile.set(f, [...(byFile.get(f) ?? []), v.id])
+      }
+      if (byFile.size) {
+        if (await variationPhotosReady()) {
+          for (const [f, ids] of byFile) {
+            const path = await setVariationPhoto(shop.id, item.id, ids[0], await compressImage(f))
+            if (ids.length > 1) await sharePhotoWith(shop.id, item.id, ids, path)
+          }
+        } else {
+          // Database not updated yet: keep the pictures as product photos so nothing is lost.
+          await uploadPhotos(shop.id, item.id, [...byFile.keys()], photos.length)
+        }
+      }
       if (andPrint) { navigate(`/labels?item=${item.id}`); return }
       // Plain Save: back to Stock, where the green Saved note offers to print now or add another.
       const saved: JustSaved = { id: item.id, name: name.trim(), lives: (variants ?? []).map(v => v.live_number as string), tags: totalTags }
@@ -159,7 +185,8 @@ export default function Intake() {
       </section>
 
       <section className="card stack">
-        <h2>Photos</h2>
+        <h2>{rows.length > 1 ? 'Product photos' : 'Photos'}</h2>
+        {rows.length > 1 && <p className="muted small">Photos of the whole product. Every variation without its own photo shows these. Add a photo of each scent, size or color under Variations below.</p>}
         <label className="photo-pick">
           <input type="file" accept="image/*" capture="environment" multiple
             onChange={e => { setPhotos(p => [...p, ...Array.from(e.target.files ?? [])]); e.target.value = '' }} />
@@ -198,8 +225,15 @@ export default function Intake() {
               ? <span className={`live-own-note ${checks[r.key].state === 'free' ? 'ok-text' : checks[r.key].state === 'checking' ? 'muted' : 'danger-text'}`} role="status">{checks[r.key].state === 'free' ? '✓ ' : checks[r.key].state === 'checking' ? '' : '✗ '}{checks[r.key].text}</span>
               : <span className="live-own-note muted small">Empty = the app picks a random free number.</span>}
           </div>
+          {rows.length > 1 && <VariationPhoto name={r.label || 'this variation'} own={r.photo ? rowPreviews.get(r.photo) ?? null : null} fallback={previews[0] ?? null}
+            onPick={f => update(r.key, { photo: f })} onRemove={() => update(r.key, { photo: null })}>
+            {r.photo && rows.length > 1 && rows.some(x => x.photo !== r.photo) && (
+              <button type="button" className="btn gold var-photo-all" onClick={() => setRows(rs => rs.map(x => ({ ...x, photo: r.photo })))}>Use for all {rows.length} variations</button>
+            )}
+          </VariationPhoto>}
           </div>
         ))}
+        {rows.length > 1 && <p className="muted small">{rowsWithPhoto === 0 ? 'Tip: a photo of each scent, size or color helps you and your helpers grab the right one when packing.' : `${rowsWithPhoto} of ${rows.length} variations have their own photo.`}</p>}
         <button type="button" className="btn dashed" onClick={() => setRows(rs => [...rs, newRow('', rs[rs.length - 1]?.price ?? '', rs[rs.length - 1]?.cost ?? '')])}>+ Add variation</button>
       </section>
 
