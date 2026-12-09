@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Consistency is the quiet secret of the sellers who last. When your buyers know when you'll be live, they plan their evening around you. Let's set a schedule you can keep.",
     signoff: "Pick your nights, repeat them, and tell people when you're taking a week off. A schedule you keep builds trust faster than anything you say.",
   },
-  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/pages/LiveDetail.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/pages/LiveDetail.tsx'], updated: '2026-12-09',
   slides: [
     { chapter: 'Pick your times', queen: "Choose a schedule you can keep on your hardest week, not your best one.", kind: 'learn', title: 'Same time, every week', nova: 'Consistency is a superpower. Let\'s set your show times.',
       text: 'TV shows have time slots for a reason: people build their week around them. When buyers know "Tuesday 7, she\'s on," they stop needing a reminder. That habit is worth more than any single post.' },
@@ -49,7 +49,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Set up your regular show, step by step', text: 'Do this once and your next three months of lives are on the calendar in about five minutes.',
       steps: [
         { title: 'Add your themes and hosts first', detail: 'Open Settings, then Live themes and hosts. Add the themes you use (like Purse Party or $2 Tuesday) and the name of anyone who hosts. They show up in the drop-downs from now on.' },
-        { title: 'Open the calendar', detail: 'Go to Lives, then Calendar, and tap + Schedule a live (or tap the first day of your show on the calendar).' },
+        { title: 'Open the calendar', detail: 'Go to Lives, tap the Live calendar tile, and tap + Schedule a live (or tap the first day of your show on the calendar).' },
         { title: 'Fill in the top', detail: 'Type a title, or leave it empty to use the theme as the title. Pick the theme and the host.' },
         { title: 'Set date, start and length', detail: 'Choose the first date, the start time and the length. 1 hr 30 min matches a shared Page slot.', example: 'Tuesday, December 2, 7:00 PM, 1 hr 30 min.' },
         { title: 'Repeat every week', detail: 'Pick For 13 weeks (3 months) for your regular show. Pick Just this once for a special event.' },
@@ -111,7 +111,7 @@ const lesson: Lesson = {
         { label: 'Mark done', note: 'More, then Mark live as done' },
       ] } },
     { kind: 'learn', title: 'Mark it done', text: 'After the show, open the live, tap More, then Mark live as done. Your streak on Home grows with every live. Can\'t make one? Tap More, then Cancel live, so your calendar stays honest. Edit the details and Delete this live are in the same More list.' },
-    { kind: 'learn', title: 'Going live on the shared Page?', text: 'Your own calendar is for planning. To claim a 1.5-hour slot on the shared Facebook Page, tap Shared Page in the Lives row at the top of the screen and book your slot there. Book your Page slot first, then schedule the matching live on your calendar. Slots start on the hour or half hour, and you agree to the Vendor Live Selling Guidelines each time you open the shared calendar.' },
+    { kind: 'learn', title: 'Going live on the shared Page?', text: 'Your own calendar is for planning. To claim a 1.5-hour slot on the shared Facebook Page, tap the Shared Page tile on the Live Planner (or Shared Page in the small Lives row on the Calendar) and book your slot there. Book your Page slot first, then schedule the matching live on your calendar. Slots start on the hour or half hour, and you agree to the Vendor Live Selling Guidelines each time you open the shared calendar.' },
     { kind: 'tap', title: 'Practice', prompt: 'You want to book Thursday 7 PM on the shared Facebook Page. On the calendar, tap…', screen: { title: 'Lives', buttons: ['Planner', 'Calendar', 'Get ready', 'Giveaways', 'Shared Page'] }, answer: 'Shared Page', hint: 'Shared Page, in the row at the top, takes you to the shared calendar where you book your slot.' },
     { kind: 'recap', title: 'A schedule buyers can count on', points: [
         'Same days, same time, every week, always with the time zone.',

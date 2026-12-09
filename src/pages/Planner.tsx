@@ -1,3 +1,4 @@
+import Shortcuts from '../components/Shortcuts'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import LiveForm from '../components/LiveForm'
@@ -153,6 +154,8 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
         <div><span className="script">Dream it, plan it, go live</span><h1>Live Planner</h1></div>
         <button className="btn gold" onClick={() => { setPreset(null); setPresetDay(null); setForm(true) }}><Icon name="plus" size={18} />Plan a new live</button>
       </div>
+
+      <Shortcuts area="lives" title="Everything for your lives" />
 
       <div className="quote-card">
         <Icon name="sparkle" size={22} />

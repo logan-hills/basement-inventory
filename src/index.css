@@ -129,8 +129,11 @@ button { font: inherit; cursor: pointer; }
   .mobile-top .brand { padding: 0; }
   .content { padding: 18px 16px calc(110px + var(--safe-b)); }
   h1 { font-size: 1.55rem; }
+  /* The bottom bar stays put: no rubber-band bounce on iPhone dragging it up or down with the page. */
+  html, body { overscroll-behavior-y: none; }
   .tabbar {
     display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    transform: translateZ(0); -webkit-transform: translateZ(0);
     padding: 6px 4px calc(8px + var(--safe-b)); background: rgba(17, 17, 16, .94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
   }
@@ -3547,3 +3550,33 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .nova-bubble .voice-btn.on { background: #C99A2E; color: #fff; }
 .voice-panel .muted { color: #6E5664; }
 .nova-presents-text .uni-feature-tag { align-self: flex-start; }
+
+/* Shortcut tiles: big buttons at the top of each landing page (and in the menu), so nobody digs through a list. */
+.shortcuts-title { font-size: .78rem; letter-spacing: 1.6px; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.shortcuts { --cols: 4; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; }
+.shortcuts[data-count="3"] { --cols: 3; }
+.shortcuts[data-count="5"] { --cols: 5; }
+.shortcuts[data-count="9"] { --cols: 3; }
+.shortcut { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; min-height: 128px; border-radius: 20px; border: 1px solid var(--border); background: linear-gradient(180deg, rgba(255, 211, 110, .07), transparent 60%), var(--surface); color: var(--text); text-decoration: none; transition: border-color .15s, transform .12s var(--ease), background .15s; }
+.shortcut:hover { border-color: var(--gold); color: var(--text); background: linear-gradient(180deg, rgba(255, 211, 110, .13), transparent 60%), var(--surface); }
+.shortcut:active { transform: scale(.97); }
+.shortcut:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.shortcut-ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 211, 110, .14); color: var(--gold); flex: none; }
+.shortcut-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.shortcut-text b { font-size: 1.1rem; line-height: 1.2; }
+.shortcut-text small { color: var(--muted); font-size: .92rem; line-height: 1.35; }
+@media (max-width: 1100px) { .shortcuts[data-count="5"] { --cols: 3; } }
+@media (max-width: 760px) {
+  /* Phones: three across, picture on top, name under it. Short and easy to tap, so the page's list still shows. */
+  .shortcuts, .shortcuts[data-count] { --cols: 3; gap: 8px; }
+  .shortcut { align-items: center; text-align: center; gap: 8px; padding: 14px 6px 12px; min-height: 104px; border-radius: 18px; }
+  .shortcut-ico { width: 46px; height: 46px; }
+  .shortcut-text { align-items: center; }
+  .shortcut-text b { font-size: 1rem; }
+  .shortcut-text small { display: none; }
+}
+/* In the menu pop-up the area tiles are a little smaller. */
+.menu-areas.shortcuts { --cols: 3; }
+.menu-areas .shortcut { min-height: 0; padding: 14px; gap: 10px; }
+.menu-areas .shortcut-ico { width: 42px; height: 42px; }
+@media (max-width: 760px) { .menu-areas .shortcut { padding: 14px 6px 12px; } }

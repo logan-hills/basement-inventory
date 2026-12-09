@@ -1,3 +1,4 @@
+import Shortcuts from '../components/Shortcuts'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -166,6 +167,9 @@ export default function Home() {
       </div>
 
       <JoinNowBanner />
+
+      {/* Big tiles to every main job, so nobody has to dig through the menu. */}
+      <Shortcuts area="home" />
 
       {/* Nova greets you at the top with today's 5-minute tip. Tap her for another one, or open it to do it now. */}
       <section className="nova-strip home-nova" aria-label="Nova's 5-minute tip">

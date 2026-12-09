@@ -18,12 +18,12 @@ const lesson: Lesson = {
     welcome: "A giveaway is a thank-you to your community and a reason for new folks to stay. Done fairly and legally, it grows your live. Let's do it right.",
     signoff: "Keep it fair, say the rules out loud, follow Facebook's rules, and never charge for a chance to win. Then have fun with it.",
   },
-  covers: ['src/pages/Giveaways.tsx', 'src/components/GiveawayStage.tsx', 'src/lib/giveaway.ts', 'src/pages/Overlay.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/Giveaways.tsx', 'src/components/GiveawayStage.tsx', 'src/lib/giveaway.ts', 'src/pages/Overlay.tsx'], updated: '2026-12-09',
   slides: [
     { chapter: 'Why giveaways work', kind: 'learn', title: 'The fun part of the live', nova: 'Ooh, this is my favorite part of the night. Let\'s make it sparkle!',
       text: 'Facebook shows a live to more people when viewers stay and comment. Nothing keeps people watching like a prize they could win at the end. A giveaway turns watchers into talkers, and talkers into buyers.',
       points: ['People stay longer, waiting for the spin', 'Comments go up, so Facebook shows your live to more people', 'New faces have a reason to follow you', 'Regulars feel thanked and come back next week'] },
-    { kind: 'learn', title: 'Four games, one screen', text: 'Open the menu, then Sell, then Giveaways. Pick a game at the top. Everything you see in the big box is exactly what your viewers see.',
+    { kind: 'learn', title: 'Four games, one screen', text: 'Tap Lives, then the big Giveaways tile on the Live Planner. Pick a game at the top. Everything you see in the big box is exactly what your viewers see.',
       table: { head: ['Game', 'How it works', 'Best for'], rows: [
         ['Spin the wheel', 'Each person gets room on the wheel for every slot they bought', 'Slot giveaways and big prizes'],
         ['Lucky number', 'You draw a number, the closest comment wins', 'Free giveaways, any time'],

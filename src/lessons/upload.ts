@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "The live is over, the excitement is high, and now the real business begins: turning claims into orders. Let's make this part smooth and accurate.",
     signoff: "Export at the right time, check the names and addresses, and create your orders the same night. A clean upload makes every step after it easy.",
   },
-  covers: ['src/pages/OrdersUpload.tsx', 'src/pages/Orders.tsx', 'src/lib/customers.ts'], updated: '2026-11-25',
+  covers: ['src/pages/OrdersUpload.tsx', 'src/pages/Orders.tsx', 'src/lib/customers.ts'], updated: '2026-12-09',
   slides: [
     { chapter: 'Three ways in', kind: 'learn', title: 'Three ways in', nova: 'The live is over, the money is waiting. Let\'s turn claims into boxes.',
       text: 'Pick the one that matches how you sell.',
@@ -97,7 +97,7 @@ const lesson: Lesson = {
         { text: 'Delete Mo\'s piece', feedback: 'She paid for it! Fix the name so it joins her order.' },
       ] },
 
-    { chapter: 'Check and create', kind: 'learn', title: 'Check and create', text: 'Check the Column matches and the preview. If a column landed in the wrong place, use the dropdowns under Column matches to point it right. Red Live #s aren\'t in your inventory yet. When it looks right, tap Create orders (it says how many, like Create 14 orders) and every customer gets one order with its own ID, like DD-7K3P9Q.' },
+    { chapter: 'Check and create', kind: 'learn', title: 'Check and create', text: 'Check the Column matches and the preview. If a column landed in the wrong place, use the dropdowns under Column matches to point it right. Red Live #s aren\'t in your inventory yet. When it looks right, tap Create orders (it says how many, like Create 14 orders) and every customer gets one order with its own ID, like DD-7K3P9Q. Back on Pick and pack, the big tiles under the title take you to Shipping, Customers and Money when the picking is done.' },
     { kind: 'quiz', q: 'A Live # shows in red in the preview. What does that mean?', options: ['It isn\'t in your inventory', 'It already shipped', 'The price is wrong'], answer: 0, why: 'The line still imports, flagged so you can check it. Usually it\'s a typo in the Live # or a piece you never received in the app.' },
     { kind: 'quiz', q: 'Column matches put "Facebook name" under Customer name by mistake. What do you do?', options: ['Start over in a new spreadsheet', 'Use the dropdown under Column matches to point each field to the right column', 'Create orders and fix them later'], answer: 1, why: 'The dropdowns let you fix any column in seconds, right there in the preview.' },
     { queen: "Fix a bad address before you buy the label. A returned package costs you twice.", kind: 'learn', title: 'Clean addresses, happy labels', text: 'Bad addresses are the number one cause of returned packages. Catch them here, before you ever buy a label.',
