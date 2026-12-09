@@ -129,8 +129,11 @@ button { font: inherit; cursor: pointer; }
   .mobile-top .brand { padding: 0; }
   .content { padding: 18px 16px calc(110px + var(--safe-b)); }
   h1 { font-size: 1.55rem; }
+  /* The bottom bar stays put: no rubber-band bounce on iPhone dragging it up or down with the page. */
+  html, body { overscroll-behavior-y: none; }
   .tabbar {
     display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    transform: translateZ(0); -webkit-transform: translateZ(0);
     padding: 6px 4px calc(8px + var(--safe-b)); background: rgba(17, 17, 16, .94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
   }
