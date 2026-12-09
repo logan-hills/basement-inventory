@@ -3456,3 +3456,7 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .print-nav { display: flex; justify-content: space-between; gap: 12px; }
 .print-nav .btn { min-height: 48px; font-size: 1.05rem; padding: 0 22px; }
 .done-btn { margin-top: 4px; }
+/* Item page: Save and back to Stock */
+.detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.save-back-top { min-height: 46px; font-size: 1.05rem; }
+.save-back { min-height: 58px; font-size: 1.1rem; margin-top: 8px; }
