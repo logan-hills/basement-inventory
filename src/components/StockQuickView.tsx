@@ -143,6 +143,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
           <Link className="link-btn" to={`/labels?variant=${r.id}&style=sale`}><Icon name="tag" size={16} /> Yellow sale tags</Link>
           {r.inStock > 0 && <button className="link-btn danger-text" onClick={() => onDamage(r)}><Icon name="damaged" size={16} /> Some are damaged or missing</button>}
         </div>
+        <button type="button" className="btn ghost big" onClick={onClose}>✓ Done, back to Stock</button>
       </div>
     </Sheet>
   )

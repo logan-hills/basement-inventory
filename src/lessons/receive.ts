@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
   },
-  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx'], updated: '2026-12-08',
+  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx'], updated: '2026-12-09',
   slides: [
     { chapter: 'Items, variations, tags', kind: 'learn', title: 'Three words to know', nova: 'Get this part right and everything else in the app just works.',
       text: 'An item is the product (a gold hoop set). A variation is a size or color, and gets a 4-digit Live Number buyers type in comments. Every single piece gets its own tag, like 4821-003.',
