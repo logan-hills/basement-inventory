@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { SITE_URL } from '../lib/site'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { bestPhoto, photoSel } from '../lib/data'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 
@@ -19,11 +20,11 @@ const isClaim = (m: string) => /\b(sold|claim|mine)\b|\b\d{4}\b|\bDD\w*/i.test(m
 /** Find a Live Number in the seller's own inventory: name, variation, price and a photo link the overlay can show. */
 async function lookup(shopId: string, num: string): Promise<Featured | null> {
   const { data } = await supabase.from('variants')
-    .select('live_number,label,price, item:items(id,name, photos:item_photos(path,sort))')
+    .select(`id,live_number,label,price, item:items(id,name, photos:item_photos(${await photoSel('path,sort')}))`)
     .eq('shop_id', shopId).eq('live_number', num).limit(1)
   const v: any = data?.[0]
   if (!v) return null
-  const path = [...(v.item?.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)[0]?.path
+  const path = bestPhoto(v.item?.photos, v.id)
   let photo: string | null = null
   if (path) photo = (await supabase.storage.from('item-photos').createSignedUrl(path, 60 * 60 * 12)).data?.signedUrl ?? null
   return { live_number: v.live_number, name: v.item?.name, label: v.label, price: v.price, photo }

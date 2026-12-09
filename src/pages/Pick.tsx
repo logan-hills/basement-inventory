@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import FreeCameraTip from '../components/FreeCameraTip'
 import { supabase } from '../lib/supabase'
-import { findUnit, photoUrls, UNIT_SELECT, type UnitInfo } from '../lib/data'
+import { bestPhoto, findUnit, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } from '../lib/data'
 import JsBarcode from 'jsbarcode'
 import { feedbackBad, feedbackOk } from '../lib/feedback'
 import { isOrderCode, lineRemaining, loadOrders, orderRemaining, orderUnits, type Order, type OrderLine } from '../lib/orders'
@@ -71,11 +71,13 @@ export default function Pick() {
         map[u.variant_id][code] = (map[u.variant_id][code] ?? 0) + 1
       }
       setStock(Object.fromEntries(Object.entries(map).map(([v, m]) => [v, Object.entries(m).map(([code, n]) => ({ code, n, name: names[code] as string | undefined })).sort((a, b) => a.code.localeCompare(b.code))])))
-      let { data: vs, error } = await supabase.from('variants').select('id,upc, item:items(photos:item_photos(path,sort))').in('id', variantIds)
-      if (error) ({ data: vs } = await supabase.from('variants').select('id, item:items(photos:item_photos(path,sort))').in('id', variantIds) as any)
-      const firstPhoto = (v: any) => [...(v.item?.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)[0]?.path ?? null
+      const ph = await photoSel('path,sort')
+      let { data: vs, error } = await supabase.from('variants').select(`id,upc, item:items(photos:item_photos(${ph}))`).in('id', variantIds)
+      if (error) ({ data: vs } = await supabase.from('variants').select(`id, item:items(photos:item_photos(${ph}))`).in('id', variantIds) as any)
+      // The scent, size or color's own photo when it has one, so the picker grabs the right one.
+      const firstPhoto = (v: any) => bestPhoto(v.item?.photos, v.id)
       const urls = await photoUrls([...new Set(((vs ?? []) as any[]).map(firstPhoto).filter(Boolean))] as string[])
-      setExtra(Object.fromEntries(((vs ?? []) as any[]).map(v => [v.id, { upc: v.upc ?? null, photo: firstPhoto(v) ? urls[firstPhoto(v)] ?? null : null }])))
+      setExtra(Object.fromEntries(((vs ?? []) as any[]).map(v => [v.id, { upc: v.upc ?? null, photo: urls[firstPhoto(v) ?? ""] ?? null }])))
     } else setStock({})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idsKey])

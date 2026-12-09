@@ -18,7 +18,7 @@ const lesson: Lesson = {
     welcome: "Every scan, every pick and every count starts with a clean tag. In this lesson I want you to master your labels, because a tidy tag is a tidy shop.",
     signoff: "Preview before you print, tag the moment you print, and put the tag in the same place on every piece. Your future self will thank you.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/components/CrispQr.tsx', 'src/components/LabelKit.tsx', 'src/pages/BinLabels.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts'], updated: '2026-12-08',
+  covers: ['src/pages/Labels.tsx', 'src/components/CrispQr.tsx', 'src/components/LabelKit.tsx', 'src/pages/BinLabels.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts'], updated: '2026-12-09',
   slides: [
     { chapter: 'Pick your labels', kind: 'learn', title: 'What\'s on a tag', nova: 'Small sticker, big job. Let\'s make every one count.',
       text: 'Each tag has a QR code on the left for scanning, with the tag code under it (like 4821-003) in case you need to type it. On the right, the Live Number prints big and bold, with the price under it and the item name and variation below that. One tag per piece, always. Older tags with a long striped barcode still scan everywhere in the app, so there\'s no need to reprint them.' },

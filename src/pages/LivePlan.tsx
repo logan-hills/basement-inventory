@@ -6,7 +6,7 @@ import { Ring } from '../components/Charts'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { compressImage, money, photoUrls } from '../lib/data'
+import { bestPhoto, compressImage, money, photoSel, photoUrls } from '../lib/data'
 import { liveWhen, projected, type Live } from '../lib/lives'
 import { ENGAGEMENT_IDEAS, PALETTES, POSTER_STYLES, posterPhotos, progress, savePlan, stepKey, steps, uid, type Phase, type Plan, type Poster } from '../lib/planner'
 import { feedbackOk, tap } from '../lib/feedback'
@@ -33,12 +33,13 @@ export default function LivePlan() {
   // Photos of the pieces picked for this live, so they can go on the poster.
   const [products, setProducts] = useState<{ path: string; label: string }[]>([])
   useEffect(() => {
-    supabase.from('live_items').select('sort, variant:variants(label, item:items(name, photos:item_photos(path,sort)))').eq('live_id', id!).order('sort')
+    photoSel('path,sort').then(ph => supabase.from('live_items').select(`sort, variant:variants(id,label, item:items(name, photos:item_photos(${ph})))`).eq('live_id', id!).order('sort'))
       .then(({ data }) => {
         const seen = new Set<string>(); const out: { path: string; label: string }[] = []
         for (const r of (data ?? []) as any[]) {
-          const it = r.variant?.item; const ph = [...(it?.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)[0]
-          if (ph && !seen.has(ph.path)) { seen.add(ph.path); out.push({ path: ph.path, label: it.name }) }
+          const it = r.variant?.item; const path = bestPhoto(it?.photos, r.variant?.id)
+          const label = r.variant?.label && r.variant.label !== 'One size' ? `${it.name} · ${r.variant.label}` : it?.name
+          if (path && !seen.has(path)) { seen.add(path); out.push({ path, label }) }
         }
         setProducts(out.slice(0, 18))
       }, () => null)

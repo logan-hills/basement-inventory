@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "A live with a plan feels like a party; a live without one feels like a scramble. Let's plan lives your buyers can't wait to attend.",
     signoff: "Pick the theme, build the run of show, post your poster early, and walk in calm. Planned lives sell more, every single time.",
   },
-  covers: ['src/pages/Planner.tsx', 'src/pages/LivePlan.tsx', 'src/components/PosterMaker.tsx', 'src/lib/planner.ts'], updated: '2026-11-25',
+  covers: ['src/pages/Planner.tsx', 'src/pages/LivePlan.tsx', 'src/components/PosterMaker.tsx', 'src/lib/planner.ts'], updated: '2026-12-09',
   slides: [
     { chapter: 'Pick a theme', kind: 'learn', title: 'Why a theme works', nova: 'A theme turns "another live" into an event. Let\'s plan one!',
       text: 'A theme gives buyers a reason to come tonight instead of "sometime." It also makes your job easier: it tells you which pieces to pull, what to wear, what colors to use on the poster, and what to say.',
@@ -78,7 +78,7 @@ const lesson: Lesson = {
 
     { chapter: 'Get them there', kind: 'learn', title: 'Make a luxury poster', nova: 'This is my favorite part. Let\'s make them stop scrolling.',
       text: 'Open the live\'s Poster tab. The fastest way: under Pick how it should feel, tap a feeling (Luxe and gold, Soft and pretty, Classic and clean, Royal, Bold and loud, or Fun and bright) and Nova designs the whole poster. Tap the same feeling again for another look. Tap Surprise me for something new.',
-      points: ['Or choose a style: Black Tie, Couture Cover, Art Deco, Soft Marble, Editorial, Gallery, Regal, Golden Glow or Bold. Each little preview shows your own words and photo', 'Colors and lettering: 18 color stories, six letter styles, and a Gold foil headline switch', 'Photos: tap up to three. Your mood board photos and the photos of pieces picked for this live show up here, or tap Upload a photo', 'Words: top line, headline, day and time, tagline, an optional price seal like "ALL $2", up to three little extras, and your page or handle'] },
+      points: ['Or choose a style: Black Tie, Couture Cover, Art Deco, Soft Marble, Editorial, Gallery, Regal, Golden Glow or Bold. Each little preview shows your own words and photo', 'Colors and lettering: 18 color stories, six letter styles, and a Gold foil headline switch', 'Photos: tap up to three. Your mood board photos and the photos of pieces picked for this live show up here (each scent, size or color with its own photo), or tap Upload a photo', 'Words: top line, headline, day and time, tagline, an optional price seal like "ALL $2", up to three little extras, and your page or handle'] },
     { kind: 'learn', title: 'What makes a poster look expensive', text: 'Luxury brands follow a few simple rules. Use them and your poster looks like a boutique, not a yard sale.',
       table: { head: ['Do', 'Skip'], rows: [
         ['One hero photo, or three that match', 'Ten tiny photos'],

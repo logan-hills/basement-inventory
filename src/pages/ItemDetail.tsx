@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { addUnits, money, photoUrls, restoreUnit, uploadPhotos } from '../lib/data'
+import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, productPhotos, removePhoto, restoreUnit, setVariationPhoto, uploadPhotos, sharePhotoWith, type Photo } from '../lib/data'
+import VariationPhoto from '../components/VariationPhoto'
 import DamageSheet from '../components/DamageSheet'
 import SwipeRow from '../components/SwipeRow'
 import { CategorySelect, TagPicker } from '../components/Pickers'
@@ -12,7 +13,7 @@ import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, liveNumberOwner, ta
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
 type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; units: UnitRow[] }
-type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: { id: string; path: string; sort: number }[] }
+type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: (Photo & { id: string })[] }
 
 export default function ItemDetail() {
   const { id } = useParams()
@@ -29,11 +30,12 @@ export default function ItemDetail() {
   const [newTags, setNewTags] = useState<Record<string, string[]>>({})
   const [liveEdit, setLiveEdit] = useState<{ id: string; value: string; note: string; bad: boolean; busy: boolean } | null>(null)
   const [liveChanged, setLiveChanged] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('items')
-      .select('*, variants(*, units(id,tag_code,status,removed_reason, location:locations(name))), photos:item_photos(id,path,sort)')
+      .select(`*, variants(*, units(id,tag_code,status,removed_reason, location:locations(name))), photos:item_photos(${await photoSel()})`)
       .eq('id', id!)
       .single()
     if (error) { toast(error.message, { kind: 'bad' }); return }
@@ -131,12 +133,42 @@ export default function ItemDetail() {
   async function onPhotos(files: FileList | null) {
     if (!shop || !item || !files?.length) return
     toast('Uploading photos…')
-    await uploadPhotos(shop.id, item.id, Array.from(files), item.photos.length)
+    await uploadPhotos(shop.id, item.id, Array.from(files), productPhotos(item.photos).reduce((m, p) => Math.max(m, p.sort + 1), 0))
     load()
   }
 
+  async function onVariationPhoto(v: VariantRow, file: File) {
+    if (!shop || !item) return
+    setPhotoBusy(v.id)
+    try { await setVariationPhoto(shop.id, item.id, v.id, file); toast(`Photo saved for ${v.label}`, { kind: 'ok' }); await load() }
+    catch (err: any) { toast(err?.message ?? 'Could not save that photo.', { kind: 'bad' }) }
+    setPhotoBusy(null)
+  }
+
+  async function copyToAll(v: VariantRow, path: string) {
+    if (!shop || !item) return
+    const others = item.variants.filter(x => x.id !== v.id && ownPhoto(item.photos, x.id)?.path !== path).map(x => x.id)
+    setPhotoBusy(v.id)
+    try { await sharePhotoWith(shop.id, item.id, others, path); toast(`Every variation now shows the ${v.label} photo`, { kind: 'ok' }); await load() }
+    catch (err: any) { toast(err?.message ?? 'Could not copy that photo.', { kind: 'bad' }) }
+    setPhotoBusy(null)
+  }
+
+  async function onClearVariation(v: VariantRow) {
+    setPhotoBusy(v.id)
+    try { await clearVariationPhoto(v.id); toast(`${v.label} shows the product photo again`, { kind: 'ok' }); await load() }
+    catch (err: any) { toast(err?.message ?? 'Could not remove that photo.', { kind: 'bad' }) }
+    setPhotoBusy(null)
+  }
+
   if (!item) return <p className="muted">Loading…</p>
-  const mainPhoto = item.photos[photo] ?? item.photos[0]
+  // The big gallery: product photos first, then each variation's own photo (named on its thumbnail).
+  const product = productPhotos(item.photos)
+  const labelOf = (vid?: string | null) => item.variants.find(v => v.id === vid)?.label
+  const seenPaths = new Set(product.map(p => p.path))
+  const gallery = [...product, ...item.variants.map(v => ownPhoto(item.photos, v.id)).filter((p): p is NonNullable<typeof p> => !!p && !seenPaths.has(p.path) && (seenPaths.add(p.path), true))]
+  const mainPhoto = gallery[photo] ?? gallery[0]
+  const productUrl = product[0] ? urls[product[0].path] ?? null : null
 
   return (
     <div className="detail-layout">
@@ -145,10 +177,14 @@ export default function ItemDetail() {
         <div className="hero-photo">
           {mainPhoto && urls[mainPhoto.path] ? <img src={urls[mainPhoto.path]} alt={item.name} /> : <span className="muted">No photos yet</span>}
         </div>
+        {mainPhoto && (mainPhoto.variant_id
+          ? <span className="muted small">Photo of {labelOf(mainPhoto.variant_id)}{item.variants.filter(v => ownPhoto(item.photos, v.id)?.path === mainPhoto.path).length > 1 ? ' (and more variations)' : ''}</span>
+          : <button className="link-btn muted" style={{ alignSelf: 'flex-start' }} onClick={async () => { await removePhoto(mainPhoto.id, mainPhoto.path); setPhoto(0); toast('Photo removed', { kind: 'ok' }); load() }}>Remove this photo</button>)}
         <div className="thumb-strip">
-          {item.photos.map((p, i) => (
-            <button key={p.id} className={`thumb-btn ${i === photo ? 'on' : ''}`} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}>
+          {gallery.map((p, i) => (
+            <button key={p.id} className={`thumb-btn ${i === photo ? 'on' : ''}`} onClick={() => setPhoto(i)} aria-label={p.variant_id ? `Photo of ${labelOf(p.variant_id)}` : `Photo ${i + 1}`}>
               {urls[p.path] && <img src={urls[p.path]} alt="" />}
+              {p.variant_id && <span className="var-thumb-name">{labelOf(p.variant_id)}</span>}
             </button>
           ))}
           <label className="thumb-btn add" aria-label="Add photos">
@@ -205,6 +241,17 @@ export default function ItemDetail() {
                 <div className="hit-text"><b>{v.label}</b><span className="muted">{money(v.price)} · {inStock.length} in stock</span></div>
                 <div className="row-gap"><Link to={`/labels?variant=${v.id}`} className="btn ghost">Print tags</Link><Link to={`/labels?variant=${v.id}&style=sale`} className="btn ghost sale-link">Sale tags</Link></div>
               </div>
+              {item.variants.length > 1 && (() => {
+                const own = ownPhoto(item.photos, v.id)
+                const sharedWithAll = own && item.variants.every(x => ownPhoto(item.photos, x.id)?.path === own.path)
+                return (
+                  <VariationPhoto name={v.label} own={own ? urls[own.path] ?? null : null} fallback={productUrl} busy={photoBusy === v.id}
+                    onPick={f => onVariationPhoto(v, f)} onRemove={() => onClearVariation(v)}>
+                    {own && !sharedWithAll && <button type="button" className="btn gold var-photo-all" disabled={photoBusy === v.id} onClick={() => copyToAll(v, own.path)}>Use for all {item.variants.length} variations</button>}
+                    {sharedWithAll && <span className="muted small">All {item.variants.length} variations use this photo.</span>}
+                  </VariationPhoto>
+                )
+              })()}
               {liveEdit?.id === v.id ? (
                 <div className="live-edit">
                   <b>Use your own Live Number</b>

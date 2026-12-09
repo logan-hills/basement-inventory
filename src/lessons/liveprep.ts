@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/LivePrep.tsx', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-09',
   slides: [
     { chapter: 'Shop your shelves', kind: 'learn', title: 'Shop your own shelves', nova: 'This is where a great live is really made: before you ever hit Go.',
       text: 'Get ready for live works like an online store. Tap a category tile (Jewelry, Bags…) to browse it, filter by tag, and sort. Each card shows how many are on your shelf.' },
@@ -60,7 +60,7 @@ const lesson: Lesson = {
         { text: 'Everything in the basement, and decide as you go', feedback: 'You\'ll spend the live hunting instead of selling, and the bot won\'t know what\'s for sale.' },
       ] },
 
-    { chapter: 'Cart and checkout', kind: 'learn', title: 'Add to cart takes it all', text: 'Add to cart adds the whole quantity on your shelf, so you can say "I have 6 of these" on live. Sizes and colors sit side by side as their own cards.',
+    { chapter: 'Cart and checkout', kind: 'learn', title: 'Add to cart takes it all', text: 'Add to cart adds the whole quantity on your shelf, so you can say "I have 6 of these" on live. Sizes, scents and colors sit side by side as their own cards, each with its own photo when you have added one.',
       screen: { title: 'Gold hoop set · Small', rows: ['6 on shelf', '$12'], buttons: ['Add to cart'], highlight: 'Add to cart' } },
     { kind: 'quiz', q: 'You have 4 Small and 2 Medium. You tap Add to cart on Small. How many go in?', options: ['4', '1', '6'], answer: 0, why: 'It adds everything on your shelf for that one variation.' },
     { kind: 'script', title: 'Selling a piece you have lots of', text: 'Most in stock pieces can sell again and again in one live. Say it like this.',

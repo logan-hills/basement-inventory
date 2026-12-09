@@ -1,12 +1,17 @@
 import { supabase } from './supabase'
 import type { ItemExtra } from './itemFields'
+import { bestPhoto, ownPhoto, photoSel } from './data'
 
 /** One sellable variation with everything the planning screens need. */
 export type StockRow = {
   id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null
   /** Optional extras (null until set, or until supabase/014 has been run). */
   sku: string | null; sale_price: number | null; upc: string | null
-  item: { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags: string[]; created_at: string; photo: string | null } & ItemExtra
+  item: { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags: string[]; created_at: string
+    /** The photo to show for this row: the variation's own photo, else the product photo. */
+    photo: string | null } & ItemExtra
+  /** True when this variation has a photo of its own (not just the product photo). */
+  ownPhoto: boolean
   inStock: number
   sold: number
   bins: string[]
@@ -16,21 +21,21 @@ export type StockRow = {
 export async function loadStock(): Promise<StockRow[]> {
   const { data, error } = await supabase
     .from('variants')
-    .select('*, item:items!inner(*, photos:item_photos(path,sort)), units(status,created_at, location:locations(code))')
+    .select(`*, item:items!inner(*, photos:item_photos(${await photoSel('path,sort')})), units(status,created_at, location:locations(code))`)
   if (error) throw error
   const now = Date.now()
   return (data ?? []).map((v: any) => {
     const inStock = (v.units ?? []).filter((u: any) => u.status === 'in_stock')
     const oldest = inStock.reduce((m: number, u: any) => Math.min(m, new Date(u.created_at).getTime()), new Date(v.item.created_at).getTime())
-    const photos = [...(v.item.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)
     return {
       id: v.id, label: v.label, live_number: v.live_number, price: v.price, cost: v.cost, weight_lb: v.weight_lb,
       sku: v.sku ?? null, sale_price: v.sale_price ?? null, upc: v.upc ?? null,
       item: {
-        id: v.item.id, name: v.item.name, brand: v.item.brand, category: v.item.category, description: v.item.description, tags: v.item.tags ?? [], created_at: v.item.created_at, photo: photos[0]?.path ?? null,
+        id: v.item.id, name: v.item.name, brand: v.item.brand, category: v.item.category, description: v.item.description, tags: v.item.tags ?? [], created_at: v.item.created_at, photo: bestPhoto(v.item.photos, v.id),
         condition: v.item.condition ?? null, color: v.item.color ?? null, material: v.item.material ?? null, department: v.item.department ?? null,
         supplier: v.item.supplier ?? null, season: v.item.season ?? null, purchased_on: v.item.purchased_on ?? null,
       },
+      ownPhoto: !!ownPhoto(v.item.photos, v.id),
       inStock: inStock.length,
       sold: (v.units ?? []).filter((u: any) => ['packed', 'shipped', 'picked'].includes(u.status)).length,
       bins: [...new Set(inStock.map((u: any) => u.location?.code).filter(Boolean))] as string[],
