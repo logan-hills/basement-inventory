@@ -1,3 +1,4 @@
+import Shortcuts from '../components/Shortcuts'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SavedNote, { type JustSaved } from '../components/SavedNote'
@@ -196,6 +197,7 @@ export default function Inventory() {
         </div>
       </div>
       {justSaved && <SavedNote saved={justSaved} onClose={() => setJustSaved(null)} />}
+      <Shortcuts area="stock" title="Your stock tools" />
       {all.length > 0 && <CategoryRail cats={catStats} active={cat} onPick={setCat} money={money} compact={phone} />}
 
       <div className="toolbar-simple">

@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "A big delivery shouldn't eat your whole weekend. Bulk upload lets you bring in a haul all at once. Let's learn it so your next big order goes in smoothly.",
     signoff: "Use the template, check your rows before you import, and spread the lot's cost fairly. Your next haul will be on the shelves before dinner.",
   },
-  covers: ['src/pages/BulkReceive.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/BulkReceive.tsx'], updated: '2026-12-09',
   slides: [
     { chapter: 'Spreadsheet in, tags out', kind: 'learn', title: 'When to use bulk upload', nova: 'Got a big box from your supplier? Let\'s do it in one go.',
       text: 'Fill in one row per variation in Excel or Google Sheets, save it as CSV, and upload it. Every item, variation and tag is made for you.',
@@ -30,7 +30,7 @@ const lesson: Lesson = {
       visual: { type: 'compare', style: 'plain', caption: 'Pick the road that saves you the most typing.', left: { title: 'Add one item', items: ['Under about 30 pieces', 'You want photos as you go', 'Each piece is one of a kind', 'You are at the table with the piece'] }, right: { title: 'Bulk upload', items: ['30 pieces or more', 'You already have a packing list', 'Lots of sizes or colors of one item', 'Moving an old spreadsheet in'] } },
       example: 'Deborah gets a 48-piece order of the same leggings in four colors and three sizes. That is 12 rows in a spreadsheet, about ten minutes of work. Adding it item by item would mean picking colors and sizes on the phone for every single variation.',
       term: { word: 'Packing list', meaning: 'The paper or file in a supplier box that lists what is inside: product names, how many, and often the unit price. It is the best starting point for a bulk upload.' } },
-    { kind: 'quiz', q: 'Where is the Bulk upload CSV button?', options: ['On Inventory, under More (next to Add item)', 'In Shipping', 'In Reports'], answer: 0, why: 'On the Inventory page, tap More and choose Bulk upload a CSV. Receive items has a Bulk receive from CSV button too.' },
+    { kind: 'quiz', q: 'Where is the Bulk upload CSV button?', options: ['On Inventory: the Bulk upload tile, or More next to Add item', 'In Shipping', 'In Reports'], answer: 0, why: 'On the Inventory page, tap the big Bulk upload tile (or More, then Bulk upload a CSV). Receive items has a Bulk receive from CSV button too.' },
     { kind: 'learn', title: 'What\'s a CSV, anyway?', text: 'A CSV is just a plain spreadsheet saved in a simple format every app can read. You make it in the spreadsheet you already use.',
       points: ['Excel: File → Save As → choose "CSV UTF-8 (Comma delimited)"', 'Google Sheets: File → Download → Comma-separated values (.csv)', 'Numbers on a Mac: File → Export To → CSV'],
       tip: 'Keep your working copy as a normal spreadsheet. Save a CSV copy only when you\'re ready to upload.' },

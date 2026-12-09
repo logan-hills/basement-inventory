@@ -58,6 +58,7 @@ import Legal from './pages/Legal'
 import Gear from './pages/Gear'
 import Receipt from './pages/Receipt'
 import OwnerOnly from './components/OwnerOnly'
+import { ShortcutGrid, type Shortcut } from './components/Shortcuts'
 
 export function Crown({ size = 28 }: { size?: number }) {
   return (
@@ -67,37 +68,26 @@ export function Crown({ size = 28 }: { size?: number }) {
   )
 }
 
-/** The full menu (opened from More / Menu), grouped by the same areas as the top bar and bottom tabs. */
-const STOCK = [
-  { to: '/inventory', label: 'Inventory', icon: 'inventory' },
-  { to: '/intake', label: 'Receive items', icon: 'receive' },
-  { to: '/scan', label: 'Scan', icon: 'scan' },
-  { to: '/locations', label: 'Warehouse', icon: 'warehouse' },
-  { to: '/damaged', label: 'Damaged', icon: 'damaged' },
-]
-const LIVES = [
-  { to: '/planner', label: 'Live Planner', icon: 'sparkle' },
-  { to: '/calendar', label: 'Live calendar', icon: 'calendar' },
-  { to: '/live', label: 'Get ready for live', icon: 'live' },
-  { to: '/giveaways', label: 'Giveaways', icon: 'gift' },
-  { to: '/shared-page', label: 'Shared Page lives', icon: 'clock' },
-]
-const ORDERS = [
-  { to: '/orders', label: 'Pick and pack', icon: 'pack' },
-  { to: '/shipping', label: 'Shipping', icon: 'truck' },
-  { to: '/customers', label: 'Customers', icon: 'users' },
+/** The menu (opened from More / Menu) is short on purpose: one big tile per area.
+ *  Each area's own page has shortcut tiles to everything under it (see components/Shortcuts). */
+const AREAS: Shortcut[] = [
+  { to: '/', label: 'Home', hint: 'Your day at a glance', icon: 'dashboard' },
+  { to: '/inventory', label: 'Stock', hint: 'Inventory, bins, labels', icon: 'inventory' },
+  { to: '/scan', label: 'Scan', hint: 'Find or put away', icon: 'scan' },
+  { to: '/planner', label: 'Lives', hint: 'Plan, calendar, giveaways', icon: 'sparkle' },
+  { to: '/orders', label: 'Orders', hint: 'Pick, pack and ship', icon: 'pack' },
+  { to: '/customers', label: 'Customers', hint: 'Who bought what', icon: 'users' },
+  { to: '/reports', label: 'Money', hint: 'Sales and reports', icon: 'dollar' },
+  { to: '/lessons', label: 'University', hint: 'Lessons and classes', icon: 'lessons', ownerOnly: true },
+  { to: '/settings', label: 'Settings', hint: 'Your shop and printers', icon: 'settings' },
 ]
 /** Seller-only extras. Team members (employees) don't see these in the menu. */
-const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page'])
-
-const MORE = [
-  { to: '/reports', label: 'Reports', icon: 'reports' },
+const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team'])
+const EXTRAS = [
   { to: '/profile', label: 'My profile', icon: 'users' },
-  { to: '/lessons', label: 'Dazzle University', icon: 'lessons' },
-  { to: '/gear', label: 'Recommended gear', icon: 'scan' },
   { to: '/consult', label: 'Time with the Queen', icon: 'sparkle' },
-  { to: '/settings', label: 'Settings', icon: 'settings' },
   { to: '/settings/team', label: 'Team members', icon: 'users' },
+  { to: '/gear', label: 'Recommended gear', icon: 'scan' },
 ]
 
 /** Computers and iPads sideways get a top bar with room for more buttons than the phone's bottom tabs.
@@ -213,17 +203,16 @@ function Shell() {
         <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
         <button className="btn ghost small" onClick={() => setMenu(true)} aria-label="Open menu"><Icon name="menu" size={18} /> Menu</button>
       </header>
-      <Sheet open={menu} onClose={() => setMenu(false)} title="Everything">
+      <Sheet open={menu} onClose={() => setMenu(false)} title="Where to?">
         <div className="menu-sheet">
-          {[['Stock', STOCK], ['Lives', LIVES], ['Orders', ORDERS], ['You and your shop', MORE]].map(([name, list]) => (
-            <div key={name as string} className="stack tight-gap">
-              <span className="nav-group">{name as string}</span>
-              <div className="menu-links">
-                {name === 'You and your shop' && host && <NavLink to="/host" className="menu-link"><Icon name="live" size={18} />♛ Host desk</NavLink>}
-                {(list as typeof STOCK).filter(n => !(isTeam && (OWNER_ONLY.has(n.to) || n.to === '/settings/team'))).map(n => <NavLink key={n.to} to={n.to} className="menu-link"><Icon name={n.icon} size={18} />{n.label}</NavLink>)}
-              </div>
+          <ShortcutGrid items={AREAS} onPick={() => setMenu(false)} className="menu-areas" />
+          <div className="stack tight-gap">
+            <span className="nav-group">More for you</span>
+            <div className="menu-links">
+              {host && <NavLink to="/host" className="menu-link" onClick={() => setMenu(false)}><Icon name="live" size={18} />♛ Host desk</NavLink>}
+              {EXTRAS.filter(n => !(isTeam && OWNER_ONLY.has(n.to))).map(n => <NavLink key={n.to} to={n.to} end className="menu-link" onClick={() => setMenu(false)}><Icon name={n.icon} size={18} />{n.label}</NavLink>)}
             </div>
-          ))}
+          </div>
           <div className="row-between"><span className="muted small">{session.user.email}</span><button className="link-btn" onClick={() => supabase.auth.signOut()}>Sign out</button></div>
         </div>
       </Sheet>

@@ -1,3 +1,4 @@
+import Shortcuts from '../components/Shortcuts'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loadOrders, orderPicked, orderRemaining, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
@@ -41,6 +42,8 @@ export default function Orders() {
           <Link to="/orders/upload" className="btn primary">Upload live sales</Link>
         </div>
       </div>
+
+      <Shortcuts area="orders" title="After the pick" />
 
       <div className="row-gap">
         <div className="seg" role="tablist">

@@ -42,6 +42,8 @@ export default function SubNav({ path }: { path: string }) {
   if (!(key in SECTIONS)) return null
   const sec = SECTIONS[key as SectionKey]
   if (!sec.links.some(l => l.to === path)) return null
+  // An area's first page shows big shortcut tiles instead (see Shortcuts), so the row only shows on the other pages.
+  if (sec.links[0].to === path) return null
   const links = sec.links.filter(l => !(isTeam && l.to === '/shared-page'))
   return (
     <nav className="subnav no-print" aria-label={`${sec.label} pages`}>

@@ -44,7 +44,7 @@ const lesson: Lesson = {
         { text: '"Clearance night"', feedback: 'Clearance is great for old stock, but you\'d be underselling 40 fresh bags on the best shopping night of the month.' },
       ] },
 
-    { chapter: 'The plan', kind: 'learn', title: 'Every live has a plan', text: 'Open a live\'s plan to work through four tabs.', points: ['Plan: the vibe, colors, what you\'re wearing, giveaway, and run of show', 'Inspiration: photos, links and notes', 'Poster: make a post to share', 'Checklist: before, during and after'] },
+    { chapter: 'The plan', kind: 'learn', title: 'Every live has a plan', text: 'The Live Planner page opens with big tiles to everything else for your lives: Live calendar, Get ready for live, Theme ideas, Giveaways and Shared Page. Under them are your upcoming lives. Open a live\'s plan to work through four tabs.', points: ['Plan: the vibe, colors, what you\'re wearing, giveaway, and run of show', 'Inspiration: photos, links and notes', 'Poster: make a post to share', 'Checklist: before, during and after'] },
     { kind: 'tap', title: 'Practice', prompt: 'You want a picture to share in your Facebook story. Which tab?', screen: { title: 'Holiday Glam plan', buttons: ['Plan', 'Inspiration', 'Poster', 'Checklist'] }, answer: 'Poster', hint: 'The Poster tab makes and downloads the picture.' },
     { kind: 'learn', title: 'The run of show', text: 'A run of show is the timeline of your live, written down. On the Plan tab, tap Use a starter run of show, then change the times and segments to fit you. Pros never "wing it." They plan where the energy goes.',
       table: { head: ['Time', 'Segment', 'Why here'], rows: [
