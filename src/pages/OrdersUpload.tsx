@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -6,6 +6,7 @@ import { parseCsv, toCsv, downloadFile } from '../lib/csv'
 import { money } from '../lib/data'
 import { feedbackOk } from '../lib/feedback'
 import { blankish, customerMissing, isBackup } from '../lib/customers'
+import { splitNew, type PriorLine } from '../lib/salesDedupe'
 
 const FIELDS = [
   { key: 'order', label: 'Order / invoice #', hints: ['orderid', 'ordernumber', 'order', 'invoice', 'invoicenumber', 'orderno'] },
@@ -25,6 +26,7 @@ const FIELDS = [
   { key: 'price', label: 'Price', hints: ['price', 'saleprice', 'itemprice', 'amount', 'soldprice', 'total'] },
   { key: 'free', label: 'Free item (TRUE = no charge)', hints: ['freeitem', 'free', 'isfree', 'giveaway'] },
   { key: 'status', label: 'Claim status (1st = winner; 2nd and 3rd+ are backups)', hints: ['status', 'claimstatus', 'winner', 'waitlist', 'waitlisted', 'claimtype'] },
+  { key: 'created', label: 'Sold at (date and time)', hints: ['createdat', 'created', 'claimedat', 'soldat', 'orderdate', 'date', 'datetime', 'timestamp'] },
 ] as const
 type FieldKey = typeof FIELDS[number]['key']
 
@@ -65,7 +67,10 @@ export default function OrdersUpload() {
   const [variants, setVariants] = useState<Map<string, { id: string; name: string }>>(new Map())
   const [liveDate, setLiveDate] = useState(() => new Date().toLocaleDateString('en-CA'))
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState<{ ids: string[]; lines: number; needs?: number; isNew?: number } | null>(null)
+  const [done, setDone] = useState<{ ids: string[]; lines: number; needs?: number; isNew?: number; skipped?: number; added?: number } | null>(null)
+  /** Orders already made for lives on this date (from an earlier upload of this sheet, or the comment bot). */
+  const [prior, setPrior] = useState<{ id: string; status: string; customer_id: string; total: number | null; lines: PriorLine[] }[]>([])
+  const [priorTick, setPriorTick] = useState(0)
   const [err, setErr] = useState('')
   const [fileName, setFileName] = useState('')
   const [includeBackups, setIncludeBackups] = useState(false)
@@ -76,7 +81,13 @@ export default function OrdersUpload() {
     setErr(''); setDone(null); setFileName(f.name)
     const grid = parseCsv(await f.text())
     if (grid.length < 2) { setErr('That file has no sale rows under the header.'); return }
-    setHeaders(grid[0]); setData(grid.slice(1)); setMap(guessMap(grid[0]))
+    const guessed = guessMap(grid[0])
+    setHeaders(grid[0]); setData(grid.slice(1)); setMap(guessed)
+    // The live's date: the earliest sale in the file (replay sales come later, so they don't move it).
+    if (guessed.created >= 0) {
+      const times = grid.slice(1).map(r => Date.parse(blankish(r[guessed.created] ?? ''))).filter(t => !Number.isNaN(t))
+      if (times.length) setLiveDate(new Date(Math.min(...times)).toLocaleDateString('en-CA'))
+    }
     let { data: vs, error: vErr } = await supabase.from('variants').select('id,live_number,label,upc, item:items(name)')
     if (vErr) ({ data: vs } = await supabase.from('variants').select('id,live_number,label, item:items(name)') as any)
     const m = new Map<string, { id: string; name: string }>()
@@ -138,6 +149,27 @@ export default function OrdersUpload() {
     return [...out.values()].filter(d => d.lines.length)
   }, [map, data, variants, includeBackups])
 
+  useEffect(() => {
+    if (!liveDate) return
+    let gone = false
+    supabase.from('orders').select('id,status,customer_id,total, lines:order_lines(live_number,description,qty)').eq('live_date', liveDate)
+      .then(({ data }) => { if (!gone) setPrior((data ?? []) as any) })
+    return () => { gone = true }
+  }, [liveDate, priorTick])
+
+  /** For each buyer on the sheet: which lines are new, and how many pieces were already counted before. */
+  const split = useMemo(() => new Map(drafts.map(d => {
+    const cust = findCustomer(existing, d.customer)
+    const theirs = cust ? prior.filter(o => o.customer_id === cust.id) : []
+    const parts = splitNew(d.lines, theirs.flatMap(o => o.lines ?? []))
+    // New sales join their order from this live if it isn't picked yet (one box), otherwise a new order.
+    const openOrder = theirs.find(o => o.status === 'open') ?? null
+    return [d.key, { ...parts, openOrder }]
+  })), [drafts, existing, prior])
+  const skipped = [...split.values()].reduce((s, f) => s + f.counted, 0)
+  const newPieces = [...split.values()].reduce((s, f) => s + f.fresh.reduce((a, l) => a + l.qty, 0), 0)
+  const toAdd = drafts.filter(d => split.get(d.key)?.fresh.length)
+
   const backupRows = useMemo(() => (map && map.status >= 0 ? data.filter(r => isBackup(r[map.status] ?? '')).length : 0), [map, data])
 
   /** For each order: is the buyer new, and what's still missing once the file and their saved profile are combined. */
@@ -147,22 +179,25 @@ export default function OrdersUpload() {
     for (const [k, v] of Object.entries(d.customer)) if (v) merged[k] = v
     return [d.key, { isNew: !found, missing: customerMissing(merged) }]
   })), [drafts, existing])
-  const newCount = [...who.values()].filter(w => w.isNew).length
-  const needCount = [...who.values()].filter(w => w.missing.length).length
+  const newCount = toAdd.filter(d => who.get(d.key)?.isNew).length
+  const needCount = toAdd.filter(d => who.get(d.key)?.missing.length).length
 
-  const unknown = drafts.reduce((s, d) => s + d.lines.filter(l => !l.variantId).length, 0)
-  const lineCount = drafts.reduce((s, d) => s + d.lines.reduce((a, l) => a + l.qty, 0), 0)
+  const unknown = toAdd.reduce((s, d) => s + (split.get(d.key)?.fresh ?? []).filter(l => !l.variantId).length, 0)
+  const lineCount = newPieces
   const noName = map && map.name < 0 && map.handle < 0 && map.email < 0
 
   async function importAll() {
     if (!shop) return
     setBusy(true); setErr('')
     const ids: string[] = []
+    let added = 0
     try {
       const { data: fresh } = await supabase.from('customers').select('id,name,handle,email')
       const custs = (fresh ?? []) as any[]
       const uploadId = crypto.randomUUID()
-      for (const d of drafts) {
+      for (const d of toAdd) {
+        const f = split.get(d.key)!
+        const lines = f.fresh
         const c = d.customer
         let cust = findCustomer(custs, c)
         const fields = { name: c.name || c.handle || c.email || 'Customer', handle: c.handle || null, email: c.email || null, phone: c.phone || null, address1: c.address1 || null, address2: c.address2 || null, city: c.city || null, state: c.state || null, zip: c.zip || null, country: c.country || null }
@@ -174,23 +209,36 @@ export default function OrdersUpload() {
           if (error) throw error
           cust = nc; custs.push(nc)
         }
-        const total = d.lines.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0)
-        const { data: order, error: oErr } = await supabase.from('orders')
-          .insert({ shop_id: shop.id, customer_id: cust.id, external_ref: d.ref || null, live_date: liveDate || null, total, upload_id: uploadId })
-          .select('id').single()
-        if (oErr) throw oErr
-        ids.push(order.id)
-        const { error: lErr } = await supabase.from('order_lines').insert(d.lines.map(l => ({
+        const total = lines.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0)
+        let order: { id: string }
+        if (f.openOrder && f.openOrder.customer_id === cust.id) {
+          // They already have an order from this live that isn't picked yet: the new sales go in the same box.
+          order = f.openOrder
+          await supabase.from('orders').update({ total: Number(f.openOrder.total ?? 0) + total }).eq('id', order.id)
+        } else {
+          const { data: made, error: oErr } = await supabase.from('orders')
+            .insert({ shop_id: shop.id, customer_id: cust.id, external_ref: d.ref || null, live_date: liveDate || null, total, upload_id: uploadId })
+            .select('id').single()
+          if (oErr) throw oErr
+          order = made
+        }
+        if (!ids.includes(order.id)) ids.push(order.id)
+        added += lines.reduce((a, l) => a + l.qty, 0)
+        const { error: lErr } = await supabase.from('order_lines').insert(lines.map(l => ({
           shop_id: shop.id, order_id: order.id, variant_id: l.variantId, live_number: l.live || null, description: l.desc || l.itemName || null, qty: l.qty, price: l.price,
         })))
         if (lErr) throw lErr
       }
       feedbackOk()
-      setDone({ ids, lines: lineCount, needs: needCount, isNew: newCount })
+      setDone({ ids, lines: lineCount, needs: needCount, isNew: newCount, skipped, added })
       setData([]); setMap(null)
+      setPriorTick(t => t + 1)
+      const { data: cs } = await supabase.from('customers').select('id,name,handle,email,phone,address1,address2,city,state,zip,country')
+      setExisting((cs ?? []) as ExistingCustomer[])
     } catch (e: any) {
       setErr(`Stopped after ${ids.length} order(s): ${e.message ?? e}`)
-      if (ids.length) setDone({ ids, lines: 0 })
+      if (ids.length) setDone({ ids, lines: 0, added })
+      setPriorTick(t => t + 1)
     } finally { setBusy(false) }
   }
 
@@ -214,8 +262,9 @@ export default function OrdersUpload() {
 
       {done && (
         <div className="card success-card stack">
-          <b className="big-text">Created {done.ids.length} order{done.ids.length === 1 ? '' : 's'}{done.lines ? ` · ${done.lines} items to pick` : ''}</b>
-          <span className="muted">Each order has its own ID for its box label, invoice and lookups.</span>
+          <b className="big-text">Added {done.added ?? done.lines} new sale{(done.added ?? done.lines) === 1 ? '' : 's'} to {done.ids.length} order{done.ids.length === 1 ? '' : 's'}</b>
+          {!!done.skipped && <span className="muted">Skipped {done.skipped} sale{done.skipped === 1 ? '' : 's'} you already had, so nobody was counted twice.</span>}
+          <span className="muted">Each order has its own ID for its box label, invoice and lookups. New sales for a buyer whose box isn’t picked yet went into that same order.</span>
           {!!done.needs && <p className="warn-box">{done.isNew ? `${done.isNew} new customer${done.isNew === 1 ? '' : 's'} added. ` : ''}{done.needs} customer{done.needs === 1 ? ' is' : 's are'} missing an address or email. <Link to="/customers?needs=1">Fill them in</Link> before you ship.</p>}
           <div className="row-gap">
             <Link className="btn gold" to={`/pick?orders=${done.ids.join(',')}`}>Start picking</Link>
@@ -281,35 +330,57 @@ export default function OrdersUpload() {
             {noName && <p className="danger-text">Match at least one of Customer name, Facebook name or Email so orders can be grouped by customer.</p>}
           </div>
 
+          <div className="import-tally" role="status">
+            <div className="stat"><span>New sales to add</span><b className="gold">{newPieces}</b></div>
+            <div className="stat"><span>Already counted (will be skipped)</span><b>{skipped}</b></div>
+            <div className="stat"><span>Buyers with something new</span><b>{toAdd.length}</b></div>
+          </div>
+          {skipped > 0 && (
+            <p className="muted">
+              You’ve uploaded sales for {new Date(`${liveDate}T12:00`).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })} before (or the comment bot made orders for it).
+              Only the new sales get added, so buyers from the replay are counted and nobody is charged twice.
+            </p>
+          )}
           <div className="page-head">
             <div className="stack tight-gap">
-              <h2>{drafts.length} order{drafts.length === 1 ? '' : 's'} · {lineCount} item{lineCount === 1 ? '' : 's'}</h2>
+              <h2>{toAdd.length ? `${toAdd.length} order${toAdd.length === 1 ? '' : 's'} · ${lineCount} new item${lineCount === 1 ? '' : 's'}` : 'Nothing new to add'}</h2>
+              {!toAdd.length && drafts.length > 0 && <span className="muted small">Every sale in this file is already counted. Upload it again later if buyers keep shopping the replay.</span>}
               {(newCount > 0 || needCount > 0) && <span className="muted small">{newCount} new customer{newCount === 1 ? '' : 's'} · {needCount} missing details (flagged below)</span>}
               {unknown > 0 && <span className="danger-text small">{unknown} line{unknown === 1 ? '' : 's'} have a Live # that isn't in inventory. They'll still be added, flagged for you to check.</span>}
             </div>
-            <button className="btn primary" disabled={busy || !drafts.length || !!noName} onClick={importAll}>{busy ? 'Creating orders…' : `Create ${drafts.length} orders`}</button>
+            <button className="btn primary" disabled={busy || !toAdd.length || !!noName} onClick={importAll}>{busy ? 'Adding sales…' : skipped ? `Add ${newPieces} new sale${newPieces === 1 ? '' : 's'}` : `Create ${toAdd.length} order${toAdd.length === 1 ? '' : 's'}`}</button>
           </div>
 
           <div className="order-preview">
-            {drafts.map(d => (
-              <div key={d.key} className="card stack tight">
+            {[...toAdd, ...drafts.filter(d => !toAdd.includes(d))].map(d => {
+              const sp = split.get(d.key)
+              const nothingNew = !sp?.fresh.length
+              return (
+              <div key={d.key} className={`card stack tight${nothingNew ? ' muted-card' : ''}`}>
                 <div className="row-between"><b>{d.customer.name || d.customer.handle || d.customer.email}</b>{d.ref && <span className="muted small">#{d.ref}</span>}</div>
                 <span className="muted small">{[d.customer.address1, d.customer.city, d.customer.state].filter(Boolean).join(', ') || 'No address in file'}</span>
-                {(who.get(d.key)?.isNew || !!who.get(d.key)?.missing.length) && (
+                {nothingNew && <span className="chip-mini counted">Already counted, nothing new</span>}
+                {!nothingNew && sp?.openOrder && <span className="chip-mini">Adds to their open order</span>}
+                {!nothingNew && (who.get(d.key)?.isNew || !!who.get(d.key)?.missing.length) && (
                   <div className="row-gap">
                     {who.get(d.key)?.isNew && <span className="chip-mini">New customer</span>}
                     {!!who.get(d.key)?.missing.length && <span className="chip-mini warn">Missing {who.get(d.key)!.missing.join(', ')}</span>}
                   </div>
                 )}
-                {d.lines.map((l, i) => (
-                  <div key={i} className="line-row">
-                    <span className={l.variantId ? 'gold strong' : 'danger-text strong'}>#{l.live || '—'}</span>
-                    <span className="grow">{l.itemName || l.desc || 'Unknown item'}{l.qty > 1 ? ` × ${l.qty}` : ''}</span>
-                    <span>{money(l.price)}</span>
-                  </div>
-                ))}
+                {d.lines.map((l, i) => {
+                  const n = sp?.newQty[i] ?? l.qty
+                  return (
+                    <div key={i} className={`line-row${n ? '' : ' counted-line'}`}>
+                      <span className={l.variantId ? 'gold strong' : 'danger-text strong'}>#{l.live || '—'}</span>
+                      <span className="grow">{l.itemName || l.desc || 'Unknown item'}{l.qty > 1 ? ` × ${l.qty}` : ''}</span>
+                      <span className={`chip-mini${n ? '' : ' counted'}`}>{n === l.qty ? 'New' : n ? `${n} new` : 'Counted'}</span>
+                      <span>{money(l.price)}</span>
+                    </div>
+                  )
+                })}
               </div>
-            ))}
+              )
+            })}
           </div>
         </>
       )}

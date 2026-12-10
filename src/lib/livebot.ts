@@ -110,6 +110,8 @@ export type Claim = {
   state: 'active' | 'cancelled'
   commented_at: string
   comment_text: string | null
+  /** Facebook's id for the comment that made this claim (none for claims added by hand). */
+  comment_id?: string | null
   source: string
   order_id: string | null
 }
@@ -152,7 +154,9 @@ export function applyComment(
   const mine = existing.filter(c => c.state === 'active' && buyerKey(c) === who)
   if (parsed.kind === 'cancel') {
     const nums = new Set(parsed.items.map(i => i.liveNumber))
-    return { add: [], cancel: mine.filter(c => nums.has(c.live_number) && !c.order_id).map(c => c.id) }
+    // Only claims made before this comment: reading the same "cancel" again later (say, when catching up on
+    // the replay) never drops a claim the buyer made after it.
+    return { add: [], cancel: mine.filter(c => nums.has(c.live_number) && !c.order_id && Date.parse(c.commented_at) <= Date.parse(comment.at)).map(c => c.id) }
   }
   // Repeating "sold 4821" doesn't buy a second one. Asking for more ("4821 x2") tops it up.
   const add: { live_number: string; qty: number }[] = []
@@ -163,6 +167,10 @@ export function applyComment(
   }
   return { add, cancel: [] }
 }
+
+/** True when this comment already made a claim that's saved, so reading it again (replay catch-up) adds nothing. */
+export const alreadyCounted = (comment: BotComment, existing: Claim[]) =>
+  existing.some(c => c.comment_id === comment.id)
 
 /** A fake live for practice: tonight's Live #s get claimed, a line forms, someone drops out and the next person moves up. */
 export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at'>[] {
