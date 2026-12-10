@@ -3580,3 +3580,24 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .menu-areas .shortcut { min-height: 0; padding: 14px; gap: 10px; }
 .menu-areas .shortcut-ico { width: 42px; height: 42px; }
 @media (max-width: 760px) { .menu-areas .shortcut { padding: 14px 6px 12px; } }
+
+/* Bin labels: choose which bins print (all, a from–to range, or ticked by hand). Big, simple targets. */
+.bin-mode { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bin-mode button { min-height: 64px; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--border-strong); background: none; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+.bin-mode button b { font-size: 1.02rem; }
+.bin-mode button span { font-size: .8rem; color: var(--muted); }
+.bin-mode button.on { background: var(--gold); border-color: var(--gold); color: #2A1A0C; }
+.bin-mode button.on span { color: #4A3218; }
+.bin-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.bin-range select { min-height: 48px; font-size: 1rem; }
+.bin-range-sum { grid-column: 1 / -1; margin: 0; font-size: 1rem; }
+.bin-range-sum b { color: var(--gold); }
+.bin-picklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; padding: 2px; }
+.bin-pick { flex-direction: row; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-strong); cursor: pointer; }
+.bin-pick.on { border-color: var(--gold); background: rgba(255, 211, 110, .1); }
+.bin-pick input { width: 22px; height: 22px; min-height: 0; accent-color: var(--gold); flex: none; }
+.bin-pick span { display: flex; flex-direction: column; min-width: 0; }
+.bin-pick small { color: var(--muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bin-pick b { white-space: nowrap; }
+@media (max-width: 520px) { .bin-picklist { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .bin-range { grid-template-columns: 1fr; } .bin-mode button b { font-size: .95rem; } }

@@ -65,6 +65,16 @@ const FORMATS = {
   sheet10: { name: 'Letter sheet, 10 per page', sub: '4 × 2 in, Avery 5163 size', group: 'paper', page: { w: 8.5, h: 11 }, cols: 2, rows: 5, label: { w: 4, h: 2 }, margin: { top: 0.5, left: 0.156 }, gap: { x: 0.188, y: 0 } },
 } satisfies Record<string, LabelFormat>
 type FormatKey = keyof typeof FORMATS
+type PickMode = 'all' | 'range' | 'pick'
+
+/** Every bin from one bin to another, both ends included, in shelf order. Picked backwards? It still works. */
+function binRange(pool: Bin[], fromId: string, toId: string): Bin[] {
+  let a = pool.findIndex(b => b.id === fromId)
+  let z = pool.findIndex(b => b.id === toId)
+  if (a < 0 || z < 0) return []
+  if (a > z) [a, z] = [z, a]
+  return pool.slice(a, z + 1)
+}
 
 export default function BinLabels() {
   const [params] = useSearchParams()
@@ -72,6 +82,11 @@ export default function BinLabels() {
   const { shop } = useSession()
   const [bins, setBins] = useState<Bin[]>([])
   const [aisle, setAisle] = useState<string>('all')
+  // Which bins print: all of them, a from–to range, or ones ticked by hand. Saves labels: print only what you need.
+  const [mode, setMode] = useState<PickMode>(() => (ids ? 'pick' : 'all'))
+  const [fromId, setFromId] = useState('')
+  const [toId, setToId] = useState('')
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(ids ?? []))
   const [format, setFormat] = useState<FormatKey>(() => {
     try { const f = localStorage.getItem('binLabelFormat') as FormatKey; return f && f in FORMATS ? f : 'roll4x4' } catch { return 'roll4x4' }
   })
@@ -80,7 +95,19 @@ export default function BinLabels() {
 
   const aisles = [...new Set(bins.map(b => b.aisle).filter(a => a != null))] as number[]
   const hasSimple = bins.some(isSimpleBin)
-  const list = useMemo(() => bins.filter(b => (ids ? ids.includes(b.id) : aisle === 'all' || (aisle === 'named' ? isSimpleBin(b) : String(b.aisle) === aisle))), [bins, ids, aisle])
+  // Bins in the group picked under "Which group" (all, named, or one aisle), in shelf order.
+  const pool = useMemo(() => bins.filter(b => aisle === 'all' || (aisle === 'named' ? isSimpleBin(b) : String(b.aisle) === aisle)), [bins, aisle])
+  // A range starts on the first bin of the group and runs up to 20 bins, until the seller picks other ends.
+  const fromSel = pool.some(b => b.id === fromId) ? fromId : (pool[0]?.id ?? '')
+  const toSel = pool.some(b => b.id === toId) ? toId : (pool[Math.min(pool.length, 20) - 1]?.id ?? '')
+  const range = useMemo(() => binRange(pool, fromSel, toSel), [pool, fromSel, toSel])
+  const list = useMemo(() => {
+    if (mode === 'pick') return bins.filter(b => picked.has(b.id))
+    if (mode === 'range') return range
+    return pool
+  }, [mode, bins, picked, range, pool])
+  const togglePick = (id: string) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const binText = (b: Bin) => (isSimpleBin(b) && b.name && b.name !== b.code ? `${b.code} · ${b.name}` : b.code)
 
   const f: LabelFormat = FORMATS[format]
   const dymo = f.group === 'dymo'
@@ -117,16 +144,65 @@ export default function BinLabels() {
             <h2 className="preview-title">1. Pick your label size</h2>
             <p className="muted small">Use whatever labels you have. Every size here works, and you'll see a preview before anything prints.</p>
             <LabelSizePicker formats={FORMATS} value={format} onChange={setFormat} />
-            {!ids && aisles.length + (hasSimple ? 1 : 0) > 1 && (
-              <label>Which bins
-                <select value={aisle} onChange={e => setAisle(e.target.value)}>
-                  <option value="all">All bins</option>
-                  {hasSimple && <option value="named">My named bins (BIN-001 and up)</option>}
-                  {aisles.map(a => <option key={a} value={a}>Aisle {a}</option>)}
-                </select>
-              </label>
-            )}
           </section>
+          {bins.length > 0 && (
+            <section className="card stack bin-choose">
+              <h2 className="preview-title">2. Choose which bins</h2>
+              <p className="muted small">Print only the labels you need, so no label goes to waste.</p>
+              <div className="bin-mode" role="group" aria-label="Which bins to print">
+                {([['all', 'All bins', `${pool.length}`], ['range', 'A range', 'From … to …'], ['pick', 'Pick bins', 'Tick each one']] as const).map(([k, t, sub]) => (
+                  <button key={k} type="button" className={mode === k ? 'on' : ''} aria-pressed={mode === k} onClick={() => setMode(k)}>
+                    <b>{t}</b><span>{k === 'all' ? `${sub} label${pool.length === 1 ? '' : 's'}` : sub}</span>
+                  </button>
+                ))}
+              </div>
+              {mode !== 'pick' && aisles.length + (hasSimple ? 1 : 0) > 1 && (
+                <label>Which group
+                  <select value={aisle} onChange={e => setAisle(e.target.value)}>
+                    <option value="all">Every bin</option>
+                    {hasSimple && <option value="named">My named bins (BIN-001 and up)</option>}
+                    {aisles.map(a => <option key={a} value={a}>Aisle {a}</option>)}
+                  </select>
+                </label>
+              )}
+              {mode === 'range' && pool.length > 0 && (
+                <div className="bin-range">
+                  <label>Start at
+                    <select value={fromSel} onChange={e => setFromId(e.target.value)}>
+                      {pool.map(b => <option key={b.id} value={b.id}>{binText(b)}</option>)}
+                    </select>
+                  </label>
+                  <label>End at
+                    <select value={toSel} onChange={e => setToId(e.target.value)}>
+                      {pool.map(b => <option key={b.id} value={b.id}>{binText(b)}</option>)}
+                    </select>
+                  </label>
+                  <p className="bin-range-sum" aria-live="polite">
+                    {range.length
+                      ? <><b>{range.length} label{range.length === 1 ? '' : 's'}</b> from <b>{range[0].code}</b> to <b>{range[range.length - 1].code}</b></>
+                      : 'Pick where to start and end.'}
+                  </p>
+                </div>
+              )}
+              {mode === 'pick' && (
+                <div className="stack">
+                  <div className="row-gap">
+                    <span className="bin-range-sum"><b>{picked.size} picked</b></span>
+                    <button type="button" className="btn ghost" onClick={() => setPicked(new Set(bins.map(b => b.id)))}>Tick all</button>
+                    <button type="button" className="btn ghost" disabled={!picked.size} onClick={() => setPicked(new Set())}>Clear</button>
+                  </div>
+                  <div className="bin-picklist">
+                    {bins.map(b => (
+                      <label key={b.id} className={`bin-pick ${picked.has(b.id) ? 'on' : ''}`}>
+                        <input type="checkbox" checked={picked.has(b.id)} onChange={() => togglePick(b.id)} />
+                        <span><b>{b.code}</b>{isSimpleBin(b) && b.name && b.name !== b.code && <small>{b.name}</small>}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
         </div>
 
         {list.length ? (
@@ -137,12 +213,14 @@ export default function BinLabels() {
               </LabelSheet>
             ))}
           </LabelPreview>
+        ) : bins.length ? (
+          <section className="card empty no-print"><b>No bins chosen yet</b><span className="muted">Pick at least one bin under 2. Choose which bins, and its label shows up here.</span></section>
         ) : (
           <section className="card empty no-print"><b>No bins yet</b><span className="muted">Make bins in <Link to="/locations">Warehouse</Link>, then print their labels here.</span></section>
         )}
 
         <section className="card stack no-print">
-          <h2 className="preview-title">2. Looks good? Print</h2>
+          <h2 className="preview-title">{bins.length ? '3' : '2'}. Looks good? Print</h2>
           {f.group === 'thermal' && <DirectPrint w={printed.w} h={printed.h} turn={turned} count={pages.length} sizeName={sizeText(printed.w, printed.h)} />}
           {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
           <p className="muted small">{paperTip[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>
