@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Shipping is the last impression of every order, so let's make it a good one. Pirate Ship saves you time and money. Here's how to do it all in one sitting.",
     signoff: "Weigh accurately, buy your labels in one batch, and send tracking right away. Fast, honest shipping keeps buyers coming back.",
   },
-  covers: ['src/pages/Shipping.tsx'], updated: '2026-11-25',
+  covers: ['src/pages/Shipping.tsx'], updated: '2026-12-10',
   slides: [
     { chapter: 'One file, every label', kind: 'learn', title: 'Why Pirate Ship', nova: 'Shipping day used to take forever. Not anymore.',
       text: 'Pirate Ship is free to use and gives small sellers discounted USPS and UPS rates without a monthly fee. Better yet, it can import a whole spreadsheet of orders and buy every label in one go. The app makes that spreadsheet for you.' },
@@ -24,7 +24,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Your first Pirate Ship import, click by click', text: 'The first import takes about 20 minutes because Pirate Ship learns your file. After that, a stack of 30 labels takes about 10.',
       steps: [
         { title: 'Check for missing addresses', detail: 'Open Shipping, Ready to ship. If a yellow box says orders are missing an address, open each one and fix it first, or message the buyer.' },
-        { title: 'Download the file', detail: 'Tap Download for Pirate Ship. To ship only some boxes today, tick those orders first; the button then shows how many you picked.', example: 'She ticks the 14 boxes that are packed and on the table, and the button reads Download for Pirate Ship (14).' },
+        { title: 'Download the file', detail: 'Tap Download for Pirate Ship. To ship only some boxes today, tick those orders first; the button then shows how many you picked.', example: 'She ticks the 14 boxes that are packed and on the table, and the button reads Download for Pirate Ship (14). The file lands as pirate-ship-2026-12-10.csv, dated by her own clock, even at 9 at night.' },
         { title: 'Import at Pirate Ship', detail: 'Sign in at Pirate Ship, choose Ship, then Import Spreadsheet, and upload the file.' },
         { title: 'Match the columns (first time only)', detail: 'Pirate Ship may ask which column is the name, the address, the weight and so on. The file\'s column names are plain (Address, Zipcode, Pounds, Ounces), so matching is quick, and Pirate Ship remembers it.' },
         { title: 'Review every row', detail: 'Look for 0 lb weights, odd addresses and the package size. Set the package type (your usual poly mailer or box) and its size.' },

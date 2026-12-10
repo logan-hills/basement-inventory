@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Sheet from './Sheet'
 import { CLASS_TZ, type LiveClass } from '../lessons/classes'
-import { nextDates, prettyDate } from '../lib/classSignups'
+import { nextDates, nowInClassTz, prettyDate } from '../lib/classSignups'
 import { to12, to24, WEEKDAYS, type ScheduleRow, useLiveClasses } from '../lib/classSchedule'
 
 /* For the Queen (hosts of the community calendar): pick the day each live class meets, its daytime
@@ -25,7 +25,7 @@ export default function ClassScheduleEditor({ onClose }: { onClose: () => void }
 
   async function saveAll() {
     setBusy(true); setMsg(null)
-    const today = new Date().toISOString().slice(0, 10)
+    const today = nowInClassTz().date
     for (const c of classes) {
       const d = drafts[c.id]
       const row: ScheduleRow = { class_id: c.id, weekday: d.weekday, day_time: to12(d.day), evening_time: to12(d.evening), skip_dates: d.skip.filter(x => x >= today).sort() }

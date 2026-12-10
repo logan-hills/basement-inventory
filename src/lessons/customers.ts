@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Your regulars are the heart of your business. When you know them, their sizes, their favorites, their birthdays, you can treat them like family. That's what this lesson is about.",
     signoff: "Thank them, remember them, and reach out when they go quiet. People shop where they feel known.",
   },
-  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts'], updated: '2026-11-25',
+  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts'], updated: '2026-12-10',
   slides: [
     { chapter: 'Your list builds itself', kind: 'learn', title: 'Built for you', nova: 'Every name on this page is a real person who chose YOU. Let\'s treat them that way.',
       text: 'Every sale you bring in adds or updates the customer: name, Facebook name, email, phone, address, and everything they\'ve bought. You never have to type a customer list.' },
@@ -62,7 +62,7 @@ const lesson: Lesson = {
         { title: 'Open Customers and sort by Top spenders', detail: 'The list puts your biggest fans at the top, with their order count and total spent.' },
         { title: 'Write down your top 10', detail: 'These are your VIPs for the month. Write their names on a card by your packing table.', example: 'Her top 10 this month runs from $640 down to $185 spent.' },
         { title: 'Switch to Most orders', detail: 'Look for buyers with the Repeat badge who are not in your top 10. They are your Regulars: they come often, even if they spend a little each time.' },
-        { title: 'Download CSV for your records', detail: 'Tap Download CSV. The file has Name, Handle, Orders, Total spent and Last order, so you can keep a monthly copy and see who is climbing.' },
+        { title: 'Download CSV for your records', detail: 'Tap Download CSV. The file has Name, Handle, Orders, Total spent and Last order (the date on your own clock), so you can keep a monthly copy and see who is climbing.' },
         { title: 'Plan the extras', detail: 'Pull this month\'s VIP freebies from the freebie bin and write a note for each VIP box.' },
         { title: 'Say their names on live', detail: 'When a VIP or Regular comments, greet her by name. That shout-out is the cheapest gift there is.' },
       ],

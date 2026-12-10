@@ -17,6 +17,7 @@ import Icon from '../components/Icon'
 import StockQuickView from '../components/StockQuickView'
 import CameraScanner from '../components/CameraScanner'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
+import { localDay } from '../lib/dates'
 
 type Sort = 'newest' | 'oldest' | 'name' | 'live' | 'price_hi' | 'price_lo' | 'stock_hi' | 'stock_lo' | 'value' | 'margin'
 const SORTS: { key: Sort; label: string }[] = [
@@ -174,7 +175,7 @@ export default function Inventory() {
     const list = picked.length ? picked : shown
     const head = ['Item name', 'Variation', 'Live #', 'In stock', 'Price', 'Sale price', 'Cost', 'Brand', 'Category', 'Condition', 'Department', 'Color', 'Material', 'Season', 'Supplier', 'Bought on', 'Weight (lb)', 'Bin code', 'Tags', 'SKU', 'UPC', 'Days in stock', 'Notes']
     const body = list.map(r => [r.item.name, r.label, r.live_number, r.inStock, r.price, r.sale_price, r.cost, r.item.brand, r.item.category, r.item.condition, r.item.department, r.item.color, r.item.material, r.item.season, r.item.supplier, r.item.purchased_on, r.weight_lb, r.bins.join(' '), r.item.tags.join('; '), r.sku, r.upc, r.ageDays, r.item.description])
-    downloadFile(`inventory-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([head, ...body]) + '\r\n')
+    downloadFile(`inventory-${localDay()}.csv`, toCsv([head, ...body]) + '\r\n')
   }
 
   const ids = [...sel].join(',')

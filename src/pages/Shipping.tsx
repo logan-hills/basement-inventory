@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast'
 import { feedbackOk } from '../lib/feedback'
 import { loadOrders, orderUnits, type Order } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
+import { localDay } from '../lib/dates'
 
 export default function Shipping() {
   const toast = useToast()
@@ -42,7 +43,7 @@ export default function Shipping() {
         const whole = Math.floor(lb), oz = Math.round((lb - whole) * 16 * 10) / 10
         return [o.code, c?.name, c?.address1, c?.address2, c?.city, c?.state, c?.zip, c?.country || 'US', c?.email, c?.phone, lb ? whole : '', lb ? oz : '', orderUnits(o)]
       })]
-    downloadFile(`pirate-ship-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows) + '\r\n')
+    downloadFile(`pirate-ship-${localDay()}.csv`, toCsv(rows) + '\r\n')
   }
 
   async function ship(o: Order) {

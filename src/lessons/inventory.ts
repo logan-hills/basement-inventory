@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Your inventory is your money sitting on shelves. When you can find any piece in seconds, you prep faster, sell more and stop buying things you already own.",
     signoff: "Ten minutes a week keeps your stock honest. Do the weekly tidy, count a little often, and your shelves will always tell you the truth.",
   },
-  covers: ['src/pages/Inventory.tsx', 'src/components/BulkEditSheet.tsx', 'src/components/CategoryRail.tsx', 'src/lib/itemFields.ts', 'src/pages/ItemDetail.tsx', 'src/components/StockQuickView.tsx', 'src/components/VariationPhoto.tsx', 'src/lib/stock.ts'], updated: '2026-12-09',
+  covers: ['src/pages/Inventory.tsx', 'src/components/BulkEditSheet.tsx', 'src/components/CategoryRail.tsx', 'src/lib/itemFields.ts', 'src/pages/ItemDetail.tsx', 'src/components/StockQuickView.tsx', 'src/components/VariationPhoto.tsx', 'src/lib/stock.ts'], updated: '2026-12-10',
   slides: [
     { chapter: 'Your stock at a glance', kind: 'learn', title: 'Why this screen matters', nova: 'This is your shop floor. Let\'s make it work for you, not the other way around.',
       text: 'Inventory is every piece you own, in one list. Big stores win because they always know what they have, where it is, and how long it has been sitting. You can have the same superpower with a phone and a few habits. Every minute you don\'t spend hunting is a minute you spend selling.',

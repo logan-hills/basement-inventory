@@ -5,6 +5,7 @@ import Icon from '../components/Icon'
 import { QUEEN_SESSION as Q, consultPrice, consultDeposit } from '../lessons/classes'
 import { ago, useMyRequests, useSendRequest } from '../lib/requests'
 import { JOIN_EARLY_MIN, downloadText, joinState, queenIcs, serviceName, sessionLink, startsIn, useIsHost, useNow, useQueenSessions, whenLabel } from '../lib/meetings'
+import { localDay } from '../lib/dates'
 
 /* Schedule time with the Queen: a paid 1:1 business consult. Sellers learn how pricing works,
    prepare, and send a request that arrives as an email with everything the Queen needs. */
@@ -218,7 +219,7 @@ function MySessions() {
                 {open && link
                   ? <a className="uni-join" href={link} target="_blank" rel="noopener noreferrer"><Icon name="live" size={18} />Join now in {serviceName(link)}</a>
                   : <span className="uni-join-wait">{link ? `Your Join button shows here ${JOIN_EARLY_MIN} minutes before.` : 'The Queen will send your join link.'}</span>}
-                <button type="button" className="btn uni-ghost-dark" onClick={() => downloadText(`time-with-the-queen-${s.starts_at.slice(0, 10)}.ics`, queenIcs(s))}>Add to calendar</button>
+                <button type="button" className="btn uni-ghost-dark" onClick={() => downloadText(`time-with-the-queen-${localDay(s.starts_at)}.ics`, queenIcs(s))}>Add to calendar</button>
               </div>
             </div>
           )

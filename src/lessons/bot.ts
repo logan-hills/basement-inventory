@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "The comment bot is like having an assistant who never blinks. While you sell, it writes down every claim. Let's teach it, and your buyers, how to work together.",
     signoff: "Teach claiming at the start of every live, keep your claim rules simple, and run a practice live first. Then let the bot do the writing while you do the selling.",
   },
-  covers: ['src/pages/LiveBot.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts'], updated: '2026-11-25',
+  covers: ['src/pages/LiveBot.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts'], updated: '2026-12-10',
   slides: [
     { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the On Air screen takes you straight there.',
       screen: { title: '$2 Tuesday', buttons: ['More', 'Add items', 'Comment bot'], highlight: 'Comment bot' } },

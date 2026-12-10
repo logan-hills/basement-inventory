@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Old stock is cash taking a nap on your shelf. Sales aren't a sign of failure; they're how smart shops stay fresh. Let's turn that stock back into money.",
     signoff: "Set a markdown ladder, know your floor price, and let go of what won't move. Fresh shelves sell better than full ones.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/pages/Home.tsx'], updated: '2026-12-09',
+  covers: ['src/pages/LivePrep.tsx', 'src/pages/Home.tsx'], updated: '2026-12-10',
   slides: [
     { chapter: 'Why old stock hurts', kind: 'learn', title: 'Cash on a shelf', nova: 'Let\'s get that money moving, sis.',
       text: 'Every piece on your shelf is money you already spent. While it sits, it can\'t buy the new pieces your buyers are asking for. The longer it sits, the less it\'s worth: trends move on, seasons pass, and it starts to look tired.',

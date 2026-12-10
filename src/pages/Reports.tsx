@@ -7,6 +7,7 @@ import { downloadFile, toCsv } from '../lib/csv'
 import { loadStock, margin, type StockRow } from '../lib/stock'
 import { BarList, ColumnChart, SegmentBar } from '../components/Charts'
 import Icon from '../components/Icon'
+import { localDay } from '../lib/dates'
 
 type OrderRow = { id: string; status: string; total: number | null; live_date: string | null; created_at: string; customer_id: string | null; customer: { name: string } | null; lines: { qty: number; price: number | null; picked: number; short: number; variant_id: string | null; live_number: string | null; description: string | null; variant: { cost: number | null; label: string; item: { name: string; category: string | null } } | null }[] }
 type Removed = { removed_reason: string | null; removed_at: string | null; variant: { price: number | null; cost: number | null } | null }
@@ -120,7 +121,7 @@ export default function Reports() {
   for (const r of live) { const k = r.item.category ?? 'No category'; const v = byCat.get(k) ?? { units: 0, retail: 0, cost: 0 }; v.units += r.inStock; v.retail += r.inStock * Number(r.price ?? 0); v.cost += r.inStock * Number(r.cost ?? 0); byCat.set(k, v) }
 
   const byLive = new Map<string, { orders: number; units: number; revenue: number; customers: Set<string> }>()
-  for (const o of sales) { const k = o.live_date ?? o.created_at.slice(0, 10); const v = byLive.get(k) ?? { orders: 0, units: 0, revenue: 0, customers: new Set() }; v.orders++; v.units += o.lines.reduce((b, l) => b + l.qty, 0); v.revenue += Number(o.total ?? 0); if (o.customer_id) v.customers.add(o.customer_id); byLive.set(k, v) }
+  for (const o of sales) { const k = o.live_date ?? localDay(o.created_at); const v = byLive.get(k) ?? { orders: 0, units: 0, revenue: 0, customers: new Set() }; v.orders++; v.units += o.lines.reduce((b, l) => b + l.qty, 0); v.revenue += Number(o.total ?? 0); if (o.customer_id) v.customers.add(o.customer_id); byLive.set(k, v) }
 
   const top = new Map<string, { name: string; units: number; revenue: number }>()
   for (const o of sales) for (const l of o.lines) { const k = l.variant_id ?? `x${l.live_number}${l.description}`; const v = top.get(k) ?? { name: l.variant ? `#${l.live_number ?? ''} ${l.variant.item.name}${l.variant.label !== 'One size' ? ` · ${l.variant.label}` : ''}` : (l.description ?? `#${l.live_number}`), units: 0, revenue: 0 }; v.units += l.qty; v.revenue += l.qty * Number(l.price ?? 0); top.set(k, v) }
