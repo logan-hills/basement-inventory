@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-09',
+  covers: ['src/pages/LivePrep.tsx', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-10',
   slides: [
     { chapter: 'Shop your shelves', kind: 'learn', title: 'Shop your own shelves', nova: 'This is where a great live is really made: before you ever hit Go.',
       text: 'Get ready for live works like an online store. Tap a category tile (Jewelry, Bags…) to browse it, filter by tag, and sort. Each card shows how many are on your shelf.' },
@@ -95,7 +95,7 @@ const lesson: Lesson = {
     { kind: 'order', title: 'Practice', prompt: 'Put the steps in order.', steps: ['Tap a category and pick items', 'Add to cart', 'Set live prices', 'Pick the live and check out', 'Download the file for your bot'] },
 
     { chapter: 'Send it to your bot', kind: 'learn', title: 'Send the list to your bot', text: 'Open the live from the Calendar, tap More, and pick your bot. The main buttons on a live are Add items and Comment bot; the downloads wait under More.',
-      points: ['Loyal Shops: tap Download for Loyal Shops, then upload it in Loyal Shops\' Upload Inventory List box before the live', 'Another bot: tap Download my bot CSV (change its columns in Settings → Bot CSV columns)', 'Our Comment bot: nothing to download, it already knows the list'],
+      points: ['Loyal Shops: tap Download for Loyal Shops, then upload it in Loyal Shops\' Upload Inventory List box before the live', 'Another bot: tap Download my bot CSV (change its columns in Settings → Bot CSV columns)', 'Our Comment bot: nothing to download, it already knows the list', 'The file name carries the live\'s date and start time on your own clock, like Two-Dollar-Tuesday-2026-12-10-7pm-loyal-shops.csv, so an evening live never shows tomorrow\'s date'],
       screen: { title: '$2 Tuesday, More', buttons: ['Download for Loyal Shops', 'Download my bot CSV', 'Planner and poster', 'Edit the details'], highlight: 'Download for Loyal Shops' } },
     { queen: "Lay pieces out in the order you'll show them. You'll never fumble on camera again.", kind: 'learn', title: 'Lay out the table', example: 'Goal: clear space for a new haul. Her table holds 50 pieces in show order, with 15 of the oldest mixed in between fresh arrivals, so every few minutes a sitting piece gets its moment next to something new.', text: 'Your cart is also your pull list. Pull every piece, then lay them out on your table in the order of your run of show. Put door-openers closest to you, showstoppers to the side, bundles at the end.',
       tip: 'Pull pieces the night before or the morning of, never in the last hour. Last-minute pulling is how lives start late.',

@@ -11,6 +11,7 @@ import {
 } from '../lib/meetings'
 import { CLASS_TZ, QUEEN_SESSION, type LiveClass } from '../lessons/classes'
 import { KIND_LABEL, ago, useHostRequests, type HostRequest } from '../lib/requests'
+import { localDay } from '../lib/dates'
 
 /* The Queen's Host desk: everything she runs, in one place.
    1. Up next: her classes and booked 1:1s with a big Start button that opens her meeting.
@@ -195,7 +196,7 @@ function QueenRow({ s, now, onDone, onCancel }: { s: QueenSession; now: Date; on
       </div>
       <div className="host-row-actions">
         <a className="btn ghost small" href={queenConfirmEmail(s)}>Email details</a>
-        <button type="button" className="btn ghost small" onClick={() => downloadText(`time-with-the-queen-${s.starts_at.slice(0, 10)}.ics`, queenIcs(s))}>Calendar invite</button>
+        <button type="button" className="btn ghost small" onClick={() => downloadText(`time-with-the-queen-${localDay(s.starts_at)}.ics`, queenIcs(s))}>Calendar invite</button>
         <button type="button" className="btn ghost small" onClick={onDone}>✓ Done</button>
         <button type="button" className="link-btn" onClick={onCancel}>Cancel</button>
       </div>
@@ -299,7 +300,7 @@ function BookSheet({ from, onClose, onBooked, add, queenRoom }: { from?: HostReq
           <div className="pop-banner foil"><small>♛ Time with the Queen</small><b>{done.client_name}</b><span>{whenLabel(new Date(done.starts_at))} · {lenLabel(done.minutes)}</span></div>
           <p className="muted">It's on your Host desk. If she signs in with {done.client_email}, she sees it under Time with the Queen with a Join button {JOIN_EARLY_MIN} minutes before. Send her the details now:</p>
           <a className="btn gold big" href={queenConfirmEmail(done)}>Email her the details and link</a>
-          <button type="button" className="btn ghost" onClick={() => downloadText(`time-with-the-queen-${done.starts_at.slice(0, 10)}.ics`, queenIcs(done))}><Icon name="calendar" size={18} />Download a calendar invite</button>
+          <button type="button" className="btn ghost" onClick={() => downloadText(`time-with-the-queen-${localDay(done.starts_at)}.ics`, queenIcs(done))}><Icon name="calendar" size={18} />Download a calendar invite</button>
           {!sessionLink(done) && <p className="danger-text small">No meeting link yet. Add your 1:1 room under Your meeting rooms so she has one to join.</p>}
           <button type="button" className="btn ghost" onClick={onClose}>Done</button>
         </div>

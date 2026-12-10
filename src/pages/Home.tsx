@@ -15,10 +15,11 @@ import Sheet from '../components/Sheet'
 import { DAILY_TIPS, tipIndexFor, type DailyTip } from '../lessons/tips'
 import { lessonById } from '../lessons'
 import { JoinNowBanner } from '../components/JoinNow'
+import { localDay, localMonth } from '../lib/dates'
 
 /** Nova's 5-minute tip in a pop-up: tiny steps to tick off, and the course that goes deeper. */
 function FiveMinuteTip({ tip, open, onClose, showCourse }: { tip: DailyTip; open: boolean; onClose: () => void; showCourse: boolean }) {
-  const key = `tip5:${new Date().toISOString().slice(0, 10)}:${tip.title}`
+  const key = `tip5:${localDay()}:${tip.title}`
   const [done, setDone] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem(key) ?? '[]') } catch { return [] } })
   const course = lessonById(tip.course)
   const toggle = (n: number) => {
@@ -142,7 +143,7 @@ export default function Home() {
   const [tipOpen, setTipOpen] = useState(false)
   useEffect(() => {
     if (!s || s.month < settings.monthlyGoal) return
-    const k = `goalBurst:${new Date().toISOString().slice(0, 7)}`
+    const k = `goalBurst:${localMonth()}`
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { return }
     setTimeout(() => { burst(); setTimeout(() => burst(window.innerWidth * .25, window.innerHeight * .35), 200) }, 600)
   }, [s, settings.monthlyGoal])

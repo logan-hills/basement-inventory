@@ -9,6 +9,7 @@ import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { downloadFile, toCsv } from '../lib/csv'
 import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { localDay, localTimeTag } from '../lib/dates'
 
 /** Header row of Loyal Shops' Live Assistant Pro inventory template (loyalshops.com/lapro/templates). */
 export const LOYAL_SHOPS_HEADERS = ['claim_number', 'claim_number_range_end', 'product_title', 'quantity', 'price', 'variant_option1_type', 'variant_option1', 'variant_option2_type', 'variant_option2', 'barcode', 'sku', 'Notes:'] as const
@@ -79,7 +80,7 @@ export default function LiveDetail() {
     navigate('/calendar')
   }
 
-  const fileBase = () => live ? `${live.title.replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}-${new Date(live.starts_at).toISOString().slice(0, 10)}` : 'live'
+  const fileBase = () => live ? `${live.title.replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}-${localDay(live.starts_at)}-${localTimeTag(live.starts_at)}` : 'live'
 
   /** Loyal Shops (Live Assistant Pro) inventory import, using their published template headers.
       Each variation has its own Live #, so it goes in claim_number and the variant columns stay empty. */

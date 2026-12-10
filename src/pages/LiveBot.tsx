@@ -9,6 +9,7 @@ import { downloadFile, toCsv } from '../lib/csv'
 import { feedbackOk, tap } from '../lib/feedback'
 import { loadLive, liveWhen, type Live } from '../lib/lives'
 import { getPageToken, listenToComments, listenToSlot, parseVideoId, type StreamStatus } from '../lib/fbcomments'
+import { localDay, localTimeTag } from '../lib/dates'
 import {
   allocate, applyComment, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, parseComment, practiceComments,
   type BotComment, type BotRules, type Claim, type Parsed,
@@ -254,7 +255,7 @@ export default function LiveBot() {
       const p = products.get(a.claim.live_number)
       rows.push([a.claim.buyer_name, a.claim.buyer_name, a.claim.buyer_fb_id ?? '', a.claim.live_number, p ? `${p.name} ${p.label === 'One size' ? '' : p.label}`.trim() : '', String(a.won), p ? p.price.toFixed(2) : '', new Date(a.claim.commented_at).toLocaleTimeString(), a.claim.comment_text ?? ''])
     }
-    downloadFile(`${(live?.title ?? 'live').replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}-sales.csv`, toCsv(rows) + '\r\n')
+    downloadFile(`${(live?.title ?? 'live').replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}${live ? `-${localDay(live.starts_at)}-${localTimeTag(live.starts_at)}` : ''}-sales.csv`, toCsv(rows) + '\r\n')
   }
 
   // ---- Board: one card per Live # that got a claim, plus tonight's list --------------------------------------

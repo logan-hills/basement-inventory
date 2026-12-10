@@ -22,7 +22,7 @@ const writeLocal = (l: Signup[]) => { try { localStorage.setItem(KEY, JSON.strin
 const missingTable = (e: { code?: string; message?: string } | null) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /class_signups/.test(e.message ?? ''))
 
 /** Today's date in Eastern Time, as YYYY-MM-DD, plus the time in minutes since midnight. */
-function nowInClassTz(): { date: string; minutes: number } {
+export function nowInClassTz(): { date: string; minutes: number } {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: CLASS_TZ_ID, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(new Date()).map(p => [p.type, p.value]))
   return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) }

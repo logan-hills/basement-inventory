@@ -7,6 +7,7 @@ import { addressLines, STATUS_LABEL, type Customer } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
 import { customerMissing } from '../lib/customers'
 import { useToast } from '../lib/toast'
+import { localDay } from '../lib/dates'
 
 type Row = Customer & { orders: { id: string; code: string; status: string; total: number | null; live_date: string | null; created_at: string }[] }
 
@@ -49,7 +50,7 @@ export default function Customers() {
 
   function exportCsv() {
     downloadFile('customers.csv', toCsv([['Name', 'Handle', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'Zip', 'Country', 'Orders', 'Total spent', 'Last order'],
-      ...shown.map(c => [c.name, c.handle, c.email, c.phone, c.address1, c.address2, c.city, c.state, c.zip, c.country, c.orders.length, spent(c).toFixed(2), last(c).slice(0, 10)])]) + '\r\n')
+      ...shown.map(c => [c.name, c.handle, c.email, c.phone, c.address1, c.address2, c.city, c.state, c.zip, c.country, c.orders.length, spent(c).toFixed(2), last(c) ? localDay(last(c)) : ''])]) + '\r\n')
   }
 
   return (
