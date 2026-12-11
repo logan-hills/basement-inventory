@@ -1,12 +1,16 @@
 import { useState } from 'react'
 
-/** Chips you can add to, remove from and reorder. Used for categories, tags, themes… */
-export default function ListEditor({ items, onChange, placeholder }: { items: string[]; onChange: (next: string[]) => void; placeholder: string }) {
+import { abc as abcOrder } from '../lib/settings'
+
+/** Chips you can add to, remove from and reorder. Used for categories, tags, themes…
+ *  With `abc`, the list stays A to Z on its own (no move arrows) and a new chip slots into its spot. */
+export default function ListEditor({ items: raw, onChange, placeholder, abc }: { items: string[]; onChange: (next: string[]) => void; placeholder: string; abc?: boolean }) {
+  const items = abc ? [...raw].sort(abcOrder) : raw
   const [draft, setDraft] = useState('')
   function add() {
     const v = draft.trim()
     if (!v || items.some(i => i.toLowerCase() === v.toLowerCase())) { setDraft(''); return }
-    onChange([...items, v]); setDraft('')
+    onChange(abc ? [...items, v].sort(abcOrder) : [...items, v]); setDraft('')
   }
   function move(i: number, d: number) {
     const j = i + d
@@ -18,9 +22,9 @@ export default function ListEditor({ items, onChange, placeholder }: { items: st
       <div className="chip-list">
         {items.map((it, i) => (
           <span key={it} className="edit-chip">
-            <button className="chip-move" aria-label={`Move ${it} left`} onClick={() => move(i, -1)} disabled={i === 0}>‹</button>
+            {!abc && <button className="chip-move" aria-label={`Move ${it} left`} onClick={() => move(i, -1)} disabled={i === 0}>‹</button>}
             {it}
-            <button className="chip-move" aria-label={`Move ${it} right`} onClick={() => move(i, 1)} disabled={i === items.length - 1}>›</button>
+            {!abc && <button className="chip-move" aria-label={`Move ${it} right`} onClick={() => move(i, 1)} disabled={i === items.length - 1}>›</button>}
             <button className="chip-x" aria-label={`Remove ${it}`} onClick={() => onChange(items.filter(x => x !== it))}>×</button>
           </span>
         ))}

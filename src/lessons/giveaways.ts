@@ -18,7 +18,7 @@ const lesson: Lesson = {
     welcome: "A giveaway is a thank-you to your community and a reason for new folks to stay. Done fairly and legally, it grows your live. Let's do it right.",
     signoff: "Keep it fair, say the rules out loud, follow Facebook's rules, and never charge for a chance to win. Then have fun with it.",
   },
-  covers: ['src/pages/Giveaways.tsx', 'src/components/GiveawayStage.tsx', 'src/lib/giveaway.ts', 'src/pages/Overlay.tsx'], updated: '2026-12-09',
+  covers: ['src/pages/Giveaways.tsx', 'src/components/GiveawayStage.tsx', 'src/lib/giveaway.ts', 'src/pages/Overlay.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Why giveaways work', kind: 'learn', title: 'The fun part of the live', nova: 'Ooh, this is my favorite part of the night. Let\'s make it sparkle!',
       text: 'Facebook shows a live to more people when viewers stay and comment. Nothing keeps people watching like a prize they could win at the end. A giveaway turns watchers into talkers, and talkers into buyers.',
@@ -78,7 +78,7 @@ const lesson: Lesson = {
         ['OBS or Streamlabs on a computer', 'Add your overlay link as a Browser source at 1280 × 720.'],
         ['Prism on your phone', 'Add the Giveaway only link as a Web widget and stretch it over the whole screen.'],
       ] } },
-    { kind: 'learn', title: 'The overlay link', text: 'Tap Stream setup under the stage, copy your overlay link and add it to your streaming app one time. It\'s the same link as your product card, so if it\'s already there, you\'re done. When the switch under the stage says "Showing on stream", the giveaway pops up on your video. Pick Middle or Top corner. Spinning, drawing or opening a box turns it on for you.',
+    { kind: 'learn', title: 'The overlay link', text: 'Tap Stream setup under the stage, copy your overlay link and add it to your streaming app one time. It\'s the same link as your product banner and room rules, so if it\'s already there, you\'re done. When the switch under the stage says "Showing on stream", the giveaway pops up on your video. Pick Middle or Top corner. Spinning, drawing or opening a box turns it on for you.',
       screen: { title: 'Stream setup', rows: ['Showing on stream', 'Pop up in the: Middle · Top corner'], buttons: ['Copy'], highlight: 'Copy' },
       tip: 'Keep your overlay links private. If one gets shared by mistake, make a new one from the On Air screen.' },
     { kind: 'tap', title: 'Practice', prompt: 'Your live is on a tablet propped next to your phone. You want the wheel big enough for viewers to read. Tap…', screen: { title: 'Giveaways', buttons: ['Sound on', 'Full screen', 'Clear the winner'] }, answer: 'Full screen', hint: 'Full screen fills the whole screen with the giveaway and keeps the spin button at the bottom.' },

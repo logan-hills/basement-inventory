@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase'
 import { money } from '../lib/data'
 import { addressLines, STATUS_LABEL, type Customer } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
-import { customerMissing } from '../lib/customers'
-import { useToast } from '../lib/toast'
+import { customerMissing, nameParts } from '../lib/customers'
+import CustomerEditor from '../components/CustomerEditor'
 import { localDay } from '../lib/dates'
 
 type Row = Customer & { orders: { id: string; code: string; status: string; total: number | null; live_date: string | null; created_at: string }[] }
@@ -18,24 +18,23 @@ export default function Customers() {
   const [open, setOpen] = useState<Row | null>(null)
   const [params, setParams] = useSearchParams()
   const needsOnly = params.get('needs') === '1'
-  const toast = useToast()
-  const [form, setForm] = useState<Record<string, string> | null>(null)
+  // The details pop-up: editing the open customer, or adding a brand-new one.
+  const [editing, setEditing] = useState<'edit' | 'new' | null>(null)
 
   const load = () => supabase.from('customers').select('*, orders(id,code,status,total,live_date,created_at)').then(({ data }) => setRows((data ?? []) as any))
   useEffect(() => { load() }, [])
   const needCount = (rows ?? []).filter(c => customerMissing(c).length).length
 
-  const FIELDS: [string, string][] = [['name', 'Name'], ['handle', 'Facebook name'], ['email', 'Email'], ['phone', 'Phone'], ['address1', 'Address'], ['address2', 'Apt / suite'], ['city', 'City'], ['state', 'State'], ['zip', 'ZIP'], ['country', 'Country']]
-  async function saveCustomer() {
-    if (!open || !form) return
-    const patch = Object.fromEntries(FIELDS.map(([k]) => [k, (form[k] ?? '').trim() || null]))
-    if (!patch.name) { toast('Add a name', { kind: 'bad' }); return }
-    const { error } = await supabase.from('customers').update(patch).eq('id', open.id)
-    if (error) { toast(error.message, { kind: 'bad' }); return }
-    toast('Saved', { kind: 'ok' })
-    const next = { ...open, ...patch } as Row
-    setOpen(next); setForm(null)
-    setRows(list => (list ?? []).map(c => (c.id === open.id ? next : c)))
+  function saved(c: Record<string, any>) {
+    if (editing === 'new') {
+      const row = { ...c, orders: [] } as unknown as Row
+      setRows(list => [row, ...(list ?? [])]); setOpen(row)
+    } else if (open) {
+      const next = { ...open, ...c } as Row
+      setOpen(next)
+      setRows(list => (list ?? []).map(x => (x.id === open.id ? next : x)))
+    }
+    setEditing(null)
   }
 
   const spent = (c: Row) => c.orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + Number(o.total ?? 0), 0)
@@ -49,15 +48,15 @@ export default function Customers() {
   }, [rows, q, sort, needsOnly])
 
   function exportCsv() {
-    downloadFile('customers.csv', toCsv([['Name', 'Handle', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'Zip', 'Country', 'Orders', 'Total spent', 'Last order'],
-      ...shown.map(c => [c.name, c.handle, c.email, c.phone, c.address1, c.address2, c.city, c.state, c.zip, c.country, c.orders.length, spent(c).toFixed(2), last(c) ? localDay(last(c)) : ''])]) + '\r\n')
+    downloadFile('customers.csv', toCsv([['First name', 'Last name', 'Name', 'Handle', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'Zip', 'Country', 'Orders', 'Total spent', 'Last order'],
+      ...shown.map(c => [nameParts(c).first, nameParts(c).last, c.name, c.handle, c.email, c.phone, c.address1, c.address2, c.city, c.state, c.zip, c.country, c.orders.length, spent(c).toFixed(2), last(c) ? localDay(last(c)) : ''])]) + '\r\n')
   }
 
   return (
     <div className="stack wide-gap">
       <div className="page-head">
         <div><h1>Customers</h1></div>
-        <div className="row-gap"><button className="btn ghost" disabled={!shown.length} onClick={exportCsv}>Download CSV</button></div>
+        <div className="row-gap"><button className="btn gold" onClick={() => { setOpen(null); setEditing('new') }}>+ Add customer</button><Link className="btn outline-gold" to="/customers/import">Upload customers</Link><button className="btn ghost" disabled={!shown.length} onClick={exportCsv}>Download CSV</button></div>
       </div>
       <div className="filter-bar">
         <input type="search" className="search grow" placeholder="Search name, Facebook name, email or phone" value={q} onChange={e => setQ(e.target.value)} />
@@ -67,7 +66,7 @@ export default function Customers() {
         </select>
       </div>
       {!rows ? <div className="skeleton-list"><div /><div /><div /></div> : shown.length === 0 ? (
-        <div className="empty card"><b>{rows.length ? 'No customers match' : 'No customers yet'}</b><span className="muted">Customers are added automatically when you upload a live's sales.</span><Link to="/orders/upload" className="btn primary">Upload live sales</Link></div>
+        <div className="empty card"><b>{rows.length ? 'No customers match' : 'No customers yet'}</b><span className="muted">Customers are added automatically when you upload a live's sales. You can also add one by hand.</span><div className="row-gap"><Link to="/orders/upload" className="btn primary">Upload live sales</Link><button className="btn gold" onClick={() => setEditing('new')}>+ Add customer</button><Link className="btn outline-gold" to="/customers/import">Upload customers</Link></div></div>
       ) : (
         <div className="table-box">
           <table className="data-table clickable">
@@ -87,17 +86,11 @@ export default function Customers() {
         </div>
       )}
 
-      <Sheet open={!!open} onClose={() => { setOpen(null); setForm(null) }} title={open?.name ?? ''}>
-        {open && form && (
-          <div className="stack">
-            {FIELDS.map(([k, label]) => <label key={k}>{label}<input value={form[k] ?? ''} onChange={e => setForm({ ...form, [k]: e.target.value })} /></label>)}
-            <div className="row-gap"><button className="btn gold" onClick={saveCustomer}>Save</button><button className="btn ghost" onClick={() => setForm(null)}>Cancel</button></div>
-          </div>
-        )}
-        {open && !form && (
+      <Sheet open={!!open && !editing} onClose={() => setOpen(null)} title={open?.name ?? ''}>
+        {open && (
           <div className="stack">
             {customerMissing(open).length > 0 && <p className="warn-box">Missing {customerMissing(open).join(', ')}. Add it before you ship.</p>}
-            <button className="btn outline-gold self-start" onClick={() => setForm(Object.fromEntries(FIELDS.map(([k]) => [k, String((open as any)[k] ?? '')])))}>Edit details</button>
+            <button className="btn gold big self-start" onClick={() => setEditing('edit')}>Edit name, address, email, phone</button>
             {open.handle && <span className="muted">{open.handle}</span>}
             {addressLines(open).map((a, i) => <span key={i}>{a}</span>)}
             {open.email && <a href={`mailto:${open.email}`}>{open.email}</a>}
@@ -114,6 +107,7 @@ export default function Customers() {
           </div>
         )}
       </Sheet>
+      <CustomerEditor open={!!editing} customer={editing === 'edit' ? open : null} onClose={() => setEditing(null)} onSaved={saved} />
     </div>
   )
 }

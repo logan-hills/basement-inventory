@@ -11,6 +11,7 @@ import { loadLive, liveWhen, type Live } from '../lib/lives'
 import { getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from '../lib/fbcomments'
 import { localDay, localTimeTag } from '../lib/dates'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
+import StreamBanner from '../components/StreamBanner'
 import {
   allocate, alreadyCounted, applyComment, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, parseComment, practiceComments,
   type BotComment, type BotRules, type Claim, type Parsed,
@@ -46,6 +47,7 @@ export default function LiveBot() {
   const [sent, setSent] = useState<Set<string>>(new Set())
   const stopRef = useRef<(() => void) | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
+  const foundSlotRef = useRef<string | null>(null)
 
   const setAllClaims = (list: Claim[]) => { claimsRef.current = list; setClaims(list) }
 
@@ -77,6 +79,9 @@ export default function LiveBot() {
       const p = map.get(li.variant.live_number)
       if (p) Object.assign(p, { available: li.qty, onList: true, price: Number(li.sale_price ?? li.variant.price ?? 0) })
     }
+    // "sold 100" always counts as a free-item claim, even before any free pieces are in stock
+    // (they wait in line until the seller has a free piece for them).
+    if (!map.has(FREE_LIVE)) map.set(FREE_LIVE, free)
     setProducts(map)
     const { data: cs, error } = await supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', id!).order('commented_at')
     if (error) setConnectErr(error.message.includes('live_claims') ? 'The bot’s database table isn’t set up yet (run supabase/008_live_bot.sql).' : error.message)
@@ -102,9 +107,37 @@ export default function LiveBot() {
   }, [id])
   useEffect(() => () => stopRef.current?.(), [])
 
+  // Shoppers signing up through REGISTER, updating as they answer in Messenger.
+  type Reg = { id: string; fb_name: string | null; name: string | null; step: string; error: string | null; updated_at: string }
+  const [regs, setRegs] = useState<Reg[]>([])
+  useEffect(() => {
+    if (!id) return
+    const get = () => supabase.from('fb_registrations').select('id,fb_name,name,step,error,updated_at').eq('live_id', id).order('created_at', { ascending: false })
+      .then(({ data }) => setRegs((data ?? []) as Reg[]), () => null)
+    get()
+    const ch = supabase.channel(`regs-${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'fb_registrations', filter: `live_id=eq.${id}` }, () => get())
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [id])
+
   const known = useMemo(() => new Set(products.keys()), [products])
   const available = useMemo(() => new Map([...products.values()].map(p => [p.liveNumber, p.available])), [products])
   const alloc = useMemo(() => allocate(claims, available), [claims, available])
+
+  // ---- REGISTER: private sign-up in Messenger ---------------------------------------------------------------
+  const asked = useRef<Set<string>>(new Set())
+  const registerShopper = useCallback(async (commentId: string): Promise<string> => {
+    if (asked.current.has(commentId)) return 'Already messaged privately'
+    asked.current.add(commentId)
+    const slot = params.get('slot') ?? foundSlotRef.current
+    const { data, error } = await supabase.functions.invoke('fb-register', { body: { comment_id: commentId, live_id: id, slot_id: slot } })
+    if (error) {
+      const msg = (await (error as any).context?.json?.().catch(() => null))?.error ?? error.message
+      return `Couldn’t message them: ${msg}`
+    }
+    return data?.status === 'already' ? 'Already messaged privately' : 'Sent a private message to sign them up 💌'
+  }, [id, params])
 
   // ---- Reading comments -------------------------------------------------------------------------------------
   /** Reads comments in order. Resolves with how many made new claims and how many were already counted. */
@@ -114,6 +147,13 @@ export default function LiveBot() {
       for (const c of list) {
         // Already saved as a claim (say, the bot read it during the live): never count it twice.
         if (alreadyCounted(c, claimsRef.current)) { stats.counted++; continue }
+        // REGISTER: the Page messages them privately in Messenger. Nobody watching sees it.
+        if (/\bregister\b/i.test(c.text)) {
+          let note = 'Practice: on a real live they get a private message asking for name, email and phone'
+          if (source === 'facebook') note = await registerShopper(c.id)
+          setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
+          continue
+        }
         const parsed = parseComment(c.text, rules, known)
         const { add, cancel } = applyComment(c, parsed, claimsRef.current)
         let note = ''
@@ -139,7 +179,7 @@ export default function LiveBot() {
     })
     queue.current = run
     return run.then(() => stats)
-  }, [rules, known, products, shop, id])
+  }, [rules, known, products, shop, id, registerShopper])
 
   // The booked slot this live ran in. Opening the bot from the live's page (not On Air) still finds it,
   // so the replay's comments can be read after the live is over.
@@ -150,6 +190,7 @@ export default function LiveBot() {
       .then(({ data }) => setFoundSlot((data as any)?.[0]?.id ?? null), () => {})
   }, [id, params])
   const slotId = params.get('slot') ?? foundSlot
+  useEffect(() => { foundSlotRef.current = foundSlot }, [foundSlot])
   const [replayEnded, setReplayEnded] = useState(false)
 
   async function startFacebook() {
@@ -390,6 +431,24 @@ export default function LiveBot() {
         <div className="stat"><span>Sales so far</span><b className="gold">{money(salesTotal)}</b></div>
       </div>
 
+      {!liveOver && <StreamBanner liveId={live.id} />}
+
+      {regs.length > 0 && (
+        <div className="card stack">
+          <div className="row-between"><b className="big-text">Signing up (REGISTER)</b><span className="muted small">{regs.filter(r => r.step === 'done').length} of {regs.length} finished</span></div>
+          <span className="muted small">These shoppers commented REGISTER. The Page is asking them for name, email and phone in a private Messenger chat. Finished ones are saved in Customers.</span>
+          <div className="reg-list">
+            {regs.map(r => (
+              <div key={r.id} className="reg-row">
+                <b className="grow">{r.name || r.fb_name || 'Shopper'}</b>
+                <span className={`status-pill ${r.step === 'done' ? 'packed' : r.step === 'failed' ? 'danger' : ''}`}>{REG_STEP[r.step] ?? r.step}</span>
+                {r.error && <span className="danger-text small">{r.error}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {liveOver && (
         <div className="card stack bot-connect replay-card">
           <b className="big-text">Shoppers still buying from the replay?</b>
@@ -450,7 +509,7 @@ export default function LiveBot() {
                 return (
                   <div key={b.key} className="card bot-item">
                     <div className="row-between"><b>{b.name}</b><span className="bot-count">{money(total)}</span></div>
-                    {b.lines.map(l => <span key={l.liveNumber} className="small"><span className="gold strong">#{l.liveNumber}</span> {l.title}{l.qty > 1 ? ` ×${l.qty}` : ''}</span>)}
+                    {b.lines.map(l => <span key={l.liveNumber} className="small"><span className="gold strong">#{showLive(l.liveNumber)}</span> {l.title}{l.qty > 1 ? ` ×${l.qty}` : ''}</span>)}
                     {b.waiting.length > 0 && <span className="muted small">In line for {b.waiting.map(n => `#${n}`).join(', ')}</span>}
                     <div className="row-gap">
                       {b.lines.length > 0 && <button className={`btn small ${sent.has(b.key) ? 'ghost' : 'outline-gold'}`} onClick={() => copyMessage(b)}>{sent.has(b.key) ? 'Copied ✓' : 'Copy message'}</button>}
@@ -469,7 +528,7 @@ export default function LiveBot() {
               return (
                 <div key={n} className={`card bot-item ${!p ? 'unknown' : sold >= cap && cap > 0 ? 'soldout' : ''}`}>
                   <div className="row-between">
-                    <span className="live-num small-live">#{n}</span>
+                    <span className="live-num small-live">#{showLive(n)}</span>
                     <span className={`bot-count ${sold >= cap && cap > 0 ? 'full' : ''}`}>{p ? `${sold} of ${cap}` : 'Not in inventory'}</span>
                   </div>
                   <b>{p ? p.name : 'Unknown Live #'}</b>
@@ -546,6 +605,12 @@ export default function LiveBot() {
       {rulesOpen && <RulesSheet open rules={rules} onClose={() => setRulesOpen(false)} onSave={r => { updateSettings({ botRules: r }); setRulesOpen(false); toast('Saved', { kind: 'ok' }) }} />}
     </div>
   )
+}
+
+const REG_STEP: Record<string, string> = {
+  sent: 'Messaged', name: 'Asked their name', email: 'Asked their email', phone: 'Asked their phone', confirm: 'Checking it’s right',
+  fix: 'Fixing something', fix_name: 'Fixing their name', fix_email: 'Fixing their email', fix_phone: 'Fixing their phone',
+  done: 'Registered ✓', failed: 'Couldn’t message', stopped: 'Stopped',
 }
 
 function RulesSheet({ open, rules, onClose, onSave }: { open: boolean; rules: BotRules; onClose: () => void; onSave: (r: BotRules) => void }) {

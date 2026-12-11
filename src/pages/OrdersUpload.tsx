@@ -2,15 +2,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import { parseCsv, toCsv, downloadFile } from '../lib/csv'
+import { toCsv, downloadFile } from '../lib/csv'
+import { readSheetFile, SHEET_ACCEPT, fixZip } from '../lib/sheetFile'
 import { money } from '../lib/data'
 import { feedbackOk } from '../lib/feedback'
-import { blankish, customerMissing, isBackup } from '../lib/customers'
+import { blankish, customerMissing, isBackup, joinName, nameParts, saveCustomerRow } from '../lib/customers'
 import { splitNew, type PriorLine } from '../lib/salesDedupe'
 import { FREE_LINE, FREE_LIVE } from '../lib/liveNumbers'
 
 const FIELDS = [
   { key: 'order', label: 'Order / invoice #', hints: ['orderid', 'ordernumber', 'order', 'invoice', 'invoicenumber', 'orderno'] },
+  // First and last name come before the full name, so a "First Name" column is never mistaken for the full name.
+  { key: 'first', label: 'First name', hints: ['firstname', 'first', 'givenname', 'customerfirstname', 'billingfirstname', 'shippingfirstname'] },
+  { key: 'last', label: 'Last name', hints: ['lastname', 'last', 'surname', 'familyname', 'customerlastname', 'billinglastname', 'shippinglastname'] },
   { key: 'name', label: 'Customer name', hints: ['customername', 'name', 'buyer', 'buyername', 'fullname', 'customer', 'customerfullname', 'shopper'] },
   { key: 'handle', label: 'Facebook name / username', hints: ['username', 'handle', 'facebook', 'fbname', 'facebookname', 'profile', 'user', 'facebookuser', 'commenter', 'commentername'] },
   { key: 'email', label: 'Email', hints: ['email', 'emailaddress', 'buyeremail'] },
@@ -80,7 +84,8 @@ export default function OrdersUpload() {
   async function onFile(f?: File) {
     if (!f) return
     setErr(''); setDone(null); setFileName(f.name)
-    const grid = parseCsv(await f.text())
+    let grid: string[][]
+    try { grid = await readSheetFile(f) } catch (e: any) { setErr(e.message ?? 'That file could not be read.'); return }
     if (grid.length < 2) { setErr('That file has no sale rows under the header.'); return }
     const guessed = guessMap(grid[0])
     setHeaders(grid[0]); setData(grid.slice(1)); setMap(guessed)
@@ -112,7 +117,7 @@ export default function OrdersUpload() {
     const out = new Map<string, Draft>()
     for (const row of data) {
       const ref = get(row, 'order')
-      const name = get(row, 'name'), email = get(row, 'email'), handle = get(row, 'handle')
+      const name = get(row, 'name') || joinName(get(row, 'first'), get(row, 'last')), email = get(row, 'email'), handle = get(row, 'handle')
       if (!(email || handle || name) && !ref) continue
       if (isBackup(get(row, 'status')) && !includeBackups) continue
       const key = ref ? `ref:${ref}` : email ? `email:${email.toLowerCase()}` : `who:${(handle || name).toLowerCase()}`
@@ -121,8 +126,9 @@ export default function OrdersUpload() {
         d = { key, ref, customer: {}, lines: [] }
         out.set(key, d)
       }
-      for (const f of ['name', 'handle', 'email', 'phone', 'address1', 'address2', 'city', 'state', 'zip', 'country'] as FieldKey[]) {
-        const v = get(row, f); if (v && !d.customer[f]) d.customer[f] = v
+      if (name && !d.customer.name) d.customer.name = name
+      for (const f of ['first', 'last', 'handle', 'email', 'phone', 'address1', 'address2', 'city', 'state', 'zip', 'country'] as FieldKey[]) {
+        const v = f === 'zip' ? fixZip(get(row, f)) : get(row, f); if (v && !d.customer[f]) d.customer[f] = v
       }
       // Loyal Shops keeps waitlisted / runner-up / passed claims in some exports. Only winners get packed.
       if (/wait|runner|pass|cancel|delet|remov|declin|lost/i.test(get(row, 'status'))) continue
@@ -188,7 +194,7 @@ export default function OrdersUpload() {
 
   const unknown = toAdd.reduce((s, d) => s + (split.get(d.key)?.fresh ?? []).filter(l => !l.variantId && l.live !== FREE_LIVE).length, 0)
   const lineCount = newPieces
-  const noName = map && map.name < 0 && map.handle < 0 && map.email < 0
+  const noName = map && map.name < 0 && map.first < 0 && map.handle < 0 && map.email < 0
 
   async function importAll() {
     if (!shop) return
@@ -204,13 +210,14 @@ export default function OrdersUpload() {
         const lines = f.fresh
         const c = d.customer
         let cust = findCustomer(custs, c)
-        const fields = { name: c.name || c.handle || c.email || 'Customer', handle: c.handle || null, email: c.email || null, phone: c.phone || null, address1: c.address1 || null, address2: c.address2 || null, city: c.city || null, state: c.state || null, zip: c.zip || null, country: c.country || null }
+        const parts = c.first || c.last ? { first: c.first ?? '', last: c.last ?? '' } : nameParts({ name: c.name })
+        const fields = { name: c.name || c.handle || c.email || 'Customer', first_name: parts.first || null, last_name: parts.last || null, handle: c.handle || null, email: c.email || null, phone: c.phone || null, address1: c.address1 || null, address2: c.address2 || null, city: c.city || null, state: c.state || null, zip: c.zip || null, country: c.country || null }
         if (cust) {
-          const patch = Object.fromEntries(Object.entries(fields).filter(([, v]) => v))
-          await supabase.from('customers').update(patch).eq('id', cust.id)
+          // Fill in what the sheet has, but never rename someone you already know (you may have fixed her name by hand).
+          const patch = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v && !['name', 'first_name', 'last_name'].includes(k)))
+          if (Object.keys(patch).length) await supabase.from('customers').update(patch).eq('id', cust.id)
         } else {
-          const { data: nc, error } = await supabase.from('customers').insert({ shop_id: shop.id, ...fields }).select('id,name,handle,email').single()
-          if (error) throw error
+          const nc = (await saveCustomerRow(supabase, shop.id, null, fields)) as ExistingCustomer
           cust = nc; custs.push(nc)
         }
         const total = lines.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0)
@@ -246,13 +253,13 @@ export default function OrdersUpload() {
     } finally { setBusy(false) }
   }
 
-  const TEMPLATE_HEAD = ['Order #', 'Customer name', 'Facebook name', 'Email', 'Phone', 'Address', 'Address 2', 'City', 'State', 'ZIP', 'Country', 'Live #', 'Description', 'Qty', 'Price']
+  const TEMPLATE_HEAD = ['Order #', 'First name', 'Last name', 'Facebook name', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'ZIP', 'Country', 'Live #', 'Description', 'Qty', 'Price']
   function template(example: boolean) {
     const rows = [TEMPLATE_HEAD]
     if (example) rows.push(
-      ['', 'Keisha Johnson', 'Keisha J', 'keisha@example.com', '555-201-3344', '12 Magnolia Ln', '', 'Atlanta', 'GA', '30310', 'US', '4821', 'Gold hoop set', '1', '12'],
-      ['', 'Keisha Johnson', 'Keisha J', 'keisha@example.com', '555-201-3344', '12 Magnolia Ln', '', 'Atlanta', 'GA', '30310', 'US', '3310', 'Rose tote', '1', '18'],
-      ['', 'Monique Reed', 'Mo Reed', '', '', '88 Pine St', 'Apt 4', 'Detroit', 'MI', '48201', 'US', '2207', 'Pearl bracelet', '2', '8'],
+      ['', 'Keisha', 'Johnson', 'Keisha J', 'keisha@example.com', '555-201-3344', '12 Magnolia Ln', '', 'Atlanta', 'GA', '30310', 'US', '4821', 'Gold hoop set', '1', '12'],
+      ['', 'Keisha', 'Johnson', 'Keisha J', 'keisha@example.com', '555-201-3344', '12 Magnolia Ln', '', 'Atlanta', 'GA', '30310', 'US', '3310', 'Rose tote', '1', '18'],
+      ['', 'Monique', 'Reed', 'Mo Reed', '', '', '88 Pine St', 'Apt 4', 'Detroit', 'MI', '48201', 'US', '2207', 'Pearl bracelet', '2', '8'],
     )
     downloadFile(example ? 'live-sales-example.csv' : 'live-sales-template.csv', toCsv(rows) + '\r\n')
   }
@@ -278,12 +285,12 @@ export default function OrdersUpload() {
       )}
 
       <div className="card stack">
-        <b>Upload the sales CSV from your live-sale bot or the template</b>
+        <b>Upload the sales file from your live-sale bot or the template (CSV or Excel)</b>
         <span className="muted">Any layout works. I match the columns automatically, and you can fix any match below. One order is made per customer (or per order number, if your file has one). Items are matched to inventory by Live #.</span>
         <div className="row-gap">
           <label className="drop grow">
-            <input type="file" accept=".csv,text/csv" hidden onChange={e => { onFile(e.target.files?.[0]); e.target.value = '' }} />
-            <span>{fileName ? `Choose a different file (${fileName})` : 'Choose the sales CSV'}</span>
+            <input type="file" accept={SHEET_ACCEPT} hidden onChange={e => { onFile(e.target.files?.[0]); e.target.value = '' }} />
+            <span>{fileName ? `Choose a different file (${fileName})` : 'Choose the sales file'}</span>
           </label>
         </div>
       </div>
@@ -293,7 +300,7 @@ export default function OrdersUpload() {
         <ol className="big-steps">
           <li>In Loyal Shops, open <b>Sales History</b> for the live.</li>
           <li>Tap <b>Export Sales</b>. A file downloads.</li>
-          <li>Come back here and tap <b>Choose the sales CSV</b> above.</li>
+          <li>Come back here and tap <b>Choose the sales file</b> above.</li>
         </ol>
         <span className="muted small">Items are matched by claim number (your Live #), UPC, or product title.</span>
       </div>
@@ -301,7 +308,7 @@ export default function OrdersUpload() {
       <div className="card template-card">
         <div className="stack tight-gap">
           <b>Using a different bot, or writing sales down?</b>
-          <span className="muted">Download the sales template, fill in one row per piece sold, save it as CSV, and upload it above. Rows for the same customer become one order and one box. Leave Order # blank unless your bot gives you one.</span>
+          <span className="muted">Download the sales template, fill in one row per piece sold, keep it as Excel or save it as CSV, and upload it above. Rows for the same customer become one order and one box. Leave Order # blank unless your bot gives you one.</span>
           <div className="template-cols">{TEMPLATE_HEAD.map(h => <span key={h} className="chip-mini">{h}</span>)}</div>
         </div>
         <div className="stack tight-gap">

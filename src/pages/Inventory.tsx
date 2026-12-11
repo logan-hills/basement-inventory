@@ -1,4 +1,5 @@
 import Shortcuts from '../components/Shortcuts'
+import { abc } from '../lib/settings'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SavedNote, { type JustSaved } from '../components/SavedNote'
@@ -147,7 +148,7 @@ export default function Inventory() {
     const m = new Map<string, { pieces: number; value: number; photo: string | null }>()
     for (const c of settings.categories) m.set(c, { pieces: 0, value: 0, photo: null })
     for (const r of all) { if (!r.item.category) continue; const x = m.get(r.item.category) ?? { pieces: 0, value: 0, photo: null }; x.pieces += r.inStock; x.value += r.inStock * (r.price ?? 0); if (!x.photo && r.item.photo && urls[r.item.photo]) x.photo = urls[r.item.photo]; m.set(r.item.category, x) }
-    return [...m].map(([name, v]) => ({ name, ...v }))
+    return [...m].map(([name, v]) => ({ name, ...v })).sort((a, b) => abc(a.name, b.name))
   }, [all, settings.categories, urls])
 
   const quick = quickId ? all.find(r => r.id === quickId) ?? null : null

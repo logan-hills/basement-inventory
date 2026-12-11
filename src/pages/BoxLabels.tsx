@@ -1,21 +1,75 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import SaveForPrinterApp from '../components/SaveForPrinterApp'
 import PrintNudge from '../components/PrintNudge'
-import JsBarcode from 'jsbarcode'
+import DirectPrint from '../components/DirectPrint'
+import CrispQr from '../components/CrispQr'
+import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
 import { addressLines, loadOrders, orderUnits, type Order } from '../lib/orders'
+import { nameParts } from '../lib/customers'
 import { useSession } from '../lib/session'
 
+/**
+ * One customer box label, for every size. The QR code holds the order ID (DD-…); scanning it during Pick and pack
+ * tells the app which box an item went into. On the small 2 × 1 roll it's just the QR, the customer's name (big)
+ * and the order ID. Bigger labels add the shop, the live date and the shipping address.
+ */
+function BoxTag({ o, shop, w, h, dpi, safe }: { o: Order; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
+  const small = h <= 1.25
+  const pad = safe ? (small ? 0.12 : 0.2) : (small ? 0.05 : 0.15)
+  const iw = w - pad * 2, ih = h - pad * 2
+  const { first, last } = nameParts(o.customer)
+  const items = orderUnits(o)
+  const live = o.live_date ? new Date(o.live_date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
+  if (small) {
+    const qrIn = Math.min(ih, iw * 0.42)
+    const textW = iw - qrIn - 0.06
+    const longest = Math.max(first.length, last.length, 4)
+    const namePt = Math.max(7, Math.min(15, (textW * 72) / (longest * 0.62), (ih * 72) / 3.6))
+    return (
+      <div className="boxtag small" style={{ padding: `${pad}in` }}>
+        <CrispQr value={o.code} maxIn={qrIn} dpi={dpi} quiet={1} maxDots={6} />
+        <div className="boxtag-text" style={{ width: `${textW}in` }}>
+          {o.customer ? (
+            <>
+              <b className="boxtag-first" style={{ fontSize: `${namePt}pt` }}>{first || o.customer.handle || 'Customer'}</b>
+              {last && <b className="boxtag-last" style={{ fontSize: `${namePt}pt` }}>{last}</b>}
+            </>
+          ) : <b className="boxtag-first" style={{ fontSize: `${namePt}pt` }}>No name</b>}
+          <span className="boxtag-code" style={{ fontSize: `${Math.max(6.5, Math.min(9, namePt * 0.62))}pt` }}>{o.code}</span>
+          <span className="boxtag-meta" style={{ fontSize: `${Math.max(6, Math.min(7.5, namePt * 0.5))}pt` }}>{items} item{items === 1 ? '' : 's'}{live ? ` · ${live}` : ''}</span>
+        </div>
+      </div>
+    )
+  }
+  const qrIn = Math.min(iw * 0.55, ih * 0.38, 2.2)
+  return (
+    <div className="boxtag big" style={{ padding: `${pad}in` }}>
+      <div className="boxtag-head"><span>{shop}</span><span>{live ? `Live ${live}` : ''}</span></div>
+      <b className="boxtag-name" style={{ fontSize: `${Math.min(30, (iw * 72) / Math.max(8, (o.customer?.name ?? '').length * 0.6))}pt` }}>{o.customer?.name ?? 'No name'}</b>
+      <div className="boxtag-mid">
+        <CrispQr value={o.code} maxIn={qrIn} dpi={dpi} quiet={2} maxDots={16} />
+        <div className="boxtag-addr">{addressLines(o.customer).map((a, i) => <div key={i}>{a}</div>)}</div>
+      </div>
+      <span className="boxtag-code big">{o.code}</span>
+      <div className="boxtag-foot"><span>{items} item{items === 1 ? '' : 's'}</span>{o.external_ref && <span>Bot #{o.external_ref}</span>}{o.customer?.handle && o.customer.handle !== o.customer.name && <span>{o.customer.handle}</span>}</div>
+    </div>
+  )
+}
+
 const FORMATS = {
-  thermal4x6: { name: '4×6 shipping label printer, 1 box per label', page: { w: 4, h: 6 }, cols: 1, rows: 1, label: { w: 4, h: 6 }, margin: { top: 0, left: 0 }, gap: { x: 0, y: 0 } },
-  sheet4x2: { name: 'Letter sheet, 10 per page (4×2 in, Avery 5163 size)', page: { w: 8.5, h: 11 }, cols: 2, rows: 5, label: { w: 4, h: 2 }, margin: { top: 0.5, left: 0.156 }, gap: { x: 0.188, y: 0 } },
-} as const
+  roll2x1: { name: '2 × 1 in roll, one box per label', sub: 'Recommended. Same roll as your item tags', group: 'thermal', page: { w: 2, h: 1 }, cols: 1, rows: 1, label: { w: 2, h: 1 }, margin: { top: 0, left: 0 }, gap: { x: 0, y: 0 } },
+  thermal4x6: { name: '4 × 6 in shipping label', sub: 'Big, with the address on it', group: 'thermal', page: { w: 4, h: 6 }, cols: 1, rows: 1, label: { w: 4, h: 6 }, margin: { top: 0, left: 0 }, gap: { x: 0, y: 0 } },
+  dymo30336: { name: 'DYMO 1 × 2⅛ in (30336)', sub: 'Same roll as your DYMO item tags', group: 'dymo', page: { w: 2.125, h: 1 }, cols: 1, rows: 1, label: { w: 2.125, h: 1 }, margin: { top: 0, left: 0 }, gap: { x: 0, y: 0 }, turn: true },
+  sheet10: { name: 'Letter sheet, 10 per page', sub: '4 × 2 in, Avery 5163 size', group: 'paper', page: { w: 8.5, h: 11 }, cols: 2, rows: 5, label: { w: 4, h: 2 }, margin: { top: 0.5, left: 0.156 }, gap: { x: 0.188, y: 0 } },
+} satisfies Record<string, LabelFormat>
 type FormatKey = keyof typeof FORMATS
 
-function Barcode({ value, height }: { value: string; height: number }) {
-  const ref = useRef<SVGSVGElement>(null)
-  useLayoutEffect(() => { if (ref.current) JsBarcode(ref.current, value, { format: 'CODE128', displayValue: false, margin: 0, height, width: 2 }) }, [value, height])
-  return <svg ref={ref} className="barcode" preserveAspectRatio="none" />
+const PAPER_TIP: Record<FormatKey, string> = {
+  roll2x1: 'Load your 2×1 roll (white is fine) and set paper size to 2 x 1 in (50.8 x 25.4 mm).',
+  thermal4x6: 'Load your 4×6 shipping labels and set paper size to 4 x 6 in.',
+  dymo30336: 'Choose your DYMO and paper size 30336 (1 in x 2-1/8 in), layout Portrait. The app turns each label to match how DYMO feeds.',
+  sheet10: 'Letter paper size, any home printer. Load the label sheet face up.',
 }
 
 export default function BoxLabels() {
@@ -23,59 +77,65 @@ export default function BoxLabels() {
   const ids = params.get('ids')?.split(',').filter(Boolean) ?? []
   const { shop } = useSession()
   const [orders, setOrders] = useState<Order[] | null>(null)
-  const [format, setFormat] = useState<FormatKey>(() => { try { return (localStorage.getItem('boxLabelFormat') as FormatKey) || 'thermal4x6' } catch { return 'thermal4x6' } })
-  useEffect(() => { try { localStorage.setItem('boxLabelFormat', format) } catch { /* ignore */ } }, [format])
+  // New key: the 2 × 1 roll is now the starting size for everyone.
+  const [format, setFormat] = useState<FormatKey>(() => { try { const f = localStorage.getItem('boxLabelSize') as FormatKey; return f && f in FORMATS ? f : 'roll2x1' } catch { return 'roll2x1' } })
+  useEffect(() => { try { localStorage.setItem('boxLabelSize', format) } catch { /* ignore */ } }, [format])
+  const [noTurn, setNoTurn] = useState(() => { try { return localStorage.getItem('dymoNoTurn') === '1' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem('dymoNoTurn', noTurn ? '1' : '0') } catch { /* ignore */ } }, [noTurn])
+  // Labels print in the same order as your Pick and pack list.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadOrders({ ids }).then(setOrders) }, [params])
+  useEffect(() => { loadOrders({ ids }).then(list => setOrders([...list].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)))) }, [params])
 
-  const f = FORMATS[format]
+  const f: LabelFormat = FORMATS[format]
+  const dymo = f.group === 'dymo'
+  const turned = !!f.turn && !(dymo && noTurn)
+  const printed = printedPage(f, turned)
   const per = f.cols * f.rows
   const list = orders ?? []
   const pages: Order[][] = []
   for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per))
-  const big = format === 'thermal4x6'
+  const noName = list.filter(o => !o.customer).length
+  const labelFor = (o: Order): ReactNode => <BoxTag o={o} shop={shop?.name ?? ''} w={f.label.w} h={f.label.h} dpi={dymo ? 300 : 203} safe={f.group === 'thermal'} />
 
   return (
-    <div className="labels-page">
-      <style>{`@page { size: ${f.page.w}in ${f.page.h}in; margin: 0; }`}</style>
-      <div className="no-print stack">
-        <div className="page-head"><div><span className="eyebrow">Pick and pack</span><h1>Customer box labels</h1></div></div>
-        <div className="card stack">
-          <label>Label type
-            <select value={format} onChange={e => setFormat(e.target.value as FormatKey)}>
-              {Object.entries(FORMATS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
-            </select>
-          </label>
-          <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}.`} Stick one on each customer's box before you pick. Scanning it tells the app which box an item went into. Print at 100% / Actual size with margins set to None.</p>
-          <button className="btn primary big" disabled={!list.length} onClick={() => window.print()}>Print</button>
-          <SaveForPrinterApp name="box-labels" disabled={!list.length} />
-          <PrintNudge w={f.page.w} h={f.page.h} />
-          <p className="muted small">Need a printer or labels? See <Link to="/gear">Recommended gear</Link>.</p>
+    <div className="labels-page stack">
+      <style>{pageCss(f, turned)}</style>
+      <Link to="/orders" className="back-link no-print">‹ Orders</Link>
+      <div className="page-head no-print"><div><span className="eyebrow">Pick and pack</span><h1>Customer box labels</h1></div></div>
+
+      <div className="label-print-layout">
+        <div className="stack no-print">
+          <section className="card stack">
+            <h2 className="preview-title">1. Pick your label</h2>
+            <LabelSizePicker formats={FORMATS} value={format} onChange={setFormat} />
+            <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}, one per customer.`} Stick one on each customer's box or bin before you pick. When you pick, scan the item, then scan this label: the app checks it's the right customer.</p>
+            {noName > 0 && <p className="warn-box">{noName} order{noName === 1 ? ' has' : 's have'} no customer name yet. Open the order and tap Add customer so the label shows a name.</p>}
+          </section>
         </div>
-      </div>
-      <div className="print-area">
-        {pages.map((p, pi) => (
-          <div key={pi} className="sheet" style={{ width: `${f.page.w}in`, height: `${f.page.h}in`, paddingTop: `${f.margin.top}in`, paddingLeft: `${f.margin.left}in` }}>
-            <div className="sheet-grid" style={{ gridTemplateColumns: `repeat(${f.cols}, ${f.label.w}in)`, gridAutoRows: `${f.label.h}in`, columnGap: `${f.gap.x}in` }}>
-              {p.map(o => (
-                <div key={o.id} className="slot">
-                  <div className={`box-label ${big ? 'big' : ''}`}>
-                    <div className="box-label-head"><span>{shop?.name ?? ''}</span><span>{o.live_date ? `Live ${new Date(o.live_date + 'T12:00').toLocaleDateString()}` : ''}</span></div>
-                    <div className="box-label-code">{o.code}</div>
-                    <Barcode value={o.code} height={big ? 90 : 36} />
-                    <div className="box-label-name">{o.customer?.name ?? 'Customer'}</div>
-                    {big && <div className="box-label-addr">{addressLines(o.customer).map((a, i) => <div key={i}>{a}</div>)}</div>}
-                    <div className="box-label-foot">
-                      <span>{orderUnits(o)} item{orderUnits(o) === 1 ? '' : 's'}</span>
-                      {o.external_ref && <span>Bot #{o.external_ref}</span>}
-                      {o.customer?.handle && big && <span>{o.customer.handle}</span>}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+
+        {list.length ? (
+          <LabelPreview f={f} turned={turned} pages={pages.length} labels={list.length}>
+            {pages.map((p, pi) => (
+              <LabelSheet key={pi} f={f} turned={turned}>
+                {p.map(o => <div key={o.id} className="slot">{labelFor(o)}</div>)}
+              </LabelSheet>
+            ))}
+          </LabelPreview>
+        ) : (
+          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : 'No orders chosen'}</b><span className="muted">Go to <Link to="/orders">Pick and pack</Link>, tick the orders, then tap Print box labels.</span></section>
+        )}
+
+        <section className="card stack no-print">
+          <h2 className="preview-title">2. Looks good? Print</h2>
+          {f.group === 'thermal' && <DirectPrint w={printed.w} h={printed.h} turn={turned} count={pages.length} sizeName={sizeText(printed.w, printed.h)} />}
+          {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
+          <p className="muted small">{PAPER_TIP[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>
+          {dymo && <label className="check-line"><input type="checkbox" checked={noTurn} onChange={e => setNoTurn(e.target.checked)} />Label came out sideways or cut off? Tick this to let the printer turn it instead, then print again.</label>}
+          <button className="btn primary big" disabled={!list.length} onClick={() => window.print()}>Print {list.length} label{list.length === 1 ? '' : 's'}</button>
+          <SaveForPrinterApp name="box-labels" disabled={!list.length} turn={turned && f.group === 'thermal'} />
+          <PrintNudge w={printed.w} h={printed.h} />
+          <p className="muted small">Need a printer or labels? See <Link to="/gear">Recommended gear</Link>.</p>
+        </section>
       </div>
     </div>
   )

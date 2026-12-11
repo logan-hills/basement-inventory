@@ -83,8 +83,8 @@ export default function Settings() {
       {page.k === 'lists' && <div className="settings-grid two">
         <section className="card stack">
           <h2>Categories</h2>
-          <p className="muted small">The category drop-down when you receive or edit items, and the filters in Get ready for live.</p>
-          <ListEditor items={settings.categories} onChange={categories => save({ categories })} placeholder="Add a category, like Watches" />
+          <p className="muted small">The category drop-down when you receive or edit items, and the filters in Get ready for live. They always stay in ABC order, so a new one slots right into its spot.</p>
+          <ListEditor abc items={settings.categories} onChange={categories => save({ categories })} placeholder="Add a category, like Watches" />
         </section>
         <section className="card stack">
           <h2>Item tags</h2>
