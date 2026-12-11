@@ -1,6 +1,6 @@
 -- Stream banners and private REGISTER sign-up.
 -- Run once in Supabase: SQL Editor -> New query -> paste all of this -> Run. Safe to run twice.
--- Needs 001 through 023 first.
+-- Needs 001 through 024 first.
 --
 -- 1. Product banner + room rules for ANY live (not only booked Shared Page slots). The seller types the
 --    next Live # on the comment bot screen, presses Enter, and the private overlay link (012) shows the
