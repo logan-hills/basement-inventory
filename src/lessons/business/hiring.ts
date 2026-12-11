@@ -28,7 +28,7 @@ const lesson: Lesson = {
     welcome: "Hiring your first helper is a big step, and I'm proud of you for thinking about it. It means your shop is growing. In this course I'll walk you through it the way I'd want you to do it: with your numbers, a fair tryout, the right paperwork and a real training plan.",
     signoff: "Start with one job, hire slowly, train patiently, and give your helper their own sign-in. Your first hire is the first brick in the team that will carry your business further than you could alone.",
   },
-  covers: ['src/components/TeamSettings.tsx'], legal: 'hiring', updated: '2026-11-25',
+  covers: ['src/components/TeamSettings.tsx'], legal: 'hiring', updated: '2026-12-11',
   slides: [
     { chapter: 'Are you ready?', kind: 'learn', title: 'Signs it\'s time', nova: "Feeling stretched thin? That might be a growth signal, not a failure. Let's check.",
       text: "You don't need to be a big business to hire. You need a clear job, enough profit to pay for it, and a little time to train.",
@@ -129,11 +129,11 @@ const lesson: Lesson = {
         { label: 'Day 4', note: 'Alone, you check all' },
         { label: 'Day 5', note: 'Alone, spot-check' },
       ] } },
-    { kind: 'order', title: 'Set up their sign-in', prompt: 'Put the steps of adding your helper to the app in order.', steps: ['Open Settings, then Team members', 'Tap Add a team member and type their name', 'Tap Make an invite code, then Copy invite to send', 'Your helper signs up with their own email and picks Full seller app', 'They tap I\'m joining a team and type the code within 7 days', 'Check they can see the jobs they need, like Pick and Scan'] },
+    { kind: 'order', title: 'Set up their sign-in', prompt: 'Put the steps of adding your helper to the app in order.', steps: ['Open Settings, then Team members', 'Under Add a team member, type their name', 'Tap Make an invite code, then Copy invite to send', 'Your helper signs up with their own email and picks Full seller app', 'They tap I\'m joining a team and type the code within 7 days', 'Check they can see the jobs they need, like Pick and Scan'] },
     { kind: 'howto', title: 'Give your helper their own sign-in', text: 'Never share your password. A team member sign-in lets your helper do the daily work while you keep control, and you can remove it with one tap.',
       steps: [
         { title: 'Open Team members', detail: 'In the app, open Settings, then Team members. Your plan sets how many team members you can have.', example: 'Crown plan: up to 2 team members.' },
-        { title: 'Make an invite code', detail: 'Tap Add a team member, type their name so you remember who the code is for, then tap Make an invite code.', example: 'Name: Toni.' },
+        { title: 'Make an invite code', detail: 'Under Add a team member, type their name so you remember who the code is for, then tap Make an invite code.', example: 'Name: Toni.' },
         { title: 'Send it to them', detail: 'Tap Copy invite to send and text or message it to your helper. The code works once, for 7 days.', example: '"Here\'s your invite to join Dynamic Dazzle. Use it this week!"' },
         { title: 'They sign up and join', detail: 'Your helper makes an account with their own email and chooses Full seller app. On the Name your shop screen they tap I\'m joining a team, type the code and tap Join the team. They show as Waiting to join until they do.', example: 'Toni joined Monday night.' },
         { title: 'Walk the screens together', detail: 'On their first day, sign in on their phone together and open Pick and pack, Scan and Shipping so they know where things are. Helpers get the daily jobs; the Academy, Time with the Queen and booking stay with you.', example: 'Toni scanned a practice bin and packed one test order.' },

@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Use checklists so nothing gets forgotten',
   ],
   route: { to: '/planner', label: 'Open the Live Planner' },
+  needs: 'bot',
   queen: {
     welcome: "A live with a plan feels like a party; a live without one feels like a scramble. Let's plan lives your buyers can't wait to attend.",
     signoff: "Pick the theme, build the run of show, post your poster early, and walk in calm. Planned lives sell more, every single time.",

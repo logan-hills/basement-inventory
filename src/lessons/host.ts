@@ -38,7 +38,7 @@ const lesson: Lesson = {
       ] },
       tip: 'Before the window opens, your seat says "Your Join button shows here at 6:45 PM ET" (or whatever time fits). That\'s your cue to grab a drink and get comfortable.' },
     { kind: 'howto', title: 'Save your seat and get the reminder', text: 'Saving a seat takes under a minute. Do it as soon as you decide to come, because a seat on the list is how the team knows to expect you.', steps: [
-      { title: 'Open Dazzle University', detail: 'Tap University on the top bar, or More, then Dazzle University on a phone.' },
+      { title: 'Open Dazzle University', detail: 'Tap University on the top bar on a computer. On a phone, tap Menu, then the University tile.' },
       { title: 'Find step 2, Join a live class', detail: 'Each class card shows its day, its next dates and two times: daytime and evening.', example: 'Implementation meeting · Mondays · 12:00 PM and 7:00 PM' },
       { title: 'Tap the time that fits your day', detail: 'A pop-up opens. Pick the date, check your name and email, and tap Save my seat.' },
       { title: 'Tap Add to calendar', detail: 'Your phone or computer adds the class with a 30-minute reminder. If the Queen has saved her link, it\'s inside the invite, so you can join straight from the calendar too.' },

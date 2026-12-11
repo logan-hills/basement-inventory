@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Pack each box so it arrives looking like a gift',
   ],
   route: { to: '/orders', label: 'Open Pick and pack' },
+  needs: 'toolkit',
   queen: {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",

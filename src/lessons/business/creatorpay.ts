@@ -20,7 +20,7 @@ const lesson: Lesson = {
     welcome: "Your videos can sell your lives and pay you for the views. I want you to put your energy where the money is, and treat it like the business income it is.",
     signoff: "Make every video earn three ways: new viewers, sales and creator pay. Keep good records, and watch that extra income add up.",
   },
-  covers: ['src/lessons/business/trends.ts'], updated: '2026-11-25',
+  covers: ['src/lessons/business/trends.ts'], updated: '2026-12-11',
   slides: [
     { chapter: 'How creators get paid', kind: 'learn', title: 'Three kinds of creator money', nova: "Let's get clear on where the money actually comes from.",
       text: "When people say \"I get paid for my videos,\" they mean one of three things. Knowing which is which keeps you from chasing the wrong one.",

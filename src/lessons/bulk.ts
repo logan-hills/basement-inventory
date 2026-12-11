@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Fix the five mistakes that trip up most uploads',
   ],
   route: { to: '/receive/bulk', label: 'Bulk upload' },
+  needs: 'inventory',
   queen: {
     welcome: "A big delivery shouldn't eat your whole weekend. Bulk upload lets you bring in a haul all at once. Let's learn it so your next big order goes in smoothly.",
     signoff: "Use the template, check your rows before you import, and spread the lot's cost fairly. Your next haul will be on the shelves before dinner.",

@@ -14,6 +14,7 @@ const lesson: Lesson = {
     'Fix the usual printing problems in under a minute',
   ],
   route: { to: '/inventory', label: 'Open Stock' },
+  needs: 'inventory',
   queen: {
     welcome: "Every scan, every pick and every count starts with a clean tag. In this lesson I want you to master your labels, because a tidy tag is a tidy shop.",
     signoff: "Preview before you print, tag the moment you print, and put the tag in the same place on every piece. Your future self will thank you.",

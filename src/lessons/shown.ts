@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Handle the tricky ones: wrong bins, no bin on file, free #100 items and pieces pulled by hand',
   ],
   route: { to: '/leftovers', label: 'Put away leftovers' },
+  needs: 'inventory',
   queen: {
     welcome: "Here's a habit that changes everything: you don't need the whole shelf on your table to sell it. Show one beautiful piece, keep the rest put away, and your basement stays calm before, during and after the live.",
     signoff: "One sample per number, a shown box that empties every night, and every leftover scanned back home. Do that and you'll never dig through a mountain of product again. Organized is how we grow.",
