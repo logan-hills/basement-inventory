@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "A home for every piece is the secret of every great warehouse, big or small. Whether you have a closet or a basement, let's give your stock an address.",
     signoff: "Walk your space, label your bins, and keep your best sellers in the golden zone. Now anyone can find anything in seconds, even on your busiest night.",
   },
-  covers: ['src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx', 'src/pages/BinLabels.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx'], updated: '2026-12-10',
+  covers: ['src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx', 'src/pages/BinLabels.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'How bins are named', kind: 'learn', title: 'A home for every piece', nova: "Real warehouses don't search. They know. Let's get you there.",
       text: 'Big warehouses don\'t keep things "somewhere over there." Every spot has an address, and every piece lives at one address. You\'re about to do the same thing in your basement, and it\'s simpler than it sounds. The good news: your space does not have to look like a warehouse. A tote, a rack, a box under the stairs or a corner shelf can all be bins.' },
@@ -25,7 +25,7 @@ const lesson: Lesson = {
       term: { word: 'Named bin', meaning: 'A bin you make with just a name you\'ll recognize, like "Shoe rack". The app gives it a short code like BIN-007 for its label. Scanning, put-away and picking work exactly the same as with aisle bins.' } },
     { kind: 'howto', title: 'Make a named bin, step by step', text: 'This takes under a minute, and it\'s how most sellers should start.',
       steps: [
-        { title: 'Open Warehouse', detail: 'From the menu or the Stock tabs, open Warehouse.' },
+        { title: 'Open Warehouse', detail: 'Tap Stock, then the big Warehouse tile under Your stock tools. On a phone you can also tap Menu, then Stock.' },
         { title: 'Tap + New bin', detail: 'It\'s the gold button at the top. The first time, you\'ll see a big Make a bin button instead.' },
         { title: 'Type what you call it', detail: 'Use words that help you or a helper find it. It\'s optional: leave it blank and it\'s called Bin 1, Bin 2 and so on.', example: 'Blue tote by the door. Shoe rack. Jewelry drawers, back wall.' },
         { title: 'Choose how many', detail: 'Have six matching totes? Tap + until it says 6. They get names like Blue totes 1 through Blue totes 6 and codes in a row.', example: '6 totes become BIN-004 to BIN-009.' },
@@ -33,8 +33,7 @@ const lesson: Lesson = {
         { title: 'Renamed the spot? Change the name anytime', detail: 'Open the bin and tap Rename this bin. The code stays the same, so the label you printed keeps working.' },
       ] },
     { kind: 'quiz', q: 'Your storage is a mix of totes, a shoe rack and a closet with no rows of shelves. How do you make bins?', options: ['Make named bins with + New bin, one per spot', 'You must lay out aisles first', 'You can\'t use bins until you buy shelving'], answer: 0, why: 'Named bins work in any space. The aisle layout is optional, so you never have to force your space into rows.' },
-    { kind: 'learn', title: 'If you do use aisles: how the code reads', text: 'Skip this part if you only use named bins. If you have neat rows of shelving and choose Lay out aisles, every bin gets an address that reads like a street address, from big to small.', points: ['A is for aisle, a row of shelving', 'S is for section, one shelving unit in that row', 'The letter is the shelf level, counting up from the floor', 'The last number is the spot on that shelf'] },
-    { kind: 'learn', title: 'Aisle, section, level, bin', text: 'An aisle bin code reads like a street address, from big to small. Levels are letters and count up from the floor, so A is the bottom shelf.',
+    { kind: 'learn', title: 'Aisle, section, level, bin', text: 'Only use named bins? Skip ahead. With Lay out aisles, every bin code reads like a street address, from big to small: aisle, section, shelf level, spot. Levels are letters and count up from the floor, so A is the bottom shelf.',
       table: { head: ['Part', 'Means', 'In A3-S2-C-01'], rows: [
         ['A3', 'Aisle 3 (a row of shelving)', 'The third shelving row'],
         ['S2', 'Section 2 (one shelving unit in that row)', 'The second unit'],
@@ -48,7 +47,6 @@ const lesson: Lesson = {
         { label: '01', note: 'Bin 1, first from left' },
       ] },
       term: { word: 'Bin code', meaning: 'The code printed on a bin label. Named bins use BIN-001 and up. Aisle bins use an address: aisle, section, level, bin. Every piece lives at exactly one bin code, so the app can send you straight to it.' } },
-    { kind: 'quiz', q: 'Level A is…', options: ['The bottom shelf', 'The top shelf', 'The first aisle'], answer: 0, why: 'Levels count up from the floor, so A is the bottom.' },
     { kind: 'quiz', q: 'Where is bin A1-S3-B-02?', options: ['Aisle 1, unit 3, second shelf up, second spot', 'Aisle 3, unit 1, bottom shelf, first spot', 'Aisle 2, unit 1, top shelf'], answer: 0, why: 'Read it left to right: Aisle 1, Section 3, Level B (second from the floor), Bin 02.' },
 
     { chapter: 'Plan your space', kind: 'learn', title: 'Walk your space first', text: 'Before you touch the app, stand in your space with paper and a pen. Sketch it from above.',
@@ -96,7 +94,7 @@ const lesson: Lesson = {
       screen: { title: 'Warehouse', buttons: ['+ New bin', 'Print bin labels', 'Lay out aisles'], highlight: '+ New bin' } },
     { kind: 'howto', title: 'Optional: lay out aisles, click by click', text: 'Only for neat rows of matching shelving. Using the worked example: 2 aisles, 3 sections, 4 levels, 4 bins per level. About five minutes.',
       steps: [
-        { title: 'Open Warehouse', detail: 'From the menu, open Warehouse and tap Lay out aisles on the Aisle layout card at the bottom (or the link under Make a bin the first time).' },
+        { title: 'Open Warehouse', detail: 'On Stock, tap the Warehouse tile, then tap Lay out aisles on the Aisle layout card at the bottom (or the link under Make a bin the first time).' },
         { title: 'Enter your aisles', detail: 'First aisle # is usually 1. Last aisle # is how many rows of shelving you have.', example: 'First aisle # 1, Last aisle # 2.' },
         { title: 'Enter sections, levels and bins', detail: 'Sections per aisle = shelving units in each row. Shelf levels (A, B, C…) = shelves per unit. Bins per level = tubs or spots per shelf.', example: 'Sections 3, levels 4, bins 4.' },
         { title: 'Check the count and tap Create bins', detail: 'The app makes every bin at once, from A1-S1-A-01 through A2-S3-D-04. That\'s 96 bins.' },
@@ -124,7 +122,8 @@ const lesson: Lesson = {
         { title: 'Make an inbox spot', detail: 'Label one spot near the door as the inbox for new hauls and returns. Nothing else lives there.' },
         { title: 'Tape up the house rules', detail: 'Write them on a card and tape it to the end of Aisle 1, where everyone walks past.' },
       ] },
-    { kind: 'learn', title: 'Open a bin', text: 'Tap any bin tile, or any bin on the aisle map or list, to see everything in it, how many units, and the retail value. Tap Put items here, then scan tags to shelve them. Swipe a tag left to take it out. On a named bin, Rename this bin changes its name without changing its code.' },
+    { kind: 'learn', title: 'Open a bin', text: 'Tap any bin tile, or any bin on the aisle map or list, to see everything in it, how many units, and the retail value. Tap Put items here, then scan tags to shelve them. Swipe a tag left to take it out. On a named bin, Rename this bin changes its name without changing its code. Print bin label prints just that one.',
+      points: ['Scan a bin label on the Scan screen and it opens that bin for put-away (the gold Putting away into banner), it doesn\'t list what\'s inside', 'To peek inside from Stock, scan the bin label into the search box, or tap the camera button beside it, and Stock shows only that bin', 'Stock\'s Tidy up chip, N need a bin, lists every piece still waiting for a home'] },
     { kind: 'learn', title: 'A label you printed earlier just works', text: 'Scan a bin label on Scan, and if that bin isn\'t in the app yet (say, you printed it before a clean-up), the app adds it for you on the spot. That works for named bin labels like BIN-012 and aisle labels like A2-S1-B-03. The scan box also forgives scanners that turn dashes into other symbols.', tip: 'On the Pick screen, a named bin shows its code big and its name under Look for, so a helper knows to grab the blue tote by the door.' },
 
     { chapter: 'Keep it tidy', queen: "Write your house rules on a card and tape it to the shelf. Rules that are posted get followed.", kind: 'learn', title: 'House rules', text: 'A system only works if everyone follows it. Tape these up by the shelves.',

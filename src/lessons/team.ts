@@ -17,7 +17,7 @@ const lesson: Lesson = {
     signoff: "Give each helper their own sign-in, train them for a week, and check their work kindly. Good help, well trained, is how small shops get big.",
   },
   covers: ['src/components/TeamSettings.tsx', 'src/lib/team.ts', 'src/pages/CreateShop.tsx', 'src/components/OwnerOnly.tsx', 'src/lib/session.tsx', 'supabase/018_private_shops_and_teams.sql', 'supabase/020_founder_plan.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/plan.ts'],
-  updated: '2026-11-25',
+  updated: '2026-12-11',
   slides: [
     { chapter: 'Your team', kind: 'learn', title: 'Your shop, more hands', nova: 'Every empire needs a crew. Let\'s build yours the safe way!',
       text: 'When lives get busy, one person can\'t receive, tag, pick, pack and ship it all. Team members are helpers you invite into YOUR shop. Each one gets their own sign-in, so you never share your password, and you can take them off in one tap.',
@@ -48,7 +48,7 @@ const lesson: Lesson = {
       ] } },
     { kind: 'quiz', q: 'Your packer, Tasha, wants to take the "Taxes made calm" course in Dazzle University. What happens?', options: ['She can take it with her own sign-in', 'Dazzle University is for the shop owner, so she sees a friendly note to ask you', 'She has to use your password'], answer: 1, why: 'Classes, courses and Time with the Queen are your perks as the owner. Team members get the warehouse and live prep work.' },
 
-    { chapter: 'Inviting', kind: 'learn', title: 'Invite someone in four steps', text: 'Go to More → Settings → Team members. Type their name (just so you remember who the code is for), tap Make an invite code, then tap Copy invite and send it in a text.',
+    { chapter: 'Inviting', kind: 'learn', title: 'Invite someone in four steps', text: 'Open Team members: on a computer, More, then Team members (or the gear for Settings, then Team members); on a phone, Menu, then Team members under More for you. Type their name (just so you remember who the code is for), tap Make an invite code, then tap Copy invite and send it in a text.',
       screen: { title: 'Team members', rows: ['1 of 2 team spots used on the Crown plan', 'Tasha · Team member', 'Add a team member'], buttons: ['Make an invite code', 'Copy invite to send', 'Remove'], highlight: 'Make an invite code' },
       example: 'The code looks like K7QM-3PZD. It works once and runs out in 7 days.',
       visual: { type: 'flow', caption: 'From invite to first scan.', steps: [

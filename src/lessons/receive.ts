@@ -36,15 +36,14 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'You have the same top in Small, Medium and Large. How many variations?', options: ['1', '3', 'One per piece'], answer: 1, why: 'Each size is a variation with its own Live Number. Each piece still gets its own tag.' },
     { kind: 'quiz', q: 'What does a buyer type in the comments to claim a piece?', options: ['The Live Number', 'The tag code', 'The bin code'], answer: 0, why: 'The 4-digit Live Number is for buyers. Tags are for you.' },
 
-    { chapter: 'Add it', kind: 'learn', title: 'Add it', text: 'Stock → Add item. Name it, pick a category and tags, snap photos, then add each variation with its price, what you paid, and how many.',
-      screen: { title: 'Receive items', rows: ['Name', 'Category', 'Photos', 'Variations'], buttons: ['Save', 'Save and print tags'], highlight: 'Save' } },
-    { kind: 'howto', title: 'Receive one item, field by field', text: 'Here is every box on the Receive items screen, top to bottom, and what to put in it.',
+    { chapter: 'Add it', kind: 'howto', title: 'Receive one item, field by field', text: 'Tap Add stock on Home, or Add item on Stock (Add on a phone). Here is every box on the Receive items screen, top to bottom, and what to put in it.',
       steps: [
         { title: 'Item name', detail: 'Color + material or pattern + what it is + one detail. This is the only box you must fill in to save.', example: 'Emerald quilted crossbody, chain strap' },
         { title: 'Brand and Category', detail: 'Brand if it has one you\'d mention on live. Category from your list (you can change the list in Settings).' },
         { title: 'Put in bin (optional)', detail: 'If you already know where it\'s going, pick the bin. Named bins show their name too, like BIN-004 · Shoe rack. Otherwise leave No bin yet and scan it into a bin when you put it away.' },
         { title: 'Tags, Notes and More details', detail: 'Tags are your own labels, like "church" or "plus size". Notes are for measurements and flaws. More details holds condition, color, material, season, supplier and the date you bought it.' },
         { title: 'Photos', detail: 'Tap 📷 Take photo for the camera, or 🖼️ From my photos for pictures you already took. They show right away and save with the item when you tap Save. Each variation also gets its own photo box.' },
+        { title: '🎁 Make it free (only for freebies)', detail: 'A piece you\'re giving away? Tap the Make it free box above Variations. Price turns to FREE and the Live # becomes 100, the one number all your free items share. Leave it off for everything you sell.', example: 'A free scrunchie for the first ten buyers: tick Make it free, qty 10.' },
         { title: 'Variations', detail: 'One row per size or color: the Variation name, Price, Cost (what you paid) and Qty (how many pieces you have; each one gets its own tag). + Add variation adds a row with the last price and cost already filled in.', example: 'Black: $28, cost $9, qty 2. Emerald: $28, cost $9, qty 1.' },
         { title: 'Live # (optional)', detail: 'Leave the Live # box empty and the app picks an open number. Already gave it a number? Type it. A green check means it\'s open; a red note names the item that has it.', example: 'Leave it empty for new stock. Type 2447 for the bag you already showed on Facebook as #2447.' },
         { title: 'Save, or Save and print', detail: 'Two big buttons: green Save just saves and takes you back to Stock. Save and print 3 tags saves and opens printing.' },
@@ -53,7 +52,6 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Save now, print later', text: 'Printing is a choice, not a must. Tap Save and the product is in your stock right away. You land back on Stock, where a green Saved note shows its Live #, with Print its tags now and + Add another item buttons, and your list is right below.',
       points: ['Save: adds it, no printing, back to Stock', 'Save and print N tags: adds it and opens printing', 'Print later: Stock → the item → Print tags (or Print all tags)'],
       queen: "Saving now and printing later is fine. Just tag every piece before it goes on the shelf." },
-    { kind: 'quiz', q: 'Your printer is out of labels. How do you add a new bag now?', options: ['Tap Save', 'Wait for labels'], answer: 0, why: 'Save adds it with no printing. Print the tag later from the item page.' },
     { kind: 'order', title: 'Practice', prompt: 'Put the steps in order.', steps: ['Tap Add item', 'Name it and pick a category', 'Snap photos', 'Add variations with price, cost and count', 'Tap Save, or Save and print tags'] },
     { kind: 'learn', title: 'Names you can find', text: 'You\'ll search for this name, read it on the pick screen, and say it on live. Use the words you\'d actually type, in the same order every time.',
       table: { head: ['Hard to find', 'Easy to find'], rows: [
@@ -127,7 +125,7 @@ const lesson: Lesson = {
         ['Tag every piece', '15 min', 'Every piece tagged, checked against the stack'],
         ['Scan into bins', '15 min', 'Everything shelved and findable'],
       ] },
-      tip: 'Over 30 items? Use Bulk upload from a spreadsheet instead. It has its own lesson.' },
+      tip: 'Over 30 items? Use Bulk receive from CSV (the button at the top of Receive items, or the Bulk upload tile on Stock). It has its own lesson.' },
     { kind: 'number', title: 'Cost per piece in a lot', q: 'You paid $36 for a mixed lot of 48 pieces of jewelry. What should you enter as the cost for each piece?', prefix: '$', answer: 0.75, tolerance: 0.01, hint: 'Divide what you paid for the lot by the number of pieces.', why: '$36 ÷ 48 = $0.75 each. If the lot had shipping, add that to the $36 first.' },
     { queen: "Keep your receiving table clear of anything else. One spot, one job, every time.", kind: 'checklist', title: 'Set up your receiving station', prompt: 'Tick what you have. The rest is your shopping or setup list.', items: [
       'A table where I can sort a whole haul',
