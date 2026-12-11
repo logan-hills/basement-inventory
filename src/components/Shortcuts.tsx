@@ -23,6 +23,7 @@ export const SHORTCUTS = {
     { to: '/scan', label: 'Scan', hint: 'Find a piece or put it away', icon: 'scan' },
     { to: '/locations', label: 'Warehouse', hint: 'Your bins and shelves', icon: 'warehouse' },
     { to: '/audit', label: 'Bin audit', hint: 'Count a bin, find what\'s missing', icon: 'audit' },
+    { to: '/leftovers', label: 'Put away leftovers', hint: 'Unsold live samples back in their bins', icon: 'scan' },
     { to: '/bin-labels', label: 'Bin labels', hint: 'Print labels for your shelves', icon: 'print' },
     { to: '/receive/bulk', label: 'Bulk upload', hint: 'Add lots from a spreadsheet', icon: 'upload' },
     { to: '/damaged', label: 'Damaged', hint: 'Broken or missing pieces', icon: 'damaged' },
@@ -35,7 +36,9 @@ export const SHORTCUTS = {
     { to: '/shared-page', label: 'Shared Page', hint: 'Book a slot on our Page', icon: 'clock', ownerOnly: true },
   ],
   orders: [
+    { to: '/leftovers', label: 'Put away leftovers', hint: 'Unsold live samples back in their bins', icon: 'scan' },
     { to: '/shipping', label: 'Shipping', hint: 'Pirate Ship file and tracking', icon: 'truck' },
+    { to: '/box-audit', label: 'Box audit', hint: 'Optional: double check a box before shipping', icon: 'audit' },
     { to: '/customers', label: 'Customers', hint: 'Who bought what', icon: 'users' },
     { to: '/reports', label: 'Money', hint: 'Sales, profit, reports', icon: 'dollar' },
   ],

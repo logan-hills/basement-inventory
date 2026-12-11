@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Fix blank, faded, shifted and skipping labels in a minute',
   ],
   route: { to: '/labels', label: 'Open Print tags' },
+  needs: 'inventory',
   sources: [
     { org: 'Zebra Technologies', title: 'Direct thermal vs thermal transfer printing', url: 'https://www.zebra.com/us/en/resource-library/faq/printing/difference-between-direct-thermal-and-thermal-transfer-printing.html' },
     { org: 'Zebra Technologies', title: 'Direct thermal FAQ', url: 'https://www.zebra.com/us/en/resource-library/getting-started/direct-thermal-thermal-transfer/direct-thermal-faq.html' },

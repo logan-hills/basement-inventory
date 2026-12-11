@@ -2,8 +2,13 @@
    Speaks a queue of chunks so a how-to can reveal each step as Nova reads it. */
 import { useEffect, useState } from 'react'
 
+/** Nova's read-aloud voice is switched OFF for launch (Logan, 2026-12-11). Flip to true to bring it back:
+    the buttons, the "Voice and speed" panel and narration all return, and the lessons that mention it
+    (tour "Let Nova read to you", privacy-ai) need their voice lines put back too. */
+export const NOVA_VOICE = false
+
 const KEY = 'nova-voice'
-const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null)
+const synth = () => (NOVA_VOICE && typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null)
 export const canNarrate = () => !!synth()
 
 // Apple's joke voices (and a few very robotic ones) never read a lesson.
@@ -88,7 +93,7 @@ export function useSpeaking() {
 
 /** Whether the seller wants Nova to read every slide to her (saved on this device). */
 export function useVoiceSetting(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(() => { try { return localStorage.getItem(KEY) === 'on' } catch { return false } })
+  const [on, setOn] = useState(() => { if (!NOVA_VOICE) return false; try { return localStorage.getItem(KEY) === 'on' } catch { return false } })
   useEffect(() => {
     // Some browsers load voices late; asking once wakes the list up.
     synth()?.getVoices()

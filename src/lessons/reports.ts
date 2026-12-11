@@ -23,6 +23,14 @@ const lesson: Lesson = {
       text: 'A live can feel amazing and still lose money. Another can feel slow and be your most profitable night. Reports (the Money button, or the Money tile on Home) tells you which is which, so you decide with facts instead of feelings.',
       visual: { type: 'compare', style: 'plain', left: { title: 'Friday: felt amazing', items: ['90 viewers, nonstop comments', '$900 in sales', 'Deep live prices on everything', '$180 gross profit'] }, right: { title: 'Tuesday: felt slow', items: ['35 viewers, quiet chat', '$520 in sales', 'Healthy prices, a few door-openers', '$310 gross profit'] } },
       example: 'Both nights are examples, but the pattern is real for a lot of sellers: the night that felt slow paid more. Without Reports, you would plan next week around the wrong night.' },
+    { kind: 'learn', title: 'Reports on every plan', text: 'Every plan has Reports, even the free Basic plan. What you see depends on the tools on your plan, because a report can only count what the app keeps track of for you. Big numbers shows a section for each tool you have, and the list under it shows only your reports. If a bigger plan has more, a row at the bottom says how many and which plan has them.',
+      table: { head: ['Plan', 'Reports you get'], rows: [
+        ['Basic (free)', 'My Shared Page lives: slots booked, went live, missed, minutes live'],
+        ['Bot Only', 'Plus Bot claims by live and Top bot buyers: claims, pieces, buyers, claimed value'],
+        ['Gem', 'Plus stock reports: Stock age, Stock by category, Oldest stock, Low margin, Damage'],
+        ['Crown and Empire', 'Plus sales reports: Sales, Top categories, Sales by live, Best sellers, Top customers'],
+      ] },
+      tip: 'Claimed value on the bot reports only counts pieces with a price in Stock. On Bot Only, use the sales report download for your full totals.' },
     { kind: 'learn', title: 'Sales numbers', text: 'Pick a date range at the top (Last 30 days, Last 90 days, Last 12 months, All time). Big numbers shows how that time went, with the Sales by live and Stock age charts under it. Every other report has its own page: tap it in the More reports list, and ‹ Reports brings you back.',
       table: { head: ['Number', 'Plain words'], rows: [
         ['Sales', 'All the money buyers paid for pieces'],

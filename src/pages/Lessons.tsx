@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Ring } from '../components/Charts'
-import { LESSONS, COURSES, NOVA_PRESENTS, lessonById, TRACKS, SCHOOLS, TRACK_TONE, INTERACTIVE, lessonMinutes, lessonTone, type Track, type Lesson } from '../lessons'
+import { LESSONS as ALL_LESSONS, COURSES as ALL_COURSES, NOVA_PRESENTS, lessonById, TRACKS, SCHOOLS, TRACK_TONE, INTERACTIVE, lessonMinutes, lessonTone, type Track, type Lesson } from '../lessons'
 import { ASOF, STATE_SALES_TAX, OTHER_STATES, OFFICIAL_LINKS, TAX_DATES, IRS_NUMBERS, NOT_ADVICE } from '../lessons/resources'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
-import { hasAcademy } from '../lib/plan'
+import { hasCourses, PLAN_NAMES } from '../lib/plan'
 import { Nova, NovaSays, type NovaMood } from '../components/Nova'
 import AcademyLocked from '../components/AcademyLocked'
 import CourseBag from '../components/CourseBag'
@@ -74,6 +74,11 @@ const top = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 export default function Lessons() {
   const { progress } = useLessonProgress()
   const { shop } = useSession()
+  // Orientation (every app lesson, live classes, certificates, Resource desk) is open on every plan;
+  // only the business courses come with Empire (Logan, 2026-12-11).
+  const courses = hasCourses(shop?.plan)
+  const LESSONS = ALL_LESSONS
+  const COURSES = courses ? ALL_COURSES : []
   const [params, setParams] = useSearchParams()
   const tab = (TABS.find(x => x.id === params.get('tab'))?.id ?? 'home') as Tab
   const school = SCHOOLS.find(x => x.tone === params.get('school'))
@@ -90,9 +95,8 @@ export default function Lessons() {
   const [showAllCerts, setShowAllCerts] = useState(false)
   const awards = useMemo(() => awardStatus(progress), [progress])
   const s = q.trim().toLowerCase()
-  const lessonHits = useMemo(() => (s ? LESSONS.filter(l => hit(l, s)) : []), [s])
-  const courseHits = useMemo(() => (s ? COURSES.filter(l => hit(l, s)) : []), [s])
-  if (!hasAcademy(shop?.plan)) return <AcademyLocked />
+  const lessonHits = useMemo(() => (s ? LESSONS.filter(l => hit(l, s)) : []), [s, LESSONS])
+  const courseHits = useMemo(() => (s ? COURSES.filter(l => hit(l, s)) : []), [s, COURSES])
 
   const isDone = (l: Lesson) => !!progress[l.id]?.completed_at
   const started = (l: Lesson) => !!progress[l.id] && !progress[l.id]?.completed_at
@@ -100,7 +104,7 @@ export default function Lessons() {
   const coursesDone = COURSES.filter(isDone).length
   const nextLesson = LESSONS.find(l => !isDone(l))
   const resume = LESSONS.find(started) ?? COURSES.find(started) ?? nextLesson ?? COURSES.find(l => !isDone(l))
-  const starters = STARTER_COURSES.map(id => lessonById(id)).filter((l): l is Lesson => !!l && !isDone(l)).slice(0, 3)
+  const starters = STARTER_COURSES.map(id => lessonById(id)).filter((l): l is Lesson => !!l && courses && !isDone(l)).slice(0, 3)
   const currentModule = TRACKS.find(t => LESSONS.some(l => l.track === t && !isDone(l))) ?? TRACKS[0]
   const shownModule = openModule ?? currentModule
   const fixes = s ? FIXES.filter(f => [f.q, ...f.steps].join(' ').toLowerCase().includes(s)) : FIXES
@@ -225,8 +229,9 @@ export default function Lessons() {
               </div></li>
               <li><button type="button" className="uni-step tone-gold" onClick={() => go('business')}>
                 <span className="uni-step-no">3</span>
-                <span className="uni-step-text"><b>Grow your business</b><span>{COURSES.length} business courses.</span>
-                  <span className="uni-step-bar"><i style={{ width: pct(coursesDone, COURSES.length) }} /></span><small>{coursesDone} of {COURSES.length} done</small></span>
+                <span className="uni-step-text"><b>Grow your business</b><span>{ALL_COURSES.length} business courses.</span>
+                  {courses ? <><span className="uni-step-bar"><i style={{ width: pct(coursesDone, COURSES.length) }} /></span><small>{coursesDone} of {COURSES.length} done</small></>
+                    : <small>Comes with {PLAN_NAMES.empire}</small>}</span>
                 <span className="uni-step-go" aria-hidden="true">›</span>
               </button></li>
             </ol>
@@ -304,6 +309,8 @@ export default function Lessons() {
         <section className="stack wide-gap">
           <LiveClasses classes={classes} isDone={isDone} signups={signups} onSeat={(c, label, date) => setSeat({ c, label, date })} onEditTimes={() => setEditTimes(true)} onCoaching={setCoaching} />
         </section>
+      ) : !courses && tab === 'business' ? (
+        <AcademyLocked inline />
       ) : tab === 'business' ? (
         <section className="stack wide-gap">
           {school ? (
@@ -328,8 +335,8 @@ export default function Lessons() {
                 <Nova mood="wink" size={130} />
                 <div className="nova-presents-text">
                   <span className="uni-feature-tag">✦ Nova presents · new</span>
-                  <b className="np-title">Step-by-step courses, read to you by Nova</b>
-                  <p>Open your live business, read your live numbers, publish your first book, sell digital products and more. Every course walks you through it one step at a time, with pictures, videos to watch and Nova reading along if you like.</p>
+                  <b className="np-title">Step-by-step courses, presented by Nova</b>
+                  <p>Open your live business, read your live numbers, publish your first book, sell digital products and more. Every course walks you through it one step at a time, with pictures and videos to watch along.</p>
                 </div>
                 <div className="uni-rows">{NOVA_PRESENTS.map(id => lessonById(id)).filter((l): l is Lesson => !!l).map(row)}</div>
               </div>

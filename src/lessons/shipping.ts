@@ -11,11 +11,12 @@ const lesson: Lesson = {
     'Handle returned, lost and damaged packages calmly',
   ],
   route: { to: '/shipping', label: 'Open Shipping' },
+  needs: 'toolkit',
   queen: {
     welcome: "Shipping is the last impression of every order, so let's make it a good one. Pirate Ship saves you time and money. Here's how to do it all in one sitting.",
     signoff: "Weigh accurately, buy your labels in one batch, and send tracking right away. Fast, honest shipping keeps buyers coming back.",
   },
-  covers: ['src/pages/Shipping.tsx'], updated: '2026-12-10',
+  covers: ['src/pages/Shipping.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'One file, every label', kind: 'learn', title: 'Why Pirate Ship', nova: 'Shipping day used to take forever. Not anymore.',
       text: 'Pirate Ship is free to use and gives small sellers discounted USPS and UPS rates without a monthly fee. Better yet, it can import a whole spreadsheet of orders and buy every label in one go. The app makes that spreadsheet for you.' },
@@ -105,6 +106,7 @@ const lesson: Lesson = {
         'Let Pirate Ship compare services; small heavy boxes may be cheaper as Priority Mail Cubic.',
         'Paste tracking and tap Shipped the same day, and send the tracking to the buyer.',
         'Lost, damaged or returned? Take care of the buyer first, then the carrier.',
+        'Nervous about a box? Each row has Audit box (optional): scan what\'s inside before you tape it. A green Box audited badge means it checked out.',
       ] },
     { kind: 'reflect', title: 'Your shipping day', prompt: 'Which day(s) will you ship, how will you get packages to USPS, and which items still need a weight saved?', placeholder: 'I ship on…', example: 'Wednesday and Friday. I schedule a free pickup the night before. I still need weights for my bags and the big scarves.' },
     { kind: 'checklist', title: 'Shipping setup', prompt: 'Tick each one.', items: [

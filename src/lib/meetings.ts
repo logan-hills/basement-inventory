@@ -305,7 +305,7 @@ export function useFreeAccess(enabled: boolean) {
     await load()
     const n = Number(data ?? 0)
     if (!n) return { ok: false, text: 'No shop found for that email. Ask her to sign up and create her shop first, then add her again.' }
-    return { ok: true, text: on ? 'Done! She has every feature free now. She may need to close and reopen the app.' : 'Free access removed. Her shop is back on the free Stream plan.' }
+    return { ok: true, text: on ? 'Done! She has every feature free now. She may need to close and reopen the app.' : 'Free access removed. Her shop is back on the free Basic plan.' }
   }, [load])
 
   return { list, ready, set }

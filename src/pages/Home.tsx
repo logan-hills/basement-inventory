@@ -10,7 +10,7 @@ import { CountUp } from '../components/Charts'
 import { progress, savePlan, stepKey, steps, type Plan } from '../lib/planner'
 import { tap } from '../lib/feedback'
 import { NovaSays, burst } from '../components/Nova'
-import { hasAcademy } from '../lib/plan'
+import { hasCourses } from '../lib/plan'
 import Sheet from '../components/Sheet'
 import { DAILY_TIPS, tipIndexFor, type DailyTip } from '../lessons/tips'
 import { lessonById } from '../lessons'
@@ -179,10 +179,10 @@ export default function Home() {
         </NovaSays>
         <div className="nova-strip-actions">
           <button type="button" className="btn gold small" onClick={() => { tap(); setTipOpen(true) }}><Icon name="clock" size={16} />Do it in 5 minutes</button>
-          {hasAcademy(shop?.plan) && !isTeam && <Link to="/lessons" className="btn ghost small nova-strip-link"><Icon name="lessons" size={16} />Dazzle University</Link>}
+          {!isTeam && <Link to="/lessons" className="btn ghost small nova-strip-link"><Icon name="lessons" size={16} />Dazzle University</Link>}
         </div>
       </section>
-      <FiveMinuteTip key={tip} tip={DAILY_TIPS[tip]} open={tipOpen} onClose={() => setTipOpen(false)} showCourse={hasAcademy(shop?.plan) && !isTeam} />
+      <FiveMinuteTip key={tip} tip={DAILY_TIPS[tip]} open={tipOpen} onClose={() => setTipOpen(false)} showCourse={hasCourses(shop?.plan) && !isTeam} />
 
       <div className="top-grid">
         {next ? (

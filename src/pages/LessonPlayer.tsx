@@ -6,7 +6,7 @@ import type { NovaMove } from '../components/novaMotion'
 import { LESSONS, COURSES, GRADED, INTERACTIVE, lessonById, lessonMinutes, lessonTone, type Lesson, type Screen, type Slide, type Video, type Visual } from '../lessons'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
-import { hasAcademy } from '../lib/plan'
+import { can, hasCourses, FEATURE_PLAN, PLAN_NAMES, type Plan } from '../lib/plan'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import AcademyLocked from '../components/AcademyLocked'
 import { Certificate, CertificateWindow, Medal } from '../components/Certificate'
@@ -534,7 +534,7 @@ function Player({ id }: { id?: string }) {
     return () => stopNarration()
   }, [lesson, voiceOn, finished])
 
-  if (!hasAcademy(shop?.plan)) return <AcademyLocked />
+  if (lesson?.kind === 'course' && !hasCourses(shop?.plan)) return <AcademyLocked />
   if (!lesson) return <div className="stack"><h1>Lesson not found</h1><Link to="/lessons" className="btn ghost self-start">All lessons</Link></div>
 
   const isCourse = lesson.kind === 'course'
@@ -605,6 +605,7 @@ function Player({ id }: { id?: string }) {
           )}
           {lesson.queen && <QueenNote title="Before you go, from the Queen" text={lesson.queen.signoff} />}
           <LegalNote lesson={lesson} />
+          <PlanNote lesson={lesson} plan={shop?.plan} />
           <p className="big-text">{total ? <>You got <b className="gold">{right} of {total}</b> right on the first try.</> : 'All done.'}</p>
           {score < 80 && <p className="muted">Take it again any time. Practice makes it second nature.</p>}
           <div className="row-gap center-row no-print">
@@ -636,6 +637,7 @@ function Player({ id }: { id?: string }) {
           <h1>{lesson.title}</h1>
           {lesson.queen && <QueenNote title="A note from the Queen" text={lesson.queen.welcome} />}
           <LegalNote lesson={lesson} />
+          <PlanNote lesson={lesson} plan={shop?.plan} />
           {lesson.outcomes && <div className="stack tight-gap"><span className="eyebrow">By the end you'll be able to</span><ul className="lesson-points">{lesson.outcomes.map(o => <li key={o}>{o}</li>)}</ul></div>}
           {chapters.length > 0 && <div className="chapter-list">{chapters.map((c, n) => <span key={c}><b>{String(n + 1).padStart(2, '0')}</b>{c}</span>)}</div>}
           <Videos lesson={lesson} title="Watch along: videos Nova picked for you" />
@@ -689,6 +691,15 @@ function Player({ id }: { id?: string }) {
 }
 
 /** The not-advice note for courses that touch law, taxes or hiring. Shown on the cover and the finish page. */
+/** App lessons are open on every plan. When the lesson's tool isn't on the shop's plan yet, say which plan opens it. */
+function PlanNote({ lesson, plan }: { lesson: Lesson; plan: Plan | null | undefined }) {
+  if (!lesson.needs || can(plan, lesson.needs)) return null
+  const name = PLAN_NAMES[FEATURE_PLAN[lesson.needs]]
+  return (
+    <p className="uni-note"><Icon name="sparkle" size={18} /> Learn it now, use it when you're ready: this tool comes with the {name} plan and every plan above it. <Link to="/plans">See plans</Link></p>
+  )
+}
+
 function LegalNote({ lesson }: { lesson: Lesson }) {
   if (!lesson.legal) return null
   return <p className="uni-note"><Icon name="lessons" size={18} /> {lesson.legal === 'hiring' ? NOT_ADVICE_HIRING : NOT_ADVICE}</p>

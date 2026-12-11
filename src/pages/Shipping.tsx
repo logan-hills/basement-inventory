@@ -6,6 +6,7 @@ import { feedbackOk } from '../lib/feedback'
 import { loadOrders, orderUnits, type Order } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
 import { localDay } from '../lib/dates'
+import { auditedWhen, isClean, loadBoxAudits, type LastBoxAudit } from '../lib/boxAudit'
 
 export default function Shipping() {
   const toast = useToast()
@@ -14,11 +15,13 @@ export default function Shipping() {
   const [weights, setWeights] = useState<Record<string, number | null>>({})
   const [tracking, setTracking] = useState<Record<string, string>>({})
   const [sel, setSel] = useState<Set<string>>(new Set())
+  const [audits, setAudits] = useState<Record<string, LastBoxAudit>>({})
 
   const load = useCallback(async () => {
     setOrders(null); setSel(new Set())
     const list = await loadOrders({ status: tab === 'ready' ? ['packed'] : ['shipped'] })
     setOrders(tab === 'shipped' ? list.slice(0, 100) : list)
+    if (tab === 'ready') loadBoxAudits().then(setAudits)
     const vids = [...new Set(list.flatMap(o => o.lines.map(l => l.variant_id).filter(Boolean)))] as string[]
     const { data } = vids.length ? await supabase.from('variants').select('id,weight_lb').in('id', vids) : { data: [] }
     const w = new Map((data ?? []).map((v: any) => [v.id, v.weight_lb]))
@@ -63,7 +66,12 @@ export default function Shipping() {
     <div className="stack wide-gap">
       <div className="page-head">
         <div><h1>Shipping</h1></div>
-        {tab === 'ready' && <button className="btn primary" disabled={!list.length} onClick={pirateShipCsv}>Download for Pirate Ship{chosen.length ? ` (${chosen.length})` : ''}</button>}
+        {tab === 'ready' && (
+          <div className="row-gap">
+            <Link className="btn outline-gold" to="/box-audit">Box audit</Link>
+            <button className="btn primary" disabled={!list.length} onClick={pirateShipCsv}>Download for Pirate Ship{chosen.length ? ` (${chosen.length})` : ''}</button>
+          </div>
+        )}
       </div>
       <div className="seg" role="tablist">
         <button role="tab" aria-selected={tab === 'ready'} className={tab === 'ready' ? 'on' : ''} onClick={() => setTab('ready')}>Ready to ship</button>
@@ -73,6 +81,7 @@ export default function Shipping() {
         <ol className="how-list muted small">
           <li>Download the file and import it at Pirate Ship (Ship → Import Spreadsheet). Weights come from each item's weight.</li>
           <li>Buy the labels there, then paste each tracking number here and tap Shipped.</li>
+          <li>Nervous about a box? Tap Audit box first (optional) to scan what's inside before you tape it.</li>
         </ol>
       )}
       {tab === 'ready' && missingAddr > 0 && <p className="warn-box">{missingAddr} order{missingAddr === 1 ? ' is' : 's are'} missing an address. Open the order to check it.</p>}
@@ -87,6 +96,11 @@ export default function Shipping() {
               <div className="hit-text grow">
                 <Link to={`/order/${o.code}`} className="mono gold">{o.code}</Link>
                 <b>{o.customer?.name ?? '—'}</b>
+                {tab === 'ready' && (() => {
+                  const a = audits[o.code]
+                  if (!a) return <Link className="ship-audit todo self-start" to={`/box-audit/${o.code}`}>Audit box (optional)</Link>
+                  return <Link className={`ship-audit self-start ${isClean(a) ? '' : 'warn'}`} to={`/box-audit/${o.code}`}>{isClean(a) ? `✓ Box audited · ${auditedWhen(a.at).replace('Audited ', '')}` : `! Audit found ${a.result.missing ?? 0} missing, ${a.result.extra ?? 0} extra · audit again`}</Link>
+                })()}
                 <span className="muted small">{[o.customer?.city, o.customer?.state].filter(Boolean).join(', ') || 'No address'} · {orderUnits(o)} item{orderUnits(o) === 1 ? '' : 's'}{weights[o.id] ? ` · ${weights[o.id]!.toFixed(1)} lb` : ''}</span>
               </div>
               {tab === 'ready' ? (

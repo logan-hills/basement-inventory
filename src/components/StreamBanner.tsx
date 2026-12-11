@@ -23,7 +23,8 @@ const OVERLAY_BASE = () => Capacitor.isNativePlatform()
 export default function StreamBanner({ liveId, compact = false }: { liveId: string | null; compact?: boolean }) {
   const { shop, settings } = useSession()
   const toast = useToast()
-  const claimWord = (settings.botRules?.claimWords ?? DEFAULT_BOT_RULES.claimWords)[0]
+  // The shop's first claim word (Settings > Claim and pass words), like DD: the banner says Comment DD 7384 to claim.
+  const claimWord = (settings.botRules?.prefixes ?? DEFAULT_BOT_RULES.prefixes ?? [])[0] ?? (settings.botRules?.claimWords ?? DEFAULT_BOT_RULES.claimWords)[0]
   const [num, setNum] = useState('')
   const [current, setCurrent] = useState<Featured | null>(null)
   const [quick, setQuick] = useState<{ live_number: string; name: string }[]>([])

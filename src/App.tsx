@@ -39,6 +39,7 @@ import LivePrep from './pages/LivePrep'
 import Customers from './pages/Customers'
 import CustomersImport from './pages/CustomersImport'
 import Shipping from './pages/Shipping'
+import BoxAudit from './pages/BoxAudit'
 import Reports from './pages/Reports'
 import Lessons from './pages/Lessons'
 import Consult from './pages/Consult'
@@ -49,6 +50,7 @@ import Planner from './pages/Planner'
 import LivePlan from './pages/LivePlan'
 import LiveReady from './pages/LiveReady'
 import LiveBot from './pages/LiveBot'
+import { PullSamples, PutAwayLeftovers } from './pages/ShownPieces'
 import SharedPage from './pages/SharedPage'
 import OnAir from './pages/OnAir'
 import Overlay from './pages/Overlay'
@@ -61,6 +63,8 @@ import Legal from './pages/Legal'
 import Gear from './pages/Gear'
 import Receipt from './pages/Receipt'
 import OwnerOnly from './components/OwnerOnly'
+import PlanGate from './components/PlanGate'
+import Plans from './pages/Plans'
 import { ShortcutGrid, type Shortcut } from './components/Shortcuts'
 
 export function Crown({ size = 28 }: { size?: number }) {
@@ -91,6 +95,7 @@ const EXTRAS = [
   { to: '/consult', label: 'Time with the Queen', icon: 'sparkle' },
   { to: '/settings/team', label: 'Team members', icon: 'users' },
   { to: '/gear', label: 'Recommended gear', icon: 'scan' },
+  { to: '/plans', label: 'Plans and prices', icon: 'gift' },
 ]
 
 /** Computers and iPads sideways get a top bar with room for more buttons than the phone's bottom tabs.
@@ -124,6 +129,9 @@ const STREAM_NAV = [
   { to: '/', label: 'Live calendar', end: true, icon: 'calendar' },
   { to: '/giveaways', label: 'Giveaways', icon: 'gift' },
   { to: '/profile', label: 'My profile', icon: 'users' },
+  { to: '/reports', label: 'My reports', icon: 'reports' },
+  { to: '/gear', label: 'Gear', icon: 'scan' },
+  { to: '/plans', label: 'Plans', icon: 'sparkle' },
 ]
 
 /** The free "just stream" account: the shared live calendar, On Air, and a profile. */
@@ -139,7 +147,7 @@ function StreamShell() {
       </header>
       <header className="mobile-top no-print">
         <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
-        <NavLink to="/profile" className="btn ghost small">My profile</NavLink>
+        <span className="row-gap"><NavLink to="/gear" className="btn ghost small">Gear</NavLink><NavLink to="/plans" className="btn ghost small">Plans</NavLink></span>
       </header>
       <main className="content">
         <OnAirBar />
@@ -147,6 +155,10 @@ function StreamShell() {
           <Route path="/on-air/:id" element={<OnAir />} />
           <Route path="/giveaways" element={<Giveaways />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/plans" element={<Plans />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/reports/:view" element={<Reports />} />
+          <Route path="/gear" element={<Gear />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
           <Route path="*" element={<SharedPage />} />
@@ -154,7 +166,7 @@ function StreamShell() {
         <BrandFooter />
       </main>
       <nav className="tabbar no-print">
-        {STREAM_NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} size={22} /><span>{n.label}</span></NavLink>)}
+        {STREAM_NAV.slice(0, 4).map(n => <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} size={22} /><span>{n.label}</span></NavLink>)}
       </nav>
     </div>
   )
@@ -175,7 +187,7 @@ function Shell() {
     if (!session || !shop) return <main className="content solo"><Legal which={pathname === '/terms' ? 'terms' : 'privacy'} /><BrandFooter /></main>
   }
   if (loading) return <div className="center-page"><div className="brand-mark pulse"><Crown size={40} /></div></div>
-  if (!session) return <Login />
+  if (!session) return pathname === '/plans' ? <main className="content solo"><Plans /><p className="center"><a href="#/">Sign in or join free</a></p><BrandFooter /></main> : <Login />
   if (recovering) return <NewPassword />
   // profile === undefined means the profiles table isn't set up yet; carry on as before.
   if (profile === null) return <FinishSignup />
@@ -225,19 +237,19 @@ function Shell() {
         <SubNav path={pathname} />
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/intake" element={<Intake />} />
-          <Route path="/inventory" element={<Inventory />} />
-          <Route path="/item/:id" element={<ItemDetail />} />
-          <Route path="/labels" element={<Labels />} />
-          <Route path="/scan" element={<Scan />} />
-          <Route path="/damaged" element={<Damaged />} />
-          <Route path="/locations" element={<Warehouse />} />
-          <Route path="/bin/:id" element={<BinDetail />} />
-          <Route path="/audit" element={<BinAudit />} />
-          <Route path="/audit/:id" element={<BinAudit />} />
-          <Route path="/bin-labels" element={<BinLabels />} />
-          <Route path="/receive/bulk" element={<BulkReceive />} />
-          <Route path="/live" element={<LivePrep />} />
+          <Route path="/intake" element={<PlanGate need="inventory"><Intake /></PlanGate>} />
+          <Route path="/inventory" element={<PlanGate need="inventory"><Inventory /></PlanGate>} />
+          <Route path="/item/:id" element={<PlanGate need="inventory"><ItemDetail /></PlanGate>} />
+          <Route path="/labels" element={<PlanGate need="inventory"><Labels /></PlanGate>} />
+          <Route path="/scan" element={<PlanGate need="inventory"><Scan /></PlanGate>} />
+          <Route path="/damaged" element={<PlanGate need="inventory"><Damaged /></PlanGate>} />
+          <Route path="/locations" element={<PlanGate need="inventory"><Warehouse /></PlanGate>} />
+          <Route path="/bin/:id" element={<PlanGate need="inventory"><BinDetail /></PlanGate>} />
+          <Route path="/audit" element={<PlanGate need="inventory"><BinAudit /></PlanGate>} />
+          <Route path="/audit/:id" element={<PlanGate need="inventory"><BinAudit /></PlanGate>} />
+          <Route path="/bin-labels" element={<PlanGate need="inventory"><BinLabels /></PlanGate>} />
+          <Route path="/receive/bulk" element={<PlanGate need="inventory"><BulkReceive /></PlanGate>} />
+          <Route path="/live" element={<PlanGate need="toolkit"><LivePrep /></PlanGate>} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/shared-page" element={isTeam ? <OwnerOnly what="Shared Page lives" /> : <SharedPage />} />
           <Route path="/on-air/:id" element={isTeam ? <OwnerOnly what="Going live on the Shared Page" /> : <OnAir />} />
@@ -245,12 +257,15 @@ function Shell() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
-          <Route path="/lives/:id" element={<LiveDetail />} />
-          <Route path="/lives/:id/plan" element={<LivePlan />} />
-          <Route path="/lives/:id/ready" element={<LiveReady />} />
-          <Route path="/lives/:id/bot" element={<LiveBot />} />
-          <Route path="/planner" element={<Planner />} />
-          <Route path="/planner/ideas" element={<Planner view="ideas" />} />
+          <Route path="/lives/:id" element={<PlanGate need="bot"><LiveDetail /></PlanGate>} />
+          <Route path="/lives/:id/plan" element={<PlanGate need="toolkit"><LivePlan /></PlanGate>} />
+          <Route path="/lives/:id/ready" element={<PlanGate need="toolkit"><LiveReady /></PlanGate>} />
+          <Route path="/lives/:id/bot" element={<PlanGate need="bot"><LiveBot /></PlanGate>} />
+          <Route path="/lives/:id/pull" element={<PlanGate need="inventory"><PullSamples /></PlanGate>} />
+          <Route path="/lives/:id/leftovers" element={<PlanGate need="inventory"><PutAwayLeftovers /></PlanGate>} />
+          <Route path="/leftovers" element={<PlanGate need="inventory"><PutAwayLeftovers /></PlanGate>} />
+          <Route path="/planner" element={<PlanGate need="bot"><Planner /></PlanGate>} />
+          <Route path="/planner/ideas" element={<PlanGate need="toolkit"><Planner view="ideas" /></PlanGate>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/:section" element={<Settings />} />
           <Route path="/reports" element={<Reports />} />
@@ -259,16 +274,19 @@ function Shell() {
           <Route path="/host" element={<HostDesk />} />
           <Route path="/consult" element={isTeam ? <OwnerOnly what="Time with the Queen" /> : <Consult />} />
           <Route path="/lessons/:id" element={isTeam ? <OwnerOnly what="Dazzle University" /> : <LessonPlayer />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/orders/upload" element={<OrdersUpload />} />
-          <Route path="/order/:code" element={<OrderDetail />} />
-          <Route path="/order/:code/receipt" element={<Receipt />} />
+          <Route path="/orders" element={<PlanGate need="toolkit"><Orders /></PlanGate>} />
+          <Route path="/orders/upload" element={<PlanGate need="toolkit"><OrdersUpload /></PlanGate>} />
+          <Route path="/order/:code" element={<PlanGate need="toolkit"><OrderDetail /></PlanGate>} />
+          <Route path="/order/:code/receipt" element={<PlanGate need="toolkit"><Receipt /></PlanGate>} />
           <Route path="/gear" element={<Gear />} />
-          <Route path="/pick" element={<Pick />} />
-          <Route path="/box-labels" element={<BoxLabels />} />
-          <Route path="/shipping" element={<Shipping />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/customers/import" element={<CustomersImport />} />
+          <Route path="/plans" element={<Plans />} />
+          <Route path="/pick" element={<PlanGate need="toolkit"><Pick /></PlanGate>} />
+          <Route path="/box-labels" element={<PlanGate need="toolkit"><BoxLabels /></PlanGate>} />
+          <Route path="/shipping" element={<PlanGate need="toolkit"><Shipping /></PlanGate>} />
+          <Route path="/box-audit" element={<PlanGate need="toolkit"><BoxAudit /></PlanGate>} />
+          <Route path="/box-audit/:code" element={<PlanGate need="toolkit"><BoxAudit /></PlanGate>} />
+          <Route path="/customers" element={<PlanGate need="toolkit"><Customers /></PlanGate>} />
+          <Route path="/customers/import" element={<PlanGate need="toolkit"><CustomersImport /></PlanGate>} />
         </Routes>
       </main>
 

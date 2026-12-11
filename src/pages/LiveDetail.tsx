@@ -10,6 +10,8 @@ import { money } from '../lib/data'
 import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
 import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
 import { showLive } from '../lib/liveNumbers'
+import { isShownCode } from '../lib/shown'
+import { can } from '../lib/plan'
 
 export default function LiveDetail() {
   const { id } = useParams()
@@ -19,6 +21,9 @@ export default function LiveDetail() {
   const [live, setLive] = useState<Live | null | undefined>(undefined)
   const [items, setItems] = useState<LiveItem[]>([])
   const [editing, setEditing] = useState(false)
+  // Bot Only shops have no stock: they see the live and the bot, not the item list, stock or Get ready tools.
+  const inv = can(shop?.plan, 'inventory')
+  const kit = can(shop?.plan, 'toolkit')
 
   const load = useCallback(async () => {
     const r = await loadLive(id!).catch(() => null)
@@ -84,19 +89,37 @@ export default function LiveDetail() {
             ...(live.status === 'planned' ? [{ label: 'Cancel live', hint: 'Keeps it on the calendar, marked cancelled', icon: 'clock', onClick: () => setStatus('cancelled') }] : []),
             { label: 'Delete this live', hint: 'Removes it for good', icon: 'damaged', tone: 'danger' as const, onClick: del },
           ]} />
-          {live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
-          <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>
+          {kit && live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
+          {kit && <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>}
           <Link className="btn ghost" to={`/lives/${live.id}/bot`}>Comment bot</Link>
         </div>
       </div>
       {live.notes && <p className="card muted">{live.notes}</p>}
 
+      {!inv && (
+        <div className="card stack">
+          <b>Your bot report is in Comment bot</b>
+          <span className="muted">Start the bot when you go live. It lists every claim in the order people commented, and you can download the sales sheet when you're done.</span>
+          <Link className="btn gold self-start" to={`/lives/${live.id}/bot`}>Open the comment bot</Link>
+        </div>
+      )}
+      {inv && <>
       <div className="stat-row">
         <div className="stat"><span>Items planned</span><b>{units}</b></div>
         <div className="stat"><span>Projected sales</span><b className="gold">{money(total)}</b></div>
         <div className="stat"><span>Projected profit</span><b className="ok-text">{money(total - cost)}</b>{missingCost && <small className="muted">some costs missing</small>}</div>
         <div className="stat"><span>Avg price</span><b>{money(units ? total / units : 0)}</b></div>
       </div>
+      <section className="card shown-steps" aria-label="Show one, keep the rest shelved">
+        <div className="hit-text grow">
+          <b>Show one, keep the rest shelved</b>
+          <span className="muted small">Pull one sample per Live # for your shown box. After packing, scan the samples that didn't sell back into their bins.</span>
+        </div>
+        <div className="row-gap">
+          <Link className={`btn ${live.status === 'planned' ? 'gold' : 'outline-gold'}`} to={`/lives/${live.id}/pull`}><Icon name="scan" size={18} />Pull one of each</Link>
+          <Link className={`btn ${live.status === 'planned' ? 'outline-gold' : 'gold'}`} to={`/lives/${live.id}/leftovers`}><Icon name="pack" size={18} />Put away leftovers</Link>
+        </div>
+      </section>
       {short.length > 0 && <p className="warn-box">{short.length} item{short.length === 1 ? ' has' : 's have'} fewer in stock than planned: {short.map(s => `#${showLive(s.variant.live_number)}`).join(', ')}.</p>}
 
       <div className="card stack">
@@ -106,13 +129,14 @@ export default function LiveDetail() {
         )}
         {items.map(li => {
           const stock = li.variant.units.filter(u => u.status === 'in_stock')
-          const bins = [...new Set(stock.map(u => u.location?.code).filter(Boolean))]
+          const shown = stock.filter(u => isShownCode(u.location?.code)).length
+          const bins = [...new Set(stock.map(u => u.location?.code).filter(c => c && !isShownCode(c)))]
           return (
             <div key={li.id} className="order-line">
               <span className="live-num small-live">#{showLive(li.variant.live_number)}</span>
               <div className="hit-text grow">
                 <Link to={`/item/${li.variant.item.id}`}><b>{li.variant.item.name}</b></Link>{li.variant.label !== 'One size' && <span className="variant-badge">{li.variant.label}</span>}
-                <span className="muted small"><b className="shelf-count">{stock.length} on shelf</b>{bins.length ? ` · ${bins.join(', ')}` : ''} · regular {money(li.variant.price)}</span>
+                <span className="muted small"><b className="shelf-count">{stock.length - shown} on shelf</b>{bins.length ? ` · ${bins.join(', ')}` : ''}{shown ? ` · ${shown} in your shown box` : ''} · regular {money(li.variant.price)}</span>
               </div>
               <label className="mini-field">Qty<input inputMode="numeric" defaultValue={li.qty} onBlur={e => { const n = parseInt(e.target.value, 10); if (n > 0 && n !== li.qty) setItem(li, { qty: n }) }} /></label>
               <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? Number(li.variant.price).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); const n = v === '' ? null : Number(v); if (n === null || !Number.isNaN(n)) setItem(li, { sale_price: n }) }} /></label>
@@ -121,6 +145,7 @@ export default function LiveDetail() {
           )
         })}
       </div>
+      </>}
 
       <LiveForm open={editing} live={live} onClose={() => setEditing(false)} onSaved={() => load()} />
     </div>

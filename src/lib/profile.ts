@@ -1,13 +1,15 @@
 import { supabase } from './supabase'
 
 /** Bump when the Terms or Privacy Policy change in a way people must agree to again. */
-export const TERMS_VERSION = '2026-11-25'
+export const TERMS_VERSION = '2026-12-11-materials'
 
 export type Profile = {
   user_id: string; display_name: string; photo_path: string | null; bio: string | null
   email: string | null; phone: string | null
   show_photo: boolean; show_bio: boolean; show_email: boolean; show_phone: boolean
   account_type: 'stream' | 'seller'; terms_version: string | null; terms_accepted_at: string | null
+  /** On = leave this person's records out when we use AI (Claude) to work on the App. */
+  ai_review_opt_out?: boolean
 }
 export type PublicProfile = Pick<Profile, 'user_id' | 'display_name' | 'photo_path' | 'bio' | 'email' | 'phone'>
 

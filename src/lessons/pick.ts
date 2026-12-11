@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Pack each box so it arrives looking like a gift',
   ],
   route: { to: '/orders', label: 'Open Pick and pack' },
+  needs: 'toolkit',
   queen: {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",
@@ -60,6 +61,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'A buyer is picking her order up in 20 minutes. The other 15 orders can wait. Which way do you pick?', options: ['All together, so she waits for everyone', 'One customer at a time: tap her name or scan her box', 'Print new labels first'], answer: 1, why: 'One customer at a time shows only her items, so her box is done fast. Switch back to All together for the rest.' },
     { kind: 'learn', title: 'Pick the whole live at once', text: 'Picking order by order means walking to the same bin again and again. Pick the whole live in one walk instead: the list groups every buyer who needs the same piece, so you grab all 4 pairs of hoops at once, then drop each pair in its box.',
       example: 'A 30-order live used to take one seller three trips around the basement per order. Picking in bin order, it\'s one walk of about 15 minutes, then 30 minutes at the boxes.' },
+    { kind: 'learn', title: 'Pack from the shelf, the sample goes last', text: 'Pulled one sample of each Live # into your shown box? Picking sends you to the shelf first and lists the sample last ("Also in: your shown box"). The sample only goes in a box when a number sells out. When every box is packed, a green note offers Put away leftovers.' },
     { kind: 'quiz', q: 'Four buyers each bought the gold hoops. What\'s the fastest way to pick them?', options: ['Four separate trips, one per order', 'Grab all four pairs in one stop at the bin, then drop each pair in its box', 'Pick them last'], answer: 1, why: 'The pick list is sorted by bin, so one stop covers every buyer who needs that piece.' },
     { kind: 'order', title: 'Practice', prompt: 'Put the steps in order.', steps: ['Print box labels', 'Stick a label on each box and line them up', 'Tap Pick', 'Walk the list in bin order and scan each piece', 'Scan its box and drop it in'] },
     { kind: 'learn', title: 'Scan the bin to check you\'re in the right spot', text: 'Big warehouses have pickers scan the bin before they grab. You can too. Standing at a bin? Scan its label. Right bin: a green "Right bin! Grab 2 of #4821" and a happy beep. Wrong bin: a buzz and the bin you should be at. It\'s optional, but it catches mix-ups before a piece leaves the shelf.',

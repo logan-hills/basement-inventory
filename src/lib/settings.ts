@@ -39,9 +39,9 @@ export const BOT_FIELDS: { key: string; label: string; sample: string }[] = [
 ]
 
 export const DEFAULT_CHECKLIST: Settings['checklist'] = {
-  before: ['Pick a theme and title', 'Make and post the poster', 'Pull the items and check their tags', 'Set live prices and download the bot CSV', 'Upload the item list to the bot', 'Charge the phone and ring light', 'Test lighting, sound and internet', 'Set up the display table and props', 'Water and snacks within reach', 'Share the live link in your groups'],
+  before: ['Pick a theme and title', 'Make and post the poster', 'Pull one of each Live # into the shown box', 'Set live prices and download the bot CSV', 'Upload the item list to the bot', 'Charge the phone and ring light', 'Test lighting, sound and internet', 'Set up the display table and props', 'Water and snacks within reach', 'Share the live link in your groups'],
   during: ['Greet viewers by name as they join', 'Explain how to claim: comment the Live #', 'Show each piece up close, front and back', 'Say the Live # and price clearly, twice', 'Shout out new viewers and buyers', 'Run the giveaway', 'Remind everyone of the payment and shipping cutoff', 'Thank everyone and tease the next live'],
-  after: ['Download the sales file from the bot', 'Upload sales to Pick and pack', 'Send invoices', 'Print box labels and pick orders', 'Put unsold items back on the shelves', 'Post a thank-you and the replay link', 'Write down what sold best'],
+  after: ['Download the sales file from the bot', 'Upload sales to Pick and pack', 'Send invoices', 'Print box labels and pick orders', 'Put away leftovers from the shown box', 'Post a thank-you and the replay link', 'Write down what sold best'],
 }
 
 export const DEFAULT_SETTINGS: Settings = {

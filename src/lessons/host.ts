@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want every one of you in the room with me, not stuck looking for a link. This lesson shows you how to get into class with one tap, and how my team and I run it on our side.",
     signoff: "Save your seat, put it on your calendar, and come with your questions. When that Join button lights up, tap it. I'll be right there waiting for you.",
   },
-  covers: ['src/pages/HostDesk.tsx', 'src/lib/meetings.ts', 'src/components/JoinNow.tsx', 'supabase/020_host_desk.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/requests.ts', 'src/components/CoachingRequest.tsx', 'supabase/022_founder_host_desk_and_requests.sql'], updated: '2026-12-10',
+  covers: ['src/pages/HostDesk.tsx', 'src/lib/meetings.ts', 'src/components/JoinNow.tsx', 'supabase/020_host_desk.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/requests.ts', 'src/components/CoachingRequest.tsx', 'supabase/022_founder_host_desk_and_requests.sql'], updated: '2026-12-11',
   slides: [
     /* ---------- Module 1: how it fits together ---------- */
     { chapter: 'Module 1 · How live classes work', kind: 'learn', title: 'One link, saved once, used every week', nova: 'Hey love! Ever had a class start while you were still digging through email for the link? Not here. Let me show you.',
@@ -38,7 +38,7 @@ const lesson: Lesson = {
       ] },
       tip: 'Before the window opens, your seat says "Your Join button shows here at 6:45 PM ET" (or whatever time fits). That\'s your cue to grab a drink and get comfortable.' },
     { kind: 'howto', title: 'Save your seat and get the reminder', text: 'Saving a seat takes under a minute. Do it as soon as you decide to come, because a seat on the list is how the team knows to expect you.', steps: [
-      { title: 'Open Dazzle University', detail: 'Tap University on the top bar, or More, then Dazzle University on a phone.' },
+      { title: 'Open Dazzle University', detail: 'Tap University on the top bar on a computer. On a phone, tap Menu, then the University tile.' },
       { title: 'Find step 2, Join a live class', detail: 'Each class card shows its day, its next dates and two times: daytime and evening.', example: 'Implementation meeting · Mondays · 12:00 PM and 7:00 PM' },
       { title: 'Tap the time that fits your day', detail: 'A pop-up opens. Pick the date, check your name and email, and tap Save my seat.' },
       { title: 'Tap Add to calendar', detail: 'Your phone or computer adds the class with a 30-minute reminder. If the Queen has saved her link, it\'s inside the invite, so you can join straight from the calendar too.' },
@@ -139,7 +139,15 @@ const lesson: Lesson = {
     /* ---------- Module 5: free for the Queen's team ---------- */
     { chapter: 'Module 5 · For Founders: free for your team', queen: "The people who build this with me should never pay to use it. Add them, and let them focus on serving our sellers.", kind: 'learn', title: 'You built it, your team uses it free', text: 'Everyone else picks a plan. The Queen\'s own shop, and any shop she adds, gets every feature free: Dazzle University, team members, everything. There are two ways her team works free. Helpers she invites in Settings, Team members, work inside her shop, so they\'re already covered. A team member who runs her own separate shop gets added on the Host desk under Free for you and your team, by the email she signs in with.',
       term: { word: 'Free access', meaning: 'A shop that uses every feature without a paid plan. Only Founder accounts can give it or take it away. A shop with free access is on the Founder plan, so its owner gets the Host desk too.' },
-      points: ['She must sign up and create her shop first, then you add her email', 'She may need to close and reopen the app to see everything', 'Remove takes her back to the free Stream plan. Your own shop can\'t be removed.'] },
+      points: ['She must sign up and create her shop first, then you add her email', 'She may need to close and reopen the app to see everything', 'Remove takes her back to the free Basic plan. Your own shop can\'t be removed.'] },
+    { kind: 'howto', title: 'Turn on a seller\'s plan by hand', text: 'Card checkout is on its way. Until it opens, a seller who wants a paid plan taps Start 7-day free trial on the Plans page and is asked to message the Dynamic Dazzle Page with her plan, how she wants to pay and her sign-in email. You turn the plan on from the Host desk.',
+      steps: [
+        { title: 'Open the Host desk', detail: 'Open the menu and tap ♛ Host desk, then scroll to Turn on a seller\'s plan.' },
+        { title: 'Type her sign-in email', detail: 'Copy it from her message so there are no typos.', example: 'renee.shop@email.com' },
+        { title: 'Pick the plan she chose', detail: 'Bot Only, Gem, Crown or Empire, each with its monthly price. Pick Basic to take her back to the free plan.' },
+        { title: 'Tap Turn on plan', detail: 'You\'ll see Done! Her shop is on Crown now. Tell her to close and reopen the app. If it says no shop was found, she needs to sign up and create her shop first.' },
+      ],
+      tip: 'Write the date on your calendar when you turn on a trial, so you remember to check in with her on day seven. Founder shops are left alone here; use Free for you and your team for those.' },
     { kind: 'quiz', q: 'Dee helps in the Queen\'s shop and also runs her own shop. How does Dee get her own shop free?', options: ['Invite her as a team member again', 'Add her sign-in email under Free for you and your team on the Host desk', 'She can\'t; only the Queen\'s shop is free'], answer: 1, why: 'Team member invites cover work inside the Queen\'s shop. Her own shop needs free access, added by her sign-in email on the Host desk.' },
 
     /* ---------- Wrap-up ---------- */

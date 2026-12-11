@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Run a receiving station that handles a whole haul in one sitting',
   ],
   route: { to: '/intake', label: 'Receive an item' },
+  needs: 'inventory',
   queen: {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
