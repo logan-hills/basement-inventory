@@ -3301,7 +3301,8 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 
 /* Slim category tiles on phones so items show sooner. */
 @media (max-width: 640px) {
-  .pop-rail.compact { grid-auto-columns: max-content; gap: 10px; padding: 4px 2px 8px; }
+  /* Room around the pills so the chosen one's ring (5px) is never cut off at the top or the left edge. */
+  .pop-rail.compact { grid-auto-columns: max-content; gap: 10px; padding: 9px 8px 10px; margin: 0 -8px; scroll-padding-inline: 8px; }
   .pop-rail.compact .pop-tile { flex-direction: row; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 999px; text-align: left; }
   .pop-rail.compact .pop-icon { width: 40px; height: 40px; margin: 0; }
   .pop-rail.compact .pop-bubbles, .pop-rail.compact .pop-sub, .pop-rail.compact .pop-check { display: none; }
@@ -3310,8 +3311,15 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
   .pop-rail.compact .pop-tile:hover, .pop-rail.compact .pop-tile.on { transform: none; }
   .pop-rail.compact .pop-tile.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c2); }
   .inv .page-head { flex-wrap: nowrap; align-items: center; }
-  .inv .page-head .page-actions { flex-wrap: nowrap; }
+  .inv .page-head .page-actions { flex-wrap: nowrap; justify-content: flex-end; }
   .inv .page-head h1 { font-size: 1.8rem; }
+}
+/* Small phones (iPhone SE, mini): keep the title, More and Add on screen together. */
+@media (max-width: 380px) {
+  .inv .page-head { gap: 8px; }
+  .inv .page-head h1 { font-size: 1.4rem; }
+  .inv .page-head .page-actions { gap: 8px; }
+  .inv .page-head .page-actions .btn { padding-left: 14px; padding-right: 14px; }
 }
 
 /* Quick view pop-up for one Live # */
