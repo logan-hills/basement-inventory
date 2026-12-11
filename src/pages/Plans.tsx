@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Sheet from '../components/Sheet'
+import OrientationSignup from '../components/OrientationSignup'
 import { NovaSays } from '../components/Nova'
 import { useSession } from '../lib/session'
 import { teamLimit } from '../lib/team'
@@ -44,9 +45,10 @@ const PER: Record<Billing, string> = { month: 'a month', quarter: 'every 3 month
 
 /** What each plan includes, priced monthly, every 3 months or yearly. Open to everyone, signed in or not. */
 export default function Plans() {
-  const { shop, isTeam } = useSession()
+  const { shop, isTeam, session } = useSession()
   const [bill, setBill] = useState<Billing>(() => { try { return (localStorage.getItem('plans-billing') as Billing) || 'month' } catch { return 'month' } })
   const [pick, setPick] = useState<PaidPlan | null>(null)
+  const [orient, setOrient] = useState(false)
   const mine = shop?.plan ?? null
   const choose = (b: Billing) => { setBill(b); try { localStorage.setItem('plans-billing', b) } catch { /* private mode */ } }
 
@@ -113,11 +115,13 @@ export default function Plans() {
           <div className="card"><h3>Try it free for {TRIAL_DAYS} days</h3><p>Run a real live with the bot before you pay a penny. Cancel any time.</p></div>
           <div className="card"><h3>Your sales stay yours</h3><p>One flat price. No percentage of your sales, no matter how big your lives get.</p></div>
           <div className="card"><h3>Learn as you go</h3><p>Every plan, Basic included, gets all of Orientation: every step-by-step app lesson, the live classes on Mondays and Wednesdays, and 1:1 coaching booking.</p></div>
-          <div className="card"><h3>Getting started</h3><p>New sellers on a paid plan get a 2-hour orientation for a one-time ${ONBOARDING_FEE}, waived when you pay yearly for Crown or Empire.</p></div>
+          <div className="card plans-orientation"><h3>Orientation: optional, and so worth it</h3><p>Two hours with a real person who sets up your shop with you and walks through your first live. A one-time ${ONBOARDING_FEE}, free when you pay yearly for Crown or Empire. Dynamic Dazzle sellers: use your code and it's free.</p>
+            {session ? <button type="button" className="btn gold small" onClick={() => setOrient(true)}>Sign up for orientation</button> : <Link className="btn gold small" to="/">Sign in to sign up</Link>}</div>
           <div className="card"><h3>Change plans any time</h3><p>Move up when your shop grows, or down in a slow season. Your stock and customers stay right where you left them.</p></div>
         </div>
       </section>
 
+      <OrientationSignup open={orient} onClose={() => setOrient(false)} />
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? `${PLAN_NAMES[pick]}, ${BILLING_NAMES[bill].toLowerCase()}` : ''}>
         {pick && (
           <div className="stack">
