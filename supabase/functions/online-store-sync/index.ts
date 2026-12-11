@@ -29,6 +29,7 @@ const PAT = Deno.env.get('GODADDY_PAT') ?? ''
 const API = 'https://api.godaddy.com'
 
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
+const COMING_SOON = 'https://logan-hills.github.io/basement-inventory/coming-soon.jpg'
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])
 
 /** "Pack and ship" email for one new website order. Best effort: a failed email never stops the sync. */
@@ -235,6 +236,8 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
           const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
           if (signed?.signedUrl) mediaObjects = [{ type: 'IMAGE', url: signed.signedUrl, label: title, position: 0 }]
         }
+        // No photo yet: the branded Coming soon picture. A real photo replaces it later.
+        if (!mediaObjects) mediaObjects = [{ type: 'IMAGE', url: COMING_SOON, label: `${title} - photo coming soon`, position: 0 }]
         const d = await gql(link.store_id, 'catalog', `mutation($input: MutationCreateSkuGroupInput!){ createSkuGroup(input:$input){ id skus { edges { node { id code } } } } }`, {
           input: {
             label: title, name: slug, type: 'PHYSICAL', status: 'ACTIVE', description: v.item?.description ?? undefined,
@@ -309,6 +312,18 @@ Deno.serve(async req => {
       } catch (e) { tries.push(`${t}: ${String((e as Error).message ?? e).slice(0, 200)}`) }
     }
     return json({ ok: false, tries })
+  }
+  // Setup helper: learn a mutation's argument names WITHOUT running it. The made-up argument zzzNovaScanProbe
+  // always fails GraphQL validation, and validation happens before anything runs, so this never changes data.
+  if (typeof body.checkMutation === 'string' && /^\w+$/.test(body.checkMutation)) {
+    const first = (links ?? [])[0] as Link | undefined
+    if (!first) return json({ ok: false, error: 'No store linked' })
+    const lit = typeof body.inputLiteral === 'string' && /^[\w\s{}:"\[\],.\-]*$/.test(body.inputLiteral) ? `input: ${body.inputLiteral}, ` : ''
+    const url = `${API}/v2/commerce/stores/${first.store_id}/catalog-subgraph`
+    const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${PAT}`, 'x-store-id': first.store_id, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: `mutation { ${body.checkMutation}(${lit}zzzNovaScanProbe: 1) { __typename } }` }) })
+    const out = await res.json().catch(() => ({}))
+    return json({ ok: true, messages: (out.errors ?? []).map((e: any) => e.message) })
   }
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
