@@ -2,7 +2,7 @@
 -- Checked on the live database with every account (owner and team member of each shop): no shop can
 -- read another shop's stock, photos, bins, customers, orders, lives, claims, banners or REGISTER
 -- sign-ups. This closes the few small gaps that were left. Nothing is deleted.
--- Run once in Supabase (after 027): SQL Editor -> New query -> paste all of this -> Run. Safe to run twice.
+-- Run once in Supabase (before 028): SQL Editor -> New query -> paste all of this -> Run. Safe to run twice.
 
 -- ---------- 1. Seller profiles: only people you actually share something with ----------
 -- Before: every signed-in account could list every other account's display name (and any photo, bio,
