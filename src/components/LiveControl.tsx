@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { bestPhoto, photoSel } from '../lib/data'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
+import { isFree, showLive } from '../lib/liveNumbers'
 
 type Featured = { live_number: string; name?: string; label?: string; price?: number | null; photo?: string | null }
 type Comment = { id: string; message: string; created_time: string; from?: { id: string; name: string } }
@@ -85,9 +86,11 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
   }, [active, slotId])
 
   async function show(n: string) {
-    const live_number = n.replace(/\D/g, '').slice(0, 4)
-    if (live_number.length !== 4) return toast('Live Numbers have 4 digits', { kind: 'bad' })
-    let f: Featured | null = shop ? await lookup(shop.id, live_number) : null
+    const digits = n.replace(/\D/g, '').slice(0, 4)
+    if (!digits) return toast('Type a Live Number, like 4821', { kind: 'bad' })
+    const live_number = digits.padStart(4, '0')
+    // #100 is every free item, so the card just says Free item.
+    let f: Featured | null = isFree(live_number) ? { live_number: '100', name: 'Free item', price: 0 } : shop ? await lookup(shop.id, live_number) : null
     if (!f) f = { live_number, name: manual.name.trim() || undefined, price: manual.price ? Number(manual.price) : null }
     const { error } = await supabase.rpc('set_featured', { p_slot: slotId, p_featured: f })
     if (error) return toast(error.message.includes('set_featured') ? 'The on-stream card needs a quick database update first.' : error.message, { kind: 'bad' })
@@ -127,7 +130,7 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
         {current ? (
           <div className="now-showing">
             {current.photo ? <img src={current.photo} alt="" /> : <span className="ns-blank">👜</span>}
-            <div><span className="eyebrow">On stream now</span><b>#{current.live_number}</b><span className="muted small">{current.name}{current.price != null ? ` · $${current.price}` : ''}</span></div>
+            <div><span className="eyebrow">On stream now</span><b>#{showLive(current.live_number)}</b><span className="muted small">{current.name}{current.price != null ? ` · $${current.price}` : ''}</span></div>
           </div>
         ) : <p className="muted small">Nothing on stream yet. Type, tap or say a Live Number.</p>}
 
@@ -145,7 +148,7 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
         )}
         {quick.length > 0 && (
           <div className="quick-nums">
-            {quick.map(q => <button key={q.live_number} type="button" className={`chip ${current?.live_number === q.live_number ? 'on' : ''}`} onClick={() => show(q.live_number)}>#{q.live_number} <span className="chip-sub">{q.name}</span></button>)}
+            {quick.map(q => <button key={q.live_number} type="button" className={`chip ${current?.live_number === q.live_number ? 'on' : ''}`} onClick={() => show(q.live_number)}>#{showLive(q.live_number)} <span className="chip-sub">{q.name}</span></button>)}
           </div>
         )}
       </div>

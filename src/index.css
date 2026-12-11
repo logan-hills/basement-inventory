@@ -3609,3 +3609,27 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .muted-card { opacity: .7; }
 .line-row.counted-line { opacity: .6; }
 .line-row.counted-line .grow { text-decoration: line-through; text-decoration-color: var(--muted); }
+
+/* ---------- Free items (Live # 100) ---------- */
+.free-toggle { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 14px 18px; text-align: left;
+  background: var(--raised); border: 2px dashed var(--border-strong); border-radius: 16px; color: var(--text); cursor: pointer; font: inherit; }
+.free-toggle:hover { border-color: var(--gold); }
+.free-toggle.on { border-style: solid; border-color: var(--emerald-hi); background: var(--emerald-deep); }
+.free-toggle-box { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--gold);
+  font-size: 22px; font-weight: 800; color: #10241A; }
+.free-toggle.on .free-toggle-box { background: var(--emerald-hi); border-color: var(--emerald-hi); }
+.free-toggle-text { display: flex; flex-direction: column; gap: 2px; }
+.free-toggle-text b { font-size: 1.15rem; }
+.free-toggle-text span { color: var(--muted); font-size: .95rem; }
+.free-note { margin: 0; color: var(--text-2); line-height: 1.5; }
+.free-text { color: var(--emerald-hi); font-weight: 700; }
+input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .06em; }
+.free-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; background: var(--emerald-deep);
+  color: var(--emerald-hi); font-weight: 800; font-size: .85rem; border: 1px solid var(--emerald); white-space: nowrap; }
+.free-line { border: 2px dashed var(--emerald); border-radius: 14px; padding: 12px; }
+.free-choices { display: grid; gap: 10px; }
+.free-choice { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px; text-align: left; font: inherit;
+  color: var(--text); background: var(--raised); border: 1px solid var(--border-strong); border-radius: 14px; cursor: pointer; }
+.free-choice:hover, .free-choice:focus-visible { border-color: var(--gold); }
+.free-choice img, .free-choice .free-choice-ph { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--surface); display: grid; place-items: center; }
+.free-choice b { display: block; font-size: 1.05rem; }

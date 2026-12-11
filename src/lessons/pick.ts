@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",
   },
-  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx'], updated: '2026-12-09',
+  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Why scan twice', kind: 'learn', title: 'The grocery store way', nova: 'This is the part that makes buyers trust you. Let\'s make it foolproof.',
       text: 'At the grocery store, every item gets scanned at the register, so you pay for exactly what\'s in your cart. Pick and pack works the same way: scan the piece, then scan the buyer\'s box. The two scans together prove the right piece went to the right person.',
@@ -91,6 +91,7 @@ const lesson: Lesson = {
       points: ['Wrap in tissue in your brand color', 'Jewelry in its little bag, so it can\'t tangle', 'Handwritten "Thank you, [name]!" card with your next live day', 'Shake test: nothing should rattle or slide', 'Seal it and set it in the "ready to ship" spot'],
       tip: 'When every piece in an order is picked, the order moves to Packed and shows up in Shipping on its own.' },
     { kind: 'recap', title: 'Key takeaways', points: [
+      'A 🎁 Free item spot? Watch the replay, then scan any free tag and the winner\'s box, or tap Choose it.',
       'Scan the piece, then the box: two scans prove the right piece reached the right buyer.',
       'Print and stick box labels before any piece goes in.',
       'Pick the whole live in one walk, in bin order.',

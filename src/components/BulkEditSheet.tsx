@@ -6,11 +6,12 @@ import { useToast } from '../lib/toast'
 import { loadBins, type Bin, binLabel } from '../lib/locations'
 import { EXTRA_FIELDS, fieldError } from '../lib/itemFields'
 import type { StockRow } from '../lib/stock'
+import { isFree, makeFree } from '../lib/liveNumbers'
 
 const KEEP = '__keep'
 const CLEAR = '__clear'
 
-type SaleMode = 'keep' | 'set' | 'pct' | 'clear'
+type SaleMode = 'keep' | 'set' | 'pct' | 'clear' | 'free'
 
 /** Change details on many items at once. Only the fields you touch are changed. */
 export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: StockRow[] | null; onClose: () => void; onChanged: () => void }) {
@@ -67,7 +68,12 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
         done.push('tags')
       }
       // 3. Sale price, per variation.
-      if (sale !== 'keep') {
+      if (sale === 'free') {
+        // Free items: $0 and the shared Live # 100. Their tags get free tag numbers, so they need reprinting.
+        const ids = rows.filter(r => !isFree(r.live_number)).map(r => r.id)
+        const { renamed } = await makeFree(shop.id, ids)
+        done.push(`${ids.length} made free (#100)${renamed ? `, print ${renamed} new tag${renamed === 1 ? '' : 's'}` : ''}`)
+      } else if (sale !== 'keep') {
         const n = Number(saleVal.replace(/[$,%\s]/g, ''))
         if (sale !== 'clear' && (!saleVal || Number.isNaN(n) || n < 0)) throw new Error('Enter a sale price or percent first.')
         for (const r of rows) {
@@ -157,8 +163,10 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
                 <option value="pct">Percent off the regular price</option>
                 <option value="set">Same sale price for all</option>
                 <option value="clear">Clear the sale price</option>
+                <option value="free">🎁 Make them free (Live # 100)</option>
               </select>
             </label>
+            {sale === 'free' && <p className="free-note">Each one becomes $0 with Live # 100, the number all free items share. Their tags get new free tag numbers, so print new tags after.</p>}
             {(sale === 'pct' || sale === 'set') && (
               <label>{sale === 'pct' ? 'Percent off' : 'Sale price'}
                 <span className="input-suffix">

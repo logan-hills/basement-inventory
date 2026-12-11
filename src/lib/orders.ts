@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { FREE_LINE, isFree } from './liveNumbers'
 
 export const ORDER_CODE_RE = /^DD-[2-9A-HJ-NP-Z]{6}$/
 export const isOrderCode = (s: string) => ORDER_CODE_RE.test(s.trim().toUpperCase())
@@ -50,4 +51,50 @@ export function addressLines(c: Customer | null): string[] {
 
 export const STATUS_LABEL: Record<string, string> = {
   open: 'Ready to pick', picking: 'Picking', packed: 'Packed', shipped: 'Shipped', cancelled: 'Cancelled',
+}
+
+// ---------- Free items (#100) ----------
+/** A free-item line that still needs the seller to pick which free piece the buyer gets. */
+export const isOpenFreeLine = (l: OrderLine) => !l.variant_id && isFree(l.live_number) && lineRemaining(l) > 0
+
+/**
+ * Gives one piece of an open free line a real product. A line for 1 just gets the product;
+ * a line for 2 or more splits off one piece, so each free piece the buyer won can be a different item.
+ * Returns the line that now holds the product (ready to pick).
+ */
+export async function chooseFreeItem(shopId: string, line: OrderLine, variant: { id: string; name: string; label: string }): Promise<OrderLine> {
+  const description = `Free: ${variant.name}${variant.label && variant.label !== 'One size' ? ` - ${variant.label}` : ''}`
+  if (line.qty === 1) {
+    const { error } = await supabase.from('order_lines').update({ variant_id: variant.id, description }).eq('id', line.id)
+    if (error) throw error
+    return { ...line, variant_id: variant.id, description }
+  }
+  const { error: e1 } = await supabase.from('order_lines').update({ qty: line.qty - 1 }).eq('id', line.id)
+  if (e1) throw e1
+  const { data, error } = await supabase.from('order_lines')
+    .insert({ shop_id: shopId, order_id: line.order_id, variant_id: variant.id, live_number: line.live_number, description, qty: 1, price: 0 })
+    .select('id,order_id,variant_id,live_number,description,qty,price,picked,short').single()
+  if (error) {
+    await supabase.from('order_lines').update({ qty: line.qty }).eq('id', line.id)
+    throw error
+  }
+  return data as OrderLine
+}
+
+/** Puts a chosen free piece back to "pick from the replay" (undo). */
+export async function unchooseFreeItem(line: OrderLine) {
+  await supabase.from('order_lines').update({ variant_id: null, description: FREE_LINE }).eq('id', line.id)
+}
+
+/** Free items in stock to choose from: one row per free product, with how many are on the shelf. */
+export async function loadFreeChoices(): Promise<{ id: string; name: string; label: string; inStock: number; photo: string | null }[]> {
+  const { data, error } = await supabase.from('variants')
+    .select('id,label, item:items!inner(name, photos:item_photos(path,sort)), units(status)')
+    .eq('live_number', '0100')
+  if (error) throw error
+  return ((data ?? []) as any[]).map(v => ({
+    id: v.id, label: v.label, name: v.item?.name ?? 'Free item',
+    inStock: (v.units ?? []).filter((u: any) => u.status === 'in_stock').length,
+    photo: [...(v.item?.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)[0]?.path ?? null,
+  })).sort((a, b) => b.inStock - a.inStock || a.name.localeCompare(b.name))
 }

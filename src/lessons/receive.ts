@@ -46,7 +46,7 @@ const lesson: Lesson = {
         { title: 'Tags, Notes and More details', detail: 'Tags are your own labels, like "church" or "plus size". Notes are for measurements and flaws. More details holds condition, color, material, season, supplier and the date you bought it.' },
         { title: 'Photos', detail: 'Tap 📷 Take photo for the camera, or 🖼️ From my photos for pictures you already took. They show right away and save with the item when you tap Save. Each variation also gets its own photo box.' },
         { title: 'Variations', detail: 'One row per size or color: the Variation name, Price, Cost (what you paid) and Qty (how many pieces you have; each one gets its own tag). + Add variation adds a row with the last price and cost already filled in.', example: 'Black: $28, cost $9, qty 2. Emerald: $28, cost $9, qty 1.' },
-        { title: 'Live # (optional)', detail: 'Under each variation is a Live # box. Leave it empty and the app picks a random free number. If you already gave this piece a number, type it in. A green check means it\'s free; a red note tells you which item already has it.', example: 'Leave it empty for new stock. Type 2447 for the bag you already showed on Facebook as #2447.' },
+        { title: 'Live # (optional)', detail: 'Leave the Live # box empty and the app picks an open number. Already gave it a number? Type it. A green check means it\'s open; a red note names the item that has it.', example: 'Leave it empty for new stock. Type 2447 for the bag you already showed on Facebook as #2447.' },
         { title: 'Save, or Save and print', detail: 'Two big buttons: green Save just saves and takes you back to Stock. Save and print 3 tags saves and opens printing.' },
       ],
       queen: "Put the tag on the piece the minute it prints. A tag on the table and a piece on the shelf is how things get mixed up." },
@@ -63,7 +63,7 @@ const lesson: Lesson = {
       ] },
       tip: 'Formula: color + material or pattern + what it is + one detail.' },
 
-    { kind: 'learn', title: 'Typing with your scanner clipped on', text: 'If a Bluetooth scanner is paired to your iPhone, your phone hides its own keyboard, because it thinks the scanner is your keyboard. You don\'t have to unpair it. Tap Item name, Price or any box, and the big Dazzle keyboard pops up in its place. The strip at its top shows exactly what you typed, price and quantity boxes open on the number pad, and the green key says Next › to hop to the next box, or Go on the last one. On Receive items, Go does the plain Save, so you never print by accident. Tap the gold Hide ⌄ button to put it away, and the gold Keyboard button to bring it back.',
+    { kind: 'learn', title: 'Typing with your scanner clipped on', text: 'If a Bluetooth scanner is paired to your iPhone, your phone hides its own keyboard, because it thinks the scanner is your keyboard. You don\'t have to unpair it. Tap Item name, Price or any box, and the big Dazzle keyboard pops up in its place. Price and quantity open on the number pad, and the green key says Next › to hop to the next box, or Go on the last one. On Receive items, Go does the plain Save, so you never print by accident. Tap the gold Hide ⌄ button to put it away, and the gold Keyboard button to bring it back.',
       points: ['Scan a tag into a box any time: the scanner still types while the Dazzle keyboard is up', 'Want your phone\'s own keyboard instead? Double-press the scanner\'s button (Eyoyo and NetumScan)', 'Change it on Recommended gear: Automatic, Always or Off'],
       example: 'Dee receives a haul with her Eyoyo clipped on: she scans the box\'s barcode into Notes, types "Gold hoop earrings" on the Dazzle keyboard, taps Next ›, and enters 18 for the price. No unpairing.' },
     { chapter: 'Price it for profit', queen: "Always enter what you paid. You can't know your profit without it, and profit is what pays you.", kind: 'learn', title: 'Why "what you paid" matters', text: 'Your cost turns sales into profit. Reports, Home and Get ready for live all use it to show your real money. Without it, a "great live" might have lost you money and you\'d never know.', tip: 'Guess if you have to. A close number beats no number.' },
@@ -96,7 +96,7 @@ const lesson: Lesson = {
       example: 'You find 3 more emerald crossbody bags (#2447, tags 001 to 004). Add 3 and you get 2447-005, 2447-006 and 2447-007, ready to print.' },
     { kind: 'learn', title: 'Already gave it a Live Number?', text: 'Sold from handwritten tags, or announced a number on Facebook first? Keep that number. Type it in the Live # box, or change it later on the item page. The app checks your whole shop first, so two different items or variations can never end up with the same number. Buyers who type SOLD 2447 always get the piece they saw.',
       term: { word: 'Free number', meaning: 'A Live Number no other item or variation in your shop is using. Only your shop counts: other sellers on the platform can use the same digits, because each shop is private.' },
-      points: ['Empty box: the app picks a random free number (the easy default)', 'Typed number: the app uses yours, if it\'s free', 'Taken number: you see which item has it, and nothing is saved until you pick another', '1 to 3 digits get zeros in front, so 42 becomes 0042'],
+      points: ['Empty box: the app picks an open number', 'Typed number: the app uses yours, if it\'s open', '100 is saved for free items', 'Taken number: you see which item has it, and nothing is saved until you pick another', '1 to 3 digits get zeros in front, so 42 becomes 0042'],
       queen: "Once you tell your buyers a number, keep it. Changing numbers on people who already know them is how claims get crossed. Let the app guard it for you." },
     { kind: 'howto', title: 'Use your own Live Number', text: 'There are two places to do it. Pick the one that matches where the piece is right now.',
       steps: [
@@ -138,6 +138,7 @@ const lesson: Lesson = {
       'Bins labeled and ready for put-away',
     ] },
     { kind: 'recap', title: 'Receive it right, once', points: [
+        'A freebie? Tap 🎁 Make it free: price $0 and Live # 100, the number all free items share.',
         'Item = what it is. Variation = size or color, with its own Live #. Tag = one per piece.',
         'Name it the way you\'d search it: color, material, what it is, one detail.',
         'Always enter Cost. Start around 2 to 3 times cost, and price special pieces on their worth.',

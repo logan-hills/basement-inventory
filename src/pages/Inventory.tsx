@@ -18,6 +18,7 @@ import StockQuickView from '../components/StockQuickView'
 import CameraScanner from '../components/CameraScanner'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { localDay } from '../lib/dates'
+import { isFree, showLive } from '../lib/liveNumbers'
 
 type Sort = 'newest' | 'oldest' | 'name' | 'live' | 'price_hi' | 'price_lo' | 'stock_hi' | 'stock_lo' | 'value' | 'margin'
 const SORTS: { key: Sort; label: string }[] = [
@@ -112,7 +113,7 @@ export default function Inventory() {
   const oldDays = settings.oldStockDays
   const shown = useMemo(() => {
     const s = searchText(q)
-    const hay = (r: StockRow) => [r.item.name, r.item.brand, r.item.category, r.live_number, r.label, r.sku, r.upc, r.item.color, r.item.material, r.item.supplier, r.item.season, r.item.condition, r.item.description, ...r.item.tags, ...r.bins].filter(Boolean).join(' ').toLowerCase()
+    const hay = (r: StockRow) => [isFree(r.live_number) ? 'free 100' : '', r.item.name, r.item.brand, r.item.category, r.live_number, r.label, r.sku, r.upc, r.item.color, r.item.material, r.item.supplier, r.item.season, r.item.condition, r.item.description, ...r.item.tags, ...r.bins].filter(Boolean).join(' ').toLowerCase()
     const list = all.filter(r =>
       (stockView === 'all' || (stockView === 'in' ? r.inStock > 0 : r.inStock === 0)) &&
       (!cat || r.item.category === cat) &&
@@ -183,7 +184,7 @@ export default function Inventory() {
   const doneWithSelection = () => { setSel(new Set()); load() }
 
   const ids = [...sel].join(',')
-  const price = (r: StockRow) => r.sale_price != null && r.price != null && r.sale_price < r.price
+  const price = (r: StockRow) => isFree(r.live_number) ? <span className="free-badge">🎁 FREE</span> : r.sale_price != null && r.price != null && r.sale_price < r.price
     ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b></>
     : money(r.price) || <span className="muted">—</span>
 
@@ -249,11 +250,11 @@ export default function Inventory() {
             <ul className="inv-cards">
               {shown.map(r => (
                 <li key={r.id} className={`inv-rowcard${sel.has(r.id) ? ' selected' : ''}${r.inStock ? '' : ' out'}`}>
-                  <button className="inv-rowcard-check" aria-pressed={sel.has(r.id)} aria-label={`Select #${r.live_number}`} onClick={() => toggle(r.id)}>{sel.has(r.id) ? '✓' : ''}</button>
+                  <button className="inv-rowcard-check" aria-pressed={sel.has(r.id)} aria-label={`Select #${showLive(r.live_number)}`} onClick={() => toggle(r.id)}>{sel.has(r.id) ? '✓' : ''}</button>
                   <button className="inv-rowcard-main" onClick={() => setQuickId(r.id)}>
                     <span className="inv-rowcard-photo">{r.item.photo && urls[r.item.photo] ? <img src={urls[r.item.photo]} alt="" /> : <Icon name="tag" size={22} />}</span>
                     <span className="inv-rowcard-text">
-                      <span className="inv-rowcard-top"><span className="inv-rowcard-live">#{r.live_number}</span><span className="inv-rowcard-price">{r.price == null ? <span className="no-price">No price</span> : price(r)}</span></span>
+                      <span className="inv-rowcard-top"><span className="inv-rowcard-live">#{showLive(r.live_number)}</span><span className="inv-rowcard-price">{r.price == null ? <span className="no-price">No price</span> : price(r)}</span></span>
                       <b>{r.item.name}</b>
                       {([r.label !== 'One size' ? r.label : '', r.item.brand].filter(Boolean).join(' · ')) && <span className="muted small">{[r.label !== 'One size' ? r.label : '', r.item.brand].filter(Boolean).join(' · ')}</span>}
                       <span className="inv-rowcard-meta"><span className={`stock-pill${r.inStock ? '' : ' out'}`}>{r.inStock ? `${r.inStock} in stock` : 'Sold out'}</span><span className={`bin-pill${r.bins.length ? '' : ' none'}`}>{r.bins.length ? r.bins[0] + (r.bins.length > 1 ? ` +${r.bins.length - 1}` : '') : r.inStock ? 'No bin' : ''}</span></span>
@@ -272,7 +273,7 @@ export default function Inventory() {
                 <tbody>
                   {shown.map(r => (
                     <tr key={r.id} className={sel.has(r.id) ? 'selected' : ''} onClick={() => setQuickId(r.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') setQuickId(r.id) }}>
-                      <td className="check-col" onClick={e => { e.stopPropagation(); toggle(r.id) }}><input type="checkbox" aria-label={`Select #${r.live_number}`} checked={sel.has(r.id)} onChange={() => {}} /></td>
+                      <td className="check-col" onClick={e => { e.stopPropagation(); toggle(r.id) }}><input type="checkbox" aria-label={`Select #${showLive(r.live_number)}`} checked={sel.has(r.id)} onChange={() => {}} /></td>
                       <td>
                         <div className="cell-item">
                           <span className="mini-photo">{r.item.photo && urls[r.item.photo] ? <img src={urls[r.item.photo]} alt="" /> : null}</span>
@@ -283,7 +284,7 @@ export default function Inventory() {
                           </div>
                         </div>
                       </td>
-                      <td className="gold strong">{r.live_number}</td>
+                      <td className="gold strong">{showLive(r.live_number)}</td>
                       <td className="hide-xs">{price(r)}</td>
                       <td className={r.inStock ? '' : 'muted'}>{r.inStock}</td>
                       <td className="hide-sm">{r.bins.length ? <span className="muted">{r.bins.join(', ')}</span> : r.inStock ? <span className="bin-pill none">No bin</span> : <span className="muted">—</span>}</td>
@@ -297,10 +298,10 @@ export default function Inventory() {
             <div className="inv-grid">
               {shown.map(r => (
                 <div key={r.id} className={`inv-card ${sel.has(r.id) ? 'selected' : ''}`}>
-                  <button className="inv-card-check" aria-pressed={sel.has(r.id)} aria-label={`Select #${r.live_number}`} onClick={() => toggle(r.id)}>{sel.has(r.id) ? '✓' : ''}</button>
+                  <button className="inv-card-check" aria-pressed={sel.has(r.id)} aria-label={`Select #${showLive(r.live_number)}`} onClick={() => toggle(r.id)}>{sel.has(r.id) ? '✓' : ''}</button>
                   <button type="button" onClick={() => setQuickId(r.id)} className="inv-card-link">
                     <span className="inv-card-photo">{r.item.photo && urls[r.item.photo] ? <img src={urls[r.item.photo]} alt="" /> : <span className="muted small">No photo</span>}</span>
-                    <span className="inv-card-live">#{r.live_number}</span>
+                    <span className="inv-card-live">#{showLive(r.live_number)}</span>
                     <b className="inv-card-name">{r.item.name}</b>
                     <span className="muted small">{r.label !== 'One size' ? r.label : (r.item.brand ?? '')}</span>
                     <span className="row-between"><span>{price(r)}</span><span className={r.inStock ? 'small' : 'muted small'}>{r.inStock} in stock</span></span>

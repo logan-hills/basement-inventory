@@ -1,0 +1,185 @@
+import type { Lesson } from './types'
+
+const lesson: Lesson = {
+  id: 'free', title: 'Free items with Live # 100', track: 'Sell', icon: 'sparkle',
+  why: 'Free items get people commenting and coming back. Live # 100 keeps every freebie in one easy number, and you stay in charge of who gets what.',
+  outcomes: [
+    'Make a new product free, or turn an item you already have into a free item',
+    'Explain why every free item shares Live # 100 and how its tags still stay unique',
+    'Print free tags that say FREE and #100',
+    'Handle "sold 100" from the comment bot and from the Loyal Shops sales sheet',
+    'Watch the replay and choose which free piece each buyer gets, at your desk or while packing',
+    'Plan freebies that bring buyers back without giving away your profit',
+  ],
+  route: { to: '/receive', label: 'Receive a free item' },
+  queen: {
+    welcome: "A freebie is a thank-you, not a giveaway of your profit. Give it with a plan, track it like real stock, and every free piece will bring somebody back to your next live.",
+    signoff: "Keep your freebies on one number, keep your tags on every piece, and watch the replay before you pack. That's how a free item stays a blessing and never turns into a headache.",
+  },
+  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-11',
+  slides: [
+    // ---------------- Module 1 ----------------
+    { chapter: 'Module 1 · Why free items share #100', kind: 'learn', title: 'One number for every freebie', nova: 'Free items are fun. Let\'s keep them simple too.',
+      text: 'Every paid item in your shop has its own Live Number, so when a buyer types "sold 4821" there is only one thing she can mean. Free items work differently. During a live you might hold up a hair scarf, a pair of earrings and a candle, and say "these are free with any purchase, type sold 100." Buyers don\'t need to tell them apart, and you don\'t want them to. So every free item in the app shares one number: 100. It is the only number that can be on many products at once. Every other number still belongs to one product and one variation, the same as always.',
+      points: [
+        'Free items cost $0 and are always Live # 100',
+        'Many different products can be #100 at the same time',
+        'Every other Live # stays one per variation, like before',
+        'You decide which free piece each buyer gets, after watching the replay',
+      ],
+      term: { word: 'Live # 100', meaning: 'The shared Live Number for free items. Buyers claim a free item by typing "sold 100." The app holds a free spot for them, and you choose which free piece goes in their box.' } },
+    { kind: 'learn', title: 'Why the app doesn\'t pick for you', queen: 'Freebies are personal. You know who just spent big, who has been with you for years, and who said she loves gold. Pick with your heart and your replay, not a random draw.',
+      text: 'When forty buyers type "sold 100," the app can\'t know who should get the candle and who should get the scarf. Maybe you promised the scarf to the first person who bought a bag. Maybe you said "the candle goes to whoever shares the live." Those calls live in your replay, not in the comments. So the app does the counting and the holding, and you do the choosing. Every "sold 100" claim becomes a free spot in that buyer\'s order that says "Free item: pick which one from the replay." Nothing gets packed until you choose.',
+      visual: { type: 'flow', caption: 'From the comment to the box.', steps: [
+        { label: 'Buyer types "sold 100"', note: 'Bot or Loyal Shops' },
+        { label: 'A free spot is held', note: 'In her order, $0' },
+        { label: 'You watch the replay' },
+        { label: 'You choose the free piece' },
+        { label: 'Scan it into her box' },
+      ] } },
+    { kind: 'learn', title: 'Each piece still gets its own tag',
+      text: 'Sharing a Live Number does not mean sharing tags. Every free piece still gets its own tag, so you can scan it, put it in a bin and pack it like anything else. Free tags count up across your whole shop: the first free piece is 0100-001, the next one is 0100-002, and so on, no matter which product it is. That way two free pieces never have the same tag, and when you scan a free tag the app knows exactly which product it is.',
+      table: { head: ['Product', 'Live #', 'Tags'], rows: [
+        ['Silk hair scarf (3 pieces)', '100', '0100-001, 0100-002, 0100-003'],
+        ['Gold hoop earrings (2 pieces)', '100', '0100-004, 0100-005'],
+        ['Vanilla candle (1 piece)', '100', '0100-006'],
+        ['Croc handbag, Emerald', '4821', '4821-001, 4821-002'],
+      ] },
+      example: 'You add 3 scarves as free, then 2 earrings. The earrings get 0100-004 and 0100-005, because 001 to 003 already belong to the scarves.' },
+    { kind: 'quiz', q: 'You have a free scarf and free earrings. What Live # does each one get?', options: ['Two different random numbers', 'Both get Live # 100', 'Only the first one can be 100', 'Free items don\'t get a Live #'], answer: 1,
+      why: 'Every free item shares Live # 100. It\'s the one number many products can have at once. Each piece still gets its own tag, like 0100-001 and 0100-002.' },
+
+    // ---------------- Module 2 ----------------
+    { chapter: 'Module 2 · Making something free', kind: 'howto', title: 'Make a new product free', text: 'When the free item is brand new to your shop, set it free right on the Receive items screen.',
+      steps: [
+        { title: 'Open Receive items', detail: 'From Stock, tap + Receive items, the same as any new product.', screen: { title: 'Stock', rows: ['42 items in stock'], buttons: ['+ Receive items', 'Scan to find'], highlight: '+ Receive items' } },
+        { title: 'Type the name and add a photo', detail: 'A clear photo matters even more for free items, because you\'ll pick them from a list later and the photo helps you choose the right one fast.', example: 'Name: Silk hair scarf. Photo: the scarf laid flat on a white towel.' },
+        { title: 'Tap 🎁 Make it free', detail: 'It\'s the big box just above Variations. When it turns green, the price boxes say FREE and the Live # line says "Live # 100 · free item." You don\'t type a number.', screen: { title: 'Receive items', rows: ['Item name: Silk hair scarf', '🎁 Make it free  (off)'], buttons: ['🎁 Make it free', 'Save'], highlight: '🎁 Make it free' } },
+        { title: 'Set the quantity', detail: 'Type how many pieces you have. Each piece gets its own free tag.', example: 'Qty 3 makes three tags: 0100-001, 0100-002 and 0100-003.' },
+        { title: 'Save and print', detail: 'Tap Save and print. Free tags show #100 and the word FREE where the price usually goes.' },
+      ],
+      tip: 'Changed your mind before saving? Tap 🎁 Make it free again to turn it off. The price and Live # boxes come back.' },
+    { kind: 'howto', title: 'Make an item you already have free', text: 'Got slow sellers, samples or a few pieces with tiny flaws? Turn them into freebies instead of letting them sit.',
+      steps: [
+        { title: 'Find it on Stock', detail: 'Tap the item to open its pop-up.' },
+        { title: 'Tap 🎁 Make it free', detail: 'It\'s at the bottom of the pop-up, next to Yellow sale tags. A green box asks "Make it free?"', screen: { title: 'Croc mini wallet', rows: ['#2290 · $18.00', '4 in stock'], buttons: ['Print tags', '🎁 Make it free'], highlight: '🎁 Make it free' } },
+        { title: 'Tap Yes, make it free', detail: 'The price becomes $0 and the Live # becomes 100. Its tags get new free tag numbers.', example: 'The 4 wallets were 2290-001 to 2290-004. Now they\'re 0100-007 to 0100-010.' },
+        { title: 'Print the new tags right away', detail: 'Tap Print the new tags and swap them onto the pieces. The old tags won\'t scan any more, because those tag numbers are gone.' },
+      ],
+      tip: 'On the item page, each variation has its own 🎁 Make it free button under the Live #. Use it when only one color or size should be free.' },
+    { kind: 'learn', title: 'Make a whole group free at once',
+      text: 'Cleaning out a bin of samples? On Stock, tap Select, tick every item you want to give away, and tap Edit. Under Sale price, choose "🎁 Make them free (Live # 100)" and tap Save changes. Every one becomes $0 with Live # 100, and the message tells you how many new tags to print. Then use Print tags from the same selection so every piece wears its new free tag.',
+      screen: { title: 'Edit 6 items', rows: ['Sale price: 🎁 Make them free (Live # 100)'], buttons: ['Save changes'], highlight: 'Save changes' },
+      queen: 'Before you make a whole bin free, look at what you paid. If it cost you real money, a sale tag may serve you better than a free tag. Free is for the little extras.' },
+    { kind: 'howto', title: 'Stop making something free', text: 'A freebie turned out to be a hit and you want to sell it? Take it back off the free list.',
+      steps: [
+        { title: 'Open the item page', detail: 'From Stock, tap the item, then Edit details.' },
+        { title: 'Tap Stop making it free', detail: 'It\'s next to "🎁 Free item · Live # 100" on that variation.' },
+        { title: 'Give it a price and a number', detail: 'Type the new price. Type a Live # if you want a certain one, or leave it empty and the app picks an open number for you. 100 can\'t be used here, because it\'s saved for free items.', example: 'Price 12. Live # left empty. The app picks 6031.' },
+        { title: 'Save and print new tags', detail: 'Its tags become 6031-001, 6031-002 and so on. Print them and swap them on.' },
+      ] },
+    { kind: 'tap', title: 'Try it', prompt: 'You\'re receiving a box of free sample lip glosses. Which button makes them free?', screen: { title: 'Receive items', rows: ['Item name: Lip gloss sample', 'Qty 12'], buttons: ['Bulk receive from CSV', '🎁 Make it free', '+ Add variation', 'Save'] }, answer: '🎁 Make it free', hint: 'Look for the gift box.' },
+    { kind: 'quiz', q: 'You typed 100 in the Live # box of a paid item. What happens?', options: ['It saves as #100', 'The app says 100 is saved for free items and asks you to tap Make it free or pick another number', 'It turns into 1000', 'The app deletes the item'], answer: 1,
+      why: '100 is only for free items. A paid item needs its own number, so the app stops you and explains.' },
+
+    // ---------------- Module 3 ----------------
+    { chapter: 'Module 3 · During the live', kind: 'learn', title: 'What buyers type',
+      text: 'Tell buyers exactly what to type: "sold 100" (or your shop prefix, like "DD 100"). The comment bot reads it like any other claim. One "sold 100" holds one free spot for that buyer. "sold 100 x2" holds two, if you have enough free pieces. Free spots are first come, first served, like any number. The bot counts how many free pieces you have in total, across every free product, so when the freebies run out the next buyers wait in line, and they move up if someone drops theirs.',
+      points: [
+        'One "sold 100" = one free spot in that buyer\'s order',
+        'The bot counts all your free pieces together',
+        'On the live board, #100 shows as "Free item · You pick from the replay"',
+        'On your stream card, showing #100 says "Free item"',
+      ] },
+    { kind: 'script', title: 'Say it on the live', text: 'Copy these lines and make them your own.',
+      lines: [
+        '"Ladies, everything on this little table is FREE with any purchase. Type sold 100 to grab one!"',
+        '"I\'ve got 12 freebies tonight. Once they\'re gone, they\'re gone. Sold 100!"',
+        '"I\'m going to watch the replay and pick something special for each of you. Trust me!"',
+        '"Shared the live? Tell me in the comments and I\'ll pick you a nice one."',
+      ],
+      tip: 'Saying "I\'ll pick for you" up front means nobody is upset that she didn\'t choose. It also builds a little suspense for the box.' },
+    { kind: 'learn', title: 'Loyal Shops and your live list',
+      text: 'If you run Loyal Shops, tap Download for Loyal Shops on the live page as usual. All your free items go in as one row: claim number 100, "Free item," price 0.00, with the total count of free pieces, and the Notes list which free products are in it. Buyers claim 100 in Loyal Shops, and when you upload the sales sheet afterwards, every 100 line comes in as a free spot to choose, at $0, even if the Free Item column says TRUE or FALSE. Free spots are never flagged as "not in inventory."',
+      table: { head: ['claim_number', 'product_title', 'quantity', 'price'], rows: [
+        ['100', 'Free item', '12', '0.00'],
+        ['4821', 'Croc handbag - Emerald', '2', '38.00'],
+        ['2447', 'Satin slip dress - Black', '4', '29.00'],
+      ] } },
+    { kind: 'scenario', title: 'More claims than freebies', situation: 'You have 10 free pieces. Fifteen buyers type "sold 100." What happens?',
+      options: [
+        { text: 'All fifteen get a free spot', feedback: 'Not quite. The bot only hands out as many free spots as you have free pieces.' },
+        { text: 'The first ten get a free spot and the other five wait in line', best: true, feedback: 'Right. First come, first served. If someone drops out, the next in line moves up. Add more free pieces and more buyers get one.' },
+        { text: 'The bot picks ten at random', feedback: 'No. It goes in comment order, the same as every other Live #.' },
+      ] },
+    { kind: 'recap', title: 'Key takeaways so far', points: [
+      'Make it free on Receive items, in the Stock pop-up, on the item page, or for many at once with Edit',
+      'Free = $0 and Live # 100. Each piece still gets its own free tag',
+      'Print new tags whenever something turns free or stops being free',
+      'Buyers type "sold 100." The bot and Loyal Shops hold a free spot, first come, first served',
+    ] },
+
+    // ---------------- Module 4 ----------------
+    { chapter: 'Module 4 · Choosing and packing', kind: 'learn', title: 'Two ways to choose',
+      text: 'After the live, each buyer who claimed 100 has a free spot in her order that says "🎁 Free item." You fill it in one of two ways. At your desk: open the order and tap Choose the free item. A list of every free product pops up with its photo and how many are on the shelf; tap the one she won. Or while packing: on Picking, scan any free tag (or tap Picked it), and the app asks whose box it goes in. Scan the box of the buyer who won it, or tap her name. Either way the free spot becomes that exact product, and it goes in her box.',
+      visual: { type: 'compare', style: 'plain', caption: 'Pick the way that fits your night.', left: { title: 'At your desk', items: ['Watch the replay with your orders open', 'Open each order', 'Tap Choose the free item', 'Tap the one she won'] }, right: { title: 'While packing', items: ['Replay playing on your phone or laptop', 'Scan a free tag', 'Scan the winner\'s box (or tap her name)', 'It\'s chosen and packed in one go'] } } },
+    { kind: 'howto', title: 'Choose at your desk', steps: [
+      { title: 'Start the replay', detail: 'Open the live\'s replay on Facebook. Keep the orders list open next to it.' },
+      { title: 'Open the buyer\'s order', detail: 'Her free spot shows in a green dashed box: 🎁 Free item.', screen: { title: 'Order DD-7K3P9Q', rows: ['#4821 Croc handbag · Emerald', '#100 🎁 Free item'], buttons: ['Choose the free item'], highlight: 'Choose the free item' } },
+      { title: 'Tap Choose the free item', detail: 'A list pops up with every free product, its photo and how many are on the shelf.' },
+      { title: 'Tap what she won', detail: 'The line now names the product, like "Free: Silk hair scarf," and it shows up on Picking with its bin.', example: 'She won two freebies? The spot says × 2. Choose one, then choose again for the second. They can be two different products.' },
+    ] },
+    { kind: 'howto', title: 'Choose while packing', steps: [
+      { title: 'Open Picking', detail: 'Free spots show on the pick list as "🎁 Free item for Tasha" with a Choose it button.' },
+      { title: 'Grab a free piece and scan its tag', detail: 'The app says "🎁 Free item! Check your replay, then scan the box of the buyer who won it" and lists who is waiting for one.' },
+      { title: 'Scan her box', detail: 'Scan the box label of the buyer who won it, or tap her name under "Who won this free item?" It\'s chosen and packed in one step.', screen: { title: 'Picking', rows: ['In your hand: #100 Silk hair scarf', 'Who won this free item?'], buttons: ['🎁 DD-7K3P9Q · Tasha', '🎁 DD-M4R8WT · Gloria'], highlight: '🎁 DD-7K3P9Q · Tasha' } },
+    ],
+      tip: 'Scanned a free tag and nobody is waiting for a free item? The app tells you nobody in this pick needs it. Put it back.' },
+    { kind: 'learn', title: 'Scanning and bins work as usual', queen: 'Free stock is still stock. Keep it in a bin with a label, count it, and treat it with the same care. A buyer remembers a pretty freebie as much as the bag she paid for.',
+      text: 'Free pieces live in bins like everything else. Scan a free tag, then a bin label, and every piece of that one free product goes in the bin, the same as any item. Other free products are never moved with it, because put-away goes by product, not just by number. On Scan, typing 100 alone doesn\'t look anything up, because many items share it. Scan the tag instead, and you see exactly which free item it is.',
+      tip: 'Give your freebies their own bin, like "Freebies by the ring light." Then the free pile is always in one place on live night.' },
+    { kind: 'quiz', q: 'Tasha won a free item. When does the app decide which product she gets?', options: ['The moment she types sold 100', 'Never, you pack whatever', 'When you choose it on her order, or scan a free tag into her box', 'At random when you upload the sales sheet'], answer: 2,
+      why: 'Claims on 100 only hold a free spot. You choose the exact piece from her order, or by scanning a free tag and then her box.' },
+
+    // ---------------- Module 5 ----------------
+    { chapter: 'Module 5 · Freebies that pay off', kind: 'learn', title: 'Plan your freebies like a business owner',
+      text: 'A free item still costs you something: what you paid for it, the tag, and a little room in the box. That\'s fine when it brings something back. Freebies work best as a thank-you that nudges a buyer toward a bigger order or a return visit. "Free with any purchase" keeps them going to paying buyers. A small extra that fits in the box you\'re already shipping costs you nothing more in postage. Keep a few low-cost, high-smile pieces on hand, and count them like any stock, so you never promise more than you have.',
+      points: [
+        'Best freebies: small, light, low cost, and pretty in a photo',
+        'Tie them to a purchase so they reward paying buyers',
+        'Count them. The app only hands out as many free spots as you have free pieces',
+        'Use slow sellers or tiny-flaw pieces as freebies instead of letting them sit',
+      ],
+      table: { head: ['Freebie', 'You paid', 'Fits in the box?', 'Good choice?'], rows: [
+        ['Hair scrunchie', '$0.40', 'Yes', 'Yes'],
+        ['Sample lip gloss', '$0.75', 'Yes', 'Yes'],
+        ['Small candle', '$2.50', 'Usually', 'For big orders'],
+        ['Throw blanket', '$9.00', 'No, needs its own box', 'Sell it instead'],
+      ] } },
+    { kind: 'number', title: 'Do the math', q: 'You give away 20 scrunchies that cost you $0.40 each. What did your freebies cost in total?', answer: 8, prefix: '$', hint: 'Multiply the count by the cost of one.', why: '20 × $0.40 = $8.00. If those freebies bring even one buyer back for a $30 order, they paid for themselves.' },
+    { kind: 'scenario', title: 'A buyer asks for a different freebie', situation: 'Gloria messages: "I got the scarf but I really wanted the earrings!" You still have earrings.',
+      options: [
+        { text: 'Tell her the app picked it, nothing you can do', feedback: 'The app never picks. You did, and you can choose again if the box isn\'t packed.' },
+        { text: 'If her box isn\'t packed yet, open her order and choose the earrings instead. If it\'s packed, thank her and note it for next time', best: true, feedback: 'Yes. Until a piece is packed, you can change it. Kindness on a free item buys a lot of loyalty.' },
+        { text: 'Send both for free', feedback: 'Generous, but if everyone asks you\'ll run out. Keep it fair.' },
+      ] },
+    { kind: 'checklist', title: 'Your freebie plan', prompt: 'Tick these off before your next live with free items.', items: [
+      'Pick 2 or 3 low-cost freebies and make them free in the app',
+      'Print their free tags and put them in one Freebies bin',
+      'Decide your rule: free with any purchase, first ten, or share-the-live',
+      'Practice your "sold 100" line',
+      'After the live, watch the replay and choose each buyer\'s free item',
+    ] },
+    { kind: 'reflect', title: 'Your turn', prompt: 'What could you give away that costs you little but makes a buyer smile? Write two ideas and your rule for who gets them.', placeholder: 'My freebies and my rule…', example: 'Scrunchies and sample glosses. Free with any purchase over $25, I pick colors from the replay.' },
+    { kind: 'recap', title: 'Key takeaways', points: [
+      'Free items are $0 and share Live # 100; every other number stays one per variation',
+      'Each free piece has its own tag (0100-001 and up) and tags say FREE',
+      'Make it free on Receive items, the Stock pop-up, the item page, or Edit for many at once',
+      'Buyers type "sold 100." The bot and Loyal Shops hold a free spot, first come, first served',
+      'You choose who gets which piece: Choose the free item on the order, or scan a free tag then her box',
+      'Plan freebies on purpose: small, low cost, and tied to a purchase',
+    ] },
+  ],
+}
+
+export default lesson

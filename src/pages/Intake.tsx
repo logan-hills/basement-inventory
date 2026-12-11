@@ -8,7 +8,7 @@ import VariationPhoto from '../components/VariationPhoto'
 import type { JustSaved } from '../components/SavedNote'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
-import { BAD_LIVE_NUMBER, cleanLiveNumber, isLiveNumberClash, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
+import { BAD_LIVE_NUMBER, cleanLiveNumber, FREE_LIVE, FREE_NEEDS_UPDATE, FREE_TYPED, isLiveNumberClash, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
 
 type Row = { key: number; label: string; price: string; cost: string; qty: string; live: string; photo: File | null }
 type LiveCheck = { state: 'checking' | 'free' | 'taken' | 'bad'; text: string }
@@ -28,6 +28,8 @@ export default function Intake() {
   const [rows, setRows] = useState<Row[]>([newRow('One size')])
   const [photos, setPhotos] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
+  // A free item: $0 and Live # 100, which every free item shares.
+  const [free, setFree] = useState(false)
   const [msg, setMsg] = useState('')
   const [bins, setBins] = useState<Bin[]>([])
   const [binId, setBinId] = useState('')
@@ -41,12 +43,13 @@ export default function Intake() {
     const live = cleanLiveNumber(raw)
     if (live === '') { setChecks(c => { const n = { ...c }; delete n[key]; return n }); return }
     if (live === null) { setChecks(c => ({ ...c, [key]: { state: 'bad', text: BAD_LIVE_NUMBER } })); return }
+    if (live === FREE_LIVE) { setChecks(c => ({ ...c, [key]: { state: 'bad', text: FREE_TYPED } })); return }
     setChecks(c => ({ ...c, [key]: { state: 'checking', text: 'Checking…' } }))
     timers.current[key] = window.setTimeout(async () => {
       if (!shop) return
       try {
         const owner = await liveNumberOwner(shop.id, live)
-        setChecks(c => ({ ...c, [key]: owner ? { state: 'taken', text: takenMessage(live, owner) } : { state: 'free', text: `Live # ${live} is free. It's yours.` } }))
+        setChecks(c => ({ ...c, [key]: owner ? { state: 'taken', text: takenMessage(live, owner) } : { state: 'free', text: `Live # ${live} is open. It's yours.` } }))
       } catch { setChecks(c => { const n = { ...c }; delete n[key]; return n }) }
     }, 400)
   }
@@ -67,7 +70,7 @@ export default function Intake() {
     return m
   }, [rowPhotoKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const rowsWithPhoto = rows.filter(r => r.photo).length
-  const cantSave = busy || !name.trim() || Object.values(checks).some(c => c.state === 'taken' || c.state === 'bad')
+  const cantSave = busy || !name.trim() || (!free && Object.values(checks).some(c => c.state === 'taken' || c.state === 'bad'))
   const totalTags = rows.reduce((s, r) => s + (parseInt(r.qty, 10) || 0), 0)
 
   function update(key: number, patch: Partial<Row>) {
@@ -86,9 +89,10 @@ export default function Intake() {
       setMsg('Two variations have the same name. Give each one a different name.')
       return
     }
-    const lives = rows.map(r => cleanLiveNumber(r.live))
+    const lives = rows.map(r => (free ? FREE_LIVE : cleanLiveNumber(r.live)))
     if (lives.some(l => l === null)) { setMsg(BAD_LIVE_NUMBER); return }
-    const typed = lives.filter(Boolean) as string[]
+    if (!free && lives.includes(FREE_LIVE)) { setMsg(FREE_TYPED); return }
+    const typed = free ? [] : lives.filter(Boolean) as string[]
     if (new Set(typed).size !== typed.length) {
       setMsg('Two variations have the same Live Number. Each variation needs its own number.')
       return
@@ -109,11 +113,12 @@ export default function Intake() {
 
       const { data: variants, error: vErr } = await supabase
         .from('variants')
-        .insert(rows.map((r, i) => ({ shop_id: shop.id, item_id: item.id, label: labels[i], price: r.price ? Number(r.price) : null, cost: r.cost ? Number(r.cost) : null, ...(lives[i] ? { live_number: lives[i] } : {}) })))
+        .insert(rows.map((r, i) => ({ shop_id: shop.id, item_id: item.id, label: labels[i], price: free ? 0 : r.price ? Number(r.price) : null, cost: r.cost ? Number(r.cost) : null, ...(lives[i] ? { live_number: lives[i] } : {}) })))
         .select('id,label,live_number')
       if (vErr) {
         // Don't leave a half-saved item behind if a number was grabbed a moment ago.
         await supabase.from('items').delete().eq('id', item.id)
+        if (free && isLiveNumberClash(vErr.message)) throw new Error(FREE_NEEDS_UPDATE)
         if (isLiveNumberClash(vErr.message)) throw new Error('One of those Live Numbers was just used by another item. Pick a different number and save again.')
         throw vErr
       }
@@ -215,6 +220,14 @@ export default function Intake() {
         )}
       </section>
 
+      <section className={`card stack free-pick${free ? ' on' : ''}`}>
+        <button type="button" className={`free-toggle${free ? ' on' : ''}`} aria-pressed={free} onClick={() => setFree(f => !f)}>
+          <span className="free-toggle-box" aria-hidden="true">{free ? '✓' : ''}</span>
+          <span className="free-toggle-text"><b>🎁 Make it free</b><span>Price $0 and Live # 100, the number all your free items share.</span></span>
+        </button>
+        {free && <p className="free-note">Every free item is <b>#100</b>. When buyers type "sold 100", the app holds a free spot for them. You watch the replay and pick which free piece goes to each buyer.</p>}
+      </section>
+
       <section className="card stack">
         <h2>Variations</h2>
         <p className="muted small">Each variation (size, color…) gets its own Live Number. Leave Live # empty and the app picks one, or type the number you already gave it. Cost is what you paid, so the app can show your profit. Quantity is how many pieces you have (one tag each).</p>
@@ -222,20 +235,20 @@ export default function Intake() {
           <div key={r.key} className="variant-block">
           <div className="variant-row">
             <label>Variation<input value={r.label} onChange={e => update(r.key, { label: e.target.value })} placeholder="Large / Red" /></label>
-            <label>Price<input inputMode="decimal" value={r.price} onChange={e => update(r.key, { price: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="0.00" /></label>
+            {free ? <label>Price<input value="FREE" readOnly aria-readonly="true" className="free-price" /></label> : <label>Price<input inputMode="decimal" value={r.price} onChange={e => update(r.key, { price: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="0.00" /></label>}
             <label>Cost<input inputMode="decimal" value={r.cost} onChange={e => update(r.key, { cost: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="Paid" /></label>
             <label>Qty<input inputMode="numeric" value={r.qty} onChange={e => update(r.key, { qty: e.target.value.replace(/\D/g, '') })} /></label>
             {rows.length > 1 && <button type="button" className="icon-btn" onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))} aria-label="Remove variation">×</button>}
           </div>
-          <div className="live-own">
+          {free ? <div className="live-own"><span className="live-own-note free-text">🎁 Live # 100 · free item</span></div> : <div className="live-own">
             <label><span>Live # <span className="muted small">(optional)</span></span>
               <input inputMode="numeric" maxLength={5} value={r.live} placeholder="Pick for me"
                 onChange={e => { const v = e.target.value.replace(/[^0-9#]/g, ''); update(r.key, { live: v }); checkLive(r.key, v) }} />
             </label>
             {checks[r.key]
               ? <span className={`live-own-note ${checks[r.key].state === 'free' ? 'ok-text' : checks[r.key].state === 'checking' ? 'muted' : 'danger-text'}`} role="status">{checks[r.key].state === 'free' ? '✓ ' : checks[r.key].state === 'checking' ? '' : '✗ '}{checks[r.key].text}</span>
-              : <span className="live-own-note muted small">Empty = the app picks a random free number.</span>}
-          </div>
+              : <span className="live-own-note muted small">Empty = the app picks a random open number.</span>}
+          </div>}
           {rows.length > 1 && <VariationPhoto name={r.label || 'this variation'} own={r.photo ? rowPreviews.get(r.photo) ?? null : null} fallback={previews[0] ?? null}
             onPick={f => update(r.key, { photo: f })} onRemove={() => update(r.key, { photo: null })}>
             {r.photo && rows.length > 1 && rows.some(x => x.photo !== r.photo) && (

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { FREE_LIVE, isFree, nextFreeTags } from './liveNumbers'
 
 export type Variant = {
   id: string
@@ -150,6 +151,13 @@ export async function photoUrls(paths: string[]): Promise<Record<string, string>
 /** Creates `count` new tag rows for a variation, numbered after any existing tags (e.g. 4821-001). */
 export async function addUnits(shopId: string, variant: { id: string; live_number: string }, count: number, locationId: string | null = null): Promise<string[]> {
   if (count <= 0) return []
+  if (isFree(variant.live_number)) {
+    // Free items share Live # 100, so their tags count up across the whole shop: 0100-001, 0100-002…
+    const codes = await nextFreeTags(shopId, count)
+    const ins = await supabase.from('units').insert(codes.map(tag_code => ({ shop_id: shopId, variant_id: variant.id, tag_code, location_id: locationId })))
+    if (ins.error) throw ins.error
+    return codes
+  }
   const { data: existing, error } = await supabase.from('units').select('tag_code').eq('variant_id', variant.id)
   if (error) throw error
   let max = 0
@@ -204,13 +212,14 @@ export const UNIT_SELECT = 'id, tag_code, status, removed_reason, variant:varian
 /** Finds a tag by its barcode (e.g. 4821-001). */
 export async function findUnit(code: string): Promise<UnitInfo | null> {
   // Scanners on a non-US keyboard setting can send 2447?001 or 2447 001 instead of 2447-001.
-  const clean = code.trim().toUpperCase().replace(/^(\d{4})[^0-9A-Z]+(\d{3})$/, '$1-$2')
+  const clean = code.trim().toUpperCase().replace(/^(\d{4})[^0-9A-Z]+(\d{3,4})$/, '$1-$2')
   const { data } = await supabase.from('units').select(UNIT_SELECT).eq('tag_code', clean).maybeSingle()
   return (data as any) ?? null
 }
 
 /** Finds a variation by Live Number (e.g. 4821). */
 export async function findByLiveNumber(live: string) {
+  if (live === FREE_LIVE) return null // many free items share 100: scan the tag to know which one
   const { data } = await supabase.from('variants').select('id,label,live_number,price,item:items!inner(id,name)').eq('live_number', live).maybeSingle()
   return (data as any) ?? null
 }

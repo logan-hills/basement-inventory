@@ -8,6 +8,7 @@ import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import { printPage } from '../lib/airPrint'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
+import { isFree, showLive } from '../lib/liveNumbers'
 
 type Tag = { tag_code: string; live_number: string; name: string; variant: string; price: number | null; sale: number | null }
 type Style = 'regular' | 'sale'
@@ -65,10 +66,12 @@ function RollTag({ t, sale, widthIn = 2, qrIn = 0.62, dpi = 203, roomy = false, 
         <span>{t.tag_code}</span>
       </div>
       <div className="tagqr-info">
-        <span className="tagqr-live">#{t.live_number}</span>
+        <span className="tagqr-live">#{showLive(t.live_number)}</span>
         <span className="tagqr-price">
-          {sale != null && <span className="tag21-sale">SALE</span>}
-          {money(sale ?? t.price)}
+          {isFree(t.live_number) ? 'FREE' : <>
+            {sale != null && <span className="tag21-sale">SALE</span>}
+            {money(sale ?? t.price)}
+          </>}
         </span>
         <span className="tagqr-name">{sale != null && t.price != null && <><s>{money(t.price)}</s> </>}{name}</span>
       </div>

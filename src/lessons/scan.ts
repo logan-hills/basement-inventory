@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Scanning is how you stop typing and start flying. Once you get the rhythm, putting away a whole haul feels like a game. Let's learn it together.",
     signoff: "Scan the bin, then the pieces. Do a little count each week. That simple rhythm keeps your whole shop accurate.",
   },
-  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-08',
+  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Put away', queen: "Say it out loud while you learn: bin first, pieces next. Your hands will learn it in a week.", kind: 'learn', title: 'Scan the bin, then the pieces', nova: 'This is my favorite part. Beep, beep, beep, done.',
       text: 'Scan a bin label and a gold banner shows the bin you\'re putting away into. Every tag you scan next goes in that bin. Tap Done when you move on.',
@@ -114,6 +114,7 @@ const lesson: Lesson = {
       ],
       queen: "Teach your helper the count and let her own it. When everybody keeps the shelves honest, live night runs itself." },
     { kind: 'recap', title: 'Key takeaways', points: [
+      'Free items all share #100, so typing 100 on Scan finds nothing. Scan the free tag to see which item it is.',
       'Bin first, then the pieces, then Done. The bin you scan first is where they go.',
       'A tag with no bin? Scan it, then the bin, and every tag of that Live # goes in together.',
       'Scanning into a new bin moves a piece. No need to take it out of the old one.',

@@ -16,7 +16,7 @@ const lesson: Lesson = {
     signoff: "Read the guidelines every time, start on time, end on time, and thank the next seller on your way out. That's how we keep the Page strong for everyone.",
   },
   covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx'],
-  updated: '2026-12-09',
+  updated: '2026-12-11',
   slides: [
     { chapter: 'Book your slot', kind: 'learn', title: 'One calendar, one seller at a time', text: 'Everyone shares one live calendar for the Facebook Page. Every live is one 1.5-hour slot, and it can start on the hour or the half hour, like 7:00 or 7:30. Once a time is taken, nobody else can book over it.', points: ['Your name shows next to the slots you book', 'Tap any name to see that seller\'s profile', 'Cancel early if plans change, so someone else can use the time'],
       visual: { type: 'flow', caption: 'Your night on the shared Page, from booking to goodbye.', steps: [
@@ -92,6 +92,7 @@ const lesson: Lesson = {
       ],
       queen: "How you leave the stage matters as much as how you take it. Hand it to the next seller with a smile." },
     { kind: 'recap', title: 'Key takeaways', points: [
+      'Show #100 on the stream card and it reads Free item, so buyers know to type sold 100.',
       'One calendar, 1.5-hour slots starting on the hour or half hour, Eastern time.',
       'Read and agree to the Vendor Live Selling Guidelines on every calendar visit. Breaking them can mean losing your account.',
       'Set up your streaming app ahead of time. Your Go Live key unlocks 5 minutes before your start for a private test.',

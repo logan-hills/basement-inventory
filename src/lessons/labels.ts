@@ -18,7 +18,7 @@ const lesson: Lesson = {
     welcome: "Every scan, every pick and every count starts with a clean tag. In this lesson I want you to master your labels, because a tidy tag is a tidy shop.",
     signoff: "Preview before you print, tag the moment you print, and put the tag in the same place on every piece. Your future self will thank you.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/components/CrispQr.tsx', 'src/components/LabelKit.tsx', 'src/pages/BinLabels.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts'], updated: '2026-12-10',
+  covers: ['src/pages/Labels.tsx', 'src/components/CrispQr.tsx', 'src/components/LabelKit.tsx', 'src/pages/BinLabels.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts'], updated: '2026-12-11',
   slides: [
     { chapter: 'Pick your labels', kind: 'learn', title: 'What\'s on a tag', nova: 'Small sticker, big job. Let\'s make every one count.',
       text: 'Each tag has a QR code on the left for scanning, with the tag code under it (like 4821-003) in case you need to type it. On the right, the Live Number prints big and bold, with the price under it and the item name and variation below that. One tag per piece, always. Older tags with a long striped barcode still scan everywhere in the app, so there\'s no need to reprint them.' },
@@ -68,7 +68,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Your DYMO tag prints sideways and the barcode is cut off. What\'s the quickest fix?', options: ['Load the roll the other way round', 'Tick "Tag came out sideways or cut off?" and print again', 'Switch to letter sheets'], answer: 1, why: 'Some computers turn DYMO labels on their own, so the app\'s turn doubles up. The tick lets the printer do the turning. The app remembers it on that device.' },
 
     { chapter: 'Sale tags', kind: 'learn', title: 'Yellow means sale', text: 'Load the yellow roll and switch Tag style to Sale (yellow roll). The tag prints SALE, the sale price big, and the old price crossed out, so buyers spot a deal on camera.',
-      points: ['Each item\'s own sale price: set it on the item page, or for many at once with Edit in Inventory', 'Percent off the regular price: type 30 for 30% off', 'One price for all: perfect for a $5 rack or $2 Tuesday'],
+      points: ['Each item\'s own sale price: set it on the item page, or for many at once with Edit in Inventory', 'Percent off the regular price: type 30 for 30% off', 'One price for all: perfect for a $5 rack or $2 Tuesday', 'Free items print #100 and the word FREE where the price goes'],
       screen: { title: 'Print tags', rows: ['Tag style: Regular (white roll) | Sale (yellow roll)', 'Sale price: Percent off the regular price · 30% off'], buttons: ['Print'], highlight: 'Print' } },
     { kind: 'number', title: 'Work out the tag', q: 'A bag is $40. You print sale tags at 25% off. What price prints big on the yellow tag?', answer: 30, prefix: '$', hint: '25% of $40 is $10.', why: '$40 − $10 = $30. The tag shows $30 with $40 crossed out.' },
     { kind: 'tap', title: 'Practice', prompt: 'You ticked 12 old pieces in Inventory for a clearance live. Tap the button for yellow tags…', screen: { title: 'Inventory · 12 selected', buttons: ['Print tags', 'Edit', 'More: Print yellow sale tags'] }, answer: 'More: Print yellow sale tags', hint: 'Tap More, then Print yellow sale tags. It opens printing with the Sale style already on.' },

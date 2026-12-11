@@ -121,6 +121,7 @@ const lesson: Lesson = {
         { text: 'Delete everything and start over', feedback: 'No need. Only two orders are affected.' },
       ] },
     { kind: 'recap', title: 'Key takeaways', points: [
+      'Lines with #100 come in as free spots at $0. Open the order and tap Choose the free item after watching the replay.',
       'Our comment bot makes orders for you; Loyal Shops and other bots come in by upload.',
       'Export after the payment deadline, not the minute the live ends.',
       'Replay shoppers? Export and upload the same live again: only new sales are added, already counted ones are skipped.',

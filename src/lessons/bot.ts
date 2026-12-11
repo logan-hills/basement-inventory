@@ -110,6 +110,7 @@ const lesson: Lesson = {
     { chapter: 'Rules check', kind: 'quiz', q: 'Two people comment “sold 4821” but you only have one. What happens?', options: ['The first one gets it, the second waits in line', 'Both get it', 'The bot ignores both'], answer: 0, why: 'First come, first served. The second buyer moves up if the first one drops out.' },
     { kind: 'quiz', q: 'A viewer types “DD 4821”. What happens?', options: ['They claim Live # 4821', 'Nothing, the bot ignores it'], answer: 0, why: 'DD is your shop code. Change it under Bot settings.' },
     { kind: 'recap', title: 'Let the bot do the writing', points: [
+        '"Sold 100" holds a free spot. Every free item counts toward 100, and you choose who gets which from the replay.',
         'Buyers comment the Live #: SOLD 4821, 4821, your shop code, Wanted or Claim. x2 or Q2 for two, CANCEL to drop it.',
         'First comment wins. Sold-out pieces get a waiting line that moves up on its own.',
         'Practice first with Try a practice live. Then go live, paste the link, and tap Start listening.',
