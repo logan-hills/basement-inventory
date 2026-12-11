@@ -2,11 +2,11 @@
 // The App ID is public by design (like the Supabase publishable key). The App Secret lives only
 // in Supabase Edge Function secrets.
 const APP_ID = import.meta.env.VITE_FB_APP_ID as string | undefined
-// Facebook Login for Business configuration (holds the four Page permissions below). Public, like the App ID.
+// Facebook Login for Business configuration (holds the Page permissions below). Public, like the App ID.
 const CONFIG_ID = import.meta.env.VITE_FB_CONFIG_ID as string | undefined
 export const fbConfigured = !!APP_ID
 
-export const FB_SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'pages_read_user_content']
+export const FB_SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'pages_read_user_content', 'pages_messaging']
 
 let loading: Promise<any> | null = null
 
