@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-10',
+  covers: ['src/pages/LivePrep.tsx', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Shop your shelves', kind: 'learn', title: 'Shop your own shelves', nova: 'This is where a great live is really made: before you ever hit Go.',
       text: 'Get ready for live works like an online store. Tap a category tile (Jewelry, Bags…) to browse it, filter by tag, and sort. Each card shows how many are on your shelf.' },
@@ -107,6 +107,7 @@ const lesson: Lesson = {
       ] },
       term: { word: 'Run of show', meaning: 'The order things happen in your live: welcome, door-openers, core, showstoppers, giveaway, bundles, thank-you. TV producers use the same words.' } },
     { kind: 'recap', title: 'Ready before you press Go', points: [
+        'Add a few freebies to the list too. They all go out as #100, and buyers claim them with sold 100.',
         'Pick tonight\'s goal first, then sort to match it: newest, best profit margin or oldest.',
         'Build a lineup for every wallet: about 30% door-openers, 50% core, 15% showstoppers, 5% bundles.',
         'Add to cart takes every one on the shelf. Live prices go in the cart, and each one must still pay you.',

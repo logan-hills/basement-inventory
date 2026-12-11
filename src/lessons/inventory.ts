@@ -134,7 +134,7 @@ const lesson: Lesson = {
         { text: 'Reorder from all three equally', feedback: 'You\'d keep buying the slow sellers. The supplier filter shows you which one is pulling its weight.' },
       ] },
 
-    { chapter: 'Tidy-up habits', queen: "Put the weekly tidy on your calendar like an appointment. Shops stay tidy on purpose, never by accident.", kind: 'learn', title: 'The 10-minute weekly tidy', text: 'Look for the Tidy up line on Stock: it counts pieces that need a bin or a price. Tap one and the list shows only those pieces. Tap each one and fix it in its quick view. For more, open Sort and filter and use Missing info, one list at a time. Pieces with no price can\'t go to a live. Pieces not in a bin can\'t be picked fast. Ten minutes a week keeps the list clean.',
+    { chapter: 'Tidy-up habits', queen: "Put the weekly tidy on your calendar like an appointment. Shops stay tidy on purpose, never by accident.", kind: 'learn', title: 'The 10-minute weekly tidy', text: 'Look for the Tidy up line on Stock: it counts pieces that need a bin or a price. Tap one to see only those pieces, then fix each in its quick view. For more, use Missing info in Sort and filter. Pieces with no price can\'t go to a live. Pieces not in a bin can\'t be picked fast. Ten minutes a week keeps the list clean.',
       screen: { title: 'Missing info (to tidy up)', rows: [], buttons: ['No photo', 'No price', 'No cost', 'Not in a bin', 'No category', 'No weight'], highlight: 'Not in a bin' } },
     { kind: 'learn', title: 'Count a little, often', text: 'Big warehouses don\'t shut down to count everything once a year. They do cycle counts: a small section every week, so the whole store gets counted every month or two. You can too.',
       points: ['Each week, filter to one bin or one aisle', 'Count what\'s really there and compare to the Stock column', 'Missing? Search the inbox spot, then damage it out as Missing', 'Extra? Scan it, it may be in the wrong bin'],
@@ -145,6 +145,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Save a copy', text: 'Download CSV saves the list you see (or just the rows you selected) as a spreadsheet with every detail. Use it for your accountant, an insurance list, or a backup before a big reorganize.' },
     { kind: 'reflect', title: 'Your details', prompt: 'Which two or three optional details will you fill in for every piece, and what words will you use?', placeholder: 'I\'ll track…', example: 'Supplier (Atlanta market, Fashion Mart, Liquidation lot), Condition from the drop-down, and Color with one word each: Gold, Silver, Black.' },
     { kind: 'recap', title: 'Your stock, in good shape', points: [
+        'Freebies: tap 🎁 Make it free (#100), then print new tags.',
         'Each row is one variation (one Live #). Tap it for the quick view; Edit details opens the full item page.',
         'Give each scent, size or color its own photo. No photo of its own? It shows the product photo.',
         'Use for all variations when the pieces really look the same.',

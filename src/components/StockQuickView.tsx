@@ -8,6 +8,7 @@ import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import type { StockRow } from '../lib/stock'
+import { isFree, makeFree, showLive } from '../lib/liveNumbers'
 
 /** The everyday jobs for one Live #, in one pop-up: how many, where it lives, print tags.
     Opens when a seller taps a row on Stock, so they don't have to dig through the full item page. */
@@ -22,9 +23,11 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
   const [bins, setBins] = useState<Bin[] | null>(null)
   const [bin, setBin] = useState('')
   const [priceText, setPriceText] = useState('')
+  const [freeAsk, setFreeAsk] = useState(false)
+  const [freeTags, setFreeTags] = useState(false)
 
   // Fresh start each time a different piece opens.
-  useEffect(() => { setAdd(1); setNewTags([]); setBin(''); setBusy(false); setPriceText('') }, [row?.id])
+  useEffect(() => { setAdd(1); setNewTags([]); setBin(''); setBusy(false); setPriceText(''); setFreeAsk(false); setFreeTags(false) }, [row?.id])
   useEffect(() => { if (row && bins === null) loadBins().then(setBins, () => setBins([])) }, [row, bins])
 
   if (!row) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>
@@ -37,7 +40,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
     try {
       const codes = await addUnits(shop.id, r, add)
       setNewTags(codes)
-      toast(`Added ${add} to #${r.live_number}. Now print ${add === 1 ? 'its tag' : 'their tags'}.`, { kind: 'ok' })
+      toast(`Added ${add} to #${showLive(r.live_number)}. Now print ${add === 1 ? 'its tag' : 'their tags'}.`, { kind: 'ok' })
       setAdd(1)
       onChanged()
     } catch (e: any) { toast(e.message ?? 'Could not add them. Try again.', { kind: 'bad' }) }
@@ -52,7 +55,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
     try {
       if (r.label !== 'One size' && await variationPhotosReady()) await setVariationPhoto(shop.id, r.item.id, r.id, f)
       else await uploadPhotos(shop.id, r.item.id, [f], 1000)
-      toast(`Photo saved for #${r.live_number}`, { kind: 'ok' })
+      toast(`Photo saved for #${showLive(r.live_number)}`, { kind: 'ok' })
       onChanged()
     } catch (err: any) { toast(err?.message ?? 'Could not save that photo. Try again.', { kind: 'bad' }) }
     setBusy(false)
@@ -65,9 +68,22 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
     const { error } = await supabase.from('variants').update({ price: val }).eq('id', r.id)
     setBusy(false)
     if (error) { toast(error.message, { kind: 'bad' }); return }
-    toast(`#${r.live_number} is now ${money(val)}`, { kind: 'ok' })
+    toast(`#${showLive(r.live_number)} is now ${money(val)}`, { kind: 'ok' })
     setPriceText('')
     onChanged()
+  }
+
+  /** Makes this one free: $0 and Live # 100, the number every free item shares. */
+  async function goFree() {
+    if (!shop) return
+    setBusy(true)
+    try {
+      const { renamed } = await makeFree(shop.id, [r.id])
+      toast(renamed ? `Free now, #100. Print ${renamed === 1 ? 'its new tag' : `its ${renamed} new tags`}.` : 'Free now, Live # 100.', { kind: 'ok' })
+      setFreeAsk(false); setFreeTags(renamed > 0)
+      onChanged()
+    } catch (e: any) { toast(e.message ?? 'Could not make it free. Try again.', { kind: 'bad' }) }
+    setBusy(false)
   }
 
   async function putAway() {
@@ -77,7 +93,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
       const units = await loadSiblings(r.id)
       await moveUnitsTogether(shop.id, units, bin)
       const code = bins?.find(b => b.id === bin)?.code ?? 'the bin'
-      toast(`All ${units.length} of #${r.live_number} are in ${code}`, { kind: 'ok' })
+      toast(`All ${units.length} of #${showLive(r.live_number)} are in ${code}`, { kind: 'ok' })
       setBin('')
       onChanged()
     } catch (e: any) { toast(e.message ?? 'Could not move them. Try again.', { kind: 'bad' }) }
@@ -90,9 +106,9 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
         <div className="qv-top">
           <span className="qv-photo">{photo ? <img src={photo} alt="" /> : <Icon name="tag" size={30} />}</span>
           <div className="qv-facts">
-            <span className="qv-live">#{r.live_number}</span>
+            <span className="qv-live">#{showLive(r.live_number)}</span>
             {r.label !== 'One size' && <b>{r.label}</b>}
-            <span className="qv-price">{r.price == null ? <span className="muted">No price yet</span> : onSale ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b></> : money(r.price)}</span>
+            <span className="qv-price">{isFree(r.live_number) ? <span className="free-badge">🎁 FREE</span> : r.price == null ? <span className="muted">No price yet</span> : onSale ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b></> : money(r.price)}</span>
           </div>
         </div>
 
@@ -106,6 +122,23 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
           <Link className="btn gold big" to={`/labels?variant=${r.id}`}><Icon name="print" size={20} />Print tags</Link>
           <Link className="btn outline-gold" to={`/item/${r.item.id}`}>Edit details</Link>
         </div>
+
+        {(freeAsk || freeTags) && (
+          <section className="qv-box free-line">
+            {freeTags ? <>
+              <h3>🎁 It's free now</h3>
+              <p className="muted small">Its tags got free tag numbers. Print them and swap them on, so they scan.</p>
+              <Link className="btn gold big" to={`/labels?variant=${r.id}`}><Icon name="print" size={20} />Print the new tags</Link>
+            </> : <>
+              <h3>🎁 Make it free?</h3>
+              <p className="muted small">The price becomes $0 and the Live # becomes 100, the number all your free items share. You watch the replay and pick which free piece each "sold 100" buyer gets.</p>
+              <div className="qv-stepper-row">
+                <button className="btn primary big" disabled={busy} onClick={goFree}>Yes, make it free</button>
+                <button className="btn ghost big" disabled={busy} onClick={() => setFreeAsk(false)}>Cancel</button>
+              </div>
+            </>}
+          </section>
+        )}
 
         {r.price == null && (
           <section className="qv-box qv-attn">
@@ -121,7 +154,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
         {(!photo || (!r.ownPhoto && r.label !== 'One size')) && (
           <section className="qv-box">
             <h3>{photo ? `Give ${r.label} its own photo` : 'Add a photo'}</h3>
-            <p className="muted small">{photo ? `Right now #${r.live_number} shows the product photo. A photo of this exact one helps you grab the right one when packing.` : 'A photo helps you and your helpers spot it fast on the shelf and when packing.'}</p>
+            <p className="muted small">{photo ? `Right now #${showLive(r.live_number)} shows the product photo. A photo of this exact one helps you grab the right one when packing.` : 'A photo helps you and your helpers spot it fast on the shelf and when packing.'}</p>
             <div className="var-photo-btns">
               <label className={`btn outline-gold var-photo-btn${busy ? ' disabled' : ''}`}>📷 Take photo<input type="file" accept="image/*" capture="environment" hidden disabled={busy} onChange={addPhoto} /></label>
               <label className={`btn ghost var-photo-btn${busy ? ' disabled' : ''}`}>🖼️ From my photos<input type="file" accept="image/*" hidden disabled={busy} onChange={addPhoto} /></label>
@@ -148,7 +181,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
         {r.inStock > 0 && (
           <section className="qv-box">
             <h3>Put them in a bin</h3>
-            <p className="muted small">Moves all {r.inStock} piece{r.inStock === 1 ? '' : 's'} of #{r.live_number} into one bin.</p>
+            <p className="muted small">Moves all {r.inStock} piece{r.inStock === 1 ? '' : 's'} of #{showLive(r.live_number)} into one bin.</p>
             {bins && bins.length === 0 ? (
               <Link className="btn ghost" to="/locations">Set up your bins first</Link>
             ) : (
@@ -166,6 +199,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
 
         <div className="qv-foot">
           <Link className="link-btn" to={`/labels?variant=${r.id}&style=sale`}><Icon name="tag" size={16} /> Yellow sale tags</Link>
+          {!isFree(r.live_number) && !freeAsk && <button className="link-btn" onClick={() => setFreeAsk(true)}>🎁 Make it free</button>}
           {r.inStock > 0 && <button className="link-btn danger-text" onClick={() => onDamage(r)}><Icon name="damaged" size={16} /> Some are damaged or missing</button>}
         </div>
         <button type="button" className="btn ghost big" onClick={onClose}>✓ Done, back to Stock</button>

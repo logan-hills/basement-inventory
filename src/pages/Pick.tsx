@@ -7,10 +7,12 @@ import { supabase } from '../lib/supabase'
 import { bestPhoto, findUnit, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } from '../lib/data'
 import JsBarcode from 'jsbarcode'
 import { feedbackBad, feedbackOk } from '../lib/feedback'
-import { isOrderCode, lineRemaining, loadOrders, orderRemaining, orderUnits, type Order, type OrderLine } from '../lib/orders'
+import FreeChooser from '../components/FreeChooser'
+import { chooseFreeItem, isOpenFreeLine, isOrderCode, lineRemaining, loadOrders, orderRemaining, orderUnits, type Order, type OrderLine } from '../lib/orders'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
+import { isFree, showLive } from '../lib/liveNumbers'
 
 type Held = { unit: UnitInfo; fromBin: string | null; fromBinId: string | null }
 type Msg = { kind: 'ok' | 'bad' | 'info'; text: string }
@@ -49,6 +51,7 @@ export default function Pick() {
   const [done, setDone] = useState<string[]>([])
   const [extra, setExtra] = useState<Record<string, Extra>>({})
   const [focus, setFocus] = useState(0)
+  const [choosing, setChoosing] = useState<{ order: Order; line: OrderLine } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const heldRef = useRef<Held | null>(null)
   heldRef.current = held
@@ -95,9 +98,11 @@ export default function Pick() {
   const tasks = useMemo(() => {
     const byVariant = new Map<string, { line: OrderLine; need: number; orders: Order[] }>()
     const unknown: { order: Order; line: OrderLine }[] = []
+    const free: { order: Order; line: OrderLine }[] = []
     for (const o of orders ?? []) for (const l of o.lines) {
       const rem = lineRemaining(l)
       if (!rem) continue
+      if (isOpenFreeLine(l)) { free.push({ order: o, line: l }); continue }
       if (!l.variant_id) { unknown.push({ order: o, line: l }); continue }
       const t = byVariant.get(l.variant_id) ?? { line: l, need: 0, orders: [] }
       t.need += rem
@@ -106,13 +111,20 @@ export default function Pick() {
     }
     const list = [...byVariant.entries()].map(([vid, t]) => ({ vid, ...t, bins: stock[vid] ?? [] }))
     list.sort((a, b) => (a.bins[0]?.code ?? 'ZZZ').localeCompare(b.bins[0]?.code ?? 'ZZZ'))
-    return { list, unknown }
+    return { list, unknown, free }
   }, [orders, stock])
 
   /** Orders (and their line) that still need this variation. */
   function needing(variantId: string) {
     const out: { order: Order; line: OrderLine }[] = []
     for (const o of ordersRef.current ?? []) for (const l of o.lines) if (l.variant_id === variantId && lineRemaining(l) > 0) out.push({ order: o, line: l })
+    return out
+  }
+
+  /** Boxes still waiting on a free item (#100) whose piece hasn't been chosen yet. */
+  function needingFree() {
+    const out: { order: Order; line: OrderLine }[] = []
+    for (const o of ordersRef.current ?? []) for (const l of o.lines) if (isOpenFreeLine(l)) out.push({ order: o, line: l })
     return out
   }
 
@@ -129,9 +141,17 @@ export default function Pick() {
       if (vid) return grab(vid)
       feedbackBad(); setMsg({ kind: 'bad', text: `${code} isn't one of your tags or products in this pick.` }); return
     }
-    if (unit.status !== 'in_stock') { feedbackBad(); setMsg({ kind: 'bad', text: `${code} isn't in stock (${unit.status}). Grab a different tag of #${unit.variant.live_number}.` }); return }
+    if (unit.status !== 'in_stock') { feedbackBad(); setMsg({ kind: 'bad', text: `${code} isn't in stock (${unit.status}). Grab a different tag of #${showLive(unit.variant.live_number)}.` }); return }
     const need = needing(unit.variant.id)
-    if (!need.length) { feedbackBad(); setMsg({ kind: 'bad', text: `Nobody in this pick needs #${unit.variant.live_number}. Put it back.` }); return }
+    // A free item (#100): the seller decides who gets it from the replay. Scan the free tag, then the winner's box.
+    if (!need.length && isFree(unit.variant.live_number) && needingFree().length) {
+      const { data: loc } = await supabase.from('units').select('location_id').eq('id', unit.id).single()
+      feedbackOk()
+      setHeld({ unit, fromBin: unit.location?.code ?? null, fromBinId: (loc as any)?.location_id ?? null })
+      setMsg({ kind: 'info', text: `🎁 Free item! Check your replay, then scan the box of the buyer who won it: ${[...new Set(needingFree().map(n => n.order.customer?.name ?? n.order.code))].join(', ')}.` })
+      return
+    }
+    if (!need.length) { feedbackBad(); setMsg({ kind: 'bad', text: `Nobody in this pick needs #${showLive(unit.variant.live_number)}. Put it back.` }); return }
     const { data: loc } = await supabase.from('units').select('location_id').eq('id', unit.id).single()
     feedbackOk()
     setHeld({ unit, fromBin: unit.location?.code ?? null, fromBinId: (loc as any)?.location_id ?? null })
@@ -155,7 +175,7 @@ export default function Pick() {
 
   /** Warehouse style: scan the bin you're standing at to confirm it's the right one before you grab. */
   function scanBin(code: string) {
-    if (heldRef.current) { feedbackBad(); setMsg({ kind: 'bad', text: `That's a bin label. Scan the customer's box for #${heldRef.current.unit.variant.live_number}, or tap Put back.` }); return }
+    if (heldRef.current) { feedbackBad(); setMsg({ kind: 'bad', text: `That's a bin label. Scan the customer's box for #${showLive(heldRef.current.unit.variant.live_number)}, or tap Put back.` }); return }
     const idx = tasks.list.findIndex(t => t.bins.some(b => b.code === code))
     if (idx >= 0) {
       const t = tasks.list[idx]
@@ -174,13 +194,24 @@ export default function Pick() {
     if (!h) { feedbackBad(); setMsg({ kind: 'bad', text: 'Scan an item first, then its box.' }); return }
     const order = (ordersRef.current ?? []).find(o => o.code === code)
     const match = order?.lines.find(l => l.variant_id === h.unit.variant.id && lineRemaining(l) > 0)
+    const freeSpot = !match && isFree(h.unit.variant.live_number) ? order?.lines.find(isOpenFreeLine) : undefined
+    if (order && freeSpot) return packFree(h, order, freeSpot)
     if (!order || !match) {
       feedbackBad()
       const right = needing(h.unit.variant.id).map(n => n.order.code)
-      setMsg({ kind: 'bad', text: `Wrong box. #${h.unit.variant.live_number} goes in ${[...new Set(right)].join(' or ')}.` })
+      setMsg({ kind: 'bad', text: `Wrong box. #${showLive(h.unit.variant.live_number)} goes in ${[...new Set(right)].join(' or ')}.` })
       return
     }
     await packInto(h, order, match)
+  }
+
+  /** This buyer won a free item: this free piece becomes theirs, then goes in their box. */
+  async function packFree(h: Held, order: Order, line: OrderLine) {
+    if (!shop) return
+    try {
+      const chosen = await chooseFreeItem(shop.id, line, { id: h.unit.variant.id, name: h.unit.variant.item.name, label: h.unit.variant.label })
+      await packInto(h, order, chosen)
+    } catch (e: any) { feedbackBad(); setMsg({ kind: 'bad', text: e.message ?? 'That didn’t save. Try again.' }) }
   }
 
   async function packInto(h: Held, order: Order, line: OrderLine) {
@@ -197,7 +228,7 @@ export default function Pick() {
     if (finished) {
       setDone(d => [...d, order.code])
       setMsg({ kind: 'ok', text: `${who}'s box is complete! Tape it up.` })
-    } else setMsg({ kind: 'ok', text: `#${h.unit.variant.live_number} is in ${who}'s box. Scan the next item.` })
+    } else setMsg({ kind: 'ok', text: `#${showLive(h.unit.variant.live_number)} is in ${who}'s box. Scan the next item.` })
     toast(`${h.unit.tag_code} → ${order.code}`, {
       undo: async () => {
         await supabase.from('units').update({ status: 'in_stock', order_id: null, order_line_id: null, location_id: h.fromBinId }).eq('id', h.unit.id)
@@ -231,6 +262,7 @@ export default function Pick() {
   const left = orders.reduce((s, o) => s + orderRemaining(o), 0)
   const pct = totalUnits ? Math.round(((totalUnits - left) / totalUnits) * 100) : 0
   const heldNeed = held ? needing(held.unit.variant.id) : []
+  const heldFree = held && !heldNeed.length && isFree(held.unit.variant.live_number) ? needingFree() : []
 
   return (
     <div className="stack wide-gap">
@@ -295,7 +327,7 @@ export default function Pick() {
         </div>
         {held && (
           <div className="hit-main">
-            <span className="live-num">#{held.unit.variant.live_number}</span>
+            <span className="live-num">#{showLive(held.unit.variant.live_number)}</span>
             <div className="hit-text"><b>{held.unit.variant.item.name}</b><span className="muted">{held.unit.variant.label} · tag {held.unit.tag_code}</span></div>
             <button className="link-btn" onClick={() => { setHeld(null); setMsg({ kind: 'info', text: 'Put it back. Scan an item tag.' }) }}>Put back</button>
           </div>
@@ -307,6 +339,12 @@ export default function Pick() {
             {heldNeed.map(n => <button key={n.line.id} className="btn gold big" onClick={() => packInto(held, n.order, n.line)}>{n.order.code} · {n.order.customer?.name ?? ''}</button>)}
           </div>
         )}
+        {held && heldFree.length > 0 && (
+          <div className="row-gap">
+            <span className="muted">Who won this free item? Tap their box:</span>
+            {heldFree.map(n => <button key={n.line.id} className="btn gold big" onClick={() => packFree(held, n.order, n.line)}>🎁 {n.order.code} · {n.order.customer?.name ?? ''}</button>)}
+          </div>
+        )}
       </div>
 
       {!camera && <FreeCameraTip onUse={() => setCamera(true)} />}
@@ -316,13 +354,15 @@ export default function Pick() {
         <button className="btn primary">Enter</button>
       </form>
 
+      <FreeChooser line={choosing?.line ?? null} buyer={choosing?.order.customer?.name ?? 'this buyer'} onClose={() => setChoosing(null)} onChosen={() => { setChoosing(null); load() }} />
+
       <div className="detail-layout">
         <div className="card stack">
           <span className="eyebrow">Pick list · walk in this order</span>
-          {tasks.list.length === 0 && tasks.unknown.length === 0 && <p className="muted">Nothing left to pick.</p>}
+          {tasks.list.length === 0 && tasks.unknown.length === 0 && tasks.free.length === 0 && <p className="muted">Nothing left to pick.</p>}
           {tasks.list.map(t => (
             <div key={t.vid} className={`order-line ${held?.unit.variant.id === t.vid ? 'active' : ''}`}>
-              <span className="live-num small-live">#{t.line.variant?.live_number ?? t.line.live_number}</span>
+              <span className="live-num small-live">#{showLive(t.line.variant?.live_number ?? t.line.live_number)}</span>
               <div className="hit-text grow">
                 <b>{t.line.variant ? `${t.line.variant.item.name} · ${t.line.variant.label}` : t.line.description}</b>
                 <span className="muted small">
@@ -334,9 +374,16 @@ export default function Pick() {
               <button className="link-btn danger-text" onClick={() => markShort(t)} title="Can't find one">Short</button>
             </div>
           ))}
+          {tasks.free.map(({ order, line }) => (
+            <div key={line.id} className="order-line free-line">
+              <span className="live-num small-live">#100</span>
+              <div className="hit-text grow"><b>🎁 Free item{line.qty > 1 ? ` × ${lineRemaining(line)}` : ''} for {order.customer?.name ?? order.code}</b><span className="muted small">Check the replay. Scan any free tag, then this box, or choose it here.</span></div>
+              <button className="btn gold" onClick={() => setChoosing({ order, line })}>Choose it</button>
+            </div>
+          ))}
           {tasks.unknown.map(({ order, line }) => (
             <div key={line.id} className="order-line">
-              <span className="live-num small-live danger-text">#{line.live_number ?? '—'}</span>
+              <span className="live-num small-live danger-text">#{showLive(line.live_number ?? '—')}</span>
               <div className="hit-text grow"><b>{line.description ?? 'Item not in inventory'}</b><span className="muted small">Not in inventory · for {order.customer?.name ?? order.code}. Pack by hand, then mark it.</span></div>
               <button className="link-btn" onClick={async () => { await supabase.from('order_lines').update({ picked: line.picked + lineRemaining(line) }).eq('id', line.id); if (orderRemaining(order) - lineRemaining(line) === 0) await supabase.from('orders').update({ status: 'packed' }).eq('id', order.id); load() }}>Packed by hand</button>
               <button className="link-btn danger-text" onClick={async () => { await supabase.from('order_lines').update({ short: line.short + lineRemaining(line) }).eq('id', line.id); load() }}>Short</button>

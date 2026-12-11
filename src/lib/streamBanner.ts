@@ -2,9 +2,7 @@
 // The seller picks them in the app; the private overlay link (in Prism, OBS or Streamlabs) shows them on the video.
 import { supabase } from './supabase'
 import { bestPhoto, photoSel } from './data'
-
-/** Free items always use Live # 100 (shared by many products; matched to buyers from the replay). */
-export const FREE_LIVE_NUMBER = '0100'
+import { FREE_LIVE, isFree, showLive } from './liveNumbers'
 
 export type Featured = {
   live_number: string
@@ -32,8 +30,8 @@ export const DEFAULT_ROOM_RULES: RoomRules = {
   ],
 }
 
-/** "0100" shows as "100", "0042" as "42", "4821" stays "4821". */
-export const showNum = (n: string) => n.replace(/^0+(?=\d)/, '') || n
+/** How a Live # reads on the banner: "0100" is "100" (free items). */
+export const showNum = (n: string) => showLive(n)
 
 /** What the seller typed ("100", "#4821", "42") as a stored Live Number ("0100", "4821", "0042"). Null if not a number. */
 export function toLiveNumber(raw: string): string | null {
@@ -48,19 +46,18 @@ export const claimText = (claimWord: string | undefined, liveNumber: string) =>
 
 /** Looks up a Live Number in the shop: name, variation, price and a photo link the overlay can show (good for 12 hours). */
 export async function lookupFeatured(shopId: string, liveNumber: string, claimWord?: string): Promise<Featured | null> {
+  const claim = claimText(claimWord, liveNumber)
+  // Free items all share #100 (the seller picks which piece each buyer gets from the replay), so the banner just says Free item.
+  if (isFree(liveNumber)) return { live_number: FREE_LIVE, name: 'Free item', price: 0, free: true, claim }
   const { data } = await supabase.from('variants')
     .select(`id,live_number,label,price, item:items(id,name, photos:item_photos(${await photoSel('path,sort')}))`)
     .eq('shop_id', shopId).eq('live_number', liveNumber).limit(1)
   const v: any = data?.[0]
-  const claim = claimText(claimWord, liveNumber)
-  if (!v) {
-    if (liveNumber === FREE_LIVE_NUMBER) return { live_number: liveNumber, name: 'Free item', price: 0, free: true, claim }
-    return null
-  }
+  if (!v) return null
   const path = bestPhoto(v.item?.photos, v.id)
   let photo: string | null = null
   if (path) photo = (await supabase.storage.from('item-photos').createSignedUrl(path, 60 * 60 * 12)).data?.signedUrl ?? null
-  const free = liveNumber === FREE_LIVE_NUMBER || Number(v.price) === 0
+  const free = Number(v.price) === 0
   return { live_number: v.live_number, name: v.item?.name, label: v.label, price: free ? 0 : v.price, photo, claim, free }
 }
 

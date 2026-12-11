@@ -92,6 +92,7 @@ const lesson: Lesson = {
       ],
       queen: "How you leave the stage matters as much as how you take it. Hand it to the next seller with a smile." },
     { kind: 'recap', title: 'Key takeaways', points: [
+      'Show #100 on the stream card and it reads Free item, so buyers know to type sold 100.',
       'One calendar, 1.5-hour slots starting on the hour or half hour, Eastern time.',
       'Read and agree to the Vendor Live Selling Guidelines on every calendar visit. Breaking them can mean losing your account.',
       'Set up your streaming app ahead of time. Your Go Live key unlocks 5 minutes before your start for a private test.',
