@@ -79,8 +79,8 @@ const PROBES: [string, 'catalog' | 'orders', string][] = [
   ['skuGroups', 'catalog', `{ skuGroups(first: 2) { edges { node { id label skus { edges { node { id code } } } } } } }`],
   ['orders', 'orders', `{ orders(first: 1) { edges { node { id number createdAt statuses { status }
       lineItems { id name quantity skuId status unitAmount { value currencyCode } }
-      customer { id email firstName lastName phone }
-      shipping { address { addressLine1 addressLine2 adminArea1 adminArea2 postalCode countryCode } } } }
+      billing { email phone firstName lastName }
+      shipping { email phone firstName lastName address { addressLine1 addressLine2 adminArea1 adminArea2 postalCode countryCode } } } }
       pageInfo { hasNextPage endCursor } } }`],
 ]
 async function inspect(storeId: string) {
@@ -107,7 +107,7 @@ async function ensureIds(db: any, link: Link) {
   }
 }
 
-type OrderNode = { id: string; number?: string; statuses?: { status: string }; createdAt?: string; lineItems?: any; customer?: any; shipping?: any; billing?: any }
+type OrderNode = { id: string; number?: string; statuses?: { status: string }; createdAt?: string; lineItems?: any; shipping?: any; billing?: any }
 
 async function pullOrders(db: any, link: Link, dryRun: boolean, report: any) {
   const { data: known } = await db.from('online_orders').select('external_id').eq('shop_id', link.shop_id)
@@ -121,8 +121,8 @@ async function pullOrders(db: any, link: Link, dryRun: boolean, report: any) {
     const d = await gql(link.store_id, 'orders', `query($after: ID) { orders(first: 50, after: $after) {
       edges { node { id number createdAt statuses { status }
         lineItems { id name quantity skuId status unitAmount { value currencyCode } }
-        customer { id email firstName lastName phone }
-        shipping { address { addressLine1 addressLine2 adminArea1 adminArea2 postalCode countryCode } }
+        billing { email phone firstName lastName }
+        shipping { email phone firstName lastName address { addressLine1 addressLine2 adminArea1 adminArea2 postalCode countryCode } }
       } }
       pageInfo { hasNextPage endCursor } } }`, { after })
     const conn = d.orders
@@ -140,7 +140,9 @@ async function pullOrders(db: any, link: Link, dryRun: boolean, report: any) {
 
       // Customer: reuse by email, else create.
       let customerId: string | null = null
-      const c = node.customer, a = node.shipping?.address
+      // GoDaddy keeps the buyer's details on billing and shipping (there is no customer object on an order).
+      const b = node.billing ?? {}, sh = node.shipping ?? {}, a = sh.address
+      const c = { email: b.email ?? sh.email, phone: b.phone ?? sh.phone, firstName: sh.firstName ?? b.firstName, lastName: sh.lastName ?? b.lastName }
       const name = [c?.firstName, c?.lastName].filter(Boolean).join(' ') || c?.email || `Website order ${node.number ?? ''}`.trim()
       if (c?.email) {
         const { data: found } = await db.from('customers').select('id').eq('shop_id', link.shop_id).ilike('email', c.email).limit(1)
