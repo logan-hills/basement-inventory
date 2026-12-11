@@ -33,6 +33,7 @@
   .ddf .nm{color:var(--text);text-decoration:none;font-weight:600;font-size:18px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .ddf .pr{font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--gold);font-size:22px;margin-top:auto}
   .ddf .dd-add{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:10px;border:0;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#1B1405;font:700 17px/1.2 'Source Sans 3','Source Sans Pro',system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 22px -12px rgba(226,190,90,.9)}
+  .ddf .dd-qty{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;font-weight:600;font-size:16px;color:var(--muted)}.ddf .dd-qty button{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);background:transparent;color:var(--gold);font:700 22px/1 system-ui,sans-serif;cursor:pointer;padding:0}.ddf .dd-qty button[disabled]{opacity:.35;cursor:default}.ddf .dd-qty output{min-width:28px;text-align:center;font-size:20px;font-weight:700;color:var(--text)}
   .ddf .dd-add[disabled]{opacity:.75;cursor:wait}.ddf .dd-add.ok{background:#1A9461;color:#fff}
   .ddf .skel{background:linear-gradient(90deg,#141414,#222,#141414);background-size:200% 100%;animation:ddf-skel 1.2s linear infinite;border-radius:20px;aspect-ratio:3/4}
 
@@ -153,12 +154,18 @@
       '.dd-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:2147483000;background:#111;color:#F6F1E4;border:2px solid #E2BE5A;'+
       'border-radius:22px;padding:14px 22px;font:600 18px/1.3 "Source Sans Pro",system-ui,sans-serif;box-shadow:0 14px 40px -14px #000;transition:.3s;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;max-width:92vw;text-align:center}'+
       '.dd-toast.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}.dd-toast a{color:#E2BE5A;font-weight:700;text-decoration:underline;cursor:pointer}'+
+      '.dd-qty{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 0;font:600 16px/1 "Source Sans Pro","Source Sans 3",system-ui,sans-serif;color:#D3C9B2}'+
+      '.dd-qty button{width:42px;height:42px;border-radius:50%;border:2px solid #E2BE5A;background:transparent;color:#E2BE5A;font:700 22px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}'+
+      '.dd-qty button[disabled]{opacity:.35;cursor:default}.dd-qty output{min-width:28px;text-align:center;font-size:20px;font-weight:700;color:#F6F1E4}'+
       '@media (prefers-reduced-motion:reduce){.dd-add,.dd-toast{transition:none}}';
     D.head.appendChild(css);
     function wait(test,ms){return new Promise(function(res){var t0=Date.now();(function loop(){var v;try{v=test()}catch(e){}if(v||Date.now()-t0>ms)return res(v);setTimeout(loop,150)})()})}
     function visible(e){return !!(e&&e.getClientRects().length)}
     function icon(doc){doc=doc||D;return [].filter.call(doc.querySelectorAll('[data-aid="CART_ICON_RENDER"]'),function(e){return e.getBoundingClientRect().width>0})[0]||doc.querySelector('[data-aid="CART_ICON_RENDER"]')}
-    function count(doc){var c=icon(doc);var n=c&&parseInt((c.parentElement.textContent||'').replace(/\D/g,''),10);return isNaN(n)?0:n}
+    function count(doc){doc=doc||D;var k=[].filter.call(doc.querySelectorAll('[data-aid="CART_ICON_COUNT"]'),function(e){return e.getClientRects().length})[0]||doc.querySelector('[data-aid="CART_ICON_COUNT"]');var c=k?k:icon(doc);var n=c&&parseInt(((k?k:c.parentElement).textContent||'').replace(/\D/g,''),10);return isNaN(n)?0:n}
+    function setQty(doc,n){var q=doc.querySelector('input[data-aid="PRODUCT_QUANTITY"]');if(!q||!n||n<2)return;var set=Object.getOwnPropertyDescriptor(doc.defaultView.HTMLInputElement.prototype,'value').set;set.call(q,String(n));q.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));q.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}))}
+    var stockCache={};
+    function stock(url){var slug=String(url||'').split('?')[0].split('/').pop();if(!slug)return Promise.resolve(null);if(!stockCache[slug])stockCache[slug]=fetch('https://43d79e61-c47e-4a6e-9565-6374b4fc146d.mysimplestore.com/api/v2/products/'+encodeURIComponent(slug)).then(function(r){return r.json()}).then(function(p){return p&&p.track_inventory&&!p.has_variants?(+p.total_on_hand||0):null}).catch(function(){return null});return stockCache[slug]}
     function openCart(){var c=icon();c=c&&(c.closest('a,button,[role=button]')||c);if(c)c.click();else W.location.href='/shop'}
     var toast;
     function say(msg){
@@ -173,19 +180,20 @@
       if(x){['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){x.dispatchEvent(new W.MouseEvent(t,{bubbles:true,cancelable:true,view:W}))})}
       else D.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',keyCode:27,bubbles:true}));
     }
-    async function quickAdd(qv){ // returns 'ok' | 'fail' | 'choices'
+    async function quickAdd(qv,n){ // returns 'ok' | 'fail' | 'choices'
       var before=count();
       (qv.querySelector('p')||qv).click();
       var b=await wait(function(){var x=D.querySelector('button[data-aid="ADD_TO_CART"]');return visible(x)?x:null},7000);
       if(!b)return 'fail';
       if(choices(D))return 'choices';
+      setQty(D,n);await wait(function(){return false},250);
       if(!/added/i.test(b.textContent))b.click();
       var ok=await wait(function(){var x=D.querySelector('button[data-aid="ADD_TO_CART"]');return count()>before||(x&&/added/i.test(x.textContent))},8000);
       await wait(function(){return false},600);
       if(visible(D.querySelector('button[data-aid="ADD_TO_CART"]')))closeModal();
       return ok?'ok':'fail';
     }
-    async function hiddenAdd(url){
+    async function hiddenAdd(url,n){
       var f=D.createElement('iframe');f.setAttribute('aria-hidden','true');f.tabIndex=-1;
       f.style.cssText='position:fixed;left:-3000px;top:0;width:1100px;height:900px;border:0;opacity:0;pointer-events:none';
       f.src=url;D.body.appendChild(f);
@@ -194,6 +202,7 @@
         if(!b)return 'fail';
         var fd=f.contentDocument; if(choices(fd))return 'choices';
         var before=count(fd);
+        setQty(fd,n);await wait(function(){return false},250);
         b.click();
         var ok=await wait(function(){var x=fd.querySelector('button[data-aid="ADD_TO_CART"]');return count(fd)>before||(x&&/added/i.test(x.textContent))},10000);
         if(ok){ // show the new number on this page's cart icon
@@ -202,20 +211,37 @@
         return ok?'ok':'fail';
       }finally{setTimeout(function(){f.remove()},1500)}
     }
-        return {say:say,quickAdd:quickAdd,hiddenAdd:hiddenAdd};
+        return {say:say,quickAdd:quickAdd,hiddenAdd:hiddenAdd,stock:stock};
   })(); }
+  }
+  /* Quantity picker: only shows when more than one is in stock, and never goes past what's in stock. */
+  function ddQty(btn,url,doc){
+    W.ddCart.stock(url).then(function(max){
+      if(!max||max<2||btn.__qtyBox)return;
+      var box=doc.createElement('div');box.className='dd-qty';btn.__qtyBox=box;
+      box.innerHTML='<span>Qty</span><button type="button" aria-label="One less">−</button><output aria-live="polite">1</output><button type="button" aria-label="One more">+</button><span>of '+max+'</span>';
+      var bs=box.querySelectorAll('button'),out=box.querySelector('output');
+      function show(){out.textContent=btn.__qty;bs[0].disabled=btn.__qty<=1;bs[1].disabled=btn.__qty>=max;btn.textContent=btn.disabled?btn.textContent:(btn.__qty>1?'🛒 Add '+btn.__qty+' to cart':'🛒 Add to cart')}
+      btn.__qty=1;btn.__qtyReset=function(){btn.__qty=1;setTimeout(show,4100)};
+      bs[0].onclick=function(e){e.preventDefault();e.stopPropagation();if(btn.__qty>1){btn.__qty--;show()}};
+      bs[1].onclick=function(e){e.preventDefault();e.stopPropagation();if(btn.__qty<max){btn.__qty++;show()}};
+      btn.parentNode.insertBefore(box,btn);show();
+    });
   }
   async function ddRun(btn,url,qv){
     if(btn.disabled)return;
     btn.disabled=true;btn.classList.remove('ok');btn.textContent='Adding…';
     var r='fail';
-    try{ r=qv&&qv.getClientRects().length? await W.ddCart.quickAdd(qv) : await W.ddCart.hiddenAdd(url); }catch(e){ if(W.console)W.console.warn('dd-add',e); }
+    var n=btn.__qty||1;
+    try{ r=qv&&qv.getClientRects().length? await W.ddCart.quickAdd(qv,n) : await W.ddCart.hiddenAdd(url,n); }catch(e){ if(W.console)W.console.warn('dd-add',e); }
     btn.disabled=false;
-    if(r==='ok'){btn.classList.add('ok');btn.textContent='✓ In your cart';W.ddCart.say('Added to your cart! <a data-cart>View cart &amp; check out</a>');setTimeout(function(){btn.classList.remove('ok');btn.textContent='🛒 Add to cart'},4000)}
+    if(r==='ok'){btn.classList.add('ok');btn.textContent='✓ In your cart';W.ddCart.say((n>1?n+' added':'Added')+' to your cart! <a data-cart>View cart &amp; check out</a>');if(btn.__qtyReset)btn.__qtyReset();setTimeout(function(){btn.classList.remove('ok');btn.textContent=(btn.__qty>1?'🛒 Add '+btn.__qty+' to cart':'🛒 Add to cart')},4000)}
     else if(r==='choices'){btn.textContent='🛒 Add to cart';if(!qv)W.location.href=url;else W.ddCart.say('Pick your choice, then tap Add to Cart.')}
     else{btn.textContent='🛒 Add to cart';W.location.href=url}
   }
 
+  function wire(){ [].forEach.call(document.querySelectorAll('.dd-add'),function(b){ if(!b.__w){ b.__w=1; ddQty(b,b.getAttribute('data-url'),document); } }); }
+  new MutationObserver(wire).observe(document.body,{childList:true,subtree:true}); wire();
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('.dd-add'); if(!b) return;
     e.preventDefault(); ddRun(b,b.getAttribute('data-url'),null);
