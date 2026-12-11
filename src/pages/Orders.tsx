@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loadOrders, orderPicked, orderRemaining, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
 import { money } from '../lib/data'
+import { customerMissing } from '../lib/customers'
 
 const TABS = [
   { key: 'todo', label: 'To pick', status: ['open', 'picking'] },
@@ -33,6 +34,8 @@ export default function Orders() {
   const allSel = shown.length > 0 && shown.every(o => sel.has(o.id))
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const ids = [...sel]
+  const chosen = (orders ?? []).filter(o => sel.has(o.id))
+  const missingCount = chosen.filter(o => !o.customer || customerMissing(o.customer).length).length
 
   return (
     <div className="stack wide-gap">
@@ -56,10 +59,12 @@ export default function Orders() {
         <div className="action-bar">
           <span><b className="gold">{sel.size}</b> selected</span>
           <div className="row-gap">
-            {tab === 'todo' && <button className="btn gold" onClick={() => navigate(`/pick?orders=${ids.join(',')}`)}>Pick {sel.size === 1 ? 'this order' : `these ${sel.size}`}</button>}
+            {tab === 'todo' && <button className="btn gold" onClick={() => navigate(`/pick?orders=${ids.join(',')}`)}>Pick {sel.size === 1 ? 'this order' : `these ${sel.size} together`}</button>}
+            {tab === 'todo' && sel.size > 1 && <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${ids.join(',')}&one=1`)}>One customer at a time</button>}
             <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${ids.join(',')}`)}>Print box labels</button>
             <button className="link-btn" onClick={() => setSel(new Set())}>Clear</button>
           </div>
+          {missingCount > 0 && <span className="small warn-text">{missingCount} of these {missingCount === 1 ? 'is' : 'are'} missing a name, address or email. Open the order and tap Add details.</span>}
         </div>
       )}
 
@@ -72,8 +77,9 @@ export default function Orders() {
         <>
           {tab === 'todo' && sel.size === 0 && (
             <div className="row-gap">
-              <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}`)}>Pick all {shown.length} orders</button>
-              <span className="muted small">or tick the orders you want to pick together</span>
+              <button className="btn gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}`)}>Pick all {shown.length} together</button>
+              {shown.length > 1 && <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}&one=1`)}>One customer at a time</button>}
+              <span className="muted small">or tick just the orders you want</span>
             </div>
           )}
           <div className="table-box">
@@ -89,7 +95,7 @@ export default function Orders() {
                     <tr key={o.id} onClick={() => navigate(`/order/${o.code}`)}>
                       <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.code}`} checked={sel.has(o.id)} onChange={() => toggle(o.id)} /></td>
                       <td className="mono gold">{o.code}</td>
-                      <td>{o.customer?.name ?? '—'}{o.customer?.handle && o.customer.handle !== o.customer.name ? <span className="muted hide-sm"> · {o.customer.handle}</span> : null}</td>
+                      <td>{o.customer?.name ?? <span className="warn-text">No customer</span>}{o.customer && customerMissing(o.customer).length > 0 && <span className="chip-mini warn hide-sm">Needs details</span>}{o.customer?.handle && o.customer.handle !== o.customer.name ? <span className="muted hide-sm"> · {o.customer.handle}</span> : null}</td>
                       <td>{o.status === 'open' || o.status === 'picking' ? `${picked}/${units}` : units}{left === 0 && units > 0 && o.status !== 'shipped' ? ' ✓' : ''}</td>
                       <td className="hide-sm">{money(o.total)}</td>
                       <td className="hide-sm muted">{o.live_date ? new Date(o.live_date + 'T12:00').toLocaleDateString() : ''}</td>

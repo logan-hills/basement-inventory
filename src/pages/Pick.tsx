@@ -13,6 +13,7 @@ import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { isFree, showLive } from '../lib/liveNumbers'
+import { money } from '../lib/data'
 
 type Held = { unit: UnitInfo; fromBin: string | null; fromBinId: string | null }
 type Msg = { kind: 'ok' | 'bad' | 'info'; text: string }
@@ -40,6 +41,11 @@ export default function Pick() {
   const [params] = useSearchParams()
   const ids = params.get('orders')?.split(',').filter(Boolean) ?? null
   const idsKey = ids?.join(',') ?? ''
+  // Two ways to pick: every box together (walk the shelves once), or one customer at a time.
+  const [oneMode, setOneMode] = useState(() => params.get('one') === '1')
+  const [oneId, setOneId] = useState<string | null>(null)
+  const [wrong, setWrong] = useState<string | null>(null)
+  const wrongTimer = useRef<number | undefined>(undefined)
   const { shop } = useSession()
   const toast = useToast()
   const [orders, setOrders] = useState<Order[] | null>(null)
@@ -55,8 +61,12 @@ export default function Pick() {
   const inputRef = useRef<HTMLInputElement>(null)
   const heldRef = useRef<Held | null>(null)
   heldRef.current = held
+  // In one-at-a-time mode, only the current customer's box is in play.
+  const pending = useMemo(() => (orders ?? []).filter(o => orderRemaining(o) > 0), [orders])
+  const current = oneMode ? (orders ?? []).find(o => o.id === oneId) ?? pending[0] ?? null : null
+  const active = useMemo(() => (oneMode ? (current ? [current] : []) : orders), [oneMode, current, orders])
   const ordersRef = useRef<Order[] | null>(null)
-  ordersRef.current = orders
+  ordersRef.current = active
 
   const load = useCallback(async () => {
     const list = ids ? await loadOrders({ ids }) : await loadOrders({ status: ['open', 'picking'] })
@@ -99,7 +109,7 @@ export default function Pick() {
     const byVariant = new Map<string, { line: OrderLine; need: number; orders: Order[] }>()
     const unknown: { order: Order; line: OrderLine }[] = []
     const free: { order: Order; line: OrderLine }[] = []
-    for (const o of orders ?? []) for (const l of o.lines) {
+    for (const o of active ?? []) for (const l of o.lines) {
       const rem = lineRemaining(l)
       if (!rem) continue
       if (isOpenFreeLine(l)) { free.push({ order: o, line: l }); continue }
@@ -112,7 +122,7 @@ export default function Pick() {
     const list = [...byVariant.entries()].map(([vid, t]) => ({ vid, ...t, bins: stock[vid] ?? [] }))
     list.sort((a, b) => (a.bins[0]?.code ?? 'ZZZ').localeCompare(b.bins[0]?.code ?? 'ZZZ'))
     return { list, unknown, free }
-  }, [orders, stock])
+  }, [active, stock])
 
   /** Orders (and their line) that still need this variation. */
   function needing(variantId: string) {
@@ -151,7 +161,11 @@ export default function Pick() {
       setMsg({ kind: 'info', text: `🎁 Free item! Check your replay, then scan the box of the buyer who won it: ${[...new Set(needingFree().map(n => n.order.customer?.name ?? n.order.code))].join(', ')}.` })
       return
     }
-    if (!need.length) { feedbackBad(); setMsg({ kind: 'bad', text: `Nobody in this pick needs #${showLive(unit.variant.live_number)}. Put it back.` }); return }
+    if (!need.length) {
+      const later = oneMode && (orders ?? []).some(o => o.lines.some(l => l.variant_id === unit.variant.id && lineRemaining(l) > 0))
+      stop(later ? `Not for ${current?.customer?.name ?? 'this customer'}. #${showLive(unit.variant.live_number)} is for another customer. Put it back for now.` : `Nobody in this pick needs #${showLive(unit.variant.live_number)}. Put it back.`)
+      return
+    }
     const { data: loc } = await supabase.from('units').select('location_id').eq('id', unit.id).single()
     feedbackOk()
     setHeld({ unit, fromBin: unit.location?.code ?? null, fromBinId: (loc as any)?.location_id ?? null })
@@ -189,17 +203,32 @@ export default function Pick() {
     setMsg({ kind: 'bad', text: next?.bins[0] ? `Wrong bin. Nothing in this pick is in ${code}. Next up is #${next.line.variant?.live_number ?? next.line.live_number} in ${next.bins[0].code}.` : `Nothing in this pick is in ${code}.` })
   }
 
+  /** A big red stop sign that can't be missed, then it fades on its own. */
+  function stop(text: string) {
+    feedbackBad()
+    setMsg({ kind: 'bad', text })
+    setWrong(text)
+    window.clearTimeout(wrongTimer.current)
+    wrongTimer.current = window.setTimeout(() => setWrong(null), 3500)
+  }
+
   async function scanBox(code: string) {
     const h = heldRef.current
-    if (!h) { feedbackBad(); setMsg({ kind: 'bad', text: 'Scan an item first, then its box.' }); return }
+    if (!h) {
+      // One customer at a time: scanning a box with empty hands switches to that customer.
+      const other = oneMode ? (orders ?? []).find(o => o.code === code) : undefined
+      if (other) { feedbackOk(); setOneId(other.id); setFocus(0); setMsg({ kind: 'ok', text: `Now picking for ${other.customer?.name ?? other.code}. Go to the bin shown.` }); return }
+      feedbackBad(); setMsg({ kind: 'bad', text: 'Scan an item first, then its box.' }); return
+    }
     const order = (ordersRef.current ?? []).find(o => o.code === code)
     const match = order?.lines.find(l => l.variant_id === h.unit.variant.id && lineRemaining(l) > 0)
     const freeSpot = !match && isFree(h.unit.variant.live_number) ? order?.lines.find(isOpenFreeLine) : undefined
     if (order && freeSpot) return packFree(h, order, freeSpot)
     if (!order || !match) {
-      feedbackBad()
-      const right = needing(h.unit.variant.id).map(n => n.order.code)
-      setMsg({ kind: 'bad', text: `Wrong box. #${showLive(h.unit.variant.live_number)} goes in ${[...new Set(right)].join(' or ')}.` })
+      const right = needing(h.unit.variant.id).map(n => `${n.order.customer?.name ?? 'Customer'} (${n.order.code})`)
+      const other = (orders ?? []).find(o => o.code === code)
+      const whose = other ? `That box is ${other.customer?.name ?? other.code}'s. ` : ''
+      stop(`Wrong box! Don't put it in. ${whose}#${showLive(h.unit.variant.live_number)} goes to ${[...new Set(right)].join(' or ') || 'nobody in this pick'}.`)
       return
     }
     await packInto(h, order, match)
@@ -270,6 +299,12 @@ export default function Pick() {
       <div className="page-head">
         <div><span className="eyebrow">Pick and pack · {orders.length} order{orders.length === 1 ? '' : 's'}</span><h1>Picking</h1></div>
         <div className="row-gap">
+          {orders.length > 1 && (
+            <div className="seg" role="tablist" aria-label="How to pick">
+              <button role="tab" aria-selected={!oneMode} className={!oneMode ? 'on' : ''} onClick={() => { setOneMode(false); setHeld(null); setFocus(0) }}>All together</button>
+              <button role="tab" aria-selected={oneMode} className={oneMode ? 'on' : ''} onClick={() => { setOneMode(true); setHeld(null); setFocus(0) }}>One customer at a time</button>
+            </div>
+          )}
           <Link className="btn ghost" to={`/box-labels?ids=${orders.map(o => o.id).join(',')}`}>Print box labels</Link>
           <button className={`btn ${camera ? 'gold' : 'outline-gold'}`} onClick={() => setCamera(c => !c)}>{camera ? 'Stop camera' : 'Use camera'}</button>
         </div>
@@ -277,6 +312,32 @@ export default function Pick() {
 
       <div className="progress"><span style={{ width: `${pct}%` }} /></div>
       <p className="muted small">{totalUnits - left} of {totalUnits} items packed{left === 0 && totalUnits ? '. Every box is done.' : ''}</p>
+
+      {wrong && <div className="pick-stop" role="alert" onClick={() => setWrong(null)}><span aria-hidden="true">✋</span><b>{wrong}</b></div>}
+
+      {oneMode && (
+        <section className="card stack one-at-a-time" aria-label="Customer you're picking for">
+          <span className="eyebrow">One customer at a time · tap a name or scan their box to switch</span>
+          <div className="cust-strip">
+            {orders.map(o => {
+              const r = orderRemaining(o)
+              return (
+                <button key={o.id} className={`cust-chip ${current?.id === o.id ? 'on' : ''} ${r === 0 ? 'done' : ''}`} disabled={!!held} onClick={() => { setOneId(o.id); setFocus(0) }}>
+                  <b>{o.customer?.name ?? o.code}</b><small>{r === 0 ? 'Done ✓' : `${orderUnits(o) - r} of ${orderUnits(o)}`}</small>
+                </button>
+              )
+            })}
+          </div>
+          {current && orderRemaining(current) === 0 && (
+            <div className="one-done">
+              <b>✓ {current.customer?.name ?? current.code}'s box is complete. Tape it up!</b>
+              {pending[0]
+                ? <button className="btn gold big" onClick={() => { setOneId(pending[0].id); setFocus(0); setMsg({ kind: 'info', text: `Now picking for ${pending[0].customer?.name ?? pending[0].code}.` }) }}>Next customer: {pending[0].customer?.name ?? pending[0].code}</button>
+                : <span className="ok-text">Every box is done.</span>}
+            </div>
+          )}
+        </section>
+      )}
 
       {(() => {
         const t = held ? tasks.list.find(x => x.vid === held.unit.variant.id) : tasks.list[Math.min(focus, tasks.list.length - 1)]
@@ -306,8 +367,15 @@ export default function Pick() {
                 </div>
               ) : <p className="pick-nobin">{t.bins[0] ? `Location: ${t.bins[0].code}` : 'Not in a bin yet. Check the "No bin" pile.'}</p>}
               {t.bins.length > 1 && <span className="muted small">Also in: {t.bins.slice(1).map(b => b.code).join(', ')}</span>}
+              {t.line.price != null && <span className="pick-price">{Number(t.line.price) === 0 ? 'Free' : `${money(t.line.price)} each`}</span>}
               {x.upc && <div className="pick-upc"><UpcBars value={x.upc} /><span>UPC {x.upc}</span></div>}
-              <span className="pick-for">For {t.orders.map(o => o.customer?.name ?? o.code).join(', ')}</span>
+              <div className="pick-buyers">
+                <small>{t.orders.length === 1 ? 'Bought by' : `Bought by ${t.orders.length} customers · any order is fine`}</small>
+                <div>{t.orders.map(o => {
+                  const n = o.lines.filter(l => l.variant_id === t.vid).reduce((sum, l) => sum + lineRemaining(l), 0)
+                  return <span key={o.id} className="buyer-chip">{o.customer?.name ?? o.code}{n > 1 ? ` ×${n}` : ''}</span>
+                })}</div>
+              </div>
               {!held && (
                 <div className="pick-actions">
                   <button className="btn gold big" onClick={() => grab(t.vid)}>Picked it</button>
@@ -367,6 +435,7 @@ export default function Pick() {
                 <b>{t.line.variant ? `${t.line.variant.item.name} · ${t.line.variant.label}` : t.line.description}</b>
                 <span className="muted small">
                   {t.bins.length ? t.bins.map(b => `${b.code}${b.n > 1 ? ` (${b.n})` : ''}`).join(', ') : <span className="danger-text">none in stock</span>}
+                  {t.line.price != null ? ` · ${money(t.line.price)}` : ''}
                   {' · for '}{t.orders.map(o => o.customer?.name ?? o.code).join(', ')}
                 </span>
               </div>
