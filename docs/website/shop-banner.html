@@ -1,0 +1,94 @@
+<!-- Animated welcome banner for the Shop page on dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML, above the product grid).
+     Dynamic Dazzle: The Basement branding only (no NovaScan here). Respects reduced motion. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .ddb{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald:#1A9461;--ink:#000;--card:#121212;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       position:relative;overflow:hidden;background:var(--ink);color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;
+       max-width:1100px;margin:0 auto;padding:6px 14px 10px;box-sizing:border-box}
+  .ddb *{box-sizing:border-box}
+  .ddb .stage{position:relative;overflow:hidden;text-align:center;border:1px solid var(--line);border-radius:24px;padding:40px 18px 34px;
+       background:radial-gradient(70% 120% at 50% 0%,rgba(226,190,90,.20),transparent 65%),radial-gradient(60% 80% at 50% 120%,rgba(26,148,97,.22),transparent 70%),#0A0A0A}
+  .ddb .stage::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;
+       background:linear-gradient(115deg,transparent 40%,rgba(246,220,140,.10) 50%,transparent 60%);background-size:300% 100%;animation:ddb-sweep 7s ease-in-out infinite}
+  .ddb .crown{font-size:40px;line-height:1;display:inline-block;animation:ddb-bob 3.2s ease-in-out infinite}
+  .ddb .eyebrow{letter-spacing:5px;font-weight:700;color:var(--muted);font-size:15px;text-transform:uppercase;margin:8px 0 6px}
+  .ddb h1{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(34px,6.2vw,62px);line-height:1.08;margin:0 0 10px;letter-spacing:1px;
+       background:linear-gradient(100deg,var(--gold-lo) 0%,var(--gold) 25%,#FFF3C8 45%,var(--gold) 60%,var(--gold-lo) 100%);background-size:220% 100%;
+       -webkit-background-clip:text;background-clip:text;color:transparent;animation:ddb-shine 6s linear infinite}
+  .ddb .tag{font-family:Cinzel,Georgia,serif;font-size:clamp(17px,2.4vw,22px);color:var(--gold);letter-spacing:3px;margin:0 0 14px}
+  .ddb .lead{max-width:700px;margin:0 auto 20px;font-size:21px}
+  .ddb .btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:16px;font-weight:700;font-size:20px;
+       text-decoration:none;background:var(--gold);color:#1B1405;box-shadow:0 10px 30px -12px rgba(226,190,90,.7);transition:transform .2s,background .2s;cursor:pointer;border:0;font-family:inherit}
+  .ddb .btn:hover{background:var(--gold-hi);transform:translateY(-2px)}
+  .ddb .btn.line{background:none;border:2px solid var(--gold);color:var(--gold);box-shadow:none}
+  .ddb .btns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+  .ddb .spark{position:absolute;bottom:-12px;width:8px;height:8px;border-radius:50%;background:var(--gold-hi);box-shadow:0 0 10px 2px rgba(246,220,140,.8);opacity:0;animation:ddb-rise linear infinite;pointer-events:none}
+  .ddb .ticker{margin:18px 0 0;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#0D0D0D;white-space:nowrap}
+  .ddb .ticker .row{display:inline-flex;gap:46px;padding:12px 0;animation:ddb-tick 38s linear infinite;font-weight:600;color:var(--muted);font-size:18px}
+  .ddb .ticker .row span::before{content:"✦";color:var(--gold);margin-right:12px}
+  .ddb .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+  .ddb .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;gap:14px;align-items:flex-start;
+       transition:transform .25s,border-color .25s;opacity:0;transform:translateY(18px)}
+  .ddb .step.in{opacity:1;transform:none;transition:opacity .6s,transform .6s}
+  .ddb .step:hover{transform:translateY(-4px);border-color:var(--gold)}
+  .ddb .step .ic{flex:none;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;
+       background:radial-gradient(circle at 30% 30%,#2a2a2a,#111);border:2px solid var(--gold)}
+  .ddb .step b{display:block;color:var(--gold);font-family:Cinzel,Georgia,serif;font-size:20px;margin-bottom:2px}
+  .ddb .step p{margin:0;font-size:18px;color:var(--muted)}
+  .ddb .live{text-align:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:16px;font-size:18px;color:var(--muted)}
+  .ddb .dot{width:12px;height:12px;border-radius:50%;background:#E0493A;box-shadow:0 0 0 0 rgba(224,73,58,.7);animation:ddb-pulse 1.8s infinite}
+  .ddb .live a{color:var(--gold-hi);font-weight:700}
+  @keyframes ddb-shine{to{background-position:-220% 0}}
+  @keyframes ddb-sweep{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+  @keyframes ddb-bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+  @keyframes ddb-rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.95}100%{transform:translateY(-420px) scale(1.1);opacity:0}}
+  @keyframes ddb-tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes ddb-pulse{0%{box-shadow:0 0 0 0 rgba(224,73,58,.7)}70%{box-shadow:0 0 0 12px rgba(224,73,58,0)}100%{box-shadow:0 0 0 0 rgba(224,73,58,0)}}
+  @media (max-width:600px){.ddb .stage{padding:30px 14px 26px}.ddb .lead{font-size:19px}}
+  @media (prefers-reduced-motion:reduce){.ddb *,.ddb .stage::after{animation:none!important;transition:none!important}.ddb .step{opacity:1;transform:none}.ddb .spark{display:none}}
+</style>
+<div class="ddb">
+  <div class="stage" id="ddb-stage">
+    <div class="crown" aria-hidden="true">👑</div>
+    <div class="eyebrow">Dynamic Dazzle: The Basement</div>
+    <h1>The Basement Boutique</h1>
+    <p class="tag">Steals · Deals · Fan Favorites</p>
+    <p class="lead">The same treasures you love on our lives, now a tap away. New pieces land here as they come in, so check back often.</p>
+    <div class="btns">
+      <button class="btn" type="button" id="ddb-shop">Start shopping ↓</button>
+      <a class="btn line" href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Watch us live</a>
+    </div>
+  </div>
+
+  <div class="ticker" aria-hidden="true"><div class="row" id="ddb-row">
+    <span>New pieces added after every live</span><span>Packed with love in Allentown, PA</span><span>Tap any piece for photos and details</span><span>Limited stock: when it's gone, it's gone</span><span>Deals, Good Vibes, Amazing People</span>
+  </div></div>
+
+  <div class="how">
+    <div class="step"><div class="ic">💎</div><div><b>Tap a piece</b><p>See the photos, price and details.</p></div></div>
+    <div class="step"><div class="ic">🛍️</div><div><b>Add to cart</b><p>Pick as many treasures as you like.</p></div></div>
+    <div class="step"><div class="ic">📦</div><div><b>We pack and ship</b><p>Your box is packed by hand and sent your way.</p></div></div>
+  </div>
+
+  <div class="live"><span class="dot" aria-hidden="true"></span><span>Want first dibs? Catch us live on Facebook at <a href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Dynamic Dazzle</a>.</span></div>
+</div>
+<script>
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var row = document.getElementById('ddb-row'); row.innerHTML += row.innerHTML; // seamless loop
+  var stage = document.getElementById('ddb-stage');
+  if(!reduce){ for(var i=0;i<18;i++){ var s=document.createElement('i'); s.className='spark';
+      s.style.left=(Math.random()*100)+'%'; var d=5+Math.random()*6; s.style.animationDuration=d+'s'; s.style.animationDelay=(-Math.random()*d)+'s';
+      var z=4+Math.random()*6; s.style.width=s.style.height=z+'px'; stage.appendChild(s);} }
+  var steps=[].slice.call(document.querySelectorAll('.ddb .step'));
+  function show(){ steps.forEach(function(el,i){ setTimeout(function(){el.classList.add('in')}, i*180); }); }
+  if('IntersectionObserver' in window && !reduce){ var io=new IntersectionObserver(function(es){ if(es.some(function(e){return e.isIntersecting})){show();io.disconnect();} }); io.observe(steps[0]); setTimeout(show,4000); } else show();
+  document.getElementById('ddb-shop').addEventListener('click',function(){
+    try{ var w=window.top, d=w.document, t=d.querySelector('[data-ux="ProductGallery"], [data-aid*="PRODUCT"], [data-ux*="Product"]');
+      if(t){ t.scrollIntoView({behavior:'smooth'}); return; } w.scrollBy({top: (window.frameElement? window.frameElement.getBoundingClientRect().bottom : 600) - 80, behavior:'smooth'}); }
+    catch(e){ window.parent.postMessage({type:'scroll'}, '*'); }
+  });
+})();
+</script>
