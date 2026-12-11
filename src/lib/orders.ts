@@ -148,3 +148,38 @@ export async function recomputeOrderTotal(orderId: string) {
   await supabase.from('orders').update({ total }).eq('id', orderId)
   return total
 }
+
+// ---------- One box per customer until it ships ----------
+/** Orders that are still in the customer's box: not shipped, not cancelled. */
+export const OPEN_BOX = ['open', 'picking', 'packed']
+
+/** A customer's open box. Its label is her OLDEST unshipped order's code, so one label covers every live she buys from until you mark it shipped. */
+export type OpenBox = { code: string; orderId: string; customerId: string; orderIds: string[]; units: number; lives: number; liveDate: string | null }
+
+/**
+ * Finds each customer's open box (Logan's rule): a buyer keeps ONE box label for as long as she has an unshipped box.
+ * New sales from a later live or a replay stay their own order (so each live's totals stay right), but they go in the
+ * same box under the same label. A new label only comes after the box is marked shipped.
+ */
+export async function loadOpenBoxes(customerIds: (string | null | undefined)[]): Promise<Map<string, OpenBox>> {
+  const ids = [...new Set(customerIds.filter(Boolean))] as string[]
+  const out = new Map<string, OpenBox>()
+  if (!ids.length) return out
+  const { data, error } = await supabase.from('orders').select('id,code,customer_id,live_date,created_at, lines:order_lines(qty)')
+    .in('customer_id', ids).in('status', OPEN_BOX).order('created_at').order('code')
+  if (error) return out
+  const lives = new Map<string, Set<string>>()
+  for (const o of (data ?? []) as any[]) {
+    let b = out.get(o.customer_id)
+    if (!b) { b = { code: o.code, orderId: o.id, customerId: o.customer_id, orderIds: [], units: 0, lives: 0, liveDate: o.live_date ?? null }; out.set(o.customer_id, b) }
+    b.orderIds.push(o.id)
+    b.units += ((o.lines ?? []) as { qty: number }[]).reduce((s, l) => s + (l.qty ?? 0), 0)
+    const ls = lives.get(o.customer_id) ?? new Set<string>()
+    ls.add(o.live_date ?? o.id); lives.set(o.customer_id, ls); b.lives = ls.size
+  }
+  return out
+}
+
+/** The box label code this order goes in: the customer's open box, or its own code (no customer, or already shipped). */
+export const boxCodeOf = (o: Pick<Order, 'code' | 'customer' | 'status'>, boxes: Map<string, OpenBox>) =>
+  (o.customer && OPEN_BOX.includes(o.status) && boxes.get(o.customer.id)?.code) || o.code

@@ -137,7 +137,7 @@ export default function Orders() {
             <div className="row-gap">
               <button className="btn gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}`)}>Pick all {shown.length} together</button>
               {shown.length > 1 && <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}&one=1`)}>One customer at a time</button>}
-              <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${shown.map(o => o.id).join(',')}`)}>Print all {shown.length} box labels</button>
+              <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${shown.map(o => o.id).join(',')}`)}>Print box labels for all {shown.length}</button>
               <span className="muted small">or tick just the orders you want</span>
             </div>
           )}
