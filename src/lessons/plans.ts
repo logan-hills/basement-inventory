@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want you to pay for what helps you sell, and not a penny more. Some of you only need to go live. Some of you need the bot tonight and the stock system next month. This lesson walks you through every plan so you can choose with a clear head and a happy budget.",
     signoff: "Start where you are. Use what you pay for, all the way. When your plan starts to feel too small for your shop, that's a good sign, and moving up is one tap away. I'm proud of you for running this like the business it is.",
   },
-  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql'], updated: '2026-12-11',
+  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql'], updated: '2026-12-11',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Five plans, one ladder', kind: 'learn', title: 'A ladder, not a maze', nova: 'Let\'s find the step that fits you today.',
@@ -82,7 +82,7 @@ const lesson: Lesson = {
       ],
       tip: 'Set a reminder for one week before your yearly renewal. That\'s your moment to check you\'re still on the right plan.' },
     { kind: 'number', title: 'Your turn', q: 'Empire costs $29.99 a month or $287.90 a year. How much do you save in a year by paying yearly? (Round to the nearest dollar.)', answer: 72, tolerance: 1, prefix: '$', hint: 'Multiply $29.99 by 12, then subtract $287.90.', why: '$29.99 × 12 = $359.88. $359.88 − $287.90 = $71.98, about $72 saved. That\'s 20 percent.' },
-    { kind: 'learn', title: 'Free trial and onboarding', text: 'Two more things to know before you choose. Every paid plan starts with a 7-day free trial, so you can run a real live with the bot before you pay a penny. There\'s no special first-time price: the plan price you see is the price you keep, and the only way to pay less is to pay every 3 months or yearly. And new sellers on a paid plan get a 2-hour orientation with a real person for a one-time $99, which is waived when you pay yearly for Crown or Empire.',
+    { kind: 'learn', title: 'Free trial and onboarding', text: 'Two more things to know before you choose. Every paid plan starts with a 7-day free trial, so you can run a real live with the bot before you pay a penny. There\'s no special first-time price: the plan price you see is the price you keep, and the only way to pay less is to pay every 3 months or yearly. And there\'s orientation: 2 hours with a real person who sets up your shop with you and walks through your first live. It\'s optional, but it\'s the single best head start you can give yourself. It costs a one-time $99, which is waived when you pay yearly for Crown or Empire. Dynamic Dazzle sellers get a private code from the team that makes it free. To sign up, scroll to Good to know on the Plans page and tap Sign up for orientation, fill in your name, email and the best time to reach you, add your code if you have one, and tap Sign up. The team reaches out to set your time.',
       visual: { type: 'stats', stats: [
         { value: '7 days', label: 'Free trial on any paid plan' },
         { value: '20% off', label: 'When you pay yearly, on any paid plan' },

@@ -12,6 +12,7 @@ import ClaimWords from '../components/ClaimWords'
 import { DEFAULT_BOT_RULES } from '../lib/livebot'
 import { teamLimit } from '../lib/team'
 import { PLAN_NAMES } from '../lib/plan'
+import OrientationCodeCard from '../components/OrientationCodeCard'
 
 const PAGES = [
   { k: 'shop', label: 'Your shop', icon: 'settings' },
@@ -85,6 +86,7 @@ export default function Settings() {
           <Icon name="chevron" size={20} className="action-chev" />
         </Link>
       </div>
+      <OrientationCodeCard />
     </div>
   )
 

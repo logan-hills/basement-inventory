@@ -4145,3 +4145,7 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
   .shown-home .row-gap .btn, .shown-steps .row-gap .btn, .shown-row > .btn { width: 100%; }
   .shown-steps .row-gap { width: 100%; }
 }
+
+/* Orientation sign-up card on Plans: optional, highly recommended. */
+.plans-orientation { border: 2px solid var(--gold, #c9a24b); display: flex; flex-direction: column; gap: 10px; }
+.plans-orientation .btn { align-self: flex-start; }
