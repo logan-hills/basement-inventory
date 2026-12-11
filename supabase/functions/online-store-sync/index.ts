@@ -216,6 +216,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
         if (!(price > 0)) { report.skippedNoPrice++; continue }
         report.created++
         if (dryRun) continue
+        const slug = `novascan-${String(v.live_number).trim()}-${String(v.id).slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-')
         const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
         const photo = (v.photos ?? []).sort((a: any, b: any) => a.sort - b.sort)[0]
         let mediaObjects: any[] | undefined
@@ -225,7 +226,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
         }
         const d = await gql(link.store_id, 'catalog', `mutation($input: MutationCreateSkuGroupInput!){ createSkuGroup(input:$input){ id skus { edges { node { id code } } } } }`, {
           input: {
-            label: title, name: title, type: 'PHYSICAL', status: 'ACTIVE', description: v.item?.description ?? undefined,
+            label: title, name: slug, type: 'PHYSICAL', status: 'ACTIVE', description: v.item?.description ?? undefined,
             ...(link.channel_id ? { channels: [{ channelId: link.channel_id }] } : {}),
             ...(mediaObjects ? { mediaObjects } : {}),
             references: [{ origin: 'novascan', value: v.id }],
