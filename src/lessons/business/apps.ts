@@ -20,12 +20,12 @@ const lesson: Lesson = {
     welcome: "The right few apps save you hours. The wrong pile of subscriptions quietly eats your profit. Let's build a lean set of tools that actually earn their keep.",
     signoff: "One app per job, a quarterly audit, and strong passwords everywhere. Keep your tools working for you.",
   },
-  covers: [], updated: '2026-11-25',
+  covers: [], updated: '2026-12-11',
   slides: [
     { chapter: 'Your tool stack', kind: 'learn', title: 'One app per job', nova: 'Apps are like handbags: you need a few great ones, not a closet full you never use.',
       text: 'List the jobs in your shop, then pick one tool for each. Here\'s a starting stack many live sellers use. Prices change, so always check.',
       table: { head: ['Job', 'Popular tools', 'Free option?'], rows: [
-        ['Inventory, lives, picking, reports', 'Dazzle Warehouse (this app)', 'Free Stream plan; full tools from Gem'],
+        ['Inventory, lives, picking, reports', 'Dazzle Warehouse (this app)', 'Free Basic plan; bot from $14.99, stock from Gem, full toolkit on Crown'],
         ['Invoices and payments', 'Square, PayPal', 'Free to use; fees per payment'],
         ['Shipping labels', 'Pirate Ship', 'Free; you pay for postage'],
         ['Design', 'Canva', 'Yes, Canva Free'],
@@ -96,7 +96,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'You get a Messenger message: "Your page will be disabled in 24 hours, verify here," with a link. What do you do?', options: ['Click and verify fast', 'Ignore the link and check alerts inside Facebook\'s own settings', 'Forward it to your helpers to deal with'], answer: 1, why: 'This is a common phishing scam. Real account alerts show up in your account settings. Never log in through a link in a message.' },
     { kind: 'learn', title: 'Case study: a $40 stack', text: 'Here\'s a lean monthly stack for a seller doing two lives a week.',
       table: { head: ['Job', 'Tool', 'Cost'], rows: [
-        ['Run the shop', 'Dazzle Warehouse (Gem plan)', 'Your plan price'],
+        ['Run the shop', 'Dazzle Warehouse (Gem plan or up)', 'Your plan price'],
         ['Design', 'Canva Pro', 'About $15'],
         ['Video', 'CapCut free', '$0'],
         ['Shipping', 'Pirate Ship', '$0 + postage'],

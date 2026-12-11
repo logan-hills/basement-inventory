@@ -29,6 +29,7 @@ import sharedpage from './sharedpage'
 import profile from './profile'
 import privacyAi from './privacy-ai'
 import team from './team'
+import plans from './plans'
 import brand from './business/brand'
 import webstart from './business/webstart'
 import websquare from './business/websquare'
@@ -131,7 +132,7 @@ import printer from './printer'
 import gear from './gear'
 import giveaways from './giveaways'
 
-export const LESSONS: Lesson[] = [launch, host, tour, profile, privacyAi, team, settings, gear, receive, inventory, bulk, printer, labels, warehouse, scan, audit, damaged, planner, calendar, sharedpage, liveprep, giveaways, bot, banners, sale, pricetags, free, upload, pick, shown, shipping, customers, reports, consult]
+export const LESSONS: Lesson[] = [launch, host, tour, profile, privacyAi, plans, team, settings, gear, receive, inventory, bulk, printer, labels, warehouse, scan, audit, damaged, planner, calendar, sharedpage, liveprep, giveaways, bot, banners, sale, pricetags, free, upload, pick, shown, shipping, customers, reports, consult]
 export const COURSES: Lesson[] = [ideatest, priceit, brandsafe, funding, licenses, findwholesale, pallets, realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, soleprop, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
 /** New courses Nova hosts, shown first on the Business school page. */
 export const NOVA_PRESENTS = ['soleprop', 'ideatest', 'priceit', 'brandsafe', 'funding', 'licenses', 'findwholesale', 'pallets', 'realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']

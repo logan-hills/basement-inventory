@@ -9,6 +9,7 @@ import { BOT_FIELDS, DEFAULT_SETTINGS, type Settings as S } from '../lib/setting
 import { toCsv } from '../lib/csv'
 import TeamSettings from '../components/TeamSettings'
 import { teamLimit } from '../lib/team'
+import { PLAN_NAMES } from '../lib/plan'
 
 const PAGES = [
   { k: 'shop', label: 'Your shop', icon: 'settings' },
@@ -66,6 +67,13 @@ export default function Settings() {
             <Icon name="chevron" size={20} className="action-chev" />
           </Link>
         ))}
+        {!isTeam && (
+          <Link to="/plans" className="hub-row">
+            <span className="action-ico"><Icon name="sparkle" size={22} /></span>
+            <span className="action-text"><b>My plan</b><small>{PLAN_NAMES[shop?.plan ?? 'founder']} · see plans and prices</small></span>
+            <Icon name="chevron" size={20} className="action-chev" />
+          </Link>
+        )}
         <Link to="/profile#privacy" className="hub-row">
           <span className="action-ico"><Icon name="users" size={22} /></span>
           <span className="action-text"><b>Privacy, AI and my account</b><small>Keep my data out of AI reviews · delete my account</small></span>

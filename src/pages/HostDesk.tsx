@@ -12,6 +12,8 @@ import {
 import { CLASS_TZ, QUEEN_SESSION, type LiveClass } from '../lessons/classes'
 import { KIND_LABEL, ago, useHostRequests, type HostRequest } from '../lib/requests'
 import { localDay } from '../lib/dates'
+import { supabase } from '../lib/supabase'
+import { PLAN_NAMES, PRICES, type PaidPlan } from '../lib/plan'
 
 /* The Queen's Host desk: everything she runs, in one place.
    1. Up next: her classes and booked 1:1s with a big Start button that opens her meeting.
@@ -130,6 +132,7 @@ function Desk() {
       </section>
 
       <FreeTeam />
+          <SetPlan />
 
       {who && <WhoSheet e={who} onClose={() => setWho(null)} />}
       {booking && <BookSheet from={booking === true ? undefined : booking} onClose={() => setBooking(false)} add={queen.add} queenRoom={rooms[QUEEN_ROOM] ?? null}
@@ -360,6 +363,38 @@ function FreeTeam() {
           {msg && <p className={msg.ok ? 'sched-ok' : 'danger-text'}>{msg.text}</p>}
         </>
       )}
+    </section>
+  )
+}
+
+/** Until card checkout is wired, the Queen's team turns a seller's paid plan on (or back to Basic) by hand
+ *  after she pays or starts her free trial. Uses set_shop_plan from supabase/029_novascan_plans.sql. */
+function SetPlan() {
+  const [email, setEmail] = useState('')
+  const [plan, setPlan] = useState<PaidPlan | 'stream'>('gem')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  async function go() {
+    setBusy(true); setMsg(null)
+    const { data, error } = await supabase.rpc('set_shop_plan', { p_email: email.trim(), p_plan: plan })
+    setBusy(false)
+    if (error) { setMsg({ ok: false, text: /set_shop_plan/.test(error.message) ? 'Ask Logan to run 029_novascan_plans.sql in Supabase first.' : error.message }); return }
+    if (!Number(data ?? 0)) { setMsg({ ok: false, text: 'No shop found for that email. Ask her to sign up and create her shop first.' }); return }
+    setMsg({ ok: true, text: `Done! Her shop is on ${PLAN_NAMES[plan]} now. She may need to close and reopen the app.` }); setEmail('')
+  }
+  return (
+    <section className="stack">
+      <h2 className="section-title">Turn on a seller's plan</h2>
+      <p className="muted">Card checkout is coming. Until then, when a seller messages you to start a plan, put her sign-in email here and pick the plan she chose. Choose Basic to take her back to the free plan.</p>
+      <div className="host-free-add">
+        <label>Her sign-in email<input type="email" value={email} onChange={e => { setEmail(e.target.value); setMsg(null) }} placeholder="name@email.com" /></label>
+        <label>Plan<select value={plan} onChange={e => setPlan(e.target.value as PaidPlan | 'stream')}>
+          {(['bot', 'gem', 'crown', 'empire'] as PaidPlan[]).map(p => <option key={p} value={p}>{PLAN_NAMES[p]} (${PRICES[p].month.toFixed(2)} a month)</option>)}
+          <option value="stream">{PLAN_NAMES.stream}</option>
+        </select></label>
+        <button type="button" className="btn gold" disabled={busy || !/\S+@\S+\.\S+/.test(email)} onClick={go}>Turn on plan</button>
+      </div>
+      {msg && <p className={msg.ok ? 'sched-ok' : 'danger-text'}>{msg.text}</p>}
     </section>
   )
 }

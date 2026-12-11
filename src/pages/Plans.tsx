@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Sheet from '../components/Sheet'
+import { NovaSays } from '../components/Nova'
+import { useSession } from '../lib/session'
+import { teamLimit } from '../lib/team'
+import {
+  BILLING_NAMES, CHECKOUT_LINKS, FOUNDING_OFF, FOUNDING_SPOTS, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
+  type Billing, type PaidPlan, type Plan,
+} from '../lib/plan'
+
+/** The app's name on the Plans page (Logan, 2026-12-11). */
+const APP = 'NovaScan'
+
+type Card = { plan: Plan; name: string; for: string; plus?: string; adds: string[]; star?: string }
+const CARDS: Card[] = [
+  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Free orientation classes'] },
+  { plan: 'bot', name: 'Bot Only', for: 'Just the comment bot and its report', plus: 'Everything in Basic, plus', adds: ['Comment bot reads "sold" claims', 'Buyers list with copy message', 'Sales report download'] },
+  { plan: 'gem', name: 'Gem', for: 'Bot plus your whole inventory', plus: 'Everything in Bot Only, plus', adds: ['Stock, Live Numbers, photos', 'Print tags and sale tags', 'Scan with camera or scanner', 'Warehouse bins and audits', '1 team member'] },
+  { plan: 'crown', name: 'Crown', for: 'The full app toolkit', plus: 'Everything in Gem, plus', adds: ['Get ready for live, theme ideas', 'Orders, pick and pack, box labels', 'Shipping and tracking', 'Customers, money and reports', '2 team members'] },
+  { plan: 'empire', name: 'Empire', for: 'Everything, including business school', plus: 'Everything in Crown, plus', adds: ['Dazzle University business courses', 'Certificates and Resource desk', "Nova's daily course picks", '5 team members'], star: 'Best value' },
+]
+
+/** Rows of the side-by-side table: 1 = included, 0 = not, text = shown as is. Columns follow CARDS. */
+const ROWS: [string, ...(0 | 1 | string)[]][] = [
+  ['Profile, live calendar, On Air, giveaways', 1, 1, 1, 1, 1],
+  ['Comment bot and Buyers list', 0, 1, 1, 1, 1],
+  ['Sales report download', 0, 1, 1, 1, 1],
+  ['Stock, Live Numbers, photos, free items', 0, 0, 1, 1, 1],
+  ['Tag printing and scanning', 0, 0, 1, 1, 1],
+  ['Warehouse bins, labels, audits', 0, 0, 1, 1, 1],
+  ['Get ready for live, theme ideas', 0, 0, 0, 1, 1],
+  ['Orders, pick and pack, shipping', 0, 0, 0, 1, 1],
+  ['Customers, money and reports', 0, 0, 0, 1, 1],
+  ['App lessons for your tools', 1, 1, 1, 1, 1],
+  ['Business courses and certificates', 0, 0, 0, 0, 1],
+  ['Team members', '0', '0', '1', '2', '5'],
+]
+
+const money = (v: number) => `$${v.toFixed(2)}`
+const PER: Record<Billing, string> = { month: 'a month', quarter: 'every 3 months', year: 'a year' }
+
+/** What each plan includes, priced monthly, every 3 months or yearly. Open to everyone, signed in or not. */
+export default function Plans() {
+  const { shop, isTeam } = useSession()
+  const [bill, setBill] = useState<Billing>(() => { try { return (localStorage.getItem('plans-billing') as Billing) || 'month' } catch { return 'month' } })
+  const [pick, setPick] = useState<PaidPlan | null>(null)
+  const mine = shop?.plan ?? null
+  const choose = (b: Billing) => { setBill(b); try { localStorage.setItem('plans-billing', b) } catch { /* private mode */ } }
+
+  return (
+    <div className="plans stack wide-gap">
+      <header className="plans-hero">
+        <span className="eyebrow">{APP} plans</span>
+        <h1>Pick the plan that fits your shop</h1>
+        <p className="plans-lead">Start free and go live on the shared Page today. Add the comment bot, your inventory and the full toolkit when you're ready. We never take a cut of your sales.</p>
+        {shop && <p className="plans-mine">{isFounder(mine) ? `You're on ${PLAN_NAMES.founder}: every feature, no bill, ${teamLimit(mine)} team members.` : `You're on ${PLAN_NAMES[mine ?? 'stream']}.`}{isTeam ? ' Plans are chosen by the shop owner.' : ''}</p>}
+        <div className="plans-switch" role="group" aria-label="How often you pay">
+          {(['month', 'quarter', 'year'] as Billing[]).map(b => (
+            <button key={b} type="button" aria-pressed={bill === b} onClick={() => choose(b)}>
+              {BILLING_NAMES[b]}{b === 'quarter' && <small>save 10%</small>}{b === 'year' && <small>2 months free</small>}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="plans-tags">
+        {CARDS.map(c => {
+          const paid = c.plan !== 'stream' ? PRICES[c.plan as PaidPlan] : null
+          const v = paid?.[bill] ?? 0
+          const current = !!shop && !isFounder(mine) && (mine ?? 'stream') === c.plan
+          return (
+            <article key={c.plan} className={`plans-tag${c.star ? ' star' : ''}${current ? ' current' : ''}`}>
+              {(current || c.star) && <span className="plans-badge">{current ? 'Your plan' : c.star}</span>}
+              <h2>{c.name}</h2>
+              <p className="plans-for">{c.for}</p>
+              <div className="plans-price">{paid ? money(v) : 'Free'}</div>
+              <p className="plans-per">{!paid ? 'Free forever' : bill === 'month' ? 'a month' : <>{PER[bill]}<br />about {money(bill === 'quarter' ? v / 3 : v / 12)} a month</>}</p>
+              <ul>
+                {c.plus && <li className="plus">{c.plus}</li>}
+                {c.adds.map(a => <li key={a}>{a}</li>)}
+              </ul>
+              {current ? <span className="btn ghost plans-cta" aria-disabled="true">Your plan</span>
+                : !paid ? (shop ? <Link className="btn ghost plans-cta" to="/">Go live free</Link> : <Link className="btn ghost plans-cta" to="/">Start free</Link>)
+                : isTeam || isFounder(shop ? mine : 'stream') ? null
+                : <button type="button" className={`btn ${c.star ? 'primary' : 'ghost'} plans-cta`} onClick={() => setPick(c.plan as PaidPlan)}>Start {TRIAL_DAYS}-day free trial</button>}
+            </article>
+          )
+        })}
+      </div>
+
+      <section className="card stack">
+        <h2>Everything side by side</h2>
+        <div className="plans-scroll">
+          <table className="plans-table">
+            <thead><tr><th>What you get</th>{CARDS.map(c => <th key={c.plan}>{c.name}</th>)}</tr></thead>
+            <tbody>
+              {ROWS.map(([label, ...cells]) => (
+                <tr key={label}><td>{label}</td>{cells.map((x, i) => typeof x === 'string'
+                  ? <td key={i}>{x}</td>
+                  : x ? <td key={i} className="yes" aria-label="Included">✓</td> : <td key={i} className="no" aria-label="Not included">–</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="stack">
+        <h2>Good to know</h2>
+        <div className="plans-notes">
+          <div className="card"><h3>Try it free for {TRIAL_DAYS} days</h3><p>Run a real live with the bot before you pay a penny. Cancel any time.</p></div>
+          <div className="card"><h3>Your sales stay yours</h3><p>One flat price. No percentage of your sales, no matter how big your lives get.</p></div>
+          <div className="card"><h3>Founding sellers</h3><p>The first {FOUNDING_SPOTS} sellers who join on the website keep {Math.round(FOUNDING_OFF * 100)}% off for as long as they stay.</p></div>
+          <div className="card"><h3>Learn as you go</h3><p>Every plan comes with step-by-step app lessons for its tools, plus free live orientation classes on Mondays and Wednesdays.</p></div>
+          <div className="card"><h3>Getting started</h3><p>New sellers on a paid plan get a 2-hour orientation for a one-time ${ONBOARDING_FEE}, waived when you pay yearly for Crown or Empire.</p></div>
+          <div className="card"><h3>Change plans any time</h3><p>Move up when your shop grows, or down in a slow season. Your stock and customers stay right where you left them.</p></div>
+        </div>
+      </section>
+
+      <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? `${PLAN_NAMES[pick]}, ${BILLING_NAMES[bill].toLowerCase()}` : ''}>
+        {pick && (
+          <div className="stack">
+            <p className="plans-price">{money(PRICES[pick][bill])} <small className="muted">{PER[bill]}</small></p>
+            {CHECKOUT_LINKS[pick]?.[bill]
+              ? <a className="btn primary" href={CHECKOUT_LINKS[pick]![bill]} target="_blank" rel="noreferrer">Start my {TRIAL_DAYS}-day free trial</a>
+              : <NovaSays mood="wink">Card checkout opens very soon! For now, message Dynamic Dazzle Bargain Basement on Facebook Messenger with "{PLAN_NAMES[pick]}, {BILLING_NAMES[bill].toLowerCase()}" and the email you sign in with. We'll turn your plan on, {TRIAL_DAYS}-day free trial included.</NovaSays>}
+            <button type="button" className="btn ghost" onClick={() => setPick(null)}>Close</button>
+          </div>
+        )}
+      </Sheet>
+    </div>
+  )
+}
