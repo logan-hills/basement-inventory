@@ -191,7 +191,8 @@ async function pullOrders(db: any, link: Link, dryRun: boolean, report: any) {
 
 async function availableOnline(link: Link, skuId: string) {
   const d = await gql(link.store_id, 'catalog', `query($l:String!,$s:String!){ inventoryCount(locationId:$l, skuId:$s, type:"AVAILABLE"){ quantity } }`, { l: link.location_id, s: skuId })
-  return Number(d.inventoryCount?.quantity ?? 0)
+  const c = d.inventoryCount; const rows = Array.isArray(c) ? c : c ? [c] : []  // GoDaddy answers with a list
+  return rows.reduce((n: number, r: any) => n + Number(r?.quantity ?? 0), 0)
 }
 
 /** The variation's own photo first, else the item's first shared photo (one with no variation). */
