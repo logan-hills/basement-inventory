@@ -1,0 +1,248 @@
+<!-- "Current Shows" section for dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML).
+     Shows who is LIVE right now on the Dynamic Dazzle Facebook Page, and the schedule of who is up next
+     (from NovaScan's shared live calendar, Eastern Time). Shop / Join buttons open the Facebook live in a
+     new tab so shoppers can comment to claim, same as always.
+     Data: Supabase Edge Function "website-shows" (public, names + times only). Refreshes every 30 seconds.
+     Preview with sample shows: add #demo-live or #demo-next to the page address.
+     Dynamic Dazzle branding only. Respects reduced motion. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .dds{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald:#1A9461;--emerald-hi:#22B074;--red:#E5384B;--card:#111;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       background:#000;color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;max-width:1160px;margin:0 auto;padding:18px 14px 34px;box-sizing:border-box}
+  .dds *{box-sizing:border-box}
+  .dds .head{text-align:center;margin:6px 0 24px}
+  .dds .eyebrow{letter-spacing:5px;font-weight:700;color:var(--emerald-hi);font-size:15px;text-transform:uppercase}
+  .dds h2{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(32px,5.2vw,52px);line-height:1.1;margin:6px 0 8px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold) 30%,#FFF3C8 48%,var(--gold) 62%,var(--gold-lo));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dds-shine 6s linear infinite}
+  .dds .sub{color:var(--muted);margin:0 auto;max-width:660px}
+
+  /* Spotlight: the live show, or who is next */
+  .dds .spot{position:relative;border-radius:26px;padding:3px;background:linear-gradient(135deg,var(--gold-lo),var(--gold-hi) 40%,var(--gold-lo));box-shadow:0 30px 80px -40px rgba(226,190,90,.8)}
+  .dds .spot.is-live{background:linear-gradient(135deg,#7d1420,var(--red) 35%,var(--gold) 70%,#7d1420);background-size:300% 300%;animation:dds-glow 5s ease infinite}
+  .dds .spot-in{background:radial-gradient(120% 120% at 0% 0%,#22190a 0%,#0c0c0c 55%);border-radius:23px;padding:30px 30px 28px;display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+  .dds .badge{display:inline-flex;align-items:center;gap:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;font-size:16px;padding:7px 16px;border-radius:999px;background:#2a2212;color:var(--gold-hi);border:1px solid var(--line)}
+  .dds .is-live .badge{background:var(--red);color:#fff;border-color:transparent}
+  .dds .badge i{width:12px;height:12px;border-radius:50%;background:currentColor}
+  .dds .is-live .badge i{background:#fff;animation:dds-pulse 1.4s infinite}
+  .dds .mono{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-family:Cinzel,Georgia,serif;font-weight:900;font-size:46px;color:#1B1405;
+       background:radial-gradient(circle at 30% 25%,#FFF3C8,var(--gold) 45%,var(--gold-lo));box-shadow:0 0 0 6px #0c0c0c,0 0 0 8px var(--gold-lo)}
+  .dds .is-live .mono{box-shadow:0 0 0 6px #0c0c0c,0 0 0 8px var(--red);animation:dds-ring 2s infinite}
+  .dds .who{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:clamp(28px,4vw,40px);line-height:1.15;margin:12px 0 2px;color:var(--text)}
+  .dds .what{font-size:22px;color:var(--gold-hi);font-weight:600}
+  .dds .when{color:var(--muted);margin-top:4px}
+  .dds .local{display:block;font-size:17px;color:#a99f88}
+  .dds .count{display:flex;gap:10px;margin:16px 0 4px;flex-wrap:wrap}
+  .dds .count div{min-width:84px;text-align:center;background:#000;border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+  .dds .count b{display:block;font-family:Cinzel,Georgia,serif;font-size:34px;line-height:1.1;color:var(--gold)}
+  .dds .count span{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .dds .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  .dds .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 26px;border-radius:999px;text-decoration:none;font-weight:700;font-size:20px;line-height:1.2;transition:transform .2s,box-shadow .2s}
+  .dds .btn:hover,.dds .btn:focus-visible{transform:translateY(-2px)}
+  .dds .btn:focus-visible{outline:3px solid var(--gold-hi);outline-offset:3px}
+  .dds .btn.gold{background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#1B1405;box-shadow:0 10px 26px -12px rgba(226,190,90,.95)}
+  .dds .btn.red{background:var(--red);color:#fff;box-shadow:0 10px 30px -10px rgba(229,56,75,.9)}
+  .dds .btn.ghost{border:2px solid var(--gold);color:var(--gold-hi);background:transparent}
+  .dds .hint{margin-top:12px;font-size:17px;color:var(--muted)}
+  .dds .hint b{color:var(--gold-hi)}
+  .dds .more-live{margin-top:14px;display:grid;gap:10px}
+
+  /* Schedule */
+  .dds h3{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:clamp(24px,3.4vw,32px);text-align:center;margin:40px 0 6px}
+  .dds .tz{text-align:center;color:var(--muted);font-size:17px;margin:0 0 18px}
+  .dds .day{margin:0 0 18px}
+  .dds .day-name{font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--emerald-hi);font-size:16px;margin:0 0 8px 6px}
+  .dds .row{display:grid;grid-template-columns:150px 1fr auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:10px;
+       opacity:0;translate:0 14px;transition:opacity .5s,translate .5s,border-color .25s}
+  .dds .row.in{opacity:1;translate:0 0}
+  .dds .row:hover{border-color:var(--gold)}
+  .dds .row .t{font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--gold);font-size:22px;line-height:1.2}
+  .dds .row .t small{display:block;font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-weight:600;font-size:15px;color:var(--muted)}
+  .dds .row .n{font-weight:700;font-size:21px;line-height:1.25}
+  .dds .row .s{color:var(--muted);font-size:18px}
+  .dds .row .btn{min-height:48px;padding:0 18px;font-size:17px}
+  .dds .row.starting{border-color:var(--red)}
+  .dds .empty{text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:20px;padding:26px 18px;color:var(--muted)}
+  .dds .skel{height:120px;border-radius:20px;background:linear-gradient(90deg,#141414,#222,#141414);background-size:200% 100%;animation:dds-skel 1.2s linear infinite;margin-bottom:10px}
+  .dds .foot{text-align:center;margin-top:24px}
+  .dds .stamp{display:block;color:#8c836f;font-size:14px;margin-top:10px}
+  .dds .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  @keyframes dds-shine{to{background-position:-220% 0}}
+  @keyframes dds-glow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+  @keyframes dds-pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+  @keyframes dds-ring{0%,100%{box-shadow:0 0 0 6px #0c0c0c,0 0 0 8px var(--red)}50%{box-shadow:0 0 0 6px #0c0c0c,0 0 0 14px rgba(229,56,75,.35)}}
+  @keyframes dds-skel{to{background-position:-200% 0}}
+
+  @media (max-width:760px){
+    .dds{padding:10px 8px 26px}
+    .dds .spot-in{grid-template-columns:1fr;text-align:center;padding:24px 18px;gap:12px}
+    .dds .mono{width:96px;height:96px;font-size:34px;margin:0 auto}
+    .dds .count,.dds .acts{justify-content:center}
+    .dds .count div{min-width:68px}.dds .count b{font-size:28px}
+    .dds .acts .btn{width:100%}
+    .dds .row{grid-template-columns:1fr;gap:6px;text-align:left}
+    .dds .row .btn{width:100%;margin-top:6px}
+  }
+  @media (prefers-reduced-motion:reduce){.dds *,.dds *::before,.dds *::after{animation:none!important;transition:none!important}.dds .row{opacity:1;translate:none}}
+</style>
+
+<section class="dds" aria-labelledby="dds-title">
+  <div class="head">
+    <div class="eyebrow">Watch · Shop · Comment</div>
+    <h2 id="dds-title">Current Shows</h2>
+    <p class="sub">Our sellers go live on the Dynamic Dazzle Facebook Page. See who's on right now, who's up next, and hop in to shop in the comments.</p>
+  </div>
+  <div id="dds-spot" aria-live="polite"><div class="skel" style="height:230px"></div></div>
+  <h3>Show Schedule</h3>
+  <p class="tz">All times are Eastern Time (ET). Each show runs about an hour and a half.</p>
+  <div id="dds-list"><div class="skel"></div><div class="skel"></div></div>
+  <div class="foot">
+    <a class="btn ghost" href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Follow us on Facebook so you never miss a show</a>
+    <span class="stamp" id="dds-stamp"></span>
+  </div>
+</section>
+
+<script>
+(function(){
+  var FEED='https://wmtqtprbgogeyjpaoauv.supabase.co/functions/v1/website-shows';
+  var PAGE='https://www.facebook.com/DynamicDazzleLQ';
+  var TZ='America/New_York';
+  var spot=document.getElementById('dds-spot'), list=document.getElementById('dds-list'), stamp=document.getElementById('dds-stamp');
+  var data=null, timer=null, nextAt=0;
+
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function safeUrl(u){return /^https:\/\/(www\.|m\.|web\.)?facebook\.com\//.test(u||'')?u:PAGE}
+  function fmt(iso,o,tz){return new Intl.DateTimeFormat('en-US',Object.assign({timeZone:tz||TZ},o)).format(new Date(iso))}
+  function time(iso){return fmt(iso,{hour:'numeric',minute:'2-digit'})}
+  function dayKey(iso){return fmt(iso,{year:'numeric',month:'2-digit',day:'2-digit'})}
+  function dayName(iso){
+    var k=dayKey(iso), now=Date.now();
+    if(k===dayKey(new Date(now).toISOString()))return 'Today';
+    if(k===dayKey(new Date(now+86400000).toISOString()))return 'Tomorrow';
+    return fmt(iso,{weekday:'long',month:'long',day:'numeric'});
+  }
+  var myTz=(Intl.DateTimeFormat().resolvedOptions().timeZone)||TZ;
+  function localNote(iso){
+    if(myTz===TZ||time(iso)===fmt(iso,{hour:'numeric',minute:'2-digit'},myTz))return '';
+    return '<span class="local">That’s '+esc(fmt(iso,{hour:'numeric',minute:'2-digit',timeZoneName:'short'},myTz))+' where you are</span>';
+  }
+  function initials(n){var p=String(n||'DD').replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/\s+/);return ((p[0]||'D')[0]+((p[1]||'')[0]||'')).toUpperCase()}
+  function gcal(s){
+    var f=function(i){return new Date(i).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z')};
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(s.title+' with '+s.seller+' (Dynamic Dazzle live)')+
+      '&dates='+f(s.starts_at)+'/'+f(s.ends_at)+'&details='+encodeURIComponent('Watch and shop in the comments: '+PAGE)+'&location='+encodeURIComponent(PAGE);
+  }
+
+  function liveCard(s,first){
+    var when=s.starts_at?('Started '+esc(time(s.starts_at))+' ET'+(s.ends_at?' · on until about '+esc(time(s.ends_at))+' ET':'')):'On the air right now';
+    return (first?'':'<div style="height:12px"></div>')+
+      '<div class="spot is-live"><div class="spot-in">'+
+        '<div class="mono" aria-hidden="true">'+esc(initials(s.seller))+'</div>'+
+        '<div><span class="badge"><i></i>Live now</span>'+
+          '<div class="who">'+esc(s.seller)+'</div>'+
+          '<div class="what">'+esc(s.title)+'</div>'+
+          '<div class="when">'+when+'</div>'+
+          '<div class="acts"><a class="btn red" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">▶ Join the live &amp; shop</a></div>'+
+          '<div class="hint">Shopping happens in the <b>comments</b>. Comment the claim word and the piece’s Live # (like <b>DD 4821</b>) to claim it.</div>'+
+        '</div></div></div>';
+  }
+  function nextCard(s){
+    var starting=s.state==='starting';
+    return '<div class="spot"><div class="spot-in">'+
+      '<div class="mono" aria-hidden="true">'+esc(initials(s.seller))+'</div>'+
+      '<div><span class="badge"><i></i>'+(starting?'Starting now':'Up next')+'</span>'+
+        '<div class="who">'+esc(s.seller)+'</div>'+
+        '<div class="what">'+esc(s.title)+'</div>'+
+        '<div class="when">'+esc(dayName(s.starts_at))+' at '+esc(time(s.starts_at))+' ET'+localNote(s.starts_at)+'</div>'+
+        (starting?'':'<div class="count" id="dds-count" role="timer" aria-label="Time until the show starts"></div>')+
+        '<div class="acts">'+
+          (starting?'<a class="btn red" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">▶ Go to the live</a>'
+                   :'<a class="btn gold" href="'+esc(gcal(s))+'" target="_blank" rel="noopener">🔔 Remind me</a>'+
+                    '<a class="btn ghost" href="'+esc(PAGE)+'" target="_blank" rel="noopener">Visit our Facebook Page</a>')+
+        '</div>'+
+      '</div></div></div>';
+  }
+  function idleCard(){
+    return '<div class="spot"><div class="spot-in">'+
+      '<div class="mono" aria-hidden="true">DD</div>'+
+      '<div><span class="badge"><i></i>Off the air</span>'+
+        '<div class="who">No one is live right now</div>'+
+        '<div class="what">New shows are added all the time.</div>'+
+        '<div class="acts"><a class="btn gold" href="'+esc(PAGE)+'" target="_blank" rel="noopener">Follow us for show alerts</a></div>'+
+      '</div></div></div>';
+  }
+
+  function tick(){
+    var el=document.getElementById('dds-count'); if(!el||!nextAt)return;
+    var ms=Math.max(0,nextAt-Date.now());
+    if(ms===0){load();return}
+    var d=Math.floor(ms/86400000),h=Math.floor(ms/3600000)%24,m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;
+    var parts=d>0?[[d,d===1?'Day':'Days'],[h,'Hours'],[m,'Mins']]:[[h,'Hours'],[m,'Mins'],[sec,'Secs']];
+    el.innerHTML=parts.map(function(p){return '<div><b>'+p[0]+'</b><span>'+p[1]+'</span></div>'}).join('');
+  }
+
+  function render(){
+    var live=(data&&data.live)||[], up=(data&&data.upcoming)||[];
+    nextAt=0;
+    if(live.length){ spot.innerHTML=live.map(function(s,i){return liveCard(s,i===0)}).join(''); }
+    else if(up.length){ spot.innerHTML=nextCard(up[0]); if(up[0].state!=='starting')nextAt=Date.parse(up[0].starts_at); tick(); }
+    else spot.innerHTML=idleCard();
+
+    var rows=up.slice(live.length?0:1);
+    if(!rows.length){
+      list.innerHTML='<div class="empty">'+(up.length?'That’s the only show booked so far. Check back soon for more!':'The schedule is being filled in. Follow our Facebook Page and you’ll hear the moment a show is booked.')+'</div>';
+    } else {
+      var html='',last='';
+      rows.forEach(function(s){
+        var k=dayName(s.starts_at);
+        if(k!==last){ if(last)html+='</div>'; html+='<div class="day"><div class="day-name">'+esc(k)+'</div>'; last=k; }
+        var starting=s.state==='starting';
+        html+='<div class="row'+(starting?' starting':'')+'">'+
+          '<div class="t">'+esc(time(s.starts_at))+'<small>to '+esc(time(s.ends_at))+' ET</small></div>'+
+          '<div><div class="n">'+esc(s.seller)+'</div><div class="s">'+esc(s.title)+'</div></div>'+
+          (starting?'<a class="btn red" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">Starting now</a>'
+                   :'<a class="btn ghost" href="'+esc(gcal(s))+'" target="_blank" rel="noopener" aria-label="Remind me about '+esc(s.seller)+' on '+esc(k)+'">🔔 Remind me</a>')+
+        '</div>';
+      });
+      list.innerHTML=html+'</div>';
+    }
+    reveal();
+    if(data&&data.updated_at)stamp.textContent='Updated '+fmt(data.updated_at,{hour:'numeric',minute:'2-digit'},myTz)+' · refreshes by itself';
+  }
+
+  function reveal(){
+    var rows=list.querySelectorAll('.row');
+    if(!('IntersectionObserver' in window)){[].forEach.call(rows,function(r){r.classList.add('in')});return}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1});
+    [].forEach.call(rows,function(r,i){r.style.transitionDelay=Math.min(i*60,400)+'ms';io.observe(r)});
+  }
+
+  function demo(kind){
+    var h=3600000, base=Date.now(), r=function(t){return new Date(Math.round(t/1800000)*1800000).toISOString()};
+    var up=[
+      {seller:'Kiki’s Closet',title:'Handbags & Holiday Glam',starts_at:r(base+3*h),ends_at:r(base+4.5*h),state:'upcoming',url:PAGE},
+      {seller:'The Basement with LaVerne',title:'Bargain Basement Bonanza',starts_at:r(base+25*h),ends_at:r(base+26.5*h),state:'upcoming',url:PAGE},
+      {seller:'Pretty Penny Finds',title:'Jewelry Under $10',starts_at:r(base+27*h),ends_at:r(base+28.5*h),state:'upcoming',url:PAGE},
+      {seller:'Glow Getter Beauty',title:'Makeup & Perfume Night',starts_at:r(base+50*h),ends_at:r(base+51.5*h),state:'upcoming',url:PAGE}
+    ];
+    return {live:kind==='live'?[{seller:'The Basement with LaVerne',title:'Friday Night Dazzle',starts_at:r(base-.5*h),ends_at:r(base+h),state:'live',url:PAGE}]:[],upcoming:up,updated_at:new Date().toISOString()};
+  }
+
+  function load(){
+    var m=(location.hash||'').match(/demo-(live|next)/)||((function(){try{return (top.location.hash||'').match(/demo-(live|next)/)}catch(e){return null}})());
+    if(m){data=demo(m[1]);render();return}
+    fetch(FEED,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&!j.error){data=j;render()}else if(!data)fail()}).catch(function(){if(!data)fail()});
+  }
+  function fail(){
+    spot.innerHTML=idleCard();
+    list.innerHTML='<div class="empty">We couldn’t load the schedule just now. Our Facebook Page always has the latest shows.</div>';
+  }
+
+  load();
+  setInterval(load,30000);
+  setInterval(tick,1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script>
