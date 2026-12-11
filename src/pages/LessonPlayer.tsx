@@ -6,7 +6,8 @@ import type { NovaMove } from '../components/novaMotion'
 import { LESSONS, COURSES, GRADED, INTERACTIVE, lessonById, lessonMinutes, lessonTone, type Lesson, type Screen, type Slide, type Video, type Visual } from '../lessons'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
-import { hasAcademy } from '../lib/plan'
+import { can, hasCourses, lessonFeature } from '../lib/plan'
+import { Upgrade } from '../components/PlanGate'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import AcademyLocked from '../components/AcademyLocked'
 import { Certificate, CertificateWindow, Medal } from '../components/Certificate'
@@ -534,7 +535,8 @@ function Player({ id }: { id?: string }) {
     return () => stopNarration()
   }, [lesson, voiceOn, finished])
 
-  if (!hasAcademy(shop?.plan)) return <AcademyLocked />
+  if (lesson?.kind === 'course' && !hasCourses(shop?.plan)) return <AcademyLocked />
+  if (lesson && lesson.kind !== 'course' && !can(shop?.plan, lessonFeature(lesson.id))) return <Upgrade need={lessonFeature(lesson.id)} />
   if (!lesson) return <div className="stack"><h1>Lesson not found</h1><Link to="/lessons" className="btn ghost self-start">All lessons</Link></div>
 
   const isCourse = lesson.kind === 'course'

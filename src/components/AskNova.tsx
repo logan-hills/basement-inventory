@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Nova, NovaSays, burst, type NovaMood, type NovaMove } from './Nova'
 import Sheet from './Sheet'
 import type { Answer } from '../lib/novaBrain'
-import { hasAcademy } from '../lib/plan'
+import { can, lessonFeature } from '../lib/plan'
 import { useSession } from '../lib/session'
 
 /* Ask Nova: Nova floats in the corner of every screen. Tap her to ask how to do anything in the
@@ -160,7 +160,7 @@ export default function AskNova() {
     setGuide({ ...guide, i: Math.min(guide.i + 1, guide.steps.length - 1) })
   }
 
-  const academy = hasAcademy(shop?.plan) && !isTeam
+  const academy = !isTeam
   const compact = FORM_ON.some(r => r.test(pathname))
   const first = guide && guide.i === 0 && guide.route && guide.steps[0].startsWith('Open ')
   return (
@@ -217,7 +217,7 @@ export default function AskNova() {
                   <div className="ask-nova-go">
                     {a.steps && a.steps.length > 1 && <button className="btn primary small" onClick={() => startGuide(a)}>Show me step by step</button>}
                     {a.route && <Link className="btn ghost small" to={a.route.to} onClick={() => setOpen(false)}>{a.route.label}</Link>}
-                    {academy && a.lessonId && <Link className="btn ghost small" to={`/lessons/${a.lessonId}`} onClick={() => setOpen(false)}>Take the lesson</Link>}
+                    {academy && a.lessonId && can(shop?.plan, lessonFeature(a.lessonId)) && <Link className="btn ghost small" to={`/lessons/${a.lessonId}`} onClick={() => setOpen(false)}>Take the lesson</Link>}
                   </div>
                 </article>
               ))}
