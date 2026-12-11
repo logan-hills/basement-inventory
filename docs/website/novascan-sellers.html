@@ -74,6 +74,49 @@
   .nsx .links a { overflow-wrap:anywhere; }
   .nsx .soon { display:inline-block; background:#2A2A2A; color:var(--muted); font-size:14px; font-weight:700; border-radius:999px; padding:2px 10px; margin-left:6px; }
 
+
+  /* Motion: gentle and slow. Everything holds still for people who ask their device for less motion. */
+  .nsx .rv { opacity:0; transform:translateY(26px); transition:opacity .9s ease, transform .9s ease; }
+  .nsx .rv.in { opacity:1; transform:none; }
+  .nsx .grid .rv:nth-child(2), .nsx .plans .rv:nth-child(2), .nsx .pillars .rv:nth-child(2) { transition-delay:.12s; }
+  .nsx .grid .rv:nth-child(3), .nsx .plans .rv:nth-child(3), .nsx .pillars .rv:nth-child(3) { transition-delay:.24s; }
+  .nsx .grid .rv:nth-child(4), .nsx .plans .rv:nth-child(4) { transition-delay:.36s; }
+  .nsx .plans .rv:nth-child(5) { transition-delay:.48s; }
+  .nsx .card, .nsx .plan, .nsx .links a, .nsx ol.steps li { transition:transform .35s ease, border-color .35s ease, box-shadow .35s ease; }
+  .nsx .card:hover, .nsx .plan:hover, .nsx .links a:hover, .nsx ol.steps li:hover { transform:translateY(-4px); border-color:var(--gold); box-shadow:0 14px 34px -18px rgba(226,190,90,.6); }
+  .nsx .hero img { animation:nsxFloat 6s ease-in-out infinite; }
+  @keyframes nsxFloat { 50% { transform:translateY(-8px); } }
+  .nsx .word .n { background:linear-gradient(100deg,#C9A240 20%,#FFE9A8 45%,#E2BE5A 60%,#C9A240 80%); background-size:250% 100%;
+                  -webkit-background-clip:text; background-clip:text; color:transparent; animation:nsxShine 7s linear infinite; padding-right:6px; }
+  @keyframes nsxShine { from { background-position:100% 0; } to { background-position:-150% 0; } }
+
+  .nsx .mission { border:1px solid var(--line); border-radius:22px; padding:28px 20px; background:radial-gradient(70% 80% at 50% 45%, rgba(226,190,90,.10), transparent 70%), #0F0F0F; }
+  .nsx .net { display:block; width:100%; max-width:620px; height:auto; margin:8px auto 6px; overflow:visible; }
+  .nsx .net line { stroke:var(--gold); stroke-width:1.6; opacity:.55; stroke-dasharray:420; stroke-dashoffset:420; }
+  .nsx .net.in line { animation:nsxDraw 1.8s ease forwards; }
+  .nsx .net line.link2 { stroke:var(--emerald-hi); opacity:.45; }
+  @keyframes nsxDraw { to { stroke-dashoffset:0; } }
+  .nsx .net .spark { fill:#FFE9A8; opacity:0; }
+  .nsx .net.in .spark { opacity:1; }
+  .nsx .net .node { cursor:pointer; }
+  .nsx .net .node circle { fill:#141414; stroke:var(--gold); stroke-width:2.5; transition:fill .3s, stroke .3s; }
+  .nsx .net .node text { fill:var(--text); font:600 17px 'Source Sans 3',sans-serif; text-anchor:middle; pointer-events:none; }
+  .nsx .net .node .em { font-size:24px; }
+  .nsx .net .node:hover circle, .nsx .net .node.on circle { fill:#22311F; stroke:var(--emerald-hi); }
+  .nsx .net .hub circle { fill:#141414; stroke:var(--gold); stroke-width:3; }
+  .nsx .net .hub .ring { fill:none; stroke:var(--gold); opacity:.5; animation:nsxRing 3.6s ease-out infinite; transform-origin:310px 230px; }
+  @keyframes nsxRing { from { transform:scale(1); opacity:.5; } to { transform:scale(1.9); opacity:0; } }
+  .nsx .netsay { min-height:3.2em; text-align:center; font-size:21px; max-width:640px; margin:0 auto; transition:opacity .3s; }
+  .nsx .netsay b { color:var(--gold); }
+  .nsx .pillars { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-top:22px; }
+  @media (prefers-reduced-motion: reduce) {
+    .nsx .rv { opacity:1; transform:none; transition:none; }
+    .nsx .hero img, .nsx .word .n, .nsx .net .hub .ring { animation:none; }
+    .nsx .net line { stroke-dashoffset:0; animation:none !important; }
+    .nsx .net .spark { display:none; }
+    .nsx .card:hover, .nsx .plan:hover, .nsx .links a:hover, .nsx ol.steps li:hover { transform:none; }
+  }
+
   @media (max-width:640px) {
     .nsx { font-size:19px; padding:20px 12px 34px; }
     .nsx h2 { font-size:28px; }
@@ -97,26 +140,45 @@
     <p class="note">Every paid plan starts with a free 7-day trial. Start on the free Basic plan and grow when you're ready.</p>
   </div>
 
+
+  <section class="mission rv">
+    <div class="eyebrow" style="text-align:center">Our mission</div>
+    <h2 style="text-align:center">We rise together</h2>
+    <p class="lead" style="text-align:center;max-width:760px;margin:0 auto 6px">Dynamic Dazzle is building a network of sellers who share the stage, swap what works, and lift each other higher. NovaScan is the toolkit that keeps every seller in the network organized and ready to shine.</p>
+    <svg class="net" viewBox="0 -10 620 480" role="img" aria-label="A network of sellers connected to Dynamic Dazzle and to each other">
+      <line x1="310" y1="230" x2="310" y2="55" style="animation-delay:0.00s"/><line class="link2" x1="310" y1="55" x2="499" y2="142" style="animation-delay:0.90s"/><line x1="310" y1="230" x2="499" y2="142" style="animation-delay:0.15s"/><line class="link2" x1="499" y1="142" x2="499" y2="318" style="animation-delay:1.05s"/><line x1="310" y1="230" x2="499" y2="318" style="animation-delay:0.30s"/><line class="link2" x1="499" y1="318" x2="310" y2="405" style="animation-delay:1.20s"/><line x1="310" y1="230" x2="310" y2="405" style="animation-delay:0.45s"/><line class="link2" x1="310" y1="405" x2="121" y2="318" style="animation-delay:1.35s"/><line x1="310" y1="230" x2="121" y2="318" style="animation-delay:0.60s"/><line class="link2" x1="121" y1="318" x2="121" y2="142" style="animation-delay:1.50s"/><line x1="310" y1="230" x2="121" y2="142" style="animation-delay:0.75s"/><line class="link2" x1="121" y1="142" x2="310" y2="55" style="animation-delay:1.65s"/>
+      <circle class="spark" r="3.5"><animateMotion dur="3.2s" begin="1.5s" repeatCount="indefinite" path="M310,230 L310,55"/></circle><circle class="spark" r="3.5"><animateMotion dur="3.6s" begin="2.0s" repeatCount="indefinite" path="M310,230 L499,142"/></circle><circle class="spark" r="3.5"><animateMotion dur="4.0s" begin="2.5s" repeatCount="indefinite" path="M310,230 L499,318"/></circle><circle class="spark" r="3.5"><animateMotion dur="4.4s" begin="3.0s" repeatCount="indefinite" path="M310,230 L310,405"/></circle><circle class="spark" r="3.5"><animateMotion dur="4.8s" begin="3.5s" repeatCount="indefinite" path="M310,230 L121,318"/></circle><circle class="spark" r="3.5"><animateMotion dur="5.2s" begin="4.0s" repeatCount="indefinite" path="M310,230 L121,142"/></circle>
+      <g class="hub"><circle class="ring" cx="310" cy="230" r="46"/><circle cx="310" cy="230" r="46"/><text x="310" y="240" style="font-size:30px;text-anchor:middle">👑</text></g>
+      <g class="node" tabindex="0" role="button" data-say="Book lives on <b>one shared Dynamic Dazzle Page</b>, so every seller is seen by a bigger crowd than one shop could reach alone." data-t="Share the stage"><circle cx="310" cy="55" r="30"/><text class="em" x="310" y="63">💄</text><text x="310" y="15">Share the stage</text></g><g class="node" tabindex="0" role="button" data-say="Sellers trade what works: <b>pricing, packing, themes and shout-outs</b>. Your win becomes everyone's lesson." data-t="Swap tips"><circle cx="499" cy="142" r="30"/><text class="em" x="499" y="150">🤝</text><text x="499" y="102">Swap tips</text></g><g class="node" tabindex="0" role="button" data-say="<b>Orientation classes and Dazzle University</b> mean nobody has to figure it out alone." data-t="Learn together"><circle cx="499" cy="318" r="30"/><text class="em" x="499" y="326">🎓</text><text x="499" y="370">Learn together</text></g><g class="node" tabindex="0" role="button" data-say="We <b>share each other's lives</b>, tag each other, and send our buyers to sisters in the network." data-t="Cheer each other on"><circle cx="310" cy="405" r="30"/><text class="em" x="310" y="413">📣</text><text x="310" y="457">Cheer each other on</text></g><g class="node" tabindex="0" role="button" data-say="Top sellers become <b>Nova Ambassadors</b> and help the next seller rise." data-t="Grow as a family"><circle cx="121" cy="318" r="30"/><text class="em" x="121" y="326">👑</text><text x="121" y="370">Grow as a family</text></g><g class="node" tabindex="0" role="button" data-say="Every tool in NovaScan was built by live sellers, <b>for live sellers</b>." data-t="Built by sellers"><circle cx="121" cy="142" r="30"/><text class="em" x="121" y="150">💚</text><text x="121" y="102">Built by sellers</text></g>
+    </svg>
+    <p class="netsay" id="nsx-say" aria-live="polite">Tap any circle to see how we help each other grow.</p>
+    <div class="pillars">
+      <div class="card rv"><b>One stage, many sellers</b>Our shared live calendar puts your shop in front of the whole Dynamic Dazzle crowd.</div>
+      <div class="card rv"><b>No one figures it out alone</b>Live orientation, step-by-step lessons and a community that answers questions.</div>
+      <div class="card rv"><b>Your success lifts us all</b>When one seller grows, the buyers, ideas and energy flow back to everyone.</div>
+    </div>
+  </section>
+
   <section>
     <div class="eyebrow">Small business for small business</div>
-    <h2>Why sellers love NovaScan</h2>
+    <h2 class="rv">Why sellers love NovaScan</h2>
     <p class="lead">We built NovaScan for our own lives first. It does the busy work so you can do what you do best: shine on camera.</p>
     <div class="grid">
-      <div class="card"><span class="icon">💬</span><b>A comment bot that keeps up</b>It watches your live comments, catches every "sold", and lists who bought what. No more scrolling back through the replay.</div>
-      <div class="card"><span class="icon">🏷️</span><b>Live numbers and tags</b>Every piece gets its own Live # and a printed tag. Your buyers comment the number, and you always know exactly which item they mean.</div>
-      <div class="card"><span class="icon">📷</span><b>Your phone is the scanner</b>Scan tags with your phone or iPad camera for free. USB and Bluetooth scanners work too, if you have one.</div>
-      <div class="card"><span class="icon">📦</span><b>Know where everything is</b>Put stock away in bins like a real warehouse. Scan a tag to find any piece in seconds.</div>
-      <div class="card"><span class="icon">✨</span><b>Get ready for live, step by step</b>Pick what you'll sell, check prices, pull one of each, and make a poster that fits your theme for the day.</div>
-      <div class="card"><span class="icon">✅</span><b>Pack every box right</b>Scan the item, then the buyer's box label. NovaScan stops you if it's the wrong box, so every customer gets the right things.</div>
-      <div class="card"><span class="icon">👑</span><b>Customers and money in one place</b>Names, addresses, orders and sales reports, kept private to your shop. No other seller can ever see your stock or customers.</div>
-      <div class="card"><span class="icon">🎓</span><b>Learn as you go</b>Short, friendly lessons for every feature, taught by Nova the handbag. Live orientation classes, too.</div>
+      <div class="card rv"><span class="icon">💬</span><b>A comment bot that keeps up</b>It watches your live comments, catches every "sold", and lists who bought what. No more scrolling back through the replay.</div>
+      <div class="card rv"><span class="icon">🏷️</span><b>Live numbers and tags</b>Every piece gets its own Live # and a printed tag. Your buyers comment the number, and you always know exactly which item they mean.</div>
+      <div class="card rv"><span class="icon">📷</span><b>Your phone is the scanner</b>Scan tags with your phone or iPad camera for free. USB and Bluetooth scanners work too, if you have one.</div>
+      <div class="card rv"><span class="icon">📦</span><b>Know where everything is</b>Put stock away in bins like a real warehouse. Scan a tag to find any piece in seconds.</div>
+      <div class="card rv"><span class="icon">✨</span><b>Get ready for live, step by step</b>Pick what you'll sell, check prices, pull one of each, and make a poster that fits your theme for the day.</div>
+      <div class="card rv"><span class="icon">✅</span><b>Pack every box right</b>Scan the item, then the buyer's box label. NovaScan stops you if it's the wrong box, so every customer gets the right things.</div>
+      <div class="card rv"><span class="icon">👑</span><b>Customers and money in one place</b>Names, addresses, orders and sales reports, kept private to your shop. No other seller can ever see your stock or customers.</div>
+      <div class="card rv"><span class="icon">🎓</span><b>Learn as you go</b>Short, friendly lessons for every feature, taught by Nova the handbag. Live orientation classes, too.</div>
     </div>
   </section>
 
   <section>
     <div class="eyebrow">Getting started</div>
-    <h2>How to sign up</h2>
-    <ol class="steps">
+    <h2 class="rv">How to sign up</h2>
+    <ol class="steps rv">
       <li><b>Open NovaScan.</b> Go to <a href="https://logan-hills.github.io/basement-inventory/" target="_blank" rel="noopener">the NovaScan app</a> on your phone or computer, then tap <b>"New here? Create an account."</b></li>
       <li><b>Confirm your email.</b> We'll send you an email from NovaScan. Tap the button inside it to confirm your account.</li>
       <li><b>Name your shop and pick a plan.</b> Sign in, tell us your shop's name, and choose a plan. Basic is free. Paid plans start with a 7-day free trial.</li>
@@ -127,7 +189,7 @@
 
   <section id="nsx-plans">
     <div class="eyebrow">Plans and prices</div>
-    <h2>Pick the plan that fits your shop</h2>
+    <h2 class="rv">Pick the plan that fits your shop</h2>
     <p>Each plan includes everything in the plans before it.</p>
     <div class="switch" role="group" aria-label="How often you pay">
       <button type="button" data-bill="month" aria-pressed="true">Monthly</button>
@@ -135,32 +197,32 @@
       <button type="button" data-bill="year" aria-pressed="false">Yearly <span class="save">save 20%</span></button>
     </div>
     <div class="plans">
-      <div class="plan">
+      <div class="plan rv">
         <div class="pname">Basic</div>
         <div class="price">Free</div>
         <div class="per">always</div>
         <ul><li>Your seller profile</li><li>Book lives on the shared Dynamic Dazzle calendar</li><li>Orientation lessons</li><li>Free giveaways tool</li></ul>
       </div>
-      <div class="plan">
+      <div class="plan rv">
         <div class="pname">Bot Only</div>
         <div class="price" data-p="bot">$14.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Basic, plus:</li><li>The live comment bot</li><li>Your bot sales report</li></ul>
       </div>
-      <div class="plan">
+      <div class="plan rv">
         <div class="pname">Gem</div>
         <div class="price" data-p="gem">$19.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Bot Only, plus:</li><li>Full inventory system</li><li>Live #s, tags and scanning</li><li>Bins and put-away</li></ul>
       </div>
-      <div class="plan star">
+      <div class="plan star rv">
         <span class="badge">Recommended</span>
         <div class="pname">Crown</div>
         <div class="price" data-p="crown">$24.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Gem, plus:</li><li>Get ready for live</li><li>Orders, pick and pack</li><li>Customers and sales reports</li></ul>
       </div>
-      <div class="plan">
+      <div class="plan rv">
         <div class="pname">Empire</div>
         <div class="price" data-p="empire">$29.99</div>
         <div class="per" data-per>a month</div>
@@ -172,7 +234,7 @@
 
   <section>
     <div class="eyebrow">Questions</div>
-    <h2>Frequently asked questions</h2>
+    <h2 class="rv">Frequently asked questions</h2>
     <details><summary>Do I need to buy a scanner or printer?</summary><p>No. Your phone or iPad camera works as a free scanner. If you'd like a scanner or label printer, our Recommended gear page lists the ones we use and trust.</p></details>
     <details><summary>Does it work on my phone?</summary><p>Yes. NovaScan works in the web browser on iPhone, Android, iPad and computers, with big, easy-to-read buttons. An iPhone app is on its way to the App Store.</p></details>
     <details><summary>Can other sellers see my inventory or customers?</summary><p>Never. Every shop is private. Other sellers can't see your stock, customers or sales. The only time anyone sees your products is during your own live.</p></details>
@@ -185,8 +247,8 @@
 
   <section>
     <div class="eyebrow">Resources</div>
-    <h2>Helpful links</h2>
-    <div class="links">
+    <h2 class="rv">Helpful links</h2>
+    <div class="links rv">
       <a href="https://logan-hills.github.io/basement-inventory/" target="_blank" rel="noopener"><b>Open NovaScan</b>Sign in, or create your free account.</a>
       <a href="https://logan-hills.github.io/basement-inventory/#/plans" target="_blank" rel="noopener"><b>Compare plans</b>Every feature, plan by plan.</a>
       <a href="https://logan-hills.github.io/basement-inventory/#/gear" target="_blank" rel="noopener"><b>Recommended gear</b>The scanners, printers and labels we use.</a>
@@ -219,5 +281,26 @@
   root.querySelectorAll('a[href="#nsx-plans"]').forEach(function (a) {
     a.addEventListener('click', function (e) { e.preventDefault(); document.getElementById('nsx-plans').scrollIntoView({ behavior: 'smooth' }); });
   });
+
+  // Gentle reveal as each part scrolls into view.
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var targets = root.querySelectorAll('.rv, .net');
+  if (reduce || !('IntersectionObserver' in window)) { targets.forEach(function (el) { el.classList.add('in'); }); }
+  else {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.15 });
+    targets.forEach(function (el) { io.observe(el); });
+    setTimeout(function () { targets.forEach(function (el) { el.classList.add('in'); }); }, 6000); // never leave anything hidden
+  }
+  // Seller network: tap or hover a circle to hear how we help each other.
+  var say = document.getElementById('nsx-say');
+  var nodes = root.querySelectorAll('.net .node');
+  function pick(n) { nodes.forEach(function (o) { o.classList.toggle('on', o === n); }); say.innerHTML = '<b>' + n.getAttribute('data-t') + ':</b> ' + n.getAttribute('data-say'); }
+  nodes.forEach(function (n) {
+    n.addEventListener('click', function () { pick(n); });
+    n.addEventListener('mouseenter', function () { pick(n); });
+    n.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(n); } });
+  });
+  if (!reduce) { var k = 0; var tour = setInterval(function () { if (root.querySelector('.net .node:hover')) return; pick(nodes[k % nodes.length]); k++; }, 4500);
+    root.querySelector('.net').addEventListener('click', function () { clearInterval(tour); }); }
 })();
 </script>
