@@ -100,3 +100,43 @@ export async function loadFreeChoices(): Promise<{ id: string; name: string; lab
     photo: [...(v.item?.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort)[0]?.path ?? null,
   })).sort((a, b) => b.inStock - a.inStock || a.name.localeCompare(b.name))
 }
+
+// ---------- Claims for numbers not on file ----------
+/** A line for a Live # that isn't in inventory (not a free #100 spot) and hasn't been packed: not a real sale. */
+export const isNotOnFileLine = (l: OrderLine) => !l.variant_id && !isFree(l.live_number) && l.picked === 0
+
+/** What a cleanup would remove from these orders: the lines, the orders left empty, and buyers left with no orders. */
+export function notOnFilePlan(orders: Order[]) {
+  const live = orders.filter(o => o.status === 'open' || o.status === 'picking')
+  const hits = live.flatMap(o => o.lines.filter(isNotOnFileLine).map(l => ({ order: o, line: l })))
+  const emptied = live.filter(o => o.lines.length > 0 && o.lines.every(isNotOnFileLine))
+  return { hits, emptied }
+}
+
+/** Removes the not-on-file lines, fixes order totals, deletes orders left with nothing in them,
+    and deletes a buyer whose only orders were those (they never bought anything real).
+    Returns how many customers were removed. */
+export async function removeNotOnFile(orders: Order[]): Promise<number> {
+  const { hits, emptied } = notOnFilePlan(orders)
+  if (!hits.length) return 0
+  const { error } = await supabase.from('order_lines').delete().in('id', hits.map(h => h.line.id))
+  if (error) throw error
+  const touched = [...new Set(hits.map(h => h.order))]
+  for (const o of touched) {
+    if (emptied.includes(o)) continue
+    const keep = o.lines.filter(l => !isNotOnFileLine(l))
+    await supabase.from('orders').update({ total: keep.reduce((s, l) => s + Number(l.price ?? 0) * l.qty, 0), status: keep.every(l => lineRemaining(l) === 0) ? 'packed' : o.status }).eq('id', o.id)
+  }
+  if (emptied.length) {
+    const { error: oErr } = await supabase.from('orders').delete().in('id', emptied.map(o => o.id))
+    if (oErr) throw oErr
+  }
+  // A buyer whose every order is gone only ever claimed numbers that don't exist: take them off the customer list.
+  const custIds = [...new Set(emptied.map(o => o.customer?.id).filter(Boolean))] as string[]
+  let removed = 0
+  for (const id of custIds) {
+    const { count } = await supabase.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', id)
+    if (count === 0) { const { error: cErr } = await supabase.from('customers').delete().eq('id', id); if (!cErr) removed++ }
+  }
+  return removed
+}

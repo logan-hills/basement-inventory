@@ -1,7 +1,10 @@
 import Shortcuts from '../components/Shortcuts'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { loadOrders, orderPicked, orderRemaining, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
+import { loadOrders, notOnFilePlan, orderPicked, orderRemaining, orderUnits, removeNotOnFile, STATUS_LABEL, type Order } from '../lib/orders'
+import { showLive } from '../lib/liveNumbers'
+import Sheet from '../components/Sheet'
+import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { customerMissing, nameParts } from '../lib/customers'
 
@@ -28,6 +31,10 @@ export default function Orders() {
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [q, setQ] = useState('')
+  const toast = useToast()
+  const [cleanOpen, setCleanOpen] = useState(false)
+  const [cleaning, setCleaning] = useState(false)
+  const [reload, setReload] = useState(0)
   // How the list is sorted. Picking and box labels follow the same order, so labels come out in the order you see.
   const [sort, setSort] = useState<SortKey>(() => { try { const v = localStorage.getItem('ordersSort') as SortKey; return v && v in SORTS ? v : 'name' } catch { return 'name' } })
   useEffect(() => { try { localStorage.setItem('ordersSort', sort) } catch { /* ignore */ } }, [sort])
@@ -36,7 +43,19 @@ export default function Orders() {
     setOrders(null); setSel(new Set())
     const t = TABS.find(x => x.key === tab)!
     loadOrders({ status: t.status ? [...t.status] : undefined }).then(setOrders)
-  }, [tab])
+  }, [tab, reload])
+  // Claims for Live #s that aren't in your inventory: not real sales, so they come off the orders.
+  const ghost = useMemo(() => notOnFilePlan(orders ?? []), [orders])
+
+  async function cleanUp() {
+    setCleaning(true)
+    try {
+      const gone = await removeNotOnFile(orders ?? [])
+      toast(`Removed ${ghost.hits.length} claim${ghost.hits.length === 1 ? '' : 's'} for numbers not on file${ghost.emptied.length ? `, ${ghost.emptied.length} empty order${ghost.emptied.length === 1 ? '' : 's'}` : ''}${gone ? ` and ${gone} customer${gone === 1 ? '' : 's'} with nothing else` : ''}.`, { kind: 'ok' })
+      setCleanOpen(false); setReload(r => r + 1)
+    } catch (e: any) { toast(e.message ?? 'That didn’t work. Try again.', { kind: 'bad' }) }
+    setCleaning(false)
+  }
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -61,6 +80,28 @@ export default function Orders() {
       </div>
 
       <Shortcuts area="orders" title="After the pick" />
+
+      {ghost.hits.length > 0 && (
+        <div className="warn-box row-between wrap-gap">
+          <span><b>{ghost.hits.length} claim{ghost.hits.length === 1 ? ' is' : 's are'} for a number not on file.</b> Those Live #s aren't in your inventory, so they aren't real sales.</span>
+          <button className="btn gold" onClick={() => setCleanOpen(true)}>Review and remove</button>
+        </div>
+      )}
+      <Sheet open={cleanOpen} onClose={() => setCleanOpen(false)} title="Remove claims not on file">
+        <div className="stack">
+          <p className="muted">These numbers aren't in your inventory. Removing them takes them off the orders and pick list. Nothing in your stock changes.</p>
+          <ul className="plain-list">
+            {ghost.hits.map(({ order, line }) => (
+              <li key={line.id}><b className="gold">#{line.live_number ? showLive(line.live_number) : '—'}</b> {line.description ?? ''} · {order.customer?.name ?? order.code}{line.qty > 1 ? ` ×${line.qty}` : ''}</li>
+            ))}
+          </ul>
+          {ghost.emptied.length > 0 && <p className="small warn-text">{ghost.emptied.length} order{ghost.emptied.length === 1 ? ' has' : 's have'} nothing else in {ghost.emptied.length === 1 ? 'it' : 'them'}, so {ghost.emptied.length === 1 ? 'it goes' : 'they go'} too ({ghost.emptied.map(o => o.customer?.name ?? o.code).join(', ')}). A buyer with no other orders comes off your customer list.</p>}
+          <div className="row-gap">
+            <button className="btn gold big" disabled={cleaning} onClick={cleanUp}>{cleaning ? 'Removing…' : `Remove ${ghost.hits.length}`}</button>
+            <button className="btn ghost big" onClick={() => setCleanOpen(false)}>Keep them</button>
+          </div>
+        </div>
+      </Sheet>
 
       <div className="row-gap">
         <div className="seg" role="tablist">
