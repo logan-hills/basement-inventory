@@ -6,6 +6,8 @@ import FreeChooser from '../components/FreeChooser'
 import { addressLines, isOpenFreeLine, lineRemaining, unchooseFreeItem, loadOrderByCode, orderRemaining, STATUS_LABEL, type Order, type OrderLine } from '../lib/orders'
 import { money } from '../lib/data'
 import { isFree, showLive } from '../lib/liveNumbers'
+import CustomerEditor from '../components/CustomerEditor'
+import { addressBlock, customerMissing } from '../lib/customers'
 
 export default function OrderDetail() {
   const { code } = useParams()
@@ -14,6 +16,7 @@ export default function OrderDetail() {
   const [units, setUnits] = useState<any[]>([])
   const [tracking, setTracking] = useState('')
   const [choosing, setChoosing] = useState<OrderLine | null>(null)
+  const [editCust, setEditCust] = useState(false)
 
   const load = useCallback(async () => {
     const o = await loadOrderByCode(code!)
@@ -35,6 +38,22 @@ export default function OrderDetail() {
     load()
   }
 
+  async function customerSaved(saved: Record<string, any>) {
+    // A brand-new customer gets tied to this order.
+    if (order && !order.customer && saved.id) {
+      const { error } = await supabase.from('orders').update({ customer_id: saved.id }).eq('id', order.id)
+      if (error) toast(error.message, { kind: 'bad' })
+    }
+    setEditCust(false)
+    load()
+  }
+
+  async function copyAddress() {
+    if (!order?.customer) return
+    try { await navigator.clipboard.writeText(addressBlock(order.customer, addressLines(order.customer))); toast('Address copied. Paste it into Pirate Ship.', { kind: 'ok' }) }
+    catch { toast('Couldn’t copy on this device. Press and hold the address to copy it.', { kind: 'bad' }) }
+  }
+
   if (order === undefined) return <p className="muted">Loading…</p>
   if (order === null) return <div className="empty card"><b>No order with ID {code}</b><Link to="/orders" className="btn ghost">All orders</Link></div>
 
@@ -54,6 +73,7 @@ export default function OrderDetail() {
         </div>
       </div>
 
+      <CustomerEditor open={editCust} customer={c} onClose={() => setEditCust(false)} onSaved={customerSaved} />
       <FreeChooser line={choosing} buyer={c?.name ?? 'this buyer'} onClose={() => setChoosing(null)} onChosen={() => { setChoosing(null); load() }} />
 
       <div className="detail-layout">
@@ -90,12 +110,26 @@ export default function OrderDetail() {
         </div>
         <div className="stack">
           <div className="card stack">
-            <span className="eyebrow">Customer</span>
-            <b className="big-text">{c?.name ?? '—'}</b>
-            {c?.handle && <span className="muted">{c.handle}</span>}
-            {addressLines(c).map((a, i) => <span key={i}>{a}</span>)}
-            {c?.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
-            {c?.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>}
+            <span className="eyebrow">Customer · ship to</span>
+            {c ? (
+              <>
+                <b className="big-text">{c.name}</b>
+                {c.handle && c.handle !== c.name && <span className="muted">Facebook: {c.handle}</span>}
+                <div className="ship-to">{addressLines(c).length ? addressLines(c).map((a, i) => <span key={i}>{a}</span>) : <span className="muted">No address yet</span>}</div>
+                {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+                {c.phone && <a href={`tel:${c.phone}`}>{c.phone}</a>}
+                {customerMissing(c).length > 0 && <p className="warn-box">Missing {customerMissing(c).join(', ')}. Add it before you ship.</p>}
+                <div className="row-gap">
+                  <button className="btn gold" onClick={() => setEditCust(true)}>{customerMissing(c).length ? 'Add details' : 'Edit details'}</button>
+                  {addressLines(c).length > 0 && <button className="btn ghost" onClick={copyAddress}>Copy address</button>}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="muted">No customer on this order yet.</p>
+                <button className="btn gold self-start" onClick={() => setEditCust(true)}>+ Add customer</button>
+              </>
+            )}
           </div>
           <div className="card stack">
             <span className="eyebrow">Shipping</span>
