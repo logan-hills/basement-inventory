@@ -38,6 +38,7 @@ export const SHORTCUTS = {
   orders: [
     { to: '/leftovers', label: 'Put away leftovers', hint: 'Unsold live samples back in their bins', icon: 'scan' },
     { to: '/shipping', label: 'Shipping', hint: 'Pirate Ship file and tracking', icon: 'truck' },
+    { to: '/box-audit', label: 'Box audit', hint: 'Optional: double check a box before shipping', icon: 'audit' },
     { to: '/customers', label: 'Customers', hint: 'Who bought what', icon: 'users' },
     { to: '/reports', label: 'Money', hint: 'Sales, profit, reports', icon: 'dollar' },
   ],

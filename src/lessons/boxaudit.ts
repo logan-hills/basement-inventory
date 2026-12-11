@@ -1,0 +1,145 @@
+import type { Lesson } from './types'
+
+const lesson: Lesson = {
+  id: 'boxaudit', title: 'Double check a box with Box audit', track: 'Pack and ship', icon: 'audit',
+  why: 'An optional last look inside a customer\'s box, so the right pieces (and only the right pieces) go out the door.',
+  outcomes: [
+    'Know when a box audit is worth the few minutes, and when to skip it',
+    'Start an audit by scanning a box label, or from Shipping, an order or the Pick screen',
+    'Check a box that holds pieces from several lives in one pass',
+    'Read the green, orange and red answers, and fix a wrong piece on the spot',
+    'Decide what to do with a missing piece: look later, pick another or can\'t send',
+    'Build a simple packing-day habit that keeps mistakes off your buyers\' doorsteps',
+  ],
+  route: { to: '/box-audit', label: 'Open Box audit' },
+  queen: {
+    welcome: "You worked hard to make that sale. The last thing you want is the wrong scrunchie landing in Texas while the right one sits on your table. Box audit is your calm, optional double check. Use it when your gut tells you to, and ship with confidence.",
+    signoff: "You don't have to audit every box. Audit the big ones, the ones that sat for a week, and any box that makes you wonder. When it comes back green, tape it up proud. That's how you protect your name, one box at a time.",
+  },
+  covers: ['src/pages/BoxAudit.tsx', 'src/lib/boxAudit.ts'], updated: '2026-12-11',
+  slides: [
+    // ---------- Module 1 ----------
+    { chapter: 'Module 1 · Why a box audit', kind: 'learn', title: 'The box nobody double checked', nova: 'Let\'s make sure every box says "she gets me" before it ships.',
+      text: 'Pick and pack already protects you. You scan the piece, then the customer\'s box label, and the red stop sign blocks a wrong box. So why check again? Because real packing days are messy. Boxes sit on the table for a week while a buyer keeps shopping. A helper moves two boxes to make room and sets them back in the wrong spots. A piece gets scanned into the box, then set beside it "for a second" and forgotten. Five lives later, the box is heavy, the buyer is waiting, and you just aren\'t sure. Box audit is the answer to that feeling. You scan the box label, then every tag inside, and the app tells you what\'s right, what\'s missing and what belongs to somebody else.',
+      term: { word: 'Box audit', meaning: 'An optional check of one customer\'s box before you tape it: you scan every tag inside and the app compares it to everything she bought, across every live that hasn\'t shipped yet.' } },
+    { kind: 'learn', title: 'Optional is the key word', text: 'Box audit is never required. Nothing in the app waits on it, and Shipping works exactly the same whether you audit or not. Think of it like a spare key: you don\'t use it every day, but you\'re glad it\'s there. Most sellers audit some boxes, not all. A box with one piece that you packed five minutes ago doesn\'t need it. A box with eleven pieces from four lives, packed by two different people over two weeks, probably does.',
+      visual: { type: 'compare', style: 'plain', caption: 'A quick way to decide.', left: { title: 'Usually skip it', items: ['One or two pieces', 'Packed today, by you', 'Nothing was moved or reshuffled', 'Pick screen said "box complete" with no stop signs'] }, right: { title: 'Worth a box audit', items: ['Pieces from several lives', 'The box sat for days while she kept shopping', 'A helper packed some of it', 'Big order, high-value pieces, or a first-time buyer', 'Your gut says "hmm"'] } },
+      queen: "Trust your gut. If a box makes you pause, audit it. Two minutes now beats a week of messages, a return label and a buyer who's nervous to order again." },
+    { kind: 'learn', title: 'One box, many lives', text: 'Many of your buyers shop more than one live before they ship. Each live gives her an order with its own box label (the DD- code), but you probably pack it all into one box. Box audit knows that. When you scan any one of her box labels, the app gathers every order of hers that hasn\'t shipped yet, from every live, and shows them together. The top of the screen says how many lives are in the box and their dates, and each item card shows which live it came from. You check it all in one pass instead of five.',
+      visual: { type: 'flow', caption: 'Scan any one of her labels and the audit covers the whole box.', steps: [
+        { label: 'Dec 2 live', note: 'DD-7KQ4MX · 2 pieces' },
+        { label: 'Dec 5 live', note: 'DD-3PZ8RA · 1 piece' },
+        { label: 'Dec 9 live', note: 'DD-9WCN2T · 3 pieces' },
+        { label: 'One box audit', note: '6 pieces to find' },
+      ] },
+      example: 'Tasha bought on three lives in one week. You scan the label on her box, DD-9WCN2T, and the screen reads: Checking the box for Tasha Greene · 3 lives in this box: Dec 2, Dec 5, Dec 9 · 0 of 6 found.' },
+    { kind: 'quiz', q: 'Do you have to run a box audit before you can ship?', options: ['Yes, Shipping is locked until you do', 'No, it\'s optional: use it when a box is big, old, shared or making you nervous', 'Only for orders over $50'], answer: 1, why: 'Box audit is a double check, never a gate. Shipping works the same either way.' },
+
+    // ---------- Module 2 ----------
+    { chapter: 'Module 2 · Audit a box, step by step', kind: 'howto', title: 'Your first box audit', text: 'Here is a full audit, start to finish. For a box with six to ten pieces, plan on two or three minutes.',
+      steps: [
+        { title: 'Open Box audit', detail: 'Go to Orders, then the Box audit tab. You can also tap Box audit at the top of Shipping, Audit box (optional) on any order in Ready to ship, or Audit this box on an order page.', screen: { title: 'Orders', buttons: ['Pick and pack', 'Shipping', 'Box audit', 'Customers'], highlight: 'Box audit' } },
+        { title: 'Scan the box label', detail: 'Scan the DD- label on the box, or tap her name in the list of boxes with items packed. The app gathers every unshipped order of hers.', example: 'You scan DD-9WCN2T. The screen says Checking the box for Tasha Greene, 0 of 6 found.' },
+        { title: 'Take each piece out and scan its tag', detail: 'Lift a piece out of the box, scan its tag, and set it beside the box. A big green Belongs here answer shows the photo, the Live # and how many of that item you\'ve found.', example: 'Belongs here · #2447 Gold hoop earrings · 1 of 2 found.' },
+        { title: 'Keep going until the box is empty', detail: 'The number at the top climbs and the bar fills. Items you\'ve found all of move down to In the box, so the top of the screen always shows what\'s still to find.' },
+        { title: 'Tap Finish audit', detail: 'You\'ll see Found, Missing and Take out. Choose what happened to any missing piece, then tap Save this audit.' },
+        { title: 'Pack it back up and tape it', detail: 'Put every green piece back in, leave out anything orange, and tape the box. In Shipping, the order now shows a green Box audited badge.' },
+      ],
+      tip: 'Taking pieces out as you scan is the secret, just like a bin audit. A piece beside the box has been counted; a piece still in the box hasn\'t. Nothing gets scanned twice or skipped in a corner.' },
+    { kind: 'learn', title: 'Read the colors', text: 'Every scan gets a big answer you can read from arm\'s length, plus a sound if your sound is on. Green means it belongs in this box. Orange means it\'s a real piece from your shop, but not this buyer\'s. Red means the app doesn\'t know that code. Gray means you already scanned it.',
+      table: { head: ['Color', 'What it says', 'What to do'], rows: [
+        ['Green', 'Belongs here · #2447 · 1 of 2 found', 'Set it beside the box, scan the next'],
+        ['Orange', 'Doesn\'t belong in this box · belongs in Keisha\'s box (DD-4HT7PB)', 'Take it out and set it aside for Keisha'],
+        ['Orange', 'Tasha bought this, but it wasn\'t scanned into the box', 'Tap Pack it in this box'],
+        ['Orange', 'Nobody bought this piece', 'Take it out and put it back in its bin'],
+        ['Red', 'Not a tag in your shop', 'Check the tag; type the code if the scanner misread it'],
+        ['Gray', 'Already counted', 'Nothing. You scanned it twice, that\'s fine'],
+      ] },
+      screen: { title: 'Checking the box for Tasha Greene · 4 of 6 found', rows: ['✓ Belongs here · #5190 Satin scrunchie set · 1 of 1', 'Still to find: 2447-004, 3812-002'], buttons: ['Use camera', 'Finish audit'] } },
+    { kind: 'learn', title: 'Tags that won\'t scan', text: 'Tags get scuffed and wrinkled in a box. If a tag won\'t scan after two tries, type its code, like 2447-004, into the scan box and tap Check it. Or find the item\'s card under Still to find and tap the tag code; it turns green with a check. Tapped the wrong one? Tap it again to undo. Always scan or type the whole tag, not just the Live #, so the app knows you found two different pairs of hoops and not the same pair twice.' },
+    { kind: 'tap', title: 'Practice', prompt: 'You\'re checking Tasha\'s box. A pearl necklace tag is too wrinkled to scan. Tap the quickest way to count it…', screen: { title: 'Still to find · #3812 Pearl drop necklace', rows: ['3812-002'], buttons: ['Finish audit', '3812-002', 'Start this audit over'] }, answer: '3812-002', hint: 'Tap the tag code under Still to find. It turns green and counts as found.' },
+    { kind: 'order', title: 'Put the audit in order', prompt: 'Tap the steps of a box audit in the right order.', steps: ['Open Box audit', 'Scan the box label', 'Take out each piece and scan its tag', 'Tap Finish audit', 'Choose what happened to any missing piece', 'Save, pack it back up and tape it'] },
+    { kind: 'learn', title: 'Interrupted? Pick up where you left off', text: 'A buyer calls, the doorbell rings, the baby wakes up. Your audit is saved on the device as you go. Open the same box again and the app says Picked up where you left off, with everything you already scanned still counted. An audit waits for you for one day. If you\'d rather begin again, tap Start this audit over at the bottom.' },
+
+    // ---------- Module 3 ----------
+    { chapter: 'Module 3 · Wrong pieces and missing pieces', kind: 'learn', title: 'A piece that belongs to someone else', text: 'This is the big one, the mistake Box audit was built to catch. You scan a tag and get orange: Doesn\'t belong in this box. It belongs in Keisha\'s box (DD-4HT7PB). Take it out right away and set it on Keisha\'s box, or in a "goes to someone else" tray. The card stays in the Take these out list with a button to open Keisha\'s order, so nothing gets lost in the shuffle. Then, when you have a minute, run a quick audit on Keisha\'s box too. If her piece was in Tasha\'s box, Tasha\'s piece may be in hers.',
+      visual: { type: 'flow', caption: 'Two boxes swapped a piece. The audit finds both halves.', steps: [
+        { label: 'Audit Tasha\'s box' },
+        { label: 'Orange: Keisha\'s hoops', note: 'Take them out' },
+        { label: 'Audit Keisha\'s box' },
+        { label: 'Orange: Tasha\'s necklace', note: 'Swap them back' },
+        { label: 'Both boxes green' },
+      ] },
+      queen: "When you find one swap, look for its partner. Mistakes like to travel in pairs, especially on a busy packing night." },
+    { kind: 'learn', title: 'Bought, but never scanned in', text: 'Sometimes the right piece is in the box, but nobody scanned it in during Pick and pack. Maybe it was dropped in by hand on a rushed night. The app still shows it on her list as Not packed yet. When you scan it during the audit, the orange answer says she bought it but it wasn\'t scanned into the box, and you get a gold Pack it in this box button. One tap packs it on the right order, counts it as found and takes it off her to-pick list. You also see a Not packed yet box near the top of the audit listing anything she bought that\'s still waiting, with a Pick these button.',
+      term: { word: 'Not packed yet', meaning: 'Items the customer bought on an unshipped order that haven\'t been scanned into her box. They aren\'t "missing" from the box, because they never went in. Pick them, or pack them right from the audit if they\'re in your hand.' } },
+    { kind: 'scenario', title: 'The extra scarf', situation: 'You\'re auditing Monique\'s box. You scan a silk scarf and get orange: Nobody bought this piece. Put it back in BIN-007.',
+      options: [
+        { text: 'Take it out of the box and put it back in BIN-007', best: true, feedback: 'Right. It\'s still for sale, and the app still has it in BIN-007. Back on the shelf, it can sell on your next live.' },
+        { text: 'Leave it in as a surprise gift', feedback: 'Kind, but the app still thinks it\'s in BIN-007. If someone buys it next week, you won\'t find it. If you want to gift it, sell it as a free item (#100) so the app knows.' },
+        { text: 'Mark it as Missing', feedback: 'It isn\'t missing, it\'s in your hand. Missing is only for pieces you can\'t find.' },
+      ] },
+    { kind: 'learn', title: 'Missing: three honest choices', text: 'When you tap Finish audit, every piece the app has in this box but you didn\'t scan is listed under Missing pieces: what happened? Each gets three choices. Pick what\'s true today.',
+      table: { head: ['Choice', 'What it does', 'Use it when'], rows: [
+        ['Look later', 'Changes nothing. The piece stays packed on her order', 'It\'s probably nearby: the table, the floor, a neighboring box'],
+        ['Pick another', 'Takes the lost piece out of stock and puts the item back on her pick list', 'You have more of that item on the shelf'],
+        ['Can\'t send', 'Takes the lost piece out of stock and marks it short on her order', 'It was your last one, so you\'ll refund or offer a swap'],
+      ] },
+      tip: 'Pieces you mark Pick another or Can\'t send go to the Damaged page as Missing, with the note "Box audit of DD-…". If one turns up later, open Damaged and tap Put back.' },
+    { kind: 'quiz', q: 'A pair of hoops is missing from the box, and you have three more pairs on the shelf. What do you choose?', options: ['Look later', 'Pick another', 'Can\'t send'], answer: 1, why: 'Pick another puts the hoops back on her pick list. Grab a new pair from the shelf, scan it into her box, and she gets her order on time.' },
+    { kind: 'quiz', q: 'You think the missing scrunchie fell under the packing table. What do you choose first?', options: ['Look later', 'Pick another', 'Can\'t send'], answer: 0, why: 'Look later changes nothing while you check under the table. Once it\'s back in the box, audit again and it comes out clean.' },
+    { kind: 'learn', title: 'What happens when you save', text: 'Save this audit does the clean-up in one tap. Pieces marked Pick another or Can\'t send come out of stock and off her order. If anything went back on her pick list, the results screen shows a big Pick the missing piece button that opens Pick and pack for just her box. The audit itself is saved on every order in the box, with the date and the counts. In Shipping, a clean audit shows a green Box audited badge, and an audit that found problems shows an orange badge with the counts, so you know to look again before you tape.',
+      visual: { type: 'stats', caption: 'The results screen after auditing Tasha\'s box.', stats: [
+        { value: '5/6', label: 'Found' },
+        { value: '1', label: 'Missing' },
+        { value: '1', label: 'Taken out' },
+      ] } },
+
+    // ---------- Module 4 ----------
+    { chapter: 'Module 4 · Make it part of packing day', kind: 'howto', title: 'A packing-day routine with spot checks', text: 'Big warehouses don\'t check every box either. They check the ones most likely to go wrong, plus a few at random to keep everyone sharp. Here\'s a version for a home business.',
+      steps: [
+        { title: 'Pick and pack as usual', detail: 'Scan piece, then box, for every buyer. Let the red stop sign do its job.' },
+        { title: 'Choose which boxes to audit', detail: 'Any box with pieces from three or more lives, any box a helper packed, any box over your "big order" amount, and any box that made you pause.' },
+        { title: 'Add one random box', detail: 'Pick one more box at random. If it\'s always clean, great. If not, you\'ve found a habit to fix.' },
+        { title: 'Audit, fix and tape', detail: 'Run each audit, take out anything orange, sort out anything missing, and tape the box right away so nothing wanders in.' },
+        { title: 'Ship from Ready to ship', detail: 'Download for Pirate Ship, buy labels, paste tracking, tap Shipped. Your audited boxes carry the green badge.' },
+      ],
+      queen: "Audit the helper's boxes for the first few weeks. Not because you don't trust her, because that's how you both learn where the mix-ups come from. When her boxes keep coming back green, you can relax." },
+    { kind: 'learn', title: 'Keep the table tidy, keep the boxes right', text: 'Most mix-ups start on the packing table, not the shelf. A few small habits make wrong-box pieces rare. Keep only one box open at a time when you can. Stick the 2 × 1 box label on the box before anything goes in, on the same side every time, so you can scan it without lifting. Tape a box as soon as it\'s complete and audited. And keep one small tray for "goes to someone else" pieces, so they never get dropped in whatever box is closest.',
+      visual: { type: 'bars', caption: 'Where packing mix-ups usually start (an example tally from one month of audits).', unit: ' mix-ups', max: 8, bars: [
+        { label: 'Two boxes open side by side', value: 7, hl: true },
+        { label: 'Box moved or relabeled', value: 4 },
+        { label: 'Piece set beside the box', value: 3 },
+        { label: 'Scanned the wrong label', value: 1 },
+      ] },
+      tip: 'Keep your own simple tally for a month: every time an audit catches something, jot down why. The biggest bar tells you which habit to fix first.' },
+    { kind: 'number', title: 'Is it worth two minutes?', q: 'A wrong-box mix-up costs you about $9 for a new label plus the piece you can\'t sell. If auditing your big boxes catches 3 mix-ups a month, about how many dollars a month does it save in labels alone?', answer: 27, prefix: '$', hint: '3 mix-ups × $9 each.', why: '3 × $9 = $27 a month in labels alone, before counting the pieces, your time and the buyer\'s trust. A few minutes of auditing pays for itself.' },
+    { kind: 'learn', title: 'Tricky moments', text: 'A few things can surprise you during an audit. None of them are a problem.',
+      points: [
+        'You scan a different customer\'s box label: the app says so and keeps checking this box. Finish this one first.',
+        'You scan a bin label or just a Live #: the app asks for the tags on the pieces, so each one is counted once.',
+        'The box has nothing packed yet: the app says so. Scan anything you find in it, and Box audit tells you whose it is.',
+        'A piece says it was sold to a buyer whose order is marked shipped: set it aside and open that order. It may have been left out of her box.',
+        'Helpers can audit boxes too, the same way they pick and pack.',
+      ] },
+    { kind: 'recap', title: 'Key takeaways', points: [
+      'Box audit is optional: a double check before you tape, never a gate on Shipping.',
+      'Scan any one of her box labels and the audit covers every unshipped live in her box.',
+      'Take each piece out as you scan. Green belongs here, orange doesn\'t, red is unknown, gray is already counted.',
+      'Orange for another buyer? Take it out and audit that buyer\'s box too.',
+      'Bought but not scanned in? Tap Pack it in this box.',
+      'Missing: Look later, Pick another, or Can\'t send.',
+      'Audit the big, old, shared and "hmm" boxes, plus one at random.',
+    ] },
+    { kind: 'reflect', title: 'Your audit rule', prompt: 'Write your own rule for which boxes you\'ll audit. Be specific so a helper could follow it.', placeholder: 'I audit a box when…', example: 'I audit any box with pieces from 3 or more lives, any box over $75, every box my helper packs for the first month, and one random box every packing day.' },
+    { kind: 'checklist', title: 'Try it this week', prompt: 'Tick these off as you go.', items: [
+      'Audit the biggest box waiting in Ready to ship',
+      'Audit one box that holds pieces from more than one live',
+      'Audit one box at random',
+      'Set up a "goes to someone else" tray on the packing table',
+      'Write down why, any time an audit catches a mix-up',
+    ] },
+  ],
+}
+
+export default lesson
