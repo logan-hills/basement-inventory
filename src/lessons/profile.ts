@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Your profile is your handshake with the other sellers on our Page. I want you to look professional, feel proud, and stay safe. This lesson shows you how to do all three.",
     signoff: "Keep your bio fresh, keep your phone number private, and keep your password to yourself. Now go introduce yourself with confidence.",
   },
-  covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts', 'supabase/027_privacy_recheck.sql'],
+  covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts', 'supabase/028_privacy_recheck.sql'],
   updated: '2026-12-11',
   slides: [
     { chapter: 'Your account', kind: 'learn', title: 'Two kinds of accounts', nova: "Let's get you looking good and feeling safe.",
