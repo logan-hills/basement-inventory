@@ -20,6 +20,8 @@ import CameraScanner from '../components/CameraScanner'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { localDay } from '../lib/dates'
 import { isFree, showLive } from '../lib/liveNumbers'
+import { useToast } from '../lib/toast'
+import { loadOnlineLink, setSellOnlineMany } from '../lib/onlineStore'
 
 type Sort = 'newest' | 'oldest' | 'name' | 'live' | 'price_hi' | 'price_lo' | 'stock_hi' | 'stock_lo' | 'value' | 'margin'
 const SORTS: { key: Sort; label: string }[] = [
@@ -61,8 +63,15 @@ const searchText = (raw: string) => { const t = raw.trim().toLowerCase(); const 
 const distinct = (xs: (string | null | undefined)[]) => [...new Set(xs.filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b))
 
 export default function Inventory() {
-  const { settings } = useSession()
+  const { settings, shop, isTeam } = useSession()
+  const toast = useToast()
   const phone = usePhone()
+  // Website shop: only the founder shop's owner gets Put on website / Take off website. Never team members or other sellers.
+  const [hasWebsite, setHasWebsite] = useState(false)
+  useEffect(() => {
+    if (shop?.plan === 'founder' && !isTeam) loadOnlineLink(shop.id).then(l => setHasWebsite(!!l))
+    else setHasWebsite(false)
+  }, [shop?.id, shop?.plan, isTeam])
   // Just saved a new product on Receive items (no printing)? Show the green Saved note once.
   const location = useLocation()
   const go = useNavigate()
@@ -183,6 +192,17 @@ export default function Inventory() {
   }
   /** After a bulk action on the ticked rows succeeds: untick everything and reload. */
   const doneWithSelection = () => { setSel(new Set()); load() }
+  /** Put the ticked pieces on dynamicdazzle.com, or take them off. Free items and pieces with no price never go on. */
+  async function website(on: boolean) {
+    const ok = on ? picked.filter(r => !isFree(r.live_number) && r.price != null && r.price > 0) : picked
+    const skipped = picked.length - ok.length
+    try {
+      const n = await setSellOnlineMany(ok.map(r => r.id), on)
+      const what = `${n} piece${n === 1 ? '' : 's'}`
+      toast(on ? `${what} going on your website within 5 minutes${skipped ? `. ${skipped} skipped: free or no price yet` : ''}` : `${what} coming off your website within 5 minutes`, { kind: n ? 'ok' : 'bad' })
+      doneWithSelection()
+    } catch (e: any) { toast(e.message ?? 'Could not change the website', { kind: 'bad' }) }
+  }
 
   const ids = [...sel].join(',')
   const price = (r: StockRow) => isFree(r.live_number) ? <span className="free-badge">🎁 FREE</span> : r.sale_price != null && r.price != null && r.sale_price < r.price
@@ -322,6 +342,10 @@ export default function Inventory() {
             <button className="btn outline-gold" onClick={() => setEdit(picked)}>Edit</button>
             <MoreActions title={`${sel.size} selected`} items={[
               { label: 'Print yellow sale tags', hint: 'Tags that show the sale price', icon: 'tag', tone: 'sale', to: `/labels?variants=${ids}&style=sale` },
+              ...(hasWebsite ? [
+                { label: 'Put on website', hint: 'Sell these on dynamicdazzle.com', icon: 'upload', onClick: () => website(true) },
+                { label: 'Take off website', hint: 'Stop selling these on dynamicdazzle.com', icon: 'download', onClick: () => website(false) },
+              ] : []),
               { label: 'Download as a spreadsheet', hint: 'A CSV of just these items', icon: 'download', onClick: exportCsv },
               { label: 'Damage out', hint: 'Take broken or missing pieces out of stock', icon: 'damaged', tone: 'danger', onClick: () => setDamage(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
               { label: 'Clear selection', hint: 'Untick everything', icon: 'plus', onClick: () => setSel(new Set()) },

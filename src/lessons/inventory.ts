@@ -147,7 +147,7 @@ const lesson: Lesson = {
     { kind: 'reflect', title: 'Your details', prompt: 'Which two or three optional details will you fill in for every piece, and what words will you use?', placeholder: 'I\'ll track…', example: 'Supplier (Atlanta market, Fashion Mart, Liquidation lot), Condition from the drop-down, and Color with one word each: Gold, Silver, Black.' },
     { kind: 'recap', title: 'Your stock, in good shape', points: [
         'Freebies: tap 🎁 Make it free (#100), then print new tags.',
-        'Dynamic Dazzle shop only: tick Sell online at dynamicdazzle.com on a variation to put it on the website (see the Online shop lesson).',
+        'Dynamic Dazzle shop only: tick Sell online at dynamicdazzle.com on a variation, or tick several on Stock and choose More, Put on website (see the Online shop lesson).',
         'Each row is one variation (one Live #). Tap it for the quick view; Edit details opens the full item page.',
         'Give each scent, size or color its own photo. No photo of its own? It shows the product photo.',
         'Use for all variations when the pieces really look the same.',
