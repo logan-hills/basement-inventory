@@ -27,11 +27,25 @@ export const AI_SUMMARY: { b: string; t: string }[] = [
   { b: 'Your choices.', t: 'Switch on "Keep my data out of AI reviews" in My profile and we will leave your records out when we use AI, and ask you first if a fix truly needs them. You can say "I don\'t agree" and leave, or delete your account yourself in My profile at any time. Questions go to ' + CONTACT + '.' },
 ]
 
+/**
+ * Keep our materials in the App, in plain words. Shown on the Terms, the sign-up screen and the
+ * "We updated our Terms" screen. Nova is named first because Logan asked for her especially.
+ * Sellers may still use what the App makes FOR them (their own posters, overlays, banners, tags,
+ * certificates shared to Facebook): those are meant to be shown.
+ */
+export const CONTENT_SUMMARY: { b: string; t: string }[] = [
+  { b: 'Nova is ours. Please don\'t copy her.', t: 'Nova, our handbag mascot, belongs to LaVerne Quarles. Her name, look, drawings, poses, dances, voice and personality may not be copied, redrawn, traced, posted, printed, sold or used for anything outside the App, including on merch, logos, stickers or another app or course.' },
+  { b: 'Our materials stay in the App.', t: 'The lessons and courses, the Queen\'s notes, tips, classes and coaching materials, the templates, checklists, guides, poster and overlay designs, theme ideas, screen designs and art are private materials made for members. You may not republish, share, post, record, screenshot to share, sell, give away or hand them to others, or use them to build or teach something similar.' },
+  { b: 'What you can share.', t: 'The things the App makes for your own business are yours to use: your posters, stream banners and overlays on your own lives, your tags and labels, and your certificates shared to your own Facebook. Your stock, photos and customer lists stay yours.' },
+  { b: 'Breaking this has consequences.', t: 'We may suspend or remove your account without a refund, ask you to take the copies down, and take legal steps to protect LaVerne\'s work.' },
+]
+
 export const TERMS: LegalDoc = {
   title: 'Terms of Use',
   summary: [
     { b: 'You agree before you use the App.', t: 'Read these Terms and the Privacy Policy. If you don\'t agree, choose "I don\'t agree" and you can leave or delete your account. Nobody has to use the App.' },
     ...AI_SUMMARY,
+    ...CONTENT_SUMMARY,
     { b: 'Your shop is private.', t: 'Your stock, customers and orders are seen only by you and the team you add. Only your calendar name is shown to everyone.' },
     { b: 'You run your own sales and giveaways.', t: 'You are the seller. You handle your buyers, payments, shipping and prizes, and you follow Facebook\'s rules and the law.' },
   ],
@@ -118,9 +132,12 @@ export const TERMS: LegalDoc = {
       h: '10. Who owns the App and its content',
       p: [
         `Dynamic Dazzle, Dazzle Warehouse, Dazzle University, Time with the Queen, Nova, the DD crown logo and related names, logos and characters are trademarks of ${IP_OWNER}. The App, including its software, screen designs, layouts, graphics, lessons, courses, certificates and text, is owned by ${IP_OWNER} and protected by copyright, trademark and other laws. All rights reserved.`,
-        'We give you a personal, limited right to use the App for your own selling business while your account is active. You may not copy, sell, rent, rebrand or share the App, its lessons or its designs; copy its look, screens, workflows or content to build or market a similar product; take apart, reverse engineer or scrape the App, or use bots to collect its content; use our names, logos or Nova without written permission; or remove our copyright or trademark notices.',
+        'We give you a personal, limited right to use the App for your own selling business while your account is active. You may not copy, sell, rent, rebrand or share the App, its lessons or its designs; copy its look, screens, workflows or content to build or market a similar product; take apart, reverse engineer or scrape the App, or use bots to collect its content; use our names, logos or Nova without written permission (see the Nova paragraph below); or remove our copyright or trademark notices.',
         'Your own inventory, photos, customer lists and posts stay yours. You let us store and show them only as needed to run the App for you. If you send us ideas or feedback, we may use them freely without paying you.',
-        `To report something you believe copies your work, or ours, email ${CONTACT}.`,
+        `Nova in particular. Nova, the handbag mascot and instructor, is an original character owned by ${IP_OWNER}. Her name, look, artwork, layers, poses, expressions, animations, dances, voice, catchphrases and personality are protected. You may not copy, redraw, trace, imitate, animate, print, post, sell or license Nova or a look-alike character, or use her on merchandise, logos, social media, other apps, courses or products, without written permission from the owner.`,
+        'Our proprietary materials stay private. Everything we make for members is confidential and for your own use inside the App: the lessons, courses, quizzes and certificates of Dazzle University; the Queen\'s notes, tips, classes, recordings and Time with the Queen coaching materials; templates, checklists, guides, scripts, poster and overlay designs, theme ideas, label layouts, screen designs, artwork and text. When you create your account you agree not to republish, distribute, post, upload, record, screenshot or screen-record to share, print to hand out, sell, give away, translate or teach any of these materials, in whole or in part, in any place (including social media, groups, websites, other apps, courses, coaching or classes), and not to let anyone else do so through your account. This applies while you are a member and after you leave.',
+        'What you may share: the App makes some things for you to show. You may use your own posters, stream banners, overlays, giveaway screens, tags, labels and receipts for your own lives and sales, and you may share your own Dazzle University certificate on your own social media. Short quotes to tell a friend about the App are fine as long as you name the App.',
+        `If you break this section we may suspend or remove your account without a refund (see section 12), ask you to remove the copies, and use the law to protect the owner's rights, including asking for the copies to be taken down and for damages. To report something you believe copies your work, or ours, email ${CONTACT}.`,
       ],
     },
     {

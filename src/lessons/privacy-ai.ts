@@ -1,13 +1,14 @@
 import type { Lesson } from './types'
 
 const lesson: Lesson = {
-  id: 'privacy-ai', title: 'AI, your data and your choices', track: 'Start here', icon: 'sparkle',
+  id: 'privacy-ai', title: 'AI, your data, Nova and your choices', track: 'Start here', icon: 'sparkle',
   why: 'Know exactly how this app is built with AI, what AI may see, and the choices you have, so you can agree with your eyes open and answer your buyers honestly.',
   outcomes: [
     'Explain in plain words how AI is used to build and run the app, and how it is not used',
     'Tell what kinds of data AI may see when the team works on the app, and who receives it',
     'Turn "Keep my data out of AI reviews" on or off in My profile',
     'Choose "I agree" or "I don\'t agree" on a Terms update, and know what each one does',
+    'Explain what you promise about Nova and the app\'s private materials, and what you are free to share',
     'Delete your account yourself, and know what goes with it',
     'Answer a buyer who asks "Is my information safe with you?"',
   ],
@@ -84,10 +85,10 @@ const lesson: Lesson = {
       example: 'Tasha sells vintage jewelry to a lot of older buyers who are careful about their information. She ticks the switch so she can tell them, truthfully, that her shop\'s records are kept out of AI reviews.',
       tip: 'The switch covers your data. It can\'t change how the app itself is built, because the code is written with AI help for everyone.' },
     { kind: 'tap', title: 'Turn on the AI switch', prompt: 'You\'re in My profile under Privacy and AI. You want your records left out of AI reviews. Tap…', screen: { title: 'My profile · Privacy and AI', rows: ['Display name', 'Bio', 'Privacy and AI'], buttons: ['Save profile', 'Keep my data out of AI reviews', 'Delete my account'] }, answer: 'Keep my data out of AI reviews', hint: 'It\'s the tick box in the Privacy and AI card, right under My profile\'s details.' },
-    { kind: 'learn', title: 'Agree, or say no and leave', text: 'Everyone who uses the app agrees to the Terms of Use and the Privacy Policy first. New sellers see a plain-words summary about AI right above the agreement box when they finish sign-up. People who already have an account see a "Please review our updated Terms" screen the next time they open the app. Each page starts with "The short version" in plain words, and the full text follows. The full text is what counts.',
+    { kind: 'learn', title: 'Agree, or say no and leave', text: 'Everyone who uses the app agrees to the Terms of Use and the Privacy Policy first. New sellers see plain-words summaries about AI and about Nova and our materials right above the agreement box when they finish sign-up. People who already have an account see a "Please review our updated Terms" screen the next time they open the app. Each page starts with "The short version" in plain words, and the full text follows. The full text is what counts.',
       visual: { type: 'flow', caption: 'What the Terms update screen does.', steps: [
-        { label: 'Read the short version', note: 'How we use AI, in plain words' },
-        { label: 'Open the full Terms', note: 'Section 9 is about AI' },
+        { label: 'Read the short version', note: 'AI, Nova and our materials, in plain words' },
+        { label: 'Open the full Terms', note: 'Sections 9 (AI) and 10 (Nova, our materials)' },
         { label: 'I agree', note: 'Saved with today\'s date' },
         { label: 'Or I don\'t agree', note: 'Sign out and leave, or delete' },
       ] },
@@ -97,10 +98,28 @@ const lesson: Lesson = {
         'Nobody has to use the app. Saying no is a real choice, not a trick.',
       ],
       queen: "Read it before you tick it. I'd tell you the same about any contract: a vendor agreement, a lease, anything. Knowing what you agreed to is part of running a real business." },
-    { kind: 'order', title: 'Review the updated Terms', prompt: 'Put the steps in order, the way you\'d do them when the update screen appears.', steps: ['Read "What\'s new: how we use AI"', 'Open the full Terms and read section 9', 'Decide whether you agree', 'Tick the box and tap I agree, or tap I don\'t agree'] },
+    { kind: 'order', title: 'Review the updated Terms', prompt: 'Put the steps in order, the way you\'d do them when the update screen appears.', steps: ['Read "What\'s new: Nova and our materials stay with us"', 'Open the full Terms and read sections 9 and 10', 'Decide whether you agree', 'Tick the box and tap I agree, or tap I don\'t agree'] },
+
+    { chapter: 'Module 4: Nova and our materials stay with us', kind: 'learn', title: 'The promise you make at sign-up', nova: "Yes, this one is about me. I'm one of a kind, and I'd like to stay that way!",
+      text: 'When you create your account, the same box you tick for the Terms also holds a promise: you will not republish or hand out the app\'s private materials. They belong to LaVerne Quarles, Dynamic Dazzle Bargain Basement, and are made for members to use inside the app. Nova comes first on the list. Her name, her look, her drawings, poses, dances, voice and personality are an original character, so please don\'t copy her, redraw or trace her, put her on a T-shirt or sticker, or use a look-alike in your own logo, group or course. The same goes for the lessons, the Queen\'s notes, classes and coaching materials, and our templates and designs: don\'t post, record, sell or teach them anywhere else. The promise lasts after you leave, too.',
+      visual: { type: 'compare', style: 'dodont', left: { title: 'Yours to use and show', items: ['Your posters, stream banners and overlays on your own lives', 'Your tags, labels and receipts', 'Your Dazzle University certificate on your own Facebook', 'Your own stock, photos and customer lists', 'Telling a friend about the app by name'] }, right: { title: 'Stays with us', items: ['Nova, or a look-alike, anywhere outside the app', 'Lessons, quizzes and course slides posted or recorded', 'The Queen\'s notes, tips, classes and coaching materials', 'Templates, checklists and designs shared or sold', 'Teaching our materials as your own class'] } },
+      points: [
+        'Read the short version under "Nova and our materials stay with us" on the Terms, then section 10 for the full text.',
+        'What the app makes for your business, like your posters and overlays, is meant to be shown. Use it proudly.',
+        'Breaking the promise can mean losing your account without a refund, being asked to take copies down, and legal steps to protect the owner\'s work.',
+      ],
+      queen: "Respect the work, and the work respects you back. Every lesson and every drawing of Nova took real hours. If something here helped you, the best thank-you is sending a friend to sign up, not sending them a copy." },
+    { kind: 'scenario', title: 'A friend asks for the lessons', situation: 'A seller friend who isn\'t a member messages you: "That Dazzle University course on pricing sounds great. Can you screenshot the slides for me? And can I use Nova on my shop stickers?"',
+      options: [
+        { text: 'Send the screenshots and say Nova is fine on stickers, since you\'re a member.', feedback: 'Being a member gives you the right to use the materials yourself, not to pass them on. And Nova belongs to the owner, so nobody can put her on stickers without written permission.' },
+        { text: '"I can\'t share the slides or Nova, they belong to the app. But I can tell you how much it helped me, and you can sign up and take the course yourself!"', best: true, feedback: 'Honest and kind. You kept your promise, protected the work, and pointed your friend to the right door.' },
+        { text: 'Retype the lesson in your own words and post it in your Facebook group.', feedback: 'Rewording it is still republishing the material, and it breaks section 10 of the Terms.' },
+      ],
+      queen: "When someone asks you for a copy, take it as a compliment and send them our way. That's how a small business looks out for another small business." },
+    { kind: 'quiz', q: 'Which of these can you share outside the app?', options: ['A recording of a Dazzle University lesson', 'Nova on your shop\'s logo', 'The poster the app made for your own live', 'The Queen\'s class notes, printed for your group'], answer: 2, why: 'Posters, banners and overlays the app makes for your own lives are meant to be shown. Lessons, the Queen\'s materials and Nova stay with the app.' },
     { kind: 'quiz', q: 'You tap "I don\'t agree" on the Terms update. What happens?', options: ['The app keeps working as usual', 'You choose: sign out and leave, or delete your account', 'Your shop is deleted automatically'], answer: 1, why: 'You can\'t keep using the app without agreeing, but nothing is deleted unless you choose it. You can sign out and come back later, or delete your account yourself.' },
 
-    { chapter: 'Module 4: Leaving for good', kind: 'howto', title: 'Delete your account yourself', text: 'You can delete your account any time, right inside the app. You don\'t have to email anyone or wait. Before you do, download anything you want to keep, such as your customer list or reports.',
+    { chapter: 'Module 5: Leaving for good', kind: 'howto', title: 'Delete your account yourself', text: 'You can delete your account any time, right inside the app. You don\'t have to email anyone or wait. Before you do, download anything you want to keep, such as your customer list or reports.',
       steps: [
         { title: 'Save what you want to keep', detail: 'Download your customer list and any reports you need for taxes. Once the account is gone, we can\'t bring it back.', example: 'Customers → Download CSV, and Reports → Download CSV for your year\'s sales.' },
         { title: 'Open My profile', detail: 'Scroll to the bottom to the "Delete my account" card. You can also get there from Settings → Privacy, AI and my account.' },
@@ -129,11 +148,13 @@ const lesson: Lesson = {
       'When the team fixes or improves the app, AI may see records stored in it, including buyer details, only as the task needs.',
       'Anthropic is the only AI company that receives data, as our tool. We never sell it or show it to other sellers.',
       'Switch on "Keep my data out of AI reviews" in My profile to leave your records out; we ask first if a fix needs them.',
+      'You promise at sign-up not to republish or share the app\'s private materials, especially Nova, the lessons and the Queen\'s content. Your own posters, overlays and certificate are yours to show.',
       'Every Terms update starts with a plain summary. Choose I agree, or I don\'t agree and sign out or delete.',
       'Delete your account yourself in My profile: type DELETE. Owners lose the whole shop, team members don\'t.',
     ] },
     { kind: 'checklist', title: 'Privacy and AI checklist', prompt: 'Tick each one when it\'s done.', items: [
-      'I read the short version and section 9 of the Terms of Use',
+      'I read the short version and sections 9 and 10 of the Terms of Use',
+      'I know what I can share (my posters, overlays, certificate) and what stays with the app (Nova, lessons, the Queen\'s materials)',
       'I decided whether to keep my data out of AI reviews, and set the switch',
       'I added a short note to my shop rules telling buyers I keep their order details in my app',
       'I know where "Delete my account" is, and I\'d download my customers first',
