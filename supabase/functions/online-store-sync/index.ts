@@ -194,6 +194,12 @@ async function availableOnline(link: Link, skuId: string) {
   return Number(d.inventoryCount?.quantity ?? 0)
 }
 
+/** The variation's own photo first, else the item's first shared photo (one with no variation). */
+function pickPhoto(v: any): { path: string } | undefined {
+  const by = (a: any, b: any) => a.sort - b.sort
+  return [...(v.photos ?? [])].sort(by)[0] ?? [...(v.item?.photos ?? [])].filter((x: any) => !x.variant_id).sort(by)[0]
+}
+
 /** GoDaddy only takes its own adjustment reason names. Pick a recount/correction one, else the first. */
 let reasonCache: string | null = null
 async function adjustReason(storeId: string) {
@@ -209,7 +215,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
   const { data: free } = await db.rpc('free_to_sell', { p_shop: link.shop_id })
   const freeBy = new Map((free ?? []).map((r: any) => [r.variant_id, Number(r.free)]))
   const { data: vars } = await db.from('variants')
-    .select('id, label, live_number, price, sale_price, upc, weight_lb, sell_online, item:items(name, description), photos:item_photos(path, sort)')
+    .select('id, label, live_number, price, sale_price, upc, weight_lb, sell_online, item:items(name, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)')
     .eq('shop_id', link.shop_id)
   const { data: listed } = await db.from('online_listings').select('*').eq('shop_id', link.shop_id)
   const listing = new Map((listed ?? []).map((l: any) => [l.variant_id, l]))
@@ -230,7 +236,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
         if (dryRun) continue
         const slug = `novascan-${String(v.live_number).trim()}-${String(v.id).slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-')
         const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
-        const photo = (v.photos ?? []).sort((a: any, b: any) => a.sort - b.sort)[0]
+        const photo = pickPhoto(v)
         let mediaObjects: any[] | undefined
         if (photo) {
           const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
@@ -279,7 +285,7 @@ async function polishListings(db: any, link: Link, report: any) {
   const { data: listed } = await db.from('online_listings').select('variant_id, sku_group_id').eq('shop_id', link.shop_id).not('sku_group_id', 'is', null)
   if (!listed?.length) return
   const ids = listed.map((l: any) => l.variant_id)
-  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category), photos:item_photos(path, sort)').in('id', ids)
+  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
   const byVariant = new Map((vars ?? []).map((v: any) => [v.id, v]))
 
   // GoDaddy's side: every product's pictures and lists, plus the store's lists.
@@ -314,7 +320,7 @@ async function polishListings(db: any, link: Link, report: any) {
       }
       // 2. Picture
       const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
-      const photo = (v.photos ?? []).sort((a: any, b: any) => a.sort - b.sort)[0]
+      const photo = pickPhoto(v)
       const placeholders = g.media.filter(m => /coming-soon/.test(m.url ?? ''))
       const real = g.media.length - placeholders.length
       if (photo && real === 0) {
