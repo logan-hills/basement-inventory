@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Some of our buyers can't make it to a live. They're at work, at church, putting babies to bed. The website lets them shop with us anyway, and this sync keeps it honest: what they see online is what's really on our shelf.",
     signoff: "Put your best sellers online and let them work for you while you sleep. Then come back to the live and give the people who show up something special. Both doors, one shelf, no oversold pieces. That's how we grow.",
   },
-  covers: ['supabase/functions/online-store-sync/index.ts', 'supabase/034_online_store.sql', 'src/lib/onlineStore.ts', 'src/components/OnlineStoreCard.tsx'],
+  covers: ['supabase/functions/online-store-sync/index.ts', 'supabase/035_online_store.sql', 'src/lib/onlineStore.ts', 'src/components/OnlineStoreCard.tsx'],
   updated: '2026-12-11',
   slides: [
     // ---------- Module 1 ----------

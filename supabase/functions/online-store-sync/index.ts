@@ -1,5 +1,5 @@
 // Online shop sync: keeps the GoDaddy online store (dynamicdazzle.com) in step with NovaScan.
-// Founder shops only (see supabase/034_online_store.sql). Runs every 5 minutes from pg_cron and can be
+// Founder shops only (see supabase/035_online_store.sql). Runs every 5 minutes from pg_cron and can be
 // poked by the app's "Sync now" button. Each run, for every ENABLED link:
 //
 //   1. Orders in:  new website orders become NovaScan orders (source 'online') with one line per piece,
