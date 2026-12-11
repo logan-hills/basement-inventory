@@ -407,6 +407,13 @@ Deno.serve(async req => {
     const out = await res.json().catch(() => ({}))
     return json({ ok: true, messages: (out.errors ?? []).map((e: any) => e.message) })
   }
+  // Setup helper: the picture labels and file names on the first few website products (public product images only).
+  if (body.mediaPeek) {
+    const first = (links ?? [])[0] as Link | undefined
+    if (!first) return json({ ok: false, error: 'No store linked' })
+    const d: any = await gql(first.store_id, 'catalog', `{ skuGroups(first: 100) { edges { node { label mediaObjects { edges { node { label url } } } } } } }`)
+    return json({ ok: true, media: (d.skuGroups?.edges ?? []).map((e: any) => ({ g: e.node.label, m: (e.node.mediaObjects?.edges ?? []).map((x: any) => `${x.node.label ?? ''} | ${String(x.node.url ?? '').split('?')[0].slice(-60)}`) })) })
+  }
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
     // keyKind says which kind of database key the function got (never the key itself), for setup checks.
