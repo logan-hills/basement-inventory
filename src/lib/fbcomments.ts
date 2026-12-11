@@ -120,12 +120,14 @@ export function listenToSlot(
   slotId: string,
   onComments: (c: BotComment[], videoId: string | null) => void,
   onStatus: (s: StreamStatus, detail?: string) => void,
+  onEnded?: (ended: boolean) => void,
 ): () => void {
   const seen = new Set<string>()
   let stopped = false
   let timer: ReturnType<typeof setTimeout> | null = null
   let failures = 0
   let since: string | undefined
+  let ended = false
   onStatus('connecting')
 
   async function tick() {
@@ -136,6 +138,8 @@ export function listenToSlot(
       const list = ((data?.comments ?? []) as RawComment[]).map(toComment).filter(Boolean) as BotComment[]
       const fresh = list.filter(c => !seen.has(c.id)).sort((a, b) => a.at.localeCompare(b.at))
       fresh.forEach(c => seen.add(c.id))
+      ended = !!data?.ended
+      onEnded?.(ended)
       // Ask again from a little before the newest comment, so nothing slips between checks.
       if (fresh.length) since = new Date(new Date(fresh[fresh.length - 1].at).getTime() - 10000).toISOString()
       if (fresh.length) onComments(fresh, data?.fb_live_video_id ?? null)
@@ -145,8 +149,40 @@ export function listenToSlot(
       failures++
       onStatus('error', e?.message ?? String(e))
     }
-    if (!stopped) timer = setTimeout(tick, failures ? Math.min(30000, 3000 * 2 ** failures) : 3000)
+    // During the live: every 3 seconds. After it ends, replay shoppers comment slowly, so every 30 seconds.
+    if (!stopped) timer = setTimeout(tick, failures ? Math.min(30000, 3000 * 2 ** failures) : ended ? 30000 : 3000)
   }
   tick()
   return () => { stopped = true; if (timer) clearTimeout(timer) }
+}
+
+/**
+ * Reads EVERY comment on a live, including the ones left on the replay after the live ended, once.
+ * Used by "Check replay comments". Oldest first. Comments the bot already counted are skipped later, by the bot.
+ */
+export async function readAllComments(opts: { slotId?: string | null; videoId?: string | null; token?: string | null }): Promise<BotComment[]> {
+  if (opts.slotId) {
+    const { data, error } = await supabase.functions.invoke('facebook-live-comments', { body: { live_slot_id: opts.slotId } })
+    if (error) throw new Error((await (error as any).context?.json?.().catch(() => null))?.error ?? error.message)
+    return (((data?.comments ?? []) as RawComment[]).map(toComment).filter(Boolean) as BotComment[]).sort((a, b) => a.at.localeCompare(b.at))
+  }
+  if (!opts.videoId || !opts.token) return []
+  const fields = 'id,message,created_time,from{id,name}'
+  const out = new Map<string, BotComment>()
+  const read = async (objectId: string) => {
+    let next: string | null = `https://graph.facebook.com/${objectId}/comments?order=chronological&live_filter=no_filter&filter=stream&limit=100&fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(opts.token!)}`
+    for (let page = 0; next && page < 50; page++) {
+      const j = await (await fetch(next)).json()
+      if (j.error) throw new Error(j.error.message)
+      for (const c of ((j.data ?? []) as RawComment[]).map(toComment)) if (c) out.set(c.id, c)
+      next = j.paging?.next ?? null
+    }
+  }
+  await read(opts.videoId)
+  // The replay can keep its comments on the video's own post: read those too.
+  try {
+    const j = await (await fetch(`https://graph.facebook.com/${opts.videoId}?fields=video{id}&access_token=${encodeURIComponent(opts.token)}`)).json()
+    if (j?.video?.id && j.video.id !== opts.videoId) await read(j.video.id)
+  } catch { /* the live's own comments are enough */ }
+  return [...out.values()].sort((a, b) => a.at.localeCompare(b.at))
 }

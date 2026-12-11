@@ -1156,6 +1156,11 @@ button.idea-chip:hover { border-color: var(--gold); color: var(--text); }
 @keyframes bot-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 211, 110, .55); } 70% { box-shadow: 0 0 0 10px rgba(255, 211, 110, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 211, 110, 0); } }
 .bot-connect { border-color: rgba(255, 211, 110, .45); background: linear-gradient(135deg, rgba(255, 211, 110, .08), rgba(26, 148, 97, .08)), var(--surface); }
 .bot-connect details input { margin-top: 8px; width: 100%; }
+.replay-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: stretch; }
+.replay-result > .muted { grid-column: 1 / -1; }
+.import-tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.import-tally .stat b { font-size: 1.6rem; }
+.chip-mini.counted { opacity: .75; }
 .bot-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 .bot-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .bot-item { display: flex; flex-direction: column; gap: 6px; transition: border-color .2s, transform .2s; }
@@ -3601,3 +3606,6 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .bin-pick b { white-space: nowrap; }
 @media (max-width: 520px) { .bin-picklist { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .bin-range { grid-template-columns: 1fr; } .bin-mode button b { font-size: .95rem; } }
+.muted-card { opacity: .7; }
+.line-row.counted-line { opacity: .6; }
+.line-row.counted-line .grow { text-decoration: line-through; text-decoration-color: var(--muted); }
