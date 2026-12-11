@@ -151,8 +151,8 @@
   var toast;
   function say(msg){
     if(!toast){toast=D.createElement('div');toast.className='dd-toast';toast.setAttribute('role','status');D.body.appendChild(toast)}
-    toast.innerHTML=msg; toast.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){toast.classList.remove('on')},4500);
-    var v=toast.querySelector('[data-cart]'); if(v) v.onclick=function(){var c=D.querySelector('[data-aid="CART_ICON_RENDER"]'); c=c&&(c.closest('a,button,[role=button]')||c); if(c)c.click()};
+    toast.innerHTML=msg; toast.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){toast.classList.remove('on')},7000);
+    var v=toast.querySelector('[data-cart]'); if(v) v.onclick=function(){toast.classList.remove('on');var c=cartIcon(); c=c&&(c.closest('a,button,[role=button]')||c); if(c)c.click()};
   }
   function closeModal(){
     var b=D.querySelector('button[data-aid="ADD_TO_CART"]'); var mb=b&&b.closest('[data-ux="ModalBody"]');
@@ -160,7 +160,8 @@
     if(x){['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){x.dispatchEvent(new W.MouseEvent(t,{bubbles:true,cancelable:true,view:W}))})}
     else D.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',keyCode:27,bubbles:true}));
   }
-  function cartCount(){var c=D.querySelector('[data-aid="CART_ICON_RENDER"]');var n=c&&parseInt((c.parentElement.textContent||'').replace(/\D/g,''),10);return isNaN(n)?0:n}
+  function cartIcon(){return [].filter.call(D.querySelectorAll('[data-aid="CART_ICON_RENDER"]'),function(e){return e.getBoundingClientRect().width>0})[0]||D.querySelector('[data-aid="CART_ICON_RENDER"]')}
+  function cartCount(){var c=cartIcon();var n=c&&parseInt((c.parentElement.textContent||'').replace(/\D/g,''),10);return isNaN(n)?0:n}
   function reset(btn){btn.disabled=false;btn.classList.remove('ok');btn.textContent='🛒 Add to cart'}
   async function add(btn,cell){
     var link=cell.querySelector('a[href*="/ols/products/"]');
