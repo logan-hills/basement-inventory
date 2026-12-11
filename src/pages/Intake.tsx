@@ -1,3 +1,4 @@
+import { canPrintLabels } from '../lib/device'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loadBins, type Bin, binLabel } from '../lib/locations'
@@ -17,6 +18,8 @@ let nextKey = 1
 const newRow = (label = '', price = '', cost = ''): Row => ({ key: nextKey++, label, price, cost, qty: '1', live: '', photo: null })
 
 export default function Intake() {
+  // Labels print from a laptop or computer only. On a phone or tablet there is just Save.
+  const printHere = canPrintLabels()
   const { shop, settings } = useSession()
   const [tags, setTags] = useState<string[]>([])
   const navigate = useNavigate()
@@ -267,11 +270,15 @@ export default function Intake() {
         <button className="btn primary big" data-print="no" disabled={cantSave}>
           {busy ? 'Saving…' : 'Save'}
         </button>
-        <button className="btn outline-gold big" data-print="yes" disabled={cantSave}>
-          {busy ? 'Saving…' : `Save and print ${totalTags} tag${totalTags === 1 ? '' : 's'}`}
-        </button>
+        {printHere && (
+          <button className="btn outline-gold big" data-print="yes" disabled={cantSave}>
+            {busy ? 'Saving…' : `Save and print ${totalTags} tag${totalTags === 1 ? '' : 's'}`}
+          </button>
+        )}
       </div>
-      <p className="muted small center-text">Save keeps the product in your stock without printing. You'll go back to Stock, where you can print its tags now or later.</p>
+      <p className="muted small center-text">{printHere
+        ? 'Save keeps the product in your stock without printing. You\'ll go back to Stock, where you can print its tags now or later.'
+        : 'Save keeps the product in your stock. Print its tags later from your laptop or computer: labels print from a computer only.'}</p>
     </form>
   )
 }

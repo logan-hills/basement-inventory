@@ -32,6 +32,7 @@ import OrdersUpload from './pages/OrdersUpload'
 import OrderDetail from './pages/OrderDetail'
 import Pick from './pages/Pick'
 import BoxLabels from './pages/BoxLabels'
+import ComputerOnlyPrint from './components/PrintOnComputer'
 import Settings from './pages/Settings'
 import Calendar from './pages/Calendar'
 import LiveDetail from './pages/LiveDetail'
@@ -248,14 +249,14 @@ function Shell() {
           <Route path="/intake" element={<PlanGate need="inventory"><Intake /></PlanGate>} />
           <Route path="/inventory" element={<PlanGate need="inventory"><Inventory /></PlanGate>} />
           <Route path="/item/:id" element={<PlanGate need="inventory"><ItemDetail /></PlanGate>} />
-          <Route path="/labels" element={<PlanGate need="inventory"><Labels /></PlanGate>} />
+          <Route path="/labels" element={<PlanGate need="inventory"><ComputerOnlyPrint what="tags"><Labels /></ComputerOnlyPrint></PlanGate>} />
           <Route path="/scan" element={<PlanGate need="inventory"><Scan /></PlanGate>} />
           <Route path="/damaged" element={<PlanGate need="inventory"><Damaged /></PlanGate>} />
           <Route path="/locations" element={<PlanGate need="inventory"><Warehouse /></PlanGate>} />
           <Route path="/bin/:id" element={<PlanGate need="inventory"><BinDetail /></PlanGate>} />
           <Route path="/audit" element={<PlanGate need="inventory"><BinAudit /></PlanGate>} />
           <Route path="/audit/:id" element={<PlanGate need="inventory"><BinAudit /></PlanGate>} />
-          <Route path="/bin-labels" element={<PlanGate need="inventory"><BinLabels /></PlanGate>} />
+          <Route path="/bin-labels" element={<PlanGate need="inventory"><ComputerOnlyPrint what="bins"><BinLabels /></ComputerOnlyPrint></PlanGate>} />
           <Route path="/receive/bulk" element={<PlanGate need="inventory"><BulkReceive /></PlanGate>} />
           <Route path="/live" element={<PlanGate need="toolkit"><LivePrep /></PlanGate>} />
           <Route path="/calendar" element={<Calendar />} />
@@ -291,7 +292,7 @@ function Shell() {
           <Route path="/gear" element={<Gear />} />
           <Route path="/plans" element={<Plans />} />
           <Route path="/pick" element={<PlanGate need="toolkit"><Pick /></PlanGate>} />
-          <Route path="/box-labels" element={<PlanGate need="toolkit"><BoxLabels /></PlanGate>} />
+          <Route path="/box-labels" element={<PlanGate need="toolkit"><ComputerOnlyPrint what="boxes"><BoxLabels /></ComputerOnlyPrint></PlanGate>} />
           <Route path="/shipping" element={<PlanGate need="toolkit"><Shipping /></PlanGate>} />
           <Route path="/box-audit" element={<PlanGate need="toolkit"><BoxAudit /></PlanGate>} />
           <Route path="/box-audit/:code" element={<PlanGate need="toolkit"><BoxAudit /></PlanGate>} />

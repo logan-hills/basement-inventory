@@ -1,3 +1,5 @@
+import { canPrintLabels } from '../lib/device'
+import { PrintOnComputerNote } from '../components/PrintOnComputer'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
@@ -186,7 +188,7 @@ export default function Gear() {
         </div>
         <div className="no-print"><ScannerTest /></div>
         <div className="no-print"><TypingWithScanner /></div>
-        <TestPrint />
+        {canPrintLabels() ? <TestPrint /> : <PrintOnComputerNote what="test" inline />}
       </section>
 
       <p className="muted small no-print">Already have a different scanner or printer? Most will still work. Any scanner that types like a keyboard works, and so does any thermal printer that prints 2×1, 4×4 and 4×6 labels, or a DYMO LabelWriter.</p>
