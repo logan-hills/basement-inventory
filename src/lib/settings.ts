@@ -61,14 +61,21 @@ export const DEFAULT_SETTINGS: Settings = {
   monthlyGoal: 1000,
 }
 
+/** A to Z, ignoring capital letters, with numbers in counting order ("Size 2" before "Size 10"). */
+export const abc = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true })
+
+/** Categories always show in ABC order, everywhere. New ones slot into their spot on their own. */
+export const sortCategories = (list: string[]) => [...list].sort(abc)
+
 export function withDefaults(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(raw ?? {}) }
+  s.categories = sortCategories(Array.isArray(s.categories) ? s.categories : DEFAULT_SETTINGS.categories)
   if (!Array.isArray(s.botColumns) || !s.botColumns.length) s.botColumns = DEFAULT_SETTINGS.botColumns
   s.checklist = { ...DEFAULT_CHECKLIST, ...(s.checklist ?? {}) }
   return s
 }
 
 export async function saveSettings(shopId: string, settings: Settings) {
-  const { error } = await supabase.from('shops').update({ settings }).eq('id', shopId)
+  const { error } = await supabase.from('shops').update({ settings: { ...settings, categories: sortCategories(settings.categories) } }).eq('id', shopId)
   if (error) throw error
 }

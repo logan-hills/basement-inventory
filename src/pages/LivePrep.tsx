@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { abc } from '../lib/settings'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
@@ -50,7 +51,7 @@ export default function LivePrep() {
     const m = new Map<string, { pieces: number; value: number; photo: string | null }>()
     for (const c of settings.categories) m.set(c, { pieces: 0, value: 0, photo: null })
     for (const r of rows ?? []) { if (r.inStock <= 0 || !r.item.category) continue; const x = m.get(r.item.category) ?? { pieces: 0, value: 0, photo: null }; x.pieces += r.inStock; x.value += r.inStock * (r.price ?? 0); if (!x.photo && r.item.photo && urls[r.item.photo]) x.photo = urls[r.item.photo]; m.set(r.item.category, x) }
-    return [...m].map(([name, v]) => ({ name, ...v }))
+    return [...m].map(([name, v]) => ({ name, ...v })).sort((a, b) => abc(a.name, b.name))
   }, [rows, settings.categories, urls])
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()

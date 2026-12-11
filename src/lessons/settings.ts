@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Settings is where you make this app speak your language. Ten quiet minutes here saves you hours of typing later, so pour a cup of something nice and let's set it up together.",
     signoff: "Your lists, goals and checklists are set. Revisit them every season, because your shop will grow and your settings should grow with it.",
   },
-  covers: ['src/pages/Settings.tsx', 'src/lib/settings.ts'], updated: '2026-11-25',
+  covers: ['src/pages/Settings.tsx', 'src/lib/settings.ts'], updated: '2026-12-11',
   slides: [
     { chapter: 'Your lists', kind: 'learn', title: 'Your lists, your words', nova: 'Ten minutes here saves you hours later. Promise.',
       text: 'Settings holds the lists the whole app uses. It opens as a short list; tap a row to open just that page, and ‹ Settings brings you back. Add, rename or remove anything.',
@@ -52,7 +52,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Set up Settings in 15 minutes', text: 'Do this once, before you receive your first haul. Every drop-down in the app will then speak your language.',
       steps: [
         { title: 'Your shop', detail: 'Check your shop name. It appears on your screens and printouts.' },
-        { title: 'Categories and tags', detail: 'Add your 6 to 10 categories first, then your tags. Remove any starter ones you won\'t use, so the lists stay short.', example: 'She deletes "Home" and "Shoes" (she doesn\'t sell them) and adds "Hats" and "Scarves & Wraps".' },
+        { title: 'Categories and tags', detail: 'Add your 6 to 10 categories first, then your tags. Remove any starter ones you won\'t use, so the lists stay short. Categories keep themselves in ABC order everywhere they show, so a new one slots right into its spot; no need to arrange them.', example: 'She deletes "Home" and "Shoes" (she doesn\'t sell them) and adds "Hats" and "Scarves & Wraps". Hats lands between Bags and Jewelry on its own.' },
         { title: 'Live themes and hosts', detail: 'Add the themes you run often and the name of everyone who hosts.' },
         { title: 'Live checklists', detail: 'Write your before, during and after steps. Start from the starter checklist later in this lesson.' },
         { title: 'Goals, alerts and defaults', detail: 'Set the monthly goal from real math, your old-stock days and your default live length.' },
@@ -112,7 +112,7 @@ const lesson: Lesson = {
     { kind: 'reflect', title: 'What you always forget', prompt: 'Write the three things you most often forget before or after a live. Then add them to your checklist in Settings.', placeholder: '1. … 2. … 3. …', example: '1. Plug in my phone. 2. Read the payment rules at the end. 3. Post a thank-you after.' },
     { kind: 'recap', title: 'Make the app speak your language', points: [
         'Settings is a short list of pages. Tap one, change it, and ‹ Settings brings you back. Changes save as you make them.',
-        'One category per piece (what it is), as many tags as you like (everything else), one spelling each.',
+        'One category per piece (what it is), as many tags as you like (everything else), one spelling each. Categories always sort A to Z on their own.',
         'Themes and hosts you add here appear when you schedule a live.',
         'Work your monthly goal out from lives × buyers × average order, plus a stretch, and pick your old-stock days.',
         'Your live checklists start every new live. Add a line every time something goes wrong.',
