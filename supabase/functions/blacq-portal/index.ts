@@ -12,12 +12,16 @@
 //   { action: 'request_link', email }         Reset password; always answers the same way (never says who is a member)
 //   { action: 'check_key', key }              is this one-time key still good? -> { first_name, invite }
 //   { action: 'set_password', key, password } uses the key, saves the password -> { session, first_name }
-//   { action: 'content', session }            signed-in member -> { first_name, content }
+//   { action: 'content', session }            signed-in member -> { first_name, content, store }
+//   { action: 'claim', session, id, qty, note } VIP store: hold a piece for the member (040 vip_claim) and email LaVerne
 //   { action: 'sign_out', session }
 //   { action: 'invite', id }                  platform owner only (Authorization: Bearer <their app session JWT>)
 //
 // Deploy with Verify JWT OFF (the website calls it without a Supabase session). Secrets: RESEND_API_KEY.
-// Tables: supabase/037, 038, 039. Keys and sessions are stored as SHA-256 hashes, passwords as PBKDF2 hashes.
+// VIP store (Logan, 2026-12-11): pieces switched to the "VIP store" sales channel in NovaScan (040 vip_store_items,
+// owned by the shop sync work) show only here, behind the sign-in. Members tap Claim this piece: the stock is held
+// as an open NovaScan order and LaVerne gets an email to invoice them.
+// Tables: supabase/037, 038, 039, 040. Keys and sessions are stored as SHA-256 hashes, passwords as PBKDF2 hashes.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 function envKey(legacy: string, modern: string) {
@@ -33,6 +37,9 @@ const PORTAL = 'https://dynamicdazzle.com/vip-blacq-access'
 const LINK_MINUTES = 30          // a sign-in link from the VIP page
 const INVITE_DAYS = 7            // the welcome invite Logan sends from the app
 const SESSION_DAYS = 30
+const LAVERNE = 'LaVerne_q@hotmail.com'
+const COMING_SOON = 'https://raw.githubusercontent.com/logan-hills/basement-inventory/9eaee8dda72c6d89e9e185ff329d54aabfe048d8/public/coming-soon.jpg'
+const money = (cents: number) => '$' + (cents / 100).toFixed(2)
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -92,6 +99,16 @@ async function sendLink(to: string, firstName: string, url: string, invite: bool
   return !!res?.ok
 }
 
+async function sendMail(to: string, subject: string, html: string) {
+  if (!RESEND_KEY) return false
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'Dynamic Dazzle: The Basement <hello@dynamicdazzle.com>', to: [to], subject, html }),
+  }).catch(() => null)
+  return !!res?.ok
+}
+const box = (inner: string) => `<div style="background:#000;padding:24px 12px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;background:#0B0B0B;color:#F6F1E4;border:1px solid #3A3220;border-radius:18px;padding:28px 24px;font-size:18px;line-height:1.55">${inner}<p style="color:#E2BE5A;margin:18px 0 0;font-family:Georgia,serif">Dynamic Dazzle: The Basement</p><p style="color:#8f876f;margin:6px 0 0;font-size:13px">930 North 4th Street, Allentown, PA</p></div></div>`
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405)
@@ -115,6 +132,21 @@ Deno.serve(async req => {
     const { error } = await db.from('blacq_tokens').insert({ application_id: a.id, kind: 'link', token_hash: await hash(key), expires_at: new Date(Date.now() + ms).toISOString() })
     if (error) throw new Error(error.message)
     return sendLink(a.email, a.first_name, `${PORTAL}?key=${encodeURIComponent(key)}`, invite)
+  }
+
+  // VIP store pieces (040). Photos live in the private item-photos bucket, so each gets a short-lived signed link.
+  async function vipStore() {
+    const { data, error } = await db.rpc('vip_store_items')
+    if (error || !Array.isArray(data)) return []
+    const rows = data.slice(0, 200) as { id: string; title: string; description: string | null; category: string | null; price_cents: number; photo_path: string | null; qty_available: number }[]
+    const paths = rows.map(r => r.photo_path).filter((x): x is string => !!x)
+    const signed: Record<string, string> = {}
+    if (paths.length) {
+      const { data: urls } = await db.storage.from('item-photos').createSignedUrls(paths, 6 * 3600)
+      for (const u of urls ?? []) if (u.path && u.signedUrl) signed[u.path] = u.signedUrl
+    }
+    return rows.map(r => ({ id: r.id, title: r.title, description: r.description ?? '', category: r.category ?? '', price: money(r.price_cents ?? 0),
+      qty: Math.max(0, r.qty_available ?? 0), photo: (r.photo_path && signed[r.photo_path]) || COMING_SOON }))
   }
 
   async function startSession(a: App) {
@@ -191,7 +223,40 @@ Deno.serve(async req => {
       const a = await memberFor(body.session)
       if (!a) return json({ ok: false, signedOut: true })
       const { data: c } = await db.from('blacq_content').select('welcome, coupon_code, coupon_note, deals, updated_at').eq('id', 1).maybeSingle()
-      return json({ ok: true, first_name: a.first_name, last_name: a.last_name, content: c ?? {} })
+      return json({ ok: true, first_name: a.first_name, last_name: a.last_name, content: c ?? {}, store: await vipStore() })
+    }
+
+    if (action === 'claim') {
+      const a = await memberFor(body.session)
+      if (!a) return json({ ok: false, signedOut: true })
+      const id = String(body.id ?? '')
+      const qty = Math.min(5, Math.max(1, Math.floor(Number(body.qty) || 1)))
+      const note = String(body.note ?? '').trim().slice(0, 500) || null
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false, error: 'That piece could not be found.' })
+      const { data: full } = await db.from('blacq_applications').select('phone, address1, address2, city, state, zip, facebook_name').eq('id', a.id).maybeSingle()
+      const { data, error } = await db.rpc('vip_claim', { p_variant: id, p_qty: qty, p_name: `${a.first_name} ${a.last_name}`, p_email: a.email, p_phone: full?.phone ?? null, p_note: note })
+      if (error) {
+        if (/sold_out/.test(error.message)) return json({ ok: false, soldOut: true, error: 'So sorry, someone just claimed the last one.' })
+        if (/not_vip/.test(error.message)) return json({ ok: false, error: 'That piece is no longer in the VIP store.' })
+        throw new Error(error.message)
+      }
+      const o = (Array.isArray(data) ? data[0] : data) as { order_code: string; title: string; qty: number; price: number }
+      const total = '$' + (Number(o.price ?? 0) * Number(o.qty ?? qty)).toFixed(2)
+      const addr = full ? [full.address1, full.address2, `${full.city}, ${full.state} ${full.zip}`].filter(Boolean).map(esc).join('<br>') : ''
+      await sendMail(LAVERNE, `VIP claim ${o.order_code}: ${o.title} for ${a.first_name} ${a.last_name}`, box(`
+        <div style="color:#22B074;letter-spacing:3px;font-size:13px;font-weight:bold">VIP STORE CLAIM</div>
+        <h1 style="color:#E2BE5A;font-size:24px;margin:8px 0 14px;font-family:Georgia,serif">${esc(o.title)} x ${o.qty}</h1>
+        <p style="margin:0 0 12px">A Blacq Access member claimed this piece. It is held in NovaScan as order <b>${esc(o.order_code)}</b>. Please send the member an invoice for <b>${total}</b> plus shipping.</p>
+        <p style="margin:0 0 4px"><b>${esc(a.first_name)} ${esc(a.last_name)}</b>${full?.facebook_name ? ` (shops as ${esc(full.facebook_name)})` : ''}</p>
+        <p style="margin:0 0 4px">${esc(a.email)}${full?.phone ? ` · ${esc(full.phone)}` : ''}</p>
+        <p style="margin:0 0 12px">${addr}</p>
+        ${note ? `<p style="margin:0;color:#CFC5AE">Member note: ${esc(note)}</p>` : ''}`))
+      await sendMail(a.email, `It's yours: ${o.title}`, box(`
+        <div style="color:#22B074;letter-spacing:3px;font-size:13px;font-weight:bold">VIP BLACQ ACCESS</div>
+        <h1 style="color:#E2BE5A;font-size:26px;margin:8px 0 14px;font-family:Georgia,serif">It's held for you!</h1>
+        <p style="margin:0 0 12px">Hi ${esc(a.first_name)}, you claimed <b>${esc(o.title)}</b> (${o.qty}) from the VIP store. We're holding it for you as order <b>${esc(o.order_code)}</b>.</p>
+        <p style="margin:0">Watch your email: we'll send your invoice (${total} plus shipping) shortly. Questions? Message Dynamic Dazzle Bargain Basement on Messenger.</p>`))
+      return json({ ok: true, order_code: o.order_code, title: o.title, qty: o.qty, total })
     }
 
     if (action === 'sign_out') {

@@ -136,7 +136,7 @@ export default function BlacqMembers() {
       <div className="card gear-hero">
         <span className="eyebrow light">VIP Blacq Access</span>
         <h1>Blacq members</h1>
-        <p>Shoppers apply on our website for the Blacq Membership. Read each application, then approve, waitlist or decline it. Approved members get a VIP invite by email and sign in on the VIP Blacq Access page. It's invite only, with no "create account".</p>
+        <p>Shoppers apply on our website for the Blacq Membership. Read each application, then approve, waitlist or decline it. Approved members get a VIP invite by email, sign in on the VIP Blacq Access page, and can claim pieces you put in the VIP store. It's invite only, with no "create account".</p>
         <div className="row-gap">
           <a className="btn glass" href={BLACQ_PAGE_URL} target="_blank" rel="noopener noreferrer"><Icon name="sparkle" size={18} />See the application page</a>
           <Link className="btn glass" to="/lessons/blacq">How to run the membership</Link>
