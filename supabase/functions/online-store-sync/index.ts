@@ -261,6 +261,14 @@ Deno.serve(async req => {
 
   const { data: links, error: linkErr } = await db.from('online_store_links').select('*')
   if (linkErr) return json({ ok: false, error: `Could not read the store link: ${linkErr.message}` })
+  // Setup helper: run one READ query and see only its shape (field names and value types, never values).
+  if (body.probe && typeof body.probe.q === 'string' && !/mutation|subscription/i.test(body.probe.q)) {
+    const first = (links ?? [])[0] as Link | undefined
+    if (!first) return json({ ok: false, error: 'No store linked' })
+    const shape = (v: any): any => Array.isArray(v) ? v.slice(0, 1).map(shape) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : v === null ? null : typeof v
+    try { return json({ ok: true, shape: shape(await gql(first.store_id, body.probe.which === 'orders' ? 'orders' : 'catalog', body.probe.q)) }) }
+    catch (e) { return json({ ok: false, error: String((e as Error).message ?? e) }) }
+  }
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
     // keyKind says which kind of database key the function got (never the key itself), for setup checks.
