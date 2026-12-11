@@ -176,11 +176,11 @@
     else { btn.textContent='🛒 Add to cart'; say('Hmm, that one didn\'t go in. Tap the item to open it.'); }
   }
   function decorate(){
-    [].forEach.call(D.querySelectorAll('[data-ux="GridCell"]'),function(cell){
-      if(cell.__ddAdd) return;
-      var price=cell.querySelector('[data-aid^="PRODUCT_PRICE_RENDERED"]'); var block=cell.querySelector('[productid]');
-      if(!price||!block) return;
-      cell.__ddAdd=1;
+    [].forEach.call(D.querySelectorAll('[productid]'),function(block){
+      var cell=block;
+      if(block.__ddAdd||block.querySelector('.dd-add')) return;
+      if(!block.querySelector('[data-aid^="PRODUCT_PRICE_RENDERED"]')) return;
+      block.__ddAdd=1;
       var b=D.createElement('button'); b.type='button'; b.className='dd-add'; b.textContent='🛒 Add to cart';
       var name=(cell.querySelector('[data-aid^="PRODUCT_CARD_NAME_RENDERED"]')||{}).textContent||'this item';
       b.setAttribute('aria-label','Add '+name.trim()+' to cart');
