@@ -26,7 +26,7 @@ const lesson: Lesson = {
   },
   covers: [], updated: '2026-11-25',
   slides: [
-    { chapter: 'Income vs wealth', kind: 'learn', title: 'Income pays now; wealth pays later', nova: "Ooh, I love this one. We're talking about the long game, sis.",
+    { chapter: 'Income vs wealth', kind: 'learn', title: 'Income pays now; wealth pays later', nova: "Ooh, I love this one. We're talking about the long game{, sis}.",
       text: "Income is money coming in. Wealth is what you own minus what you owe: savings, retirement accounts, a home, a business with value. The Federal Reserve's Survey of Consumer Finances has long shown large wealth gaps between families, with typical Black and Hispanic families holding far less wealth than typical white families. One big reason is that wealth is often passed down. Building it on purpose changes what you pass down.",
       table: { head: ['Income', 'Wealth'], rows: [
         ['Your weekly payout', 'Your retirement account balance'],

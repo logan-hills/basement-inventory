@@ -20,7 +20,7 @@ const lesson: Lesson = {
   },
   covers: [], updated: '2026-11-25',
   slides: [
-    { chapter: 'What a brand really is', kind: 'learn', title: 'A brand is a promise', nova: "Let's start with the heart of it. Your brand is not your logo, sis.",
+    { chapter: 'What a brand really is', kind: 'learn', title: 'A brand is a promise', nova: "Let's start with the heart of it. Your brand is not your logo{, sis}.",
       text: "Your brand is what people expect every single time they deal with you. The logo and colors only remind them of it. Big companies spend millions on this. You can build it with nothing but intention and consistency.",
       points: [
         'Promise: what buyers can count on (real bargains, quality checked, a good time)',

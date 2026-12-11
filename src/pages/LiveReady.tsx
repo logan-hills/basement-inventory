@@ -10,6 +10,7 @@ import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { feedbackOk, tap } from '../lib/feedback'
 import { liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { useIdentity, withName } from '../lib/identity'
 import { isFree, showLive } from '../lib/liveNumbers'
 import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
 import { ideasForDate, liveDayLabel, savePlan, stepKey, swatch, themeLooks, type Idea, type Plan } from '../lib/planner'
@@ -33,6 +34,7 @@ export default function LiveReady() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { settings } = useSession()
+  const identity = useIdentity()
   const toast = useToast()
   const [live, setLive] = useState<Live | null | undefined>(undefined)
   const [items, setItems] = useState<LiveItem[]>([])
@@ -157,7 +159,7 @@ export default function LiveReady() {
       </div>
 
       <NovaSays mood={allDone ? 'cheer' : st.count ? 'happy' : 'wink'} key={st.next ?? 'done'}>
-        {allDone ? "Every step is done. You're ready to shine, Queen!"
+        {allDone ? `Every step is done. ${withName("You're ready to shine", identity)}`
           : st.next ? `Next up: ${READY_STEPS.find(s => s.key === st.next)!.title.toLowerCase()}. One step at a time, and you can do them in any order.` : ''}
       </NovaSays>
 
