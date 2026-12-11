@@ -1,7 +1,8 @@
 // Website shows feed: the public "Current shows" list on dynamicdazzle.com (see docs/website/live-shows.html).
 //
 // Answers GET with who is LIVE right now on the shared Dynamic Dazzle Facebook Page and who is up next on the
-// community calendar (the shared Page everyone books on), for the next 21 days.
+// community calendar (the shared Page everyone books on) plus the lives sellers planned on their own app calendar
+// (the lives table), for the next 21 days.
 //
 // "Live right now" is checked two ways, so it is right even when a seller went live straight from Facebook:
 //   1. Facebook itself: GET /{page-id}/live_videos?broadcast_status=["LIVE"] with the Page token saved in Supabase.
@@ -70,6 +71,33 @@ async function build() {
     .limit(60)
   const slots = (slotRows ?? []) as { seller_name: string; title: string; starts_at: string; ends_at: string; status: string; fb_live_video_id: string | null; went_live_at: string | null }[]
 
+  // Lives sellers planned on their own calendar in the app (Lives > Calendar / Planner). Every seller goes live
+  // on the shared Dynamic Dazzle Page, so a planned live is a public show. Skip ones already booked as a slot above.
+  const slotLiveIds = new Set<string>()
+  {
+    const { data: linked } = await db.from('live_slots').select('live_id').eq('stage_id', stage.id).not('live_id', 'is', null)
+      .gt('ends_at', new Date(now - 86400000).toISOString())
+    for (const r of (linked ?? []) as { live_id: string }[]) slotLiveIds.add(r.live_id)
+  }
+  const { data: liveRows, error: livesErr } = await db.from('lives')
+    .select('id,title,starts_at,duration_min,status, shop:shops(name)')
+    .eq('status', 'planned')
+    .gt('starts_at', new Date(now - 8 * 3600000).toISOString())
+    .lt('starts_at', new Date(now + DAYS_AHEAD * 86400000).toISOString())
+    .order('starts_at')
+    .limit(80)
+  if (livesErr) console.error('lives', livesErr.message)
+  for (const l of (liveRows ?? []) as unknown as { id: string; title: string; starts_at: string; duration_min: number; shop: { name: string } | null }[]) {
+    if (slotLiveIds.has(l.id)) continue
+    const ends = new Date(Date.parse(l.starts_at) + (l.duration_min || 90) * 60000).toISOString()
+    if (Date.parse(ends) <= now) continue
+    const sellerName = l.shop?.name || 'A Dynamic Dazzle seller'
+    // Same seller already holds a shared-Page slot at that time: don't list it twice.
+    if (slots.some(s => s.seller_name === sellerName && Math.abs(Date.parse(s.starts_at) - Date.parse(l.starts_at)) < 3600000)) continue
+    slots.push({ seller_name: sellerName, title: l.title, starts_at: l.starts_at, ends_at: ends, status: 'planned', fb_live_video_id: null, went_live_at: null })
+  }
+  slots.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+
   // What Facebook says is live on the Page right now.
   let fbLives: FbLive[] | null = null
   if (stage.fb_page_id) {
@@ -124,6 +152,7 @@ async function build() {
   }
 
   return {
+    lives_read: !livesErr,
     page: { name: pageName, url: pageUrl },
     live,
     upcoming: upcoming.slice(0, 30),

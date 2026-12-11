@@ -2,7 +2,8 @@
      Shows who is LIVE right now on the Dynamic Dazzle Facebook Page, and the schedule of who is up next
      (from NovaScan's shared live calendar, Eastern Time). Shop / Join buttons open the Facebook live in a
      new tab so shoppers can comment to claim, same as always.
-     Data: Supabase Edge Function "website-shows" (public, names + times only). Refreshes every 30 seconds.
+     Data: Supabase Edge Function "website-shows": shared-Page slots AND lives sellers planned on their app calendar
+     (public: shop name, title, times only). Refreshes every 30 seconds.
      Preview with sample shows: add #demo-live or #demo-next to the page address.
      Dynamic Dazzle branding only. Respects reduced motion. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -63,6 +64,7 @@
   .dds .row .s{color:var(--muted);font-size:18px}
   .dds .row .btn{min-height:48px;padding:0 18px;font-size:17px}
   .dds .row.starting{border-color:var(--red)}
+  .dds .rb{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
   .dds .empty{text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:20px;padding:26px 18px;color:var(--muted)}
   .dds .skel{height:120px;border-radius:20px;background:linear-gradient(90deg,#141414,#222,#141414);background-size:200% 100%;animation:dds-skel 1.2s linear infinite;margin-bottom:10px}
   .dds .foot{text-align:center;margin-top:24px}
@@ -84,6 +86,7 @@
     .dds .acts .btn{width:100%}
     .dds .row{grid-template-columns:1fr;gap:6px;text-align:left}
     .dds .row .btn{width:100%;margin-top:6px}
+    .dds .rb{display:grid;gap:0}
   }
   @media (prefers-reduced-motion:reduce){.dds *,.dds *::before,.dds *::after{animation:none!important;transition:none!important}.dds .row{opacity:1;translate:none}}
 </style>
@@ -92,7 +95,7 @@
   <div class="head">
     <div class="eyebrow">Watch · Shop · Comment</div>
     <h2 id="dds-title">Current Shows</h2>
-    <p class="sub">Our sellers go live on the Dynamic Dazzle Facebook Page. See who's on right now, who's up next, and hop in to shop in the comments.</p>
+    <p class="sub">Our sellers go live on the Dynamic Dazzle Facebook Page. This schedule comes straight from our sellers' live calendar, so it's always up to date. See who's on now, who's next, and hop in to shop in the comments.</p>
   </div>
   <div id="dds-spot" aria-live="polite"><div class="skel" style="height:230px"></div></div>
   <h3>Show Schedule</h3>
@@ -160,7 +163,7 @@
         '<div class="acts">'+
           (starting?'<a class="btn red" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">▶ Go to the live</a>'
                    :'<a class="btn gold" href="'+esc(gcal(s))+'" target="_blank" rel="noopener">🔔 Remind me</a>'+
-                    '<a class="btn ghost" href="'+esc(PAGE)+'" target="_blank" rel="noopener">Visit our Facebook Page</a>')+
+                    '<a class="btn ghost" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">▶ Watch on Facebook</a>')+
         '</div>'+
       '</div></div></div>';
   }
@@ -203,7 +206,8 @@
           '<div class="t">'+esc(time(s.starts_at))+'<small>to '+esc(time(s.ends_at))+' ET</small></div>'+
           '<div><div class="n">'+esc(s.seller)+'</div><div class="s">'+esc(s.title)+'</div></div>'+
           (starting?'<a class="btn red" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">Starting now</a>'
-                   :'<a class="btn ghost" href="'+esc(gcal(s))+'" target="_blank" rel="noopener" aria-label="Remind me about '+esc(s.seller)+' on '+esc(k)+'">🔔 Remind me</a>')+
+                   :'<span class="rb"><a class="btn gold" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener" aria-label="Watch '+esc(s.seller)+' on Facebook">▶ Watch on Facebook</a>'+
+                    '<a class="btn ghost" href="'+esc(gcal(s))+'" target="_blank" rel="noopener" aria-label="Remind me about '+esc(s.seller)+' on '+esc(k)+'">🔔 Remind me</a></span>')+
         '</div>';
       });
       list.innerHTML=html+'</div>';
