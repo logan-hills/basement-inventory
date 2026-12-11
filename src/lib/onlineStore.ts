@@ -27,6 +27,14 @@ export async function setSellOnline(variantId: string, on: boolean) {
   if (error) throw error
 }
 
+/** Switch many variations on or off at once (Stock page action bar). Returns how many changed. */
+export async function setSellOnlineMany(variantIds: string[], on: boolean) {
+  if (!variantIds.length) return 0
+  const { error } = await supabase.from('variants').update({ sell_online: on }).in('id', variantIds)
+  if (error) throw error
+  return variantIds.length
+}
+
 /** Ask the sync to run now instead of waiting for the next 5-minute turn. */
 export async function syncNow() {
   const { data, error } = await supabase.functions.invoke('online-store-sync', { body: {} })
