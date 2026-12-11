@@ -35,7 +35,7 @@ const lesson: Lesson = {
       ] },
       term: { word: 'AI assistant', meaning: 'A computer program that reads and writes text, including computer code, when a person asks it to. It does not act on its own; it works on what it is given.' } },
     { kind: 'learn', title: 'What the app itself does, and does not do', text: 'Here is a point that surprises people. While you use the app, it does not send your data to any AI service. The AI help happens behind the scenes, when our team is building or fixing the app. The friendly features you see every day work right on your own phone or computer.',
-      visual: { type: 'compare', style: 'plain', left: { title: 'Runs on your device', items: ['Ask Nova answers (pre-written by us)', 'Nova\'s daily 5-minute tip', 'Lessons read aloud with your device\'s own voice', 'Scanning with your camera'] }, right: { title: 'Where AI is used', items: ['Writing and fixing the app\'s code', 'Reviewing the system and database updates', 'Looking into a problem a seller reports', 'Writing and updating lessons'] } },
+      visual: { type: 'compare', style: 'plain', left: { title: 'Runs on your device', items: ['Ask Nova answers (pre-written by us)', 'Nova\'s daily 5-minute tip', 'Scanning with your camera'] }, right: { title: 'Where AI is used', items: ['Writing and fixing the app\'s code', 'Reviewing the system and database updates', 'Looking into a problem a seller reports', 'Writing and updating lessons'] } },
       example: 'You type "How do I print a bin label?" into Ask Nova. The answer comes from a list of answers we wrote ahead of time and shipped with the app. Your question never leaves your phone.',
       tip: 'If we ever add a feature that sends your data to an AI service while you use it, we will tell you in the app first and, where it matters, ask you to agree again.' },
     { kind: 'quiz', q: 'You ask Ask Nova a question about printing tags. Where does the answer come from?', options: ['An AI service on the internet reads your question', 'Answers we wrote ahead of time, right on your device', 'Another seller types the reply'], answer: 1, why: 'Ask Nova runs on your phone or computer from pre-written answers. The app makes no calls to an AI service while you use it.' },
@@ -125,7 +125,7 @@ const lesson: Lesson = {
     { kind: 'reflect', title: 'Your stance on AI', prompt: 'Write one or two sentences you would say to a buyer who asks whether your shop uses AI. Make it true, warm and short.', placeholder: 'If a buyer asks me…', example: 'My selling app is built with AI help, but your details are only seen by my shop team and they\'re never sold. I\'m happy to answer any questions.' },
     { kind: 'recap', title: 'Key takeaways', points: [
       'The app is built, reviewed and updated with Claude, an AI assistant by Anthropic. A person approves every change.',
-      'The app itself sends nothing to AI while you use it. Ask Nova and read-aloud run on your device.',
+      'The app itself sends nothing to AI while you use it. Ask Nova and Nova\'s tips run on your device.',
       'When the team fixes or improves the app, AI may see records stored in it, including buyer details, only as the task needs.',
       'Anthropic is the only AI company that receives data, as our tool. We never sell it or show it to other sellers.',
       'Switch on "Keep my data out of AI reviews" in My profile to leave your records out; we ask first if a fix needs them.',
