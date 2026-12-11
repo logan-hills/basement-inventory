@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { PurchasesStoreProduct } from '@revenuecat/purchases-capacitor'
 import { Link } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import OrientationSignup from '../components/OrientationSignup'
 import { NovaSays } from '../components/Nova'
 import { useSession } from '../lib/session'
 import { teamLimit } from '../lib/team'
+import { MANAGE_URL, appleBilling, appleProducts, buyWithApple, productId, restoreApple } from '../lib/appStore'
 import {
   BILLING_NAMES, CHECKOUT_LINKS, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
   type Billing, type PaidPlan, type Plan,
@@ -45,11 +47,42 @@ const PER: Record<Billing, string> = { month: 'a month', quarter: 'every 3 month
 
 /** What each plan includes, priced monthly, every 3 months or yearly. Open to everyone, signed in or not. */
 export default function Plans() {
-  const { shop, isTeam, session } = useSession()
+  const { shop, isTeam, session, refreshShop } = useSession()
   const [bill, setBill] = useState<Billing>(() => { try { return (localStorage.getItem('plans-billing') as Billing) || 'month' } catch { return 'month' } })
   const [pick, setPick] = useState<PaidPlan | null>(null)
   const [orient, setOrient] = useState(false)
   const mine = shop?.plan ?? null
+  // iPhone app: Apple's prices and checkout (the website keeps Square).
+  const apple = appleBilling() && !!shop && !isTeam && !isFounder(mine)
+  const [products, setProducts] = useState<Record<string, PurchasesStoreProduct>>({})
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    const id = shop?.id
+    if (!apple || !id) return
+    appleProducts(id).then(setProducts).catch(() => setNote("We couldn't reach the App Store just now. Check your internet and open Plans again."))
+  }, [apple, shop?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  /** After Apple says yes, the plan turns on a few seconds later (our server hears from Apple). Check a few times. */
+  const waitForPlan = async () => {
+    for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 2500)); await refreshShop() }
+  }
+  const buy = async (product: PurchasesStoreProduct) => {
+    if (!shop) return
+    setBusy(true); setNote('')
+    try {
+      const r = await buyWithApple(shop.id, product)
+      if (r === 'bought') { setPick(null); setNote('Thank you! Your new plan is turning on now. It can take up to a minute.'); await waitForPlan() }
+    } catch (e: any) { setNote(e.message) } finally { setBusy(false) }
+  }
+  const restore = async () => {
+    if (!shop) return
+    setBusy(true); setNote('')
+    try {
+      const found = await restoreApple(shop.id)
+      setNote(found ? 'Found it! Your plan is coming back now.' : 'No App Store subscription was found for this Apple ID.')
+      if (found) await waitForPlan()
+    } catch (e: any) { setNote(e?.message || 'Restore did not work. Please try again.') } finally { setBusy(false) }
+  }
   const choose = (b: Billing) => { setBill(b); try { localStorage.setItem('plans-billing', b) } catch { /* private mode */ } }
 
   return (
@@ -67,6 +100,12 @@ export default function Plans() {
           ))}
         </div>
       </header>
+
+      {note && <NovaSays mood="wink">{note}</NovaSays>}
+      {apple && <div className="row wrap center">
+        <button type="button" className="btn ghost small" disabled={busy} onClick={restore}>Restore purchases</button>
+        <a className="btn ghost small" href={MANAGE_URL} target="_blank" rel="noreferrer">Manage or cancel my subscription</a>
+      </div>}
 
       <div className="plans-tags">
         {CARDS.map(c => {
@@ -125,10 +164,21 @@ export default function Plans() {
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? `${PLAN_NAMES[pick]}, ${BILLING_NAMES[bill].toLowerCase()}` : ''}>
         {pick && (
           <div className="stack">
+            {apple ? (() => {
+              const product = products[productId(pick, bill)]
+              if (!product) return <NovaSays mood="think">This plan isn't in the App Store yet. Please try again soon, or pick it on our website.</NovaSays>
+              const trial = product.introPrice && product.introPrice.price === 0
+              return <>
+                <p className="plans-price">{product.priceString} <small className="muted">{PER[bill]}</small></p>
+                <button type="button" className="btn primary" disabled={busy} onClick={() => buy(product)}>{busy ? 'Opening the App Store…' : trial ? `Start my ${TRIAL_DAYS}-day free trial` : `Subscribe for ${product.priceString}`}</button>
+                <p className="muted small">{trial ? `Free for ${TRIAL_DAYS} days, then ${product.priceString} ${PER[bill]}. ` : ''}Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the end of the period, in your iPhone's Settings → your name → Subscriptions. <Link to="/terms">Terms of use</Link> · <Link to="/privacy">Privacy</Link></p>
+              </>
+            })() : <>
             <p className="plans-price">{money(PRICES[pick][bill])} <small className="muted">{PER[bill]}</small></p>
             {CHECKOUT_LINKS[pick]?.[bill]
               ? <a className="btn primary" href={CHECKOUT_LINKS[pick]![bill]} target="_blank" rel="noreferrer">Start my {TRIAL_DAYS}-day free trial</a>
               : <NovaSays mood="wink">Card checkout opens very soon! For now, message Dynamic Dazzle Bargain Basement on Facebook Messenger with "{PLAN_NAMES[pick]}, {BILLING_NAMES[bill].toLowerCase()}" and the email you sign in with. We'll turn your plan on, {TRIAL_DAYS}-day free trial included.</NovaSays>}
+            </>}
             <button type="button" className="btn ghost" onClick={() => setPick(null)}>Close</button>
           </div>
         )}
