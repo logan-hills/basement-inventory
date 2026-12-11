@@ -135,7 +135,7 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
       </section>
     </>
   )
-  const form_ = <LiveForm open={form} preset={preset} day={presetDay} onClose={() => setForm(false)} onSaved={id => navigate(`/lives/${id}/plan`)} />
+  const form_ = <LiveForm open={form} preset={preset} day={presetDay} onClose={() => setForm(false)} onSaved={id => navigate(`/lives/${id}/ready`)} />
 
   if (view === 'ideas') return (
     <div className="stack wide-gap">
@@ -172,7 +172,7 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
               const pr = progress(settings.checklist, l.plan ?? {})
               const pal = PALETTES[l.plan?.poster?.palette ?? 6]?.c ?? PALETTES[0].c
               return (
-                <Link key={l.id} to={`/lives/${l.id}/plan`} className="plan-card">
+                <Link key={l.id} to={`/lives/${l.id}/ready`} className="plan-card">
                   <div className="plan-swatch" style={{ background: `linear-gradient(135deg, ${pal[0]}, ${pal[1]} 70%, ${pal[2]})`, color: pal[3] }}>
                     <small>{new Date(l.starts_at).toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase()}</small>
                     <b>{new Date(l.starts_at).getDate()}</b>

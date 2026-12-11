@@ -192,8 +192,8 @@ export default function Home() {
             <span>{liveWhen(next)}</span>
             <span><b>{(next.items ?? []).reduce((a, i) => a + i.qty, 0)} items</b> ready · <b>{money(projected(next))}</b> if it all sells</span>
             <div className="hero-actions">
-              <Link to={`/lives/${next.id}/plan`} className="btn gold"><Icon name="sparkle" size={18} />Open the plan</Link>
-              <Link to={`/live?for=${next.id}`} className="btn glass">Pick items</Link>
+              <Link to={`/lives/${next.id}/ready`} className="btn gold"><Icon name="sparkle" size={18} />Get ready, step by step</Link>
+              <Link to={`/lives/${next.id}/plan`} className="btn glass">Open the plan</Link>
             </div>
           </div>
         ) : (

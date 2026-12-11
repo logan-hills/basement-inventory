@@ -3,7 +3,7 @@ import { toBlob, toPng } from 'html-to-image'
 import Icon from './Icon'
 import { burst } from './Nova'
 import { tap } from '../lib/feedback'
-import { PALETTES, PERK_IDEAS, POSTER_FEELS, POSTER_FONTS, POSTER_SIZES, POSTER_STYLES, posterCaption, posterPhotos, type Poster } from '../lib/planner'
+import { MOTIFS, PALETTES, PERK_IDEAS, POSTER_FEELS, POSTER_FONTS, POSTER_SIZES, POSTER_STYLES, lookName, posterCaption, posterPhotos, themeLooks, type Look, type Motif, type Poster } from '../lib/planner'
 
 /** The poster fonts as one CSS block with the font files inlined, so a downloaded PNG keeps the fancy lettering.
  *  (The image maker can't read Google's stylesheet on its own.) Only the Latin letters are pulled in, and only once. */
@@ -33,6 +33,77 @@ function headlineScale(text: string) {
   return n <= 10 ? 1 : n <= 16 ? 0.86 : n <= 24 ? 0.72 : n <= 34 ? 0.6 : 0.5
 }
 
+
+/* ---- Decorations: drawn shapes, so a downloaded poster looks the same on every phone ---- */
+
+/** Shapes on a 24 x 24 grid. `s` = drawn as a line instead of filled. */
+const SHAPES: Record<Exclude<Motif, 'none' | 'confetti' | 'flowers' | 'balloons'>, { d: string; s?: boolean }> = {
+  sparkles: { d: 'M12 0L14.4 9.6 24 12 14.4 14.4 12 24 9.6 14.4 0 12 9.6 9.6z' },
+  hearts: { d: 'M12 21.5S2 15.4 2 8.6C2 5 4.6 2.5 7.6 2.5c2 0 3.5 1 4.4 2.6.9-1.6 2.4-2.6 4.4-2.6 3 0 5.6 2.5 5.6 6.1 0 6.8-10 12.9-10 12.9z' },
+  stars: { d: 'M12 1l3.2 6.9 7.5.8-5.6 5.1 1.6 7.4L12 17.4l-6.7 3.8 1.6-7.4L1.3 8.7l7.5-.8z' },
+  snow: { d: 'M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M9 2.5l3 3 3-3M9 21.5l3-3 3 3M3 10.5l4.1-.9L5.8 5.6M21 13.5l-4.1.9 1.3 4M3 13.5l4.1.9-1.3 4M21 10.5l-4.1-.9 1.3-4', s: true },
+  leaves: { d: 'M3 21C3 10 10 3 21 3c0 11-7 18-18 18zM3 21L15 9M9 15h5M12 12V8' },
+  bats: { d: 'M12 9.5c.7-1.6 1.4-2.6 1.4-2.6l.6 1.8c2.2-1.2 5.4-1.6 8.5-.6-2 1.2-3 3-3 5.2-1.6-1-3.8-1-5.2.6-.4-1-1.3-1.6-2.3-1.6s-1.9.6-2.3 1.6c-1.4-1.6-3.6-1.6-5.2-.6 0-2.2-1-4-3-5.2 3.1-1 6.3-.6 8.5.6l.6-1.8s.7 1 1.4 2.6z' },
+  fireworks: { d: 'M12 1v6M12 17v6M1 12h6M17 12h6M4.2 4.2l4.2 4.2M15.6 15.6l4.2 4.2M4.2 19.8l4.2-4.2M15.6 8.4l4.2-4.2', s: true },
+  crowns: { d: 'M2 19L3.5 7l5 5L12 4l3.5 8 5-5L22 19z' },
+  notes: { d: 'M9 18.5a3 3 0 1 1-2-2.8V4.5l13-2.5v13.5a3 3 0 1 1-2-2.8V6.3L9 8z' },
+  money: { d: 'M12 2v20M17 6.5C16.3 4.9 14.5 4 12.2 4 9.3 4 7.3 5.5 7.3 7.6c0 4.8 10 2.6 10 7.6 0 2.2-2.1 4-5 4-2.6 0-4.6-1.2-5.3-3.2', s: true },
+  gifts: { d: 'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z', s: true },
+}
+/** Where decorations sit: [left %, top %, size px, turn]. Mostly around the edges, away from the words. */
+const SPOTS: [number, number, number, number][] = [
+  [4, 3, 96, -12], [86, 2, 78, 14], [20, 11, 46, 6], [74, 13, 54, -18], [2, 30, 60, 10], [91, 28, 66, -8],
+  [8, 52, 42, 20], [92, 52, 48, 0], [3, 71, 74, -15], [90, 72, 60, 12], [14, 88, 54, 4], [80, 89, 84, -10],
+  [33, 3, 38, 18], [60, 4, 42, -6],
+]
+const CONFETTI = ['var(--acc)', 'var(--ink)', '#ffffff', 'color-mix(in srgb, var(--acc) 50%, var(--a))']
+
+function Decor({ motif, mirror }: { motif?: Motif; mirror?: boolean }) {
+  if (!motif || motif === 'none') return null
+  return (
+    <div className={`pa-decor m-${motif}`} aria-hidden>
+      {SPOTS.map(([x, y, size, turn], i) => {
+        const pos = { left: `${mirror ? 97 - x : x}%`, top: `${mirror ? Math.min(92, y + 6) : y}%`, width: size, height: size, transform: `rotate(${turn}deg)` }
+        if (motif === 'confetti') return <i key={i} className={`pa-bit b${i % 3}`} style={{ ...pos, height: size * (i % 3 === 0 ? .4 : i % 3 === 1 ? 1 : .4), width: size * (i % 3 === 1 ? .4 : i % 3 === 0 ? .9 : .4), background: CONFETTI[i % 4] }} />
+        if (motif === 'flowers') return (
+          <svg key={i} viewBox="0 0 24 24" style={pos}>{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="12" cy="6.5" rx="4" ry="5.5" transform={`rotate(${a} 12 12)`} fill={i % 2 ? 'var(--acc)' : '#ffffff'} />)}<circle cx="12" cy="12" r="3.2" fill={i % 2 ? '#ffffff' : 'var(--acc)'} /></svg>
+        )
+        if (motif === 'balloons') return (
+          <svg key={i} viewBox="0 0 24 34" style={{ ...pos, height: size * 1.4 }}><ellipse cx="12" cy="10" rx="9" ry="10" fill={CONFETTI[i % 4]} /><path d="M10.5 20l1.5-1 1.5 1zM12 20c-2 4 2 7 0 13" stroke="var(--ink)" strokeWidth=".8" fill="none" opacity=".7" /><ellipse cx="9" cy="6.5" rx="2" ry="3" fill="#fff" opacity=".35" /></svg>
+        )
+        const sh = SHAPES[motif as keyof typeof SHAPES]
+        return <svg key={i} viewBox="0 0 24 24" style={pos}><path d={sh.d} {...(sh.s ? { fill: 'none', stroke: 'var(--acc)', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } : { fill: i % 3 === 2 ? 'var(--ink)' : 'var(--acc)' })} /></svg>
+      })}
+    </div>
+  )
+}
+
+/** Holiday Lights: a wire of glowing bulbs along the top. */
+function Bulbs() {
+  const n = 13
+  const colors = ['var(--acc)', '#ff5a5f', '#ffffff', '#4fd18b', '#ffd36e']
+  return (
+    <div className="pa-lights" aria-hidden>
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M-2 4 Q 12 18 25 6 T 50 6 T 75 6 T 102 4" fill="none" stroke="#1d2a1d" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+      {Array.from({ length: n }, (_, i) => {
+        const x = (i + .5) / n
+        // Follow the wire's dips: four swoops across.
+        const y = 40 + Math.abs(Math.sin(x * Math.PI * 4)) * 58
+        return <i key={i} style={{ left: `${x * 100}%`, top: y, background: colors[i % colors.length], color: colors[i % colors.length], transform: `rotate(${(i % 2 ? 1 : -1) * 12}deg)` }} />
+      })}
+    </div>
+  )
+}
+
+/** Gift Wrap: a bow where the two ribbons cross. */
+const Bow = () => (
+  <svg className="pa-bow" viewBox="0 0 120 90" aria-hidden>
+    <path d="M60 45C40 10 6 8 10 30s34 22 50 15zM60 45c20-35 54-37 50-15S76 52 60 45z" fill="var(--acc)" stroke="color-mix(in srgb, var(--acc) 60%, #000)" strokeWidth="2" />
+    <path d="M58 48L36 88l12-4 6 6 6-40zM62 48l22 40-12-4-6 6-6-40z" fill="var(--acc)" stroke="color-mix(in srgb, var(--acc) 60%, #000)" strokeWidth="2" />
+    <circle cx="60" cy="46" r="11" fill="color-mix(in srgb, var(--acc) 80%, #fff)" stroke="color-mix(in srgb, var(--acc) 60%, #000)" strokeWidth="2" />
+  </svg>
+)
+
 /** Renders a poster at full size and shows it scaled down. Every style works at every size. */
 export function PosterArt({ p, photoUrls, shop, innerRef }: { p: Poster; photoUrls: string[]; shop: string; innerRef?: React.Ref<HTMLDivElement> }) {
   const size = POSTER_SIZES[p.size] ?? POSTER_SIZES.portrait
@@ -54,6 +125,16 @@ export function PosterArt({ p, photoUrls, shop, innerRef }: { p: Poster; photoUr
       {p.template === 'noir' && <><div className="pa-sheen" /><div className="pa-hairline" /></>}
       {p.template === 'marble' && <><div className="pa-veins" /><div className="pa-hairline" /></>}
       {p.template === 'minimal' && <div className="pa-hairline" />}
+      {p.template === 'party' && <Decor motif="confetti" mirror={!!p.motif && p.motif !== 'none'} />}
+      {p.template === 'lights' && <><div className="pa-snowfall" /><Bulbs /></>}
+      {p.template === 'weave' && <><div className="pa-weave l" /><div className="pa-weave r" /></>}
+      {p.template === 'garden' && <div className="pa-garden"><Decor motif="flowers" mirror={!!p.motif && p.motif !== 'none'} /></div>}
+      {p.template === 'retro' && <div className="pa-arcs" />}
+      {p.template === 'tag' && <div className="pa-tagshape"><i /></div>}
+      {p.template === 'neon' && <div className="pa-tube" />}
+      {p.template === 'leopard' && <div className="pa-spots" />}
+      {p.template === 'ribbon' && <><div className="pa-ribbon v" /><div className="pa-ribbon h" /><Bow /></>}
+      <Decor motif={p.motif} />
       {cover && <div className="pa-shade" />}
       <div className="pa-content">
         <div className="pa-kicker">{p.kicker}</div>
@@ -99,8 +180,13 @@ function StyleThumb({ p, photoUrls, shop, on, name, onPick }: { p: Poster; photo
   )
 }
 
-export default function PosterStudio({ poster, setPoster, photoChoices, onUpload, onOpenInspo, shop, fileName }: {
+export default function PosterStudio({ poster, setPoster, photoChoices, onUpload, onOpenInspo, shop, fileName, theme, date, onMade }: {
   poster: Poster
+  /** The live's theme and date: the first looks shown are made for them. */
+  theme?: string
+  date?: Date
+  /** Called after the poster is downloaded or shared, so Get ready can tick the step. */
+  onMade?: () => void
   setPoster: (patch: Partial<Poster>) => void
   /** Photos the seller can use: their mood board and the pieces picked for this live. */
   photoChoices: PhotoChoice[]
@@ -117,6 +203,13 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
   const [feel, setFeel] = useState<{ i: number; n: number } | null>(null)
   const [copied, setCopied] = useState(false)
   const [renderAll, setRenderAll] = useState(false)
+  const [page, setPage] = useState(0)
+  const [ownLook, setOwnLook] = useState(false)
+  const looks = themeLooks(theme || poster.headline, date)
+  const PER = 6
+  const pages = Math.max(1, Math.ceil(looks.length / PER))
+  const shownLooks = looks.slice((page % pages) * PER, (page % pages) * PER + PER)
+  const isOn = (l: Look) => poster.template === l.template && poster.palette === l.palette
   const size = POSTER_SIZES[poster.size] ?? POSTER_SIZES.portrait
   const chosen = posterPhotos(poster)
   const urlOf = (path: string) => photoChoices.find(c => c.path === path)?.url ?? ''
@@ -140,7 +233,7 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
   async function download() {
     if (!artRef.current) return
     setBusy('one')
-    try { save(await toPng(artRef.current, await opts(size.w, size.h)), fileName) } finally { setBusy('') }
+    try { save(await toPng(artRef.current, await opts(size.w, size.h)), fileName); onMade?.() } finally { setBusy('') }
   }
 
   async function downloadAll() {
@@ -151,6 +244,7 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
         const el = allRef.current[k]
         if (el) save(await toPng(el, await opts(v.w, v.h)), fileName.replace(/\.png$/, `-${k}.png`))
       }
+      onMade?.()
     } finally { setRenderAll(false); setBusy('') }
   }
 
@@ -163,13 +257,14 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
       const file = new File([blob], fileName, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: posterCaption(poster) })
       else save(URL.createObjectURL(blob), fileName)
+      onMade?.()
     } catch { /* closed the share sheet */ } finally { setBusy('') }
   }
 
   function designForMe(i: number, e?: { clientX: number; clientY: number }) {
     const n = feel && feel.i === i ? (feel.n + 1) % POSTER_FEELS[i].looks.length : 0
     setFeel({ i, n }); tap()
-    setPoster({ ...POSTER_FEELS[i].looks[n] })
+    setPoster({ motif: 'none', ...POSTER_FEELS[i].looks[n] })
     if (e) burst(e.clientX, e.clientY)
   }
 
@@ -177,7 +272,8 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
     const st = POSTER_STYLES[Math.floor(Math.random() * POSTER_STYLES.length)]
     const pal = Math.random() < 0.5 ? st.palette : Math.floor(Math.random() * PALETTES.length)
     const fonts = POSTER_FONTS.filter(f => f.id !== 'auto')
-    setPoster({ template: st.id, palette: pal, font: Math.random() < 0.5 ? 'auto' : fonts[Math.floor(Math.random() * fonts.length)].id, foil: !!st.luxe })
+    const motifs = MOTIFS.filter(m => m.id !== 'none')
+    setPoster({ template: st.id, palette: pal, font: Math.random() < 0.5 ? 'auto' : fonts[Math.floor(Math.random() * fonts.length)].id, foil: !!st.luxe, motif: Math.random() < 0.4 ? motifs[Math.floor(Math.random() * motifs.length)].id : 'none' })
     setFeel(null); tap(); burst(e.clientX, e.clientY)
   }
 
@@ -192,37 +288,21 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
   return (
     <div className="poster-layout">
       <section className="card stack ps-panel">
-        <Step n={1} title="Pick how it should feel" sub="Tap a feeling and Nova designs it. Tap again for another look." />
-        <div className="ps-feels">
-          {POSTER_FEELS.map((f, i) => (
-            <button key={f.name} className={`ps-feel ${feel?.i === i ? 'on' : ''}`} onClick={e => designForMe(i, e)}>
-              <b>{f.name}</b><span>{f.blurb}</span>
-              {feel?.i === i && <small>Look {feel.n + 1} of {f.looks.length} · tap for another</small>}
-            </button>
+        <Step n={1} title="Pick a look" sub={theme ? `Made for ${theme}. Tap one, and your words and photos drop right in.` : 'Tap one, and your words and photos drop right in.'} />
+        <div className="ps-styles ps-looks">
+          {shownLooks.map(l => (
+            <StyleThumb key={`${l.template}-${l.palette}`} name={lookName(l)} on={isOn(l)} shop={shop} photoUrls={photoUrls}
+              p={{ ...poster, ...l }}
+              onPick={() => { setPoster({ ...l, motif: l.motif ?? 'none' }); setFeel(null); tap() }} />
           ))}
         </div>
-        <button className="btn glass big" onClick={surprise}><Icon name="sparkle" size={18} />Surprise me</button>
-
-        <Step n={2} title="Or choose a style" sub="Each one shows your own words and photo." />
-        <div className="ps-styles">
-          {POSTER_STYLES.map(st => (
-            <StyleThumb key={st.id} name={st.name} on={poster.template === st.id} shop={shop} photoUrls={photoUrls}
-              p={{ ...poster, template: st.id, foil: poster.template === st.id ? poster.foil : !!st.luxe }}
-              onPick={() => { setPoster({ template: st.id, foil: poster.template === st.id ? poster.foil : !!st.luxe }); setFeel(null); tap() }} />
-          ))}
+        <div className="row-gap">
+          <button className="btn glass grow" onClick={() => { setPage(n => n + 1); tap() }}><Icon name="sparkle" size={18} />More looks</button>
+          <button className="btn ghost grow" onClick={surprise}>Surprise me</button>
         </div>
+        <span className="muted small">Look set {(page % pages) + 1} of {pages}. There are {looks.length} looks for this theme, from {POSTER_STYLES.length} styles and {PALETTES.length} color sets.</span>
 
-        <Step n={3} title="Colors and lettering" />
-        <div className="palette-row">
-          {PALETTES.map((p, i) => <button key={p.name} className={`palette ${poster.palette === i ? 'on' : ''}`} onClick={() => setPoster({ palette: i })} title={p.name}><span style={{ background: `linear-gradient(135deg, ${p.c[0]}, ${p.c[1]} 70%, ${p.c[2]})` }} /><small>{p.name}</small></button>)}
-        </div>
-        <span className="label-text">Lettering</span>
-        <div className="ps-fonts">
-          {POSTER_FONTS.map(f => <button key={f.id} className={`chip ${(poster.font ?? 'auto') === f.id ? 'on' : ''}`} style={f.css ? { fontFamily: f.css } : undefined} onClick={() => setPoster({ font: f.id })}>{f.name}</button>)}
-        </div>
-        <label className="ps-switch"><input type="checkbox" checked={!!poster.foil} onChange={e => setPoster({ foil: e.target.checked })} /><span>Gold foil headline</span></label>
-
-        <Step n={4} title="Photos" sub="Up to three. Tap to add or remove." />
+        <Step n={2} title="Photos" sub="Up to three. Tap to add or remove." />
         {photoChoices.length > 0 ? (
           <div className="ps-photos">
             {photoChoices.map(c => {
@@ -241,7 +321,7 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
           <button className="link-btn" onClick={onOpenInspo}>Open mood board</button>
         </div>
 
-        <Step n={5} title="Words" sub="Short and big reads best on a phone." />
+        <Step n={3} title="Words" sub="Short and big reads best on a phone." />
         <label>Top line<input value={poster.kicker} onChange={e => setPoster({ kicker: e.target.value })} placeholder="LIVE TONIGHT" /></label>
         <label>Headline<input value={poster.headline} onChange={e => setPoster({ headline: e.target.value })} /></label>
         <label>Day and time<input value={poster.when} onChange={e => setPoster({ when: e.target.value })} /></label>
@@ -252,6 +332,47 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
         <div className="chip-list">{PERK_IDEAS.filter(x => !perks.includes(x)).slice(0, 5).map(x => <button key={x} className="idea-chip" onClick={() => { const i = perks.findIndex(v => !v); if (i >= 0) setPerk(i, x) }}>+ {x}</button>)}</div>
         <label>Bottom line<input value={poster.footer} onChange={e => setPoster({ footer: e.target.value })} /></label>
         <label>Page or handle (optional)<input value={poster.handle ?? ''} onChange={e => setPoster({ handle: e.target.value })} placeholder="@yourshop" /></label>
+
+        <button className={`ps-own ${ownLook ? 'open' : ''}`} onClick={() => setOwnLook(o => !o)} aria-expanded={ownLook}>
+          <span className="ps-num">4</span><span className="grow"><b>Change the look yourself</b><span className="muted small">Optional: feelings, styles, colors, lettering and decorations</span></span><Icon name="chevron" size={20} />
+        </button>
+        {ownLook && (
+          <div className="stack">
+        <span className="label-text">Pick a feeling and Nova designs it</span>
+        <div className="ps-feels">
+          {POSTER_FEELS.map((f, i) => (
+            <button key={f.name} className={`ps-feel ${feel?.i === i ? 'on' : ''}`} onClick={e => designForMe(i, e)}>
+              <b>{f.name}</b><span>{f.blurb}</span>
+              {feel?.i === i && <small>Look {feel.n + 1} of {f.looks.length} · tap for another</small>}
+            </button>
+          ))}
+        </div>
+
+        <span className="label-text">Or choose a style</span>
+        <div className="ps-styles">
+          {POSTER_STYLES.map(st => (
+            <StyleThumb key={st.id} name={st.name} on={poster.template === st.id} shop={shop} photoUrls={photoUrls}
+              p={{ ...poster, template: st.id, foil: poster.template === st.id ? poster.foil : !!st.luxe }}
+              onPick={() => { setPoster({ template: st.id, foil: poster.template === st.id ? poster.foil : !!st.luxe }); setFeel(null); tap() }} />
+          ))}
+        </div>
+
+        <span className="label-text">Colors</span>
+        <div className="palette-row">
+          {PALETTES.map((p, i) => <button key={p.name} className={`palette ${poster.palette === i ? 'on' : ''}`} onClick={() => setPoster({ palette: i })} title={p.name}><span style={{ background: `linear-gradient(135deg, ${p.c[0]}, ${p.c[1]} 70%, ${p.c[2]})` }} /><small>{p.name}</small></button>)}
+        </div>
+        <span className="label-text">Lettering</span>
+        <div className="ps-fonts">
+          {POSTER_FONTS.map(f => <button key={f.id} className={`chip ${(poster.font ?? 'auto') === f.id ? 'on' : ''}`} style={f.css ? { fontFamily: f.css } : undefined} onClick={() => setPoster({ font: f.id })}>{f.name}</button>)}
+        </div>
+        <span className="label-text">Decorations</span>
+        <div className="ps-fonts">
+          {MOTIFS.map(m => <button key={m.id} className={`chip ${(poster.motif ?? 'none') === m.id ? 'on' : ''}`} onClick={() => { setPoster({ motif: m.id }); tap() }}>{m.name}</button>)}
+        </div>
+        <label className="ps-switch"><input type="checkbox" checked={!!poster.foil} onChange={e => setPoster({ foil: e.target.checked })} /><span>Gold foil headline</span></label>
+
+          </div>
+        )}
       </section>
 
       <section className="card stack ps-preview">

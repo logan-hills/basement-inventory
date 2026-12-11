@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
+import ReadyBar from '../components/ReadyBar'
 import PosterStudio from '../components/PosterMaker'
 import { Ring } from '../components/Charts'
 import { supabase } from '../lib/supabase'
@@ -100,17 +101,18 @@ export default function LivePlan() {
 
   return (
     <div className="stack wide-gap">
-      <Link to="/planner" className="back-link">‹ Planner</Link>
+      {live.status === 'planned' ? <ReadyBar liveId={live.id} step={tab === 'check' ? 'check' : tab === 'poster' ? 'poster' : 'theme'} /> : <Link to="/planner" className="back-link">‹ Planner</Link>}
       <div className="plan-hero">
         <div className="grow stack tight-gap">
           <span className="script">{live.theme && live.theme !== live.title ? live.theme : 'Your live plan'}</span>
           <h1>{live.title}</h1>
           <span>{liveWhen(live)}{live.host ? ` · with ${live.host}` : ''}</span>
           <span className="small">{(live.items ?? []).reduce((a: number, i: any) => a + i.qty, 0)} items planned · <b>{money(projected(live))}</b> if everything sells</span>
-          <div className="row-gap">
-            <Link className="btn gold" to={`/live?for=${live.id}`}><Icon name="cart" size={18} />Pick items</Link>
-            <Link className="btn glass" to={`/lives/${live.id}`}>Item list & bot CSV</Link>
-          </div>
+          {live.status !== 'planned' && (
+            <div className="row-gap">
+              <Link className="btn glass" to={`/lives/${live.id}`}>Item list & bot CSV</Link>
+            </div>
+          )}
         </div>
         <Ring value={pr.pct} label="Checklist progress"><small>ready</small></Ring>
       </div>
@@ -189,6 +191,7 @@ export default function LivePlan() {
 
       {tab === 'poster' && (
         <PosterStudio poster={poster} setPoster={setPoster} shop={shop?.name ?? ''} onOpenInspo={() => setTab('inspo')} onUpload={addImages}
+          theme={live.theme ?? live.title} date={start} onMade={() => { if (!plan.ready?.poster) update({ ready: { ...(plan.ready ?? {}), poster: true } }) }}
           photoChoices={[
             ...(plan.inspiration ?? []).filter(i => i.kind === 'image' && i.path && urls[i.path]).map(i => ({ path: i.path!, url: urls[i.path!], label: 'Mood board' })),
             ...products.filter(p => urls[p.path]).map(p => ({ path: p.path, url: urls[p.path], label: p.label })),

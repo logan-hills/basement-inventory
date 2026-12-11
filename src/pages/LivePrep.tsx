@@ -11,10 +11,73 @@ import { loadLives, liveWhen, type Live } from '../lib/lives'
 import { loadStock, margin, type StockRow } from '../lib/stock'
 import CategoryRail from '../components/CategoryRail'
 import Icon from '../components/Icon'
+import LiveForm from '../components/LiveForm'
+import ReadyBar from '../components/ReadyBar'
+import { readyState, READY_STEPS } from '../lib/ready'
+import type { Plan } from '../lib/planner'
 
 type Sort = 'newest' | 'oldest' | 'margin' | 'price_hi' | 'price_lo' | 'stock'
 
+/** Get ready for live. With no live chosen it asks "Which live?" first; picking items happens inside that live's steps. */
 export default function LivePrep() {
+  const [params] = useSearchParams()
+  if (!params.get('for') && !params.get('sale') && !params.get('pick')) return <ReadyChooser />
+  return <PickItems />
+}
+
+/** Step 0: choose the live to get ready for, or plan a new one. Big cards, one tap each. */
+function ReadyChooser() {
+  const navigate = useNavigate()
+  const { settings } = useSession()
+  const [lives, setLives] = useState<(Live & { plan?: Plan })[] | null>(null)
+  const [form, setForm] = useState(false)
+  const [old, setOld] = useState(0)
+  useEffect(() => {
+    const now = new Date(); now.setHours(0, 0, 0, 0)
+    supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price))')
+      .gte('starts_at', now.toISOString()).eq('status', 'planned').order('starts_at').limit(12)
+      .then(({ data }) => setLives((data ?? []) as any))
+    loadStock().then(list => setOld(list.filter(r => r.inStock > 0 && r.ageDays >= settings.oldStockDays).length)).catch(() => {})
+  }, [settings.oldStockDays])
+
+  return (
+    <div className="stack wide-gap">
+      <div className="page-head">
+        <div><span className="script">Six easy steps</span><h1>Get ready for live</h1><p className="lede">Which live are you getting ready for? Tap it and we'll go one step at a time.</p></div>
+        <button className="btn gold big" onClick={() => setForm(true)}><Icon name="plus" size={20} />Plan a new live</button>
+      </div>
+      {lives === null ? <div className="skeleton-list"><div /><div /></div> : lives.length === 0 ? (
+        <div className="empty card"><b>No lives planned yet</b><span className="muted">Plan your first one and the steps start right away.</span><button className="btn gold big" onClick={() => setForm(true)}>Plan a new live</button></div>
+      ) : (
+        <div className="ready-choose">
+          {lives.map(l => {
+            const st = readyState(l.plan ?? {}, (l.items ?? []).reduce((a, i) => a + i.qty, 0), settings.checklist)
+            const d = new Date(l.starts_at)
+            return (
+              <Link key={l.id} to={`/lives/${l.id}/ready`} className="ready-live">
+                <span className="ready-date"><small>{d.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase()}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString(undefined, { month: 'short' })}</small></span>
+                <span className="grow stack tight-gap">
+                  <b className="ready-live-title">{l.title}</b>
+                  <span className="muted small">{liveWhen(l)}</span>
+                  <span className="ready-meter small-meter"><span style={{ width: `${(st.count / st.total) * 100}%` }} /></span>
+                  <span className="small">{st.count === st.total ? <b className="ok-text">✓ Ready to go live</b> : <>{st.count} of {st.total} steps done · next: <b>{READY_STEPS.find(s => s.key === st.next)?.title}</b></>}</span>
+                </span>
+                <span className="btn gold">{st.count ? 'Keep going' : 'Start'} ›</span>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+      <div className="ready-extras">
+        <Link to="/live?pick=1" className="hub-row"><span className="action-ico"><Icon name="cart" size={22} /></span><span className="action-text"><b>Just browse my shelves</b><small>Fill a cart now, choose the live at checkout</small></span><Icon name="chevron" size={20} className="action-chev" /></Link>
+        {old > 0 && <Link to="/live?sale=1" className="hub-row"><span className="action-ico"><Icon name="clock" size={22} /></span><span className="action-text"><b>Run a sale on old stock</b><small>{old} item{old === 1 ? ' has' : 's have'} been sitting {settings.oldStockDays}+ days</small></span><Icon name="chevron" size={20} className="action-chev" /></Link>}
+      </div>
+      <LiveForm open={form} onClose={() => setForm(false)} onSaved={id => navigate(`/lives/${id}/ready`)} />
+    </div>
+  )
+}
+
+function PickItems() {
   const [params, setParams] = useSearchParams()
   const forLive = params.get('for')
   const navigate = useNavigate()
@@ -102,13 +165,14 @@ export default function LivePrep() {
     if (error) { toast(error.message.includes('live_items') ? 'Lives need a quick database update first.' : error.message, { kind: 'bad' }); return }
     cart.clear(); setShowCart(false)
     toast(`Added to ${targetLive?.title ?? 'the live'}`, { kind: 'ok' })
-    navigate(`/lives/${target}`)
+    navigate(`/lives/${target}/ready`)
   }
 
   return (
     <div className="stack wide-gap">
+      {forLive && <ReadyBar liveId={forLive} step="items" onNext={cart.count ? () => setShowCart(true) : () => navigate(`/lives/${forLive}/ready`)} />}
       <div className="page-head">
-        <div><h1>Get ready for live</h1>{forLive && targetLive ? <span className="muted">Picking items for {targetLive.title}</span> : <span className="muted">Add the pieces you want to sell to your cart, then check out to a live.</span>}</div>
+        <div><h1>{forLive ? "Pick what you'll sell" : 'Get ready for live'}</h1>{forLive && targetLive ? <span className="muted">Picking items for {targetLive.title}</span> : <span className="muted">Add the pieces you want to sell to your cart, then check out to a live.</span>}</div>
         <button className="btn gold" onClick={() => setShowCart(true)}><Icon name="cart" size={18} />Cart · {cart.count}</button>
       </div>
 
@@ -208,7 +272,7 @@ export default function LivePrep() {
             <>
               <div className="row-between total-row"><span>If everything sells</span><b className="gold">{money(cart.total)}</b></div>
               <span className="eyebrow">Checkout</span>
-              {lives.length === 0 ? (
+              {forLive && targetLive ? <p className="ready-adding">Adding to <b>{targetLive.title}</b> · {liveWhen(targetLive)}</p> : lives.length === 0 ? (
                 <p className="muted">No planned lives yet. <Link className="link-text" to="/calendar">Schedule one on the calendar</Link>, then come back. Your cart stays here.</p>
               ) : (
                 <label>Link this cart to a live
@@ -217,8 +281,8 @@ export default function LivePrep() {
                   </select>
                 </label>
               )}
-              <button className="btn primary big" disabled={busy || !target} onClick={checkout}>{busy ? 'Saving…' : 'Check out to this live'}</button>
-              <p className="muted small">After checkout, open the live to download its CSV for your bot.</p>
+              <button className="btn primary big" disabled={busy || !target} onClick={checkout}>{busy ? 'Saving…' : forLive ? 'Add these to my live' : 'Check out to this live'}</button>
+              <p className="muted small">Next you'll check prices, make your poster and load your bot, one step at a time.</p>
               <button className="link-btn self-start" onClick={() => cart.clear()}>Empty cart</button>
             </>
           )}
