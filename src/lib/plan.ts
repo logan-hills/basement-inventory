@@ -28,18 +28,17 @@ export const can = (plan: Plan | null | undefined, f: Feature) => atLeast(plan, 
 export const hasCourses = (plan: Plan | null | undefined) => can(plan, 'courses')
 
 
-/** Prices in US dollars. Quarterly saves 10%; yearly is 2 months free. */
+/** Prices in US dollars. Every 3 months saves 10%; yearly saves 20% (Logan, 2026-12-11). Tiers stay fixed. */
 export type Billing = 'month' | 'quarter' | 'year'
 export const BILLING_NAMES: Record<Billing, string> = { month: 'Monthly', quarter: 'Every 3 months', year: 'Yearly' }
 export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
-  bot: { month: 14.99, quarter: 40.49, year: 149.99 },
-  gem: { month: 19.99, quarter: 53.99, year: 199.99 },
-  crown: { month: 24.99, quarter: 67.49, year: 249.99 },
-  empire: { month: 29.99, quarter: 80.99, year: 299.99 },
+  bot: { month: 14.99, quarter: 40.47, year: 143.90 },
+  gem: { month: 19.99, quarter: 53.97, year: 191.90 },
+  crown: { month: 24.99, quarter: 67.47, year: 239.90 },
+  empire: { month: 29.99, quarter: 80.97, year: 287.90 },
 }
-/** First 100 paid sign-ups on the website: 20% off for as long as they stay subscribed. */
-export const FOUNDING_OFF = 0.2
-export const FOUNDING_SPOTS = 100
+/** How much each billing period saves against paying monthly. No first-subscription or founding discount (Logan removed it). */
+export const SAVINGS: Record<Billing, number> = { month: 0, quarter: 0.1, year: 0.2 }
 export const TRIAL_DAYS = 7
 export const ONBOARDING_FEE = 99
 

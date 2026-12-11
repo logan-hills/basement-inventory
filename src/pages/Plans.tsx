@@ -5,7 +5,7 @@ import { NovaSays } from '../components/Nova'
 import { useSession } from '../lib/session'
 import { teamLimit } from '../lib/team'
 import {
-  BILLING_NAMES, CHECKOUT_LINKS, FOUNDING_OFF, FOUNDING_SPOTS, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
+  BILLING_NAMES, CHECKOUT_LINKS, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
   type Billing, type PaidPlan, type Plan,
 } from '../lib/plan'
 
@@ -60,7 +60,7 @@ export default function Plans() {
         <div className="plans-switch" role="group" aria-label="How often you pay">
           {(['month', 'quarter', 'year'] as Billing[]).map(b => (
             <button key={b} type="button" aria-pressed={bill === b} onClick={() => choose(b)}>
-              {BILLING_NAMES[b]}{b === 'quarter' && <small>save 10%</small>}{b === 'year' && <small>2 months free</small>}
+              {BILLING_NAMES[b]}{b === 'quarter' && <small>save 10%</small>}{b === 'year' && <small>save 20%</small>}
             </button>
           ))}
         </div>
@@ -112,7 +112,6 @@ export default function Plans() {
         <div className="plans-notes">
           <div className="card"><h3>Try it free for {TRIAL_DAYS} days</h3><p>Run a real live with the bot before you pay a penny. Cancel any time.</p></div>
           <div className="card"><h3>Your sales stay yours</h3><p>One flat price. No percentage of your sales, no matter how big your lives get.</p></div>
-          <div className="card"><h3>Founding sellers</h3><p>The first {FOUNDING_SPOTS} sellers who join on the website keep {Math.round(FOUNDING_OFF * 100)}% off for as long as they stay.</p></div>
           <div className="card"><h3>Learn as you go</h3><p>Every plan, Basic included, gets all of Orientation: every step-by-step app lesson, the live classes on Mondays and Wednesdays, and 1:1 coaching booking.</p></div>
           <div className="card"><h3>Getting started</h3><p>New sellers on a paid plan get a 2-hour orientation for a one-time ${ONBOARDING_FEE}, waived when you pay yearly for Crown or Empire.</p></div>
           <div className="card"><h3>Change plans any time</h3><p>Move up when your shop grows, or down in a slow season. Your stock and customers stay right where you left them.</p></div>
