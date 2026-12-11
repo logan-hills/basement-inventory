@@ -74,6 +74,7 @@ export default function LiveReady() {
     prices: st.done.prices ? `Checked${thin.length ? `, ${thin.length} pay under $1 each` : ''}` : units ? `${items.length} price${items.length === 1 ? '' : 's'} to look over` : 'Pick items first',
     poster: st.done.poster ? 'Made. You can change it any time.' : 'Looks made for your theme',
     bot: st.done.bot ? (plan.botKind === 'loyal' ? 'Loyal Shops file downloaded' : plan.botKind === 'csv' ? 'Bot file downloaded' : 'Comment bot is ready') : 'Loyal Shops, the Dazzle Comment bot or another bot',
+    pull: st.done.pull ? 'Every number has its sample in your shown box' : units ? 'One sample per Live # · the rest stay on the shelf' : 'Pick items first',
     check: `${st.beforeDone} of ${st.before.length} before-the-live steps done`,
   }
   const button: Record<ReadyKey, string> = {
@@ -82,12 +83,14 @@ export default function LiveReady() {
     prices: 'Check prices',
     poster: st.done.poster ? 'Open my poster' : 'Make my poster',
     bot: st.done.bot ? 'Load it again' : 'Load my bot',
+    pull: st.done.pull ? 'Check my samples' : 'Pull one of each',
     check: 'Open checklist',
   }
 
   function go(key: ReadyKey) {
     tap()
     if (key === 'items') return navigate(`/live?for=${live!.id}`)
+    if (key === 'pull') return navigate(`/lives/${live!.id}/pull`)
     if (key === 'poster') return navigate(`/lives/${live!.id}/plan#tab=poster`)
     setOpen(key)
   }
@@ -169,7 +172,7 @@ export default function LiveReady() {
                 <span className="ready-status">{status[s.key]}</span>
                 {next && <span className="muted small">{s.why}</span>}
               </div>
-              <button className={`btn big ${next ? 'gold' : 'ghost'}`} onClick={() => go(s.key)} disabled={s.key === 'prices' && !units}>
+              <button className={`btn big ${next ? 'gold' : 'ghost'}`} onClick={() => go(s.key)} disabled={(s.key === 'prices' || s.key === 'pull') && !units}>
                 <Icon name={s.icon} size={20} />{button[s.key]}
               </button>
             </li>
