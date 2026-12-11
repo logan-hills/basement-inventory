@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Some of our buyers can't make it to a live. They're at work, at church, putting babies to bed. The website lets them shop with us anyway, and this sync keeps it honest: what they see online is what's really on our shelf.",
     signoff: "Put your best sellers online and let them work for you while you sleep. Then come back to the live and give the people who show up something special. Both doors, one shelf, no oversold pieces. That's how we grow.",
   },
-  covers: ['supabase/functions/online-store-sync/index.ts', 'supabase/035_online_store.sql', 'src/lib/onlineStore.ts', 'src/components/OnlineStoreCard.tsx'],
+  covers: ['supabase/functions/online-store-sync/index.ts', 'supabase/035_online_store.sql', 'src/lib/onlineStore.ts', 'src/components/OnlineStoreCard.tsx', 'src/components/OnlinePicker.tsx'],
   updated: '2026-12-11',
   slides: [
     // ---------- Module 1 ----------
@@ -47,6 +47,13 @@ const lesson: Lesson = {
         { title: 'Look at it on the website', detail: 'Open dynamicdazzle.com/shop and find it. Check the title, photo and price look the way you want.' },
       ],
       tip: 'Each variation is its own listing. A handbag in Black, Tan and Red is three switches and three website products, so each color carries its own stock.' },
+    { kind: 'howto', title: 'The fast way: many pieces from one screen', text: 'Putting a whole new drop online? Skip opening each item. Settings has one screen for it, and only the shop owner sees it: your team members never get the website switches.',
+      steps: [
+        { title: 'Open Settings, then Online shop', detail: 'Below the sync status card is a card called Put pieces on your website.' },
+        { title: 'Type a name or a Live #', detail: 'Type crossbody, or 4821. Every match that is not online yet shows up, with its price and how many are on the shelf.', example: 'You type tote and see #3105 Canvas tote $18.00 · 4 on the shelf.' },
+        { title: 'Tap the box', detail: 'The piece moves down to On your website now. Do the next one. A piece with no price will not switch on: give it a price first.', screen: { title: 'Put pieces on your website', rows: ['☑ #3105 Canvas tote · $18.00 · 4 on the shelf', 'On your website now (1)'], buttons: [] } },
+        { title: 'Take one off the same way', detail: 'Untick it in the On your website now list. At the next sync the website shows 0 for it.' },
+      ] },
     { kind: 'tap', title: 'Practice', prompt: 'You want the Tan crossbody on your website. Tap the right control.', screen: { title: '#2290 Tan · 2 in stock', rows: ['Change Live # 2290'], buttons: ['Print tags', 'Sell online at dynamicdazzle.com', '🎁 Make it free'] }, answer: 'Sell online at dynamicdazzle.com', hint: 'The switch with the website name on it.' },
     { kind: 'learn', title: 'Take a piece off the website', text: 'Untick the switch. At the next sync the website count for that piece goes to 0, so nobody can buy it, and the listing stays in GoDaddy in case you want it back later. Tick it again any time and the stock comes right back. You might take a piece off before a live where you plan to feature it, then switch it back on the next morning for the leftovers.',
       example: 'Saturday night you untick the Gold chain crossbody so the Tuesday live gets first pick. Wednesday morning you tick it again. Whatever is left on the shelf shows up online by 9:05.' },
