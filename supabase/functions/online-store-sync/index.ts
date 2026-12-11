@@ -272,6 +272,75 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
   }
 }
 
+/** Keeps each website product tidy after it's listed: its category list (so shoppers can filter), and its picture
+ *  (the branded Coming soon picture until a real photo exists, then the real photo replaces it). Reads GoDaddy's
+ *  current state every run, so it fixes itself and never adds the same thing twice. */
+async function polishListings(db: any, link: Link, report: any) {
+  const { data: listed } = await db.from('online_listings').select('variant_id, sku_group_id').eq('shop_id', link.shop_id).not('sku_group_id', 'is', null)
+  if (!listed?.length) return
+  const ids = listed.map((l: any) => l.variant_id)
+  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category), photos:item_photos(path, sort)').in('id', ids)
+  const byVariant = new Map((vars ?? []).map((v: any) => [v.id, v]))
+
+  // GoDaddy's side: every product's pictures and lists, plus the store's lists.
+  const groups = new Map<string, { media: { id: string; url: string }[]; lists: string[] }>()
+  let after: string | null = null
+  for (let page = 0; page < 20; page++) {
+    const d: any = await gql(link.store_id, 'catalog', `query($after: String) { skuGroups(first: 100, after: $after) { edges { node { id
+      mediaObjects { edges { node { id url } } } lists { edges { node { id } } } } } pageInfo { hasNextPage endCursor } } }`, { after })
+    for (const { node } of d.skuGroups?.edges ?? []) groups.set(node.id, {
+      media: (node.mediaObjects?.edges ?? []).map((e: any) => e.node), lists: (node.lists?.edges ?? []).map((e: any) => e.node.id) })
+    if (!d.skuGroups?.pageInfo?.hasNextPage) break
+    after = d.skuGroups.pageInfo.endCursor
+  }
+  const ld: any = await gql(link.store_id, 'catalog', `{ lists(first: 100) { edges { node { id label } } } }`)
+  const listId = new Map<string, string>((ld.lists?.edges ?? []).map((e: any) => [String(e.node.label).toLowerCase(), e.node.id]))
+
+  const toAdd = new Map<string, string[]>() // list id -> product ids
+  for (const l of listed as any[]) {
+    const v: any = byVariant.get(l.variant_id); const g = groups.get(l.sku_group_id)
+    if (!v || !g) continue
+    try {
+      // 1. Category -> GoDaddy list
+      const cat = String(v.item?.category ?? '').trim()
+      if (cat) {
+        let id = listId.get(cat.toLowerCase())
+        if (!id) {
+          const name = cat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'category'
+          const c: any = await gql(link.store_id, 'catalog', `mutation($input: MutationCreateListInput!){ createList(input:$input){ id } }`, { input: { label: cat, name, status: 'ACTIVE' } })
+          id = c.createList?.id; if (id) { listId.set(cat.toLowerCase(), id); report.listsMade = (report.listsMade ?? 0) + 1 }
+        }
+        if (id && !g.lists.includes(id)) toAdd.set(id, [...(toAdd.get(id) ?? []), l.sku_group_id])
+      }
+      // 2. Picture
+      const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
+      const photo = (v.photos ?? []).sort((a: any, b: any) => a.sort - b.sort)[0]
+      const placeholders = g.media.filter(m => /coming-soon/.test(m.url ?? ''))
+      const real = g.media.length - placeholders.length
+      if (photo && real === 0) {
+        const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
+        if (signed?.signedUrl) {
+          await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationAddMediaObjectsToSkuGroupInput!){ addMediaObjectsToSkuGroup(id:$id, input:$input){ id } }`,
+            { id: l.sku_group_id, input: { mediaObjects: [{ type: 'IMAGE', url: signed.signedUrl, label: title, position: 0 }] } })
+          report.photosAdded = (report.photosAdded ?? 0) + 1
+          if (placeholders.length) await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationRemoveMediaObjectsFromSkuGroupInput!){ removeMediaObjectsFromSkuGroup(id:$id, input:$input){ id } }`,
+            { id: l.sku_group_id, input: { mediaObjectIds: placeholders.map(m => m.id) } })
+        }
+      } else if (!photo && g.media.length === 0) {
+        await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationAddMediaObjectsToSkuGroupInput!){ addMediaObjectsToSkuGroup(id:$id, input:$input){ id } }`,
+          { id: l.sku_group_id, input: { mediaObjects: [{ type: 'IMAGE', url: COMING_SOON, label: `${title} - photo coming soon`, position: 0 }] } })
+        report.comingSoonAdded = (report.comingSoonAdded ?? 0) + 1
+      }
+    } catch (e) { report.errors.push(`Tidy ${l.variant_id.slice(0, 8)}: ${String((e as Error).message ?? e)}`.slice(0, 300)) }
+  }
+  for (const [id, groupIds] of toAdd) {
+    try {
+      await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationAddSkuGroupsToListInput!){ addSkuGroupsToList(id:$id, input:$input){ id } }`, { id, input: { skuGroupIds: groupIds } })
+      report.addedToLists = (report.addedToLists ?? 0) + groupIds.length
+    } catch (e) { report.errors.push(`Category list: ${String((e as Error).message ?? e)}`.slice(0, 300)) }
+  }
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const body = await req.json().catch(() => ({}))
@@ -336,7 +405,7 @@ Deno.serve(async req => {
   for (const link of (links ?? []) as Link[]) {
     if (testLimit && !dryRun) {
       const report = { created: 0, stockMoves: 0, skippedNoPrice: 0, errors: [] as string[], dryRun, testLimit }
-      try { await ensureIds(db, link); await pushStock(db, link, false, report, testLimit) } catch (e) { report.errors.push(String((e as Error).message ?? e).slice(0, 500)) }
+      try { await ensureIds(db, link); await pushStock(db, link, false, report, testLimit); if (body.polish) await polishListings(db, link, report) } catch (e) { report.errors.push(String((e as Error).message ?? e).slice(0, 500)) }
       results.push(report); continue
     }
     if (!link.enabled && !dryRun) continue
@@ -347,6 +416,7 @@ Deno.serve(async req => {
       await ensureIds(db, link)
       await pullOrders(db, link, dryRun, report) // orders first, so stock sent out already counts them
       await pushStock(db, link, dryRun, report)
+      if (!dryRun) await polishListings(db, link, report)
       if (!dryRun) await db.from('online_store_links').update({ last_ok_at: new Date().toISOString(), last_error: report.errors[0] ?? null, last_report: report }).eq('shop_id', link.shop_id)
     } catch (e) {
       report.errors.push(String((e as Error).message ?? e).slice(0, 500))
