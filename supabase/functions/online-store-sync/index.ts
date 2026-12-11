@@ -271,6 +271,28 @@ Deno.serve(async req => {
     try { return json({ ok: true, shape: shape(await gql(first.store_id, body.probe.which === 'orders' ? 'orders' : 'catalog', body.probe.q)) }) }
     catch (e) { return json({ ok: false, error: String((e as Error).message ?? e) }) }
   }
+  // One-time setup: make the store's first inventory location from the shop's address. Only works while the
+  // store has NO location, so it can't be used to change anything else. Address comes in the request, not the code.
+  if (body.setupLocation && typeof body.setupLocation === 'object') {
+    const first = (links ?? [])[0] as Link | undefined
+    if (!first) return json({ ok: false, error: 'No store linked' })
+    const a = body.setupLocation as Record<string, string>
+    const have = await gql(first.store_id, 'catalog', `{ locations(first: 5) { edges { node { id } } } }`)
+    if ((have.locations?.edges ?? []).length) return json({ ok: false, error: 'The store already has a location' })
+    const input = { label: String(a.label || 'The Basement').slice(0, 100), status: 'ACTIVE',
+      address: { addressLine1: String(a.addressLine1 ?? ''), addressLine2: a.addressLine2 ? String(a.addressLine2) : undefined,
+        adminArea1: String(a.adminArea1 ?? ''), adminArea2: String(a.adminArea2 ?? ''), postalCode: String(a.postalCode ?? ''), countryCode: 'US' } }
+    const tries: string[] = []
+    for (const t of ['MutationCreateLocationInput', 'CreateLocationInput', 'LocationInput']) {
+      try {
+        const d = await gql(first.store_id, 'catalog', `mutation($input: ${t}!) { createLocation(input: $input) { id } }`, { input })
+        const id = d.createLocation?.id
+        if (id) await db.from('online_store_links').update({ location_id: id }).eq('shop_id', first.shop_id)
+        return json({ ok: !!id, id })
+      } catch (e) { tries.push(`${t}: ${String((e as Error).message ?? e).slice(0, 200)}`) }
+    }
+    return json({ ok: false, tries })
+  }
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
     // keyKind says which kind of database key the function got (never the key itself), for setup checks.
