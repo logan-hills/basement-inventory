@@ -10,6 +10,7 @@ import { binLabel, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoos
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { isOrderCode, loadOrderByCode, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
+import { showLive } from '../lib/liveNumbers'
 
 type Hit =
   | { kind: 'unit'; code: string; unit: UnitInfo }
@@ -106,7 +107,7 @@ export default function Scan() {
         const all = !g.justOne && g.list.length > 1
         if (all) {
           const undo = await moveUnitsTogether(shop.id, g.list, bin.id)
-          toast(`All ${g.list.length} tags for #${waiting.variant.live_number} are put away in ${bin.code}`, { undo })
+          toast(`All ${g.list.length} tags for #${showLive(waiting.variant.live_number)} are put away in ${bin.code}`, { undo })
         } else {
           const from = await moveUnit(shop.id, waiting.id, bin.id)
           toast(`${waiting.tag_code} is put away in ${bin.code}`, { undo: async () => { await moveUnit(shop.id, waiting.id, from) } })
@@ -150,6 +151,9 @@ export default function Scan() {
       const r = await binScanned(bin, code)
       if (!r) return
       hit = r
+    } else if (code === '0100' || code === '100') {
+      // Many free items share #100, so a number alone can't say which one.
+      feedbackBad(); toast('#100 is your free-item number. Scan the item\'s tag to see which free item it is.'); return
     } else if (/^\d{4}$/.test(code)) {
       const v = await findByLiveNumber(code)
       hit = v ? { kind: 'variant', code, v } : { kind: 'miss', code }
@@ -241,7 +245,7 @@ export default function Scan() {
         <div className="putaway-ask" role="alert">
           <span className="putaway-ask-badge">No bin yet</span>
           <div className="putaway-ask-item">
-            <span className="live-num">#{pending.variant.live_number}</span>
+            <span className="live-num">#{showLive(pending.variant.live_number)}</span>
             <div className="hit-text">
               <b>{pending.variant.item.name}</b>
               <span className="muted">{pending.variant.label} · tag <span className="mono">{pending.tag_code}</span></span>
@@ -252,7 +256,7 @@ export default function Scan() {
             <div className="putaway-ask-group">
               <p>{justOne
                 ? <>Only tag <b className="mono">{pending.tag_code}</b> goes in the bin you scan.</>
-                : <>All <b>{group.length} tags</b> for #{pending.variant.live_number} ({group[0].tag_code} to {group[group.length - 1].tag_code}) go in the bin you scan, whatever the last number.</>}</p>
+                : <>All <b>{group.length} tags</b> for #{showLive(pending.variant.live_number)} ({group[0].tag_code} to {group[group.length - 1].tag_code}) go in the bin you scan, whatever the last number.</>}</p>
               {!justOne && group.some(u => u.location_id) && (
                 <p className="muted small">{group.filter(u => u.location_id).map(u => `${u.tag_code} is in ${u.location?.code ?? 'a bin'}`).join(' · ')}. It moves too.</p>
               )}
@@ -313,7 +317,7 @@ export default function Scan() {
             {h.kind === 'variant' && (
               <>
                 <div className="hit-main">
-                  <span className="live-num">#{h.v.live_number}</span>
+                  <span className="live-num">#{showLive(h.v.live_number)}</span>
                   <div className="hit-text"><b>{h.v.item.name}</b><span className="muted">{h.v.label} · {money(h.v.price)}</span></div>
                 </div>
                 <Link className="btn ghost" to={`/item/${h.v.item.id}`}>Open</Link>
@@ -322,7 +326,7 @@ export default function Scan() {
             {h.kind === 'unit' && (
               <>
                 <div className="hit-main">
-                  <span className="live-num">#{h.unit.variant.live_number}</span>
+                  <span className="live-num">#{showLive(h.unit.variant.live_number)}</span>
                   <div className="hit-text">
                     <b>{h.unit.variant.item.name}</b>
                     <span className="muted">{h.unit.variant.label} · {money(h.unit.variant.price)} · tag {h.unit.tag_code}</span>

@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
   },
-  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-10',
+  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Items, variations, tags', kind: 'learn', title: 'Three words to know', nova: 'Get this part right and everything else in the app just works.',
       text: 'An item is the product (a gold hoop set). A variation is a size or color, and gets a 4-digit Live Number buyers type in comments. Every single piece gets its own tag, like 4821-003.',
@@ -138,6 +138,7 @@ const lesson: Lesson = {
       'Bins labeled and ready for put-away',
     ] },
     { kind: 'recap', title: 'Receive it right, once', points: [
+        'A freebie? Tap 🎁 Make it free: price $0 and Live # 100, the number all free items share.',
         'Item = what it is. Variation = size or color, with its own Live #. Tag = one per piece.',
         'Name it the way you\'d search it: color, material, what it is, one detail.',
         'Always enter Cost. Start around 2 to 3 times cost, and price special pieces on their worth.',

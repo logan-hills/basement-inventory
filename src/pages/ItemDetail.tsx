@@ -9,7 +9,7 @@ import DamageSheet from '../components/DamageSheet'
 import SwipeRow from '../components/SwipeRow'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
-import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
+import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
 type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; units: UnitRow[] }
@@ -30,6 +30,8 @@ export default function ItemDetail() {
   const [newTags, setNewTags] = useState<Record<string, string[]>>({})
   const [liveEdit, setLiveEdit] = useState<{ id: string; value: string; note: string; bad: boolean; busy: boolean } | null>(null)
   const [liveChanged, setLiveChanged] = useState<string | null>(null)
+  // Making a variation free (price $0, Live # 100), or taking it back off the free list.
+  const [freeEdit, setFreeEdit] = useState<{ id: string; mode: 'make' | 'stop'; price: string; live: string; note: string; busy: boolean } | null>(null)
   const [photoBusy, setPhotoBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -124,7 +126,7 @@ export default function ItemDetail() {
     const codes = await addUnits(shop.id, v, n)
     setAddQty(q => ({ ...q, [v.id]: 1 }))
     setNewTags(t => ({ ...t, [v.id]: codes }))
-    toast(`Added ${n} to #${v.live_number}. Now print ${n === 1 ? 'its tag' : 'their tags'}.`, { kind: 'ok' })
+    toast(`Added ${n} to #${showLive(v.live_number)}. Now print ${n === 1 ? 'its tag' : 'their tags'}.`, { kind: 'ok' })
     load()
   }
 
@@ -133,6 +135,7 @@ export default function ItemDetail() {
     const live = cleanLiveNumber(liveEdit.value)
     if (!live) { setLiveEdit({ ...liveEdit, note: live === '' ? 'Type the Live Number you want, like 4821.' : BAD_LIVE_NUMBER, bad: true }); return }
     if (live === v.live_number) { setLiveEdit(null); return }
+    if (isFree(live)) { setLiveEdit({ ...liveEdit, note: FREE_TYPED, bad: true }); return }
     setLiveEdit({ ...liveEdit, busy: true, note: 'Checking…', bad: false })
     try {
       const owner = await liveNumberOwner(shop.id, live, v.id)
@@ -144,6 +147,31 @@ export default function ItemDetail() {
       load()
     } catch (err: any) {
       setLiveEdit({ ...liveEdit, busy: false, note: err?.message ?? 'Could not change the Live Number.', bad: true })
+    }
+  }
+
+  async function confirmFree(v: VariantRow) {
+    if (!shop || !freeEdit) return
+    setFreeEdit({ ...freeEdit, busy: true, note: '' })
+    try {
+      if (freeEdit.mode === 'make') {
+        const { renamed } = await makeFree(shop.id, [v.id])
+        setLiveChanged(renamed > 0 ? v.id : null)
+        toast(renamed > 0 ? `${v.label === 'One size' ? item?.name : v.label} is free now, #100. Print new tags for ${renamed === 1 ? 'this piece' : `these ${renamed} pieces`}.` : 'It\'s free now, Live # 100.', { kind: 'ok' })
+      } else {
+        const typed = cleanLiveNumber(freeEdit.live)
+        if (typed === null) { setFreeEdit({ ...freeEdit, busy: false, note: BAD_LIVE_NUMBER }); return }
+        if (typed === '0100') { setFreeEdit({ ...freeEdit, busy: false, note: 'Pick a number other than 100 for a paid item, or leave it empty.' }); return }
+        const price = freeEdit.price.trim() ? Number(freeEdit.price.replace(/[$,\s]/g, '')) : null
+        if (price != null && (Number.isNaN(price) || price < 0)) { setFreeEdit({ ...freeEdit, busy: false, note: 'Type a price, like 12 or 12.50.' }); return }
+        const r = await stopFree(shop.id, v.id, price, typed)
+        setLiveChanged(r.renamed > 0 ? v.id : null)
+        toast(`Not free any more. Live # is now ${r.live}.${r.renamed > 0 ? ' Print new tags.' : ''}`, { kind: 'ok' })
+      }
+      setFreeEdit(null)
+      load()
+    } catch (err: any) {
+      setFreeEdit({ ...freeEdit, busy: false, note: err?.message ?? 'That didn\'t save. Try again.' })
     }
   }
 
@@ -257,8 +285,8 @@ export default function ItemDetail() {
           return (
             <div key={v.id} className="card stack variant-card">
               <div className="variant-head">
-                <span className="live-num">#{v.live_number}</span>
-                <div className="hit-text"><b>{v.label}</b><span className="muted">{money(v.price)} · {inStock.length} in stock</span></div>
+                <span className="live-num">#{showLive(v.live_number)}</span>
+                <div className="hit-text"><b>{v.label}</b><span className="muted">{isFree(v.live_number) ? <span className="free-badge">🎁 FREE</span> : money(v.price)} · {inStock.length} in stock</span></div>
                 <div className="row-gap"><Link to={`/labels?variant=${v.id}`} className="btn ghost">Print tags</Link><Link to={`/labels?variant=${v.id}&style=sale`} className="btn ghost sale-link">Sale tags</Link></div>
               </div>
               {item.variants.length > 1 && (() => {
@@ -272,7 +300,32 @@ export default function ItemDetail() {
                   </VariationPhoto>
                 )
               })()}
-              {liveEdit?.id === v.id ? (
+              {freeEdit?.id === v.id ? (
+                <div className="live-edit free-line">
+                  {freeEdit.mode === 'make' ? <>
+                    <b>🎁 Make {v.label === 'One size' ? 'this item' : v.label} free?</b>
+                    <span className="muted small">The price becomes $0 and the Live # becomes 100, the number every free item shares. When buyers type "sold 100", you watch the replay and pick which free piece each one gets.</span>
+                    {v.units.length > 0 && <span className="muted small">Its {v.units.length} tag{v.units.length === 1 ? '' : 's'} get free tag numbers (like 0100-001). Print new tags and swap them on.</span>}
+                  </> : <>
+                    <b>Stop making it free</b>
+                    <span className="muted small">Give it a price and its own Live #. Leave the number empty and the app picks one.</span>
+                    <div className="live-edit-row">
+                      <label>Price<input inputMode="decimal" autoFocus value={freeEdit.price} placeholder="0.00" onChange={e => setFreeEdit({ ...freeEdit, price: e.target.value.replace(/[^0-9.]/g, ''), note: '' })} /></label>
+                      <label>New Live #<input inputMode="numeric" maxLength={5} value={freeEdit.live} placeholder="Pick for me" onChange={e => setFreeEdit({ ...freeEdit, live: e.target.value.replace(/[^0-9#]/g, ''), note: '' })} /></label>
+                    </div>
+                  </>}
+                  <div className="live-edit-row">
+                    <button className="btn primary big" disabled={freeEdit.busy} onClick={() => confirmFree(v)}>{freeEdit.busy ? 'Saving…' : freeEdit.mode === 'make' ? 'Yes, make it free' : 'Save'}</button>
+                    <button className="btn ghost big" disabled={freeEdit.busy} onClick={() => setFreeEdit(null)}>Cancel</button>
+                  </div>
+                  {freeEdit.note && <span className="danger-text" role="status">✗ {freeEdit.note}</span>}
+                </div>
+              ) : isFree(v.live_number) ? (
+                <div className="row-gap">
+                  <span className="free-text">🎁 Free item · Live # 100</span>
+                  <button className="link-btn live-change" onClick={() => { setLiveChanged(null); setFreeEdit({ id: v.id, mode: 'stop', price: '', live: '', note: '', busy: false }) }}>Stop making it free</button>
+                </div>
+              ) : liveEdit?.id === v.id ? (
                 <div className="live-edit">
                   <b>Use your own Live Number</b>
                   <span className="muted small">Already told buyers a number for this one? Type it here. The app makes sure no other item or variation in your shop has it.</span>
@@ -289,13 +342,16 @@ export default function ItemDetail() {
                   {v.units.length > 0 && <span className="muted small">Heads up: the {v.units.length} tag{v.units.length === 1 ? '' : 's'} for this variation will be renamed to the new number (like {v.live_number}-001 becomes NEW-001). Print new tags and swap them on, because the old tags won't scan after the change.</span>}
                 </div>
               ) : (
-                <button className="link-btn live-change" onClick={() => { setLiveChanged(null); setLiveEdit({ id: v.id, value: '', note: '', bad: false, busy: false }) }}>Change Live # {v.live_number}</button>
+                <div className="row-gap">
+                  <button className="link-btn live-change" onClick={() => { setLiveChanged(null); setLiveEdit({ id: v.id, value: '', note: '', bad: false, busy: false }) }}>Change Live # {v.live_number}</button>
+                  <button className="btn outline-gold" onClick={() => { setLiveChanged(null); setFreeEdit({ id: v.id, mode: 'make', price: '', live: '', note: '', busy: false }) }}>🎁 Make it free</button>
+                </div>
               )}
-              {liveChanged === v.id && <Link to={`/labels?variant=${v.id}`} className="btn gold">Print the new tags for #{v.live_number}</Link>}
+              {liveChanged === v.id && <Link to={`/labels?variant=${v.id}`} className="btn gold">Print the new tags for #{showLive(v.live_number)}</Link>}
               <div className="row3">
-                <label>Price
+                {isFree(v.live_number) ? <label>Price<input value="FREE" readOnly className="free-price" /></label> : <label>Price
                   <input inputMode="decimal" defaultValue={v.price ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'price', e.target.value)} />
-                </label>
+                </label>}
                 <label>Cost (paid)
                   <input inputMode="decimal" defaultValue={v.cost ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'cost', e.target.value)} />
                 </label>

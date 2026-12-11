@@ -7,6 +7,7 @@ import { money } from '../lib/data'
 import { feedbackOk } from '../lib/feedback'
 import { blankish, customerMissing, isBackup } from '../lib/customers'
 import { splitNew, type PriorLine } from '../lib/salesDedupe'
+import { FREE_LINE, FREE_LIVE } from '../lib/liveNumbers'
 
 const FIELDS = [
   { key: 'order', label: 'Order / invoice #', hints: ['orderid', 'ordernumber', 'order', 'invoice', 'invoicenumber', 'orderno'] },
@@ -92,6 +93,8 @@ export default function OrdersUpload() {
     if (vErr) ({ data: vs } = await supabase.from('variants').select('id,live_number,label, item:items(name)') as any)
     const m = new Map<string, { id: string; name: string }>()
     for (const v of (vs ?? []) as any[]) {
+      // Free items share #100: a "sold 100" never means one exact product. The seller picks it from the replay.
+      if (v.live_number === FREE_LIVE) continue
       const name = v.item?.name ?? ''
       const rec = { id: v.id, name: v.label && v.label !== 'One size' ? `${name} - ${v.label}` : name }
       m.set(v.live_number, rec); m.set(String(Number(v.live_number)), rec)
@@ -132,6 +135,7 @@ export default function OrdersUpload() {
       const qty = parseInt(qtyText.match(/\d+/)?.[0] ?? '1', 10) || 1
       const priceIn = get(row, 'price')
       const priceRaw = /^free$/i.test(priceIn) || /^(true|yes|y|1)$/i.test(get(row, 'free')) ? '0' : priceIn.replace(/[$,\s]/g, '')
+      if (live === FREE_LIVE) { d.lines.push({ live, desc: FREE_LINE, qty, price: 0, variantId: null, itemName: FREE_LINE }); continue }
       const v = variants.get(live) ?? variants.get(String(Number(liveRaw))) ?? variants.get(`upc:${liveRaw}`) ?? variants.get(`title:${get(row, 'desc').toLowerCase()}`)
       if (live || get(row, 'desc')) d.lines.push({ live, desc: get(row, 'desc'), qty, price: priceRaw ? Number(priceRaw) : null, variantId: v?.id ?? null, itemName: v?.name ?? null })
     }
@@ -182,7 +186,7 @@ export default function OrdersUpload() {
   const newCount = toAdd.filter(d => who.get(d.key)?.isNew).length
   const needCount = toAdd.filter(d => who.get(d.key)?.missing.length).length
 
-  const unknown = toAdd.reduce((s, d) => s + (split.get(d.key)?.fresh ?? []).filter(l => !l.variantId).length, 0)
+  const unknown = toAdd.reduce((s, d) => s + (split.get(d.key)?.fresh ?? []).filter(l => !l.variantId && l.live !== FREE_LIVE).length, 0)
   const lineCount = newPieces
   const noName = map && map.name < 0 && map.handle < 0 && map.email < 0
 
@@ -371,8 +375,8 @@ export default function OrdersUpload() {
                   const n = sp?.newQty[i] ?? l.qty
                   return (
                     <div key={i} className={`line-row${n ? '' : ' counted-line'}`}>
-                      <span className={l.variantId ? 'gold strong' : 'danger-text strong'}>#{l.live || '—'}</span>
-                      <span className="grow">{l.itemName || l.desc || 'Unknown item'}{l.qty > 1 ? ` × ${l.qty}` : ''}</span>
+                      <span className={l.variantId || l.live === FREE_LIVE ? 'gold strong' : 'danger-text strong'}>#{l.live === FREE_LIVE ? '100' : l.live || '—'}</span>
+                      <span className="grow">{l.live === FREE_LIVE ? '🎁 Free item (you pick it from the replay)' : l.itemName || l.desc || 'Unknown item'}{l.qty > 1 ? ` × ${l.qty}` : ''}</span>
                       <span className={`chip-mini${n ? '' : ' counted'}`}>{n === l.qty ? 'New' : n ? `${n} new` : 'Counted'}</span>
                       <span>{money(l.price)}</span>
                     </div>

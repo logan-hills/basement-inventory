@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
-import { addressLines, lineRemaining, loadOrderByCode, orderRemaining, STATUS_LABEL, type Order } from '../lib/orders'
+import FreeChooser from '../components/FreeChooser'
+import { addressLines, isOpenFreeLine, lineRemaining, unchooseFreeItem, loadOrderByCode, orderRemaining, STATUS_LABEL, type Order, type OrderLine } from '../lib/orders'
 import { money } from '../lib/data'
+import { isFree, showLive } from '../lib/liveNumbers'
 
 export default function OrderDetail() {
   const { code } = useParams()
@@ -11,6 +13,7 @@ export default function OrderDetail() {
   const [order, setOrder] = useState<Order | null | undefined>(undefined)
   const [units, setUnits] = useState<any[]>([])
   const [tracking, setTracking] = useState('')
+  const [choosing, setChoosing] = useState<OrderLine | null>(null)
 
   const load = useCallback(async () => {
     const o = await loadOrderByCode(code!)
@@ -51,6 +54,8 @@ export default function OrderDetail() {
         </div>
       </div>
 
+      <FreeChooser line={choosing} buyer={c?.name ?? 'this buyer'} onClose={() => setChoosing(null)} onChosen={() => { setChoosing(null); load() }} />
+
       <div className="detail-layout">
         <div className="stack">
           <div className="card stack">
@@ -58,13 +63,24 @@ export default function OrderDetail() {
             {order.lines.map(l => {
               const tags = units.filter(u => u.order_line_id === l.id)
               const rem = lineRemaining(l)
+              if (isOpenFreeLine(l)) return (
+                <div key={l.id} className="order-line free-line">
+                  <span className="live-num small-live">#100</span>
+                  <div className="hit-text grow">
+                    <b>🎁 Free item{l.qty > 1 ? ` × ${l.qty}` : ''}</b>
+                    <span className="muted small">Watch the replay to see which free piece they won, then choose it here.</span>
+                  </div>
+                  <button className="btn gold" onClick={() => setChoosing(l)}>Choose the free item</button>
+                </div>
+              )
               return (
                 <div key={l.id} className="order-line">
-                  <span className={l.variant ? 'live-num small-live' : 'live-num small-live danger-text'}>#{l.live_number ?? '—'}</span>
+                  <span className={l.variant ? 'live-num small-live' : 'live-num small-live danger-text'}>#{l.live_number ? showLive(l.live_number) : '—'}</span>
                   <div className="hit-text grow">
                     <b>{l.variant ? `${l.variant.item.name} · ${l.variant.label}` : (l.description ?? 'Item not in inventory')}</b>
                     <span className="muted small">{l.qty} × {money(l.price)}{tags.length ? ` · tags ${tags.map(t => t.tag_code).join(', ')}` : ''}</span>
                   </div>
+                  {l.variant_id && isFree(l.live_number) && l.picked === 0 && <button className="link-btn" onClick={async () => { await unchooseFreeItem(l); load() }}>Change</button>}
                   <span className={rem === 0 ? 'ok-text' : 'muted'}>{l.short ? `${l.short} short` : rem === 0 ? 'Picked' : `${l.picked}/${l.qty}`}</span>
                 </div>
               )

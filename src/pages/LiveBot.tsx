@@ -10,6 +10,7 @@ import { feedbackOk, tap } from '../lib/feedback'
 import { loadLive, liveWhen, type Live } from '../lib/lives'
 import { getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from '../lib/fbcomments'
 import { localDay, localTimeTag } from '../lib/dates'
+import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 import {
   allocate, alreadyCounted, applyComment, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, parseComment, practiceComments,
   type BotComment, type BotRules, type Claim, type Parsed,
@@ -55,13 +56,24 @@ export default function LiveBot() {
     // Every Live # the shop has. Tonight's list sets how many are for sale; anything else uses what's on the shelf.
     const { data: vs } = await supabase.from('variants').select('id,live_number,label,price, item:items(name), units(status)')
     const map = new Map<string, Product>()
+    // Free items all share #100. They pool into one "Free item" spot: "sold 100" holds one for the buyer,
+    // and the seller picks which free piece they get after watching the replay.
+    const free: Product = { variantId: '', liveNumber: FREE_LIVE, name: 'Free item', label: 'You pick from the replay', price: 0, available: 0, onList: false }
     for (const v of (vs ?? []) as any[]) {
+      if (v.live_number === FREE_LIVE) {
+        free.available += (v.units ?? []).filter((u: any) => u.status === 'in_stock').length
+        map.set(FREE_LIVE, free)
+        continue
+      }
       map.set(v.live_number, {
         variantId: v.id, liveNumber: v.live_number, name: v.item?.name ?? 'Item', label: v.label, price: Number(v.price ?? 0),
         available: (v.units ?? []).filter((u: any) => u.status === 'in_stock').length, onList: false,
       })
     }
+    const freeOnList = r.items.filter(li => li.variant.live_number === FREE_LIVE)
+    if (freeOnList.length) Object.assign(free, { available: freeOnList.reduce((n, li) => n + li.qty, 0), onList: true })
     for (const li of r.items) {
+      if (li.variant.live_number === FREE_LIVE) continue
       const p = map.get(li.variant.live_number)
       if (p) Object.assign(p, { available: li.qty, onList: true, price: Number(li.sale_price ?? li.variant.price ?? 0) })
     }
@@ -108,14 +120,14 @@ export default function LiveBot() {
         if (add.length) {
           const rows = add.map(a => ({
             shop_id: shop!.id, live_id: id!, fb_video_id: videoId, comment_id: c.id, comment_text: c.text, commented_at: c.at,
-            buyer_fb_id: c.fromId, buyer_name: c.fromName, live_number: a.live_number, variant_id: products.get(a.live_number)?.variantId ?? null,
+            buyer_fb_id: c.fromId, buyer_name: c.fromName, live_number: a.live_number, variant_id: products.get(a.live_number)?.variantId || null,
             qty: a.qty, source,
           }))
           const { data, error } = await supabase.from('live_claims').insert(rows).select(CLAIM_SELECT)
           if (error && error.code !== '23505') note = `Not saved: ${error.message}`
           else if (data) { setAllClaims([...claimsRef.current, ...(data as Claim[])]); feedbackOk(); stats.fresh += data.length }
           if (error?.code === '23505') stats.counted++
-          if (!note) note = add.map(a => `#${a.live_number}${a.qty > 1 ? ` ×${a.qty}` : ''}${known.has(a.live_number) ? '' : ' (not in inventory)'}`).join(', ')
+          if (!note) note = add.map(a => `#${showLive(a.live_number)}${a.qty > 1 ? ` ×${a.qty}` : ''}${known.has(a.live_number) ? '' : ' (not in inventory)'}`).join(', ')
         } else if (cancel.length) {
           await supabase.from('live_claims').update({ state: 'cancelled' }).in('id', cancel)
           setAllClaims(claimsRef.current.map(x => (cancel.includes(x.id) ? { ...x, state: 'cancelled' } : x)))
@@ -204,7 +216,7 @@ export default function LiveBot() {
     tap()
     await supabase.from('live_claims').update({ state: 'cancelled' }).eq('id', c.id)
     setAllClaims(claimsRef.current.map(x => (x.id === c.id ? { ...x, state: 'cancelled' } : x)))
-    toast(`Took #${c.live_number} from ${c.buyer_name}`, {
+    toast(`Took #${showLive(c.live_number)} from ${c.buyer_name}`, {
       undo: async () => {
         await supabase.from('live_claims').update({ state: 'active' }).eq('id', c.id)
         setAllClaims(claimsRef.current.map(x => (x.id === c.id ? { ...x, state: 'active' } : x)))
@@ -217,7 +229,7 @@ export default function LiveBot() {
     const n = manual.number.replace(/\D/g, '').padStart(4, '0')
     if (!manual.name.trim() || !/^\d{4}$/.test(n)) return
     const { data, error } = await supabase.from('live_claims').insert({
-      shop_id: shop!.id, live_id: id!, buyer_name: manual.name.trim(), live_number: n, variant_id: products.get(n)?.variantId ?? null,
+      shop_id: shop!.id, live_id: id!, buyer_name: manual.name.trim(), live_number: n, variant_id: products.get(n)?.variantId || null,
       qty: Math.max(1, parseInt(manual.qty, 10) || 1), source: 'manual', comment_text: 'Added by hand',
     }).select(CLAIM_SELECT).single()
     if (error) { toast(error.message, { kind: 'bad' }); return }
@@ -267,8 +279,8 @@ export default function LiveBot() {
         const lines = list.map(a => {
           const p = products.get(a.claim.live_number)
           return {
-            shop_id: shop.id, variant_id: p?.variantId ?? null, live_number: a.claim.live_number,
-            description: p ? `${p.name}${p.label && p.label !== 'One size' ? ` - ${p.label}` : ''}` : a.claim.comment_text, qty: a.won, price: p?.price ?? null,
+            shop_id: shop.id, variant_id: p?.variantId || null, live_number: a.claim.live_number,
+            description: a.claim.live_number === FREE_LIVE ? FREE_LINE : p ? `${p.name}${p.label && p.label !== 'One size' ? ` - ${p.label}` : ''}` : a.claim.comment_text, qty: a.won, price: p?.price ?? null,
           }
         })
         const total = lines.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0)

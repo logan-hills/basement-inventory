@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Consistency is the quiet secret of the sellers who last. When your buyers know when you'll be live, they plan their evening around you. Let's set a schedule you can keep.",
     signoff: "Pick your nights, repeat them, and tell people when you're taking a week off. A schedule you keep builds trust faster than anything you say.",
   },
-  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/pages/LiveDetail.tsx'], updated: '2026-12-10',
+  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/pages/LiveDetail.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Pick your times', queen: "Choose a schedule you can keep on your hardest week, not your best one.", kind: 'learn', title: 'Same time, every week', nova: 'Consistency is a superpower. Let\'s set your show times.',
       text: 'TV shows have time slots for a reason: people build their week around them. When buyers know "Tuesday 7, she\'s on," they stop needing a reminder. That habit is worth more than any single post.' },
@@ -114,6 +114,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Going live on the shared Page?', text: 'Your own calendar is for planning. To claim a 1.5-hour slot on the shared Facebook Page, tap the Shared Page tile on the Live Planner (or Shared Page in the small Lives row on the Calendar) and book your slot there. Book your Page slot first, then schedule the matching live on your calendar. Slots start on the hour or half hour, and you agree to the Vendor Live Selling Guidelines each time you open the shared calendar.' },
     { kind: 'tap', title: 'Practice', prompt: 'You want to book Thursday 7 PM on the shared Facebook Page. On the calendar, tap…', screen: { title: 'Lives', buttons: ['Planner', 'Calendar', 'Get ready', 'Giveaways', 'Shared Page'] }, answer: 'Shared Page', hint: 'Shared Page, in the row at the top, takes you to the shared calendar where you book your slot.' },
     { kind: 'recap', title: 'A schedule buyers can count on', points: [
+        'Download for Loyal Shops puts every free item on one row: claim number 100, Free item, $0.',
         'Same days, same time, every week, always with the time zone.',
         'Add themes and hosts in Settings, then schedule your show once with Repeat every week.',
         'Plan the month in one sitting: paydays and holidays get the best themes, the last live clears old stock.',

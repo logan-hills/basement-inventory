@@ -10,6 +10,7 @@ import { money } from '../lib/data'
 import { downloadFile, toCsv } from '../lib/csv'
 import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
 import { localDay, localTimeTag } from '../lib/dates'
+import { isFree, showLive } from '../lib/liveNumbers'
 
 /** Header row of Loyal Shops' Live Assistant Pro inventory template (loyalshops.com/lapro/templates). */
 export const LOYAL_SHOPS_HEADERS = ['claim_number', 'claim_number_range_end', 'product_title', 'quantity', 'price', 'variant_option1_type', 'variant_option1', 'variant_option2_type', 'variant_option2', 'barcode', 'sku', 'Notes:'] as const
@@ -63,7 +64,7 @@ export default function LiveDetail() {
   async function removeItem(li: LiveItem) {
     setItems(list => list.filter(x => x.id !== li.id))
     await supabase.from('live_items').delete().eq('id', li.id)
-    toast(`Removed #${li.variant.live_number}`, {
+    toast(`Removed #${showLive(li.variant.live_number)}`, {
       undo: async () => { await supabase.from('live_items').insert({ shop_id: shop!.id, live_id: li.live_id, variant_id: li.variant_id, qty: li.qty, sale_price: li.sale_price, sort: li.sort }); load() },
     })
   }
@@ -86,7 +87,14 @@ export default function LiveDetail() {
       Each variation has its own Live #, so it goes in claim_number and the variant columns stay empty. */
   function exportLoyalShops() {
     const rows: (string | number | null)[][] = [[...LOYAL_SHOPS_HEADERS]]
-    for (const li of items) rows.push([
+    // Every free item shares claim number 100, so they go in as ONE row: "Free item", $0, all of them counted.
+    // Buyers type "sold 100"; the seller picks which free piece each one gets from the replay.
+    const free = items.filter(li => isFree(li.variant.live_number))
+    if (free.length) rows.push([
+      '100', '', 'Free item', free.reduce((n, li) => n + li.qty, 0), '0.00', '', '', '', '', '', 'FREE',
+      `Free: ${free.map(li => botValue('title', li)).join('; ')}`,
+    ])
+    for (const li of items.filter(li => !isFree(li.variant.live_number))) rows.push([
       String(Number(li.variant.live_number)), '', botValue('title', li), li.qty, botValue('price', li),
       '', '', '', '', botValue('upc', li), botValue('sku', li), botValue('bins', li),
     ])
@@ -142,7 +150,7 @@ export default function LiveDetail() {
         <div className="stat"><span>Projected profit</span><b className="ok-text">{money(total - cost)}</b>{missingCost && <small className="muted">some costs missing</small>}</div>
         <div className="stat"><span>Avg price</span><b>{money(units ? total / units : 0)}</b></div>
       </div>
-      {short.length > 0 && <p className="warn-box">{short.length} item{short.length === 1 ? ' has' : 's have'} fewer in stock than planned: {short.map(s => `#${s.variant.live_number}`).join(', ')}.</p>}
+      {short.length > 0 && <p className="warn-box">{short.length} item{short.length === 1 ? ' has' : 's have'} fewer in stock than planned: {short.map(s => `#${showLive(s.variant.live_number)}`).join(', ')}.</p>}
 
       <div className="card stack">
         <div className="row-between"><span className="eyebrow">Item list · this is what goes in the bot CSV</span><Link className="link-btn" to="/settings/bot">Change CSV columns</Link></div>
@@ -154,7 +162,7 @@ export default function LiveDetail() {
           const bins = [...new Set(stock.map(u => u.location?.code).filter(Boolean))]
           return (
             <div key={li.id} className="order-line">
-              <span className="live-num small-live">#{li.variant.live_number}</span>
+              <span className="live-num small-live">#{showLive(li.variant.live_number)}</span>
               <div className="hit-text grow">
                 <Link to={`/item/${li.variant.item.id}`}><b>{li.variant.item.name}</b></Link>{li.variant.label !== 'One size' && <span className="variant-badge">{li.variant.label}</span>}
                 <span className="muted small"><b className="shelf-count">{stock.length} on shelf</b>{bins.length ? ` · ${bins.join(', ')}` : ''} · regular {money(li.variant.price)}</span>
