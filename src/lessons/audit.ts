@@ -1,0 +1,151 @@
+import type { Lesson } from './types'
+
+const lesson: Lesson = {
+  id: 'audit', title: 'Count a bin with Bin audit', track: 'Stock', icon: 'audit',
+  why: 'A quick count of one bin at a time keeps the app honest, so what you sell on live is really on your shelf.',
+  outcomes: [
+    'Start a bin audit by scanning a bin label or tapping a bin that\'s due',
+    'Scan every tag in a bin and read the green, orange and red answers',
+    'Move pieces that belong in a different bin, right from the count',
+    'Decide what to do with missing pieces: look later, Missing or Damaged',
+    'Work out your stock accuracy and know when a bin needs attention',
+    'Build a simple weekly counting routine that takes minutes, not a weekend',
+  ],
+  route: { to: '/audit', label: 'Open Bin audit' },
+  queen: {
+    welcome: "Every seller has had that moment on live: a buyer claims it, and it's not in the bin. Counting one bin at a time is how we stop that from happening. It's quick, it's calm, and it keeps your word good with your buyers.",
+    signoff: "Count a few bins every week, fix what you find the same day, and your shelves will match your app. That's how you sell with confidence and never have to say \"sorry, I can't find it\" on live.",
+  },
+  covers: ['src/pages/BinAudit.tsx', 'src/lib/audit.ts', 'src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx'], updated: '2026-12-11',
+  slides: [
+    // ---------- Module 1 ----------
+    { chapter: 'Module 1 · Why we count bins', kind: 'learn', title: 'The app only knows what you tell it', nova: 'Let\'s make your shelves and your app tell the same story.',
+      text: 'Every time you scan a tag into a bin, the app writes it down: tag 2447-003 lives in BIN-004. That record is only as good as the last scan. In real life, pieces wander. A helper sets a purse on the wrong shelf. A buyer\'s return goes back in a hurry. A scrunchie falls behind the tote. Over a few weeks, little slips add up, and one night on live a buyer claims a piece the app says you have, and it\'s nowhere to be found. A bin audit is how you catch those slips early, one bin at a time, before they cost you a sale or a buyer\'s trust.',
+      term: { word: 'Bin audit (cycle count)', meaning: 'Counting the pieces in one bin and checking them against what the app says should be there. Big warehouses call this a cycle count: instead of counting everything once a year, they count a few spots every day or week, so every spot gets checked over time.' } },
+    { kind: 'learn', title: 'Count a little, often', text: 'There are two ways to check your stock. The old way is a full count: close the shop, pull everything out, and count it all at once. It takes a whole weekend, everyone is tired by the end, and by the time you finish, the first bins have already changed. The warehouse way is to count a little, often. You count one or two bins at a time, whenever you have ten minutes, and the app keeps track of which bins are due. You never have to shut down, and mistakes get fixed while they\'re still small and easy to explain.',
+      visual: { type: 'compare', style: 'beforeafter', caption: 'Counting a few bins a week beats one exhausting count a year.', left: { title: 'One big count a year', items: ['A whole weekend, everyone tired', 'Selling stops while you count', 'Mistakes pile up for months first', 'Hard to tell what went wrong'] }, right: { title: 'A bin audit a few times a week', items: ['Ten minutes at a time', 'Sell as usual, no shutdown', 'Slips caught within weeks', 'You can still remember what happened'] } } },
+    { kind: 'learn', title: 'What a bin audit protects', text: 'When your app and your shelves match, three good things happen. First, your live goes smoothly: everything on your Get ready for live list is really there, so you never have to cancel a claim. Second, picking is fast: the Pick and pack screen sends you to the right bin and the piece is in it. Third, your money numbers are true: Reports count your stock value from what the app thinks you have, so a missing piece that\'s still "in stock" makes your shop look richer than it is.',
+      visual: { type: 'flow', caption: 'One wrong bin record, left alone, becomes a bad night on live.', steps: [
+        { label: 'Piece put in the wrong bin' },
+        { label: 'App still says BIN-004' },
+        { label: 'Added to your live list' },
+        { label: 'Buyer claims it' },
+        { label: 'Not in BIN-004 at packing', note: 'Apology and refund' },
+      ] },
+      queen: "Your buyers remember the one time you couldn't find their piece. Counting keeps that from ever happening, and it costs you minutes, not money." },
+    { kind: 'quiz', q: 'Why count one bin at a time instead of everything once a year?', options: ['It\'s required by the app', 'Small counts fit in your week, mistakes get caught while they\'re small, and you never stop selling', 'Because big counts are always wrong'], answer: 1, why: 'Counting a little, often, keeps your records close to the truth all year, and you can fix a slip while you still remember what happened.' },
+
+    // ---------- Module 2 ----------
+    { chapter: 'Module 2 · Count a bin, step by step', kind: 'howto', title: 'Your first bin audit', text: 'Here is the whole count for one bin, start to finish. Plan on about five to ten minutes for a bin with twenty pieces.',
+      steps: [
+        { title: 'Open Bin audit', detail: 'Tap Stock, then the Bin audit tile. You can also open a bin in Warehouse and tap Count this bin, or tap Bin audit at the top of Warehouse.', screen: { title: 'Stock', buttons: ['Scan', 'Warehouse', 'Bin audit', 'Bin labels'], highlight: 'Bin audit' } },
+        { title: 'Scan the bin label', detail: 'Point your scanner (or tap Use camera) at the bin\'s label. You can also tap the bin from the Due for a count list.', example: 'She scans the label on the Jewelry tote by the door. The screen says Counting bin BIN-004, 0 of 9 found.' },
+        { title: 'Take each piece out and scan its tag', detail: 'Lift a piece out, scan its tag, and set it to the side. A big green Found answer shows the item, its photo and how many of that Live # you\'ve found.', example: 'Found · #2447 Gold hoop earrings · 3 of 4 found.' },
+        { title: 'Keep going until the bin is empty', detail: 'The number at the top climbs, and the bar fills in. Items you\'ve found all of move down to the Found list, so the top of the screen always shows what\'s still to find.' },
+        { title: 'Tap Finish count', detail: 'You\'ll see Found, Missing and Extra. Choose what happened to any missing pieces and which extras to move in, then tap Save this count.' },
+        { title: 'Put everything back', detail: 'Set the pieces back in the bin. The app now says Counted today, and the bin won\'t show as due again for 30 days.' },
+      ],
+      tip: 'Taking pieces out as you scan is the secret. A piece that\'s out of the bin has been counted; a piece still in the bin hasn\'t. You\'ll never scan the same one twice or skip one hiding in a corner.' },
+    { kind: 'learn', title: 'Read the colors', text: 'Every scan gets a big answer you can read from arm\'s length, and a sound if your sound is on. Green means good. Orange means it\'s a real piece, but it doesn\'t belong in this bin. Red means the app doesn\'t know that code at all. Gray means you already counted it, so just set it aside.',
+      table: { head: ['Color', 'What it says', 'What to do'], rows: [
+        ['Green', 'Found · #2447 · 3 of 4 found', 'Set it aside and scan the next one'],
+        ['Orange', 'Doesn\'t belong here · app has it in BIN-005', 'Tap Move it here, or carry it back to BIN-005'],
+        ['Red', 'Not a tag in your shop', 'Check the tag; type it in the box if the scanner misread it'],
+        ['Gray', 'Already counted', 'Nothing. You scanned it twice, that\'s fine'],
+      ] },
+      screen: { title: 'Counting BIN-004 · 7 of 9 found', rows: ['✓ Found · #5190 Satin scrunchie set · 2 of 3', 'Still to find: 2447-004, 5190-003'], buttons: ['Use camera', 'Finish count'] } },
+    { kind: 'learn', title: 'When a tag won\'t scan', text: 'Tags get scuffed, bent and wrinkled. If a tag won\'t scan after two tries, you have two easy ways to count it. Type the tag code, like 2447-004, into the scan box and tap Count it. Or find the item\'s card under Still to find and tap the tag\'s code; it turns green with a check mark. Tapped the wrong one? Tap it again to undo. Then make a note to reprint that tag from the item page, so it scans next time.',
+      tip: 'Always scan or type the whole tag, like 2447-004, not just the Live # 2447. Every piece has its own tag number, which is how the app knows you counted three different pairs of hoops and not the same pair three times.' },
+    { kind: 'tap', title: 'Practice', prompt: 'The tag on one pearl necklace is too wrinkled to scan. Tap the quickest way to count it…', screen: { title: 'Still to find · #3812 Pearl drop necklace', rows: ['3812-001 ✓', '3812-002'], buttons: ['Finish count', '3812-002', 'Start this count over'] }, answer: '3812-002', hint: 'Tap the tag code under Still to find. It turns green and counts as found.' },
+    { kind: 'order', title: 'Put the count in order', prompt: 'Tap the steps of a bin audit in the right order.', steps: ['Open Bin audit', 'Scan the bin label', 'Take out each piece and scan its tag', 'Tap Finish count', 'Choose what happened to missing pieces', 'Save this count and put the pieces back'] },
+    { kind: 'quiz', q: 'You scan a tag and see a gray "Already counted". What happened?', options: ['The piece is missing', 'You scanned the same tag twice; just set it aside', 'The tag belongs to another shop'], answer: 1, why: 'Gray means that tag was already counted in this audit. Nothing changes, and your count stays right.' },
+    { kind: 'learn', title: 'Interrupted? Pick up where you left off', text: 'The phone rings, a buyer messages, a little one needs you. That\'s life in a home business. Your count is saved on the device as you go, so if you leave the screen or the page reloads, open the same bin again and the app says Picked up where you left off, with everything you already scanned still counted. A count waits for you for one day. If you\'d rather begin fresh, tap Start this count over at the bottom.' },
+
+    // ---------- Module 3 ----------
+    { chapter: 'Module 3 · Extras and missing pieces', kind: 'learn', title: 'Extras: pieces in the wrong home', text: 'An extra is a real piece from your shop that the app says lives somewhere else. It might be in a different bin, have no bin yet, or even be marked as sold or damaged. Extras show up in orange in a list called Doesn\'t belong here, so they never get mixed up with what\'s supposed to be in the bin.',
+      points: [
+        'In another bin, or no bin yet: tap Move it here and the app records the move. Or leave it and carry it back to its home bin.',
+        'Marked Missing or Damaged earlier: tap Put back in stock here. Good news, it turned up!',
+        'Sold to a buyer: set it aside for that buyer\'s box. It should never go back on the shelf.',
+      ],
+      term: { word: 'Extra', meaning: 'A tag you scanned in a bin that the app has somewhere else. Either the piece is in the wrong place, or the record is. A bin audit lets you fix whichever one is wrong.' } },
+    { kind: 'scenario', title: 'The purse in the jewelry tote', situation: 'You\'re counting BIN-004, the jewelry tote. You scan a mini crossbody purse and get orange: the app has it in BIN-005, the purse rack. The purse rack is full, and the tote has room.',
+      options: [
+        { text: 'Tap Move it here, so the app and the shelf agree that it lives in the tote now', best: true, feedback: 'Perfect. The record now matches where the piece really is, and Pick and pack will send you to the tote. Moving it on purpose is fine, as long as the app knows.' },
+        { text: 'Ignore it and keep counting', feedback: 'The app will still send you to the purse rack when it sells. Fix it now while it\'s in your hand.' },
+        { text: 'Take it out of stock as Missing', feedback: 'It\'s not missing, it\'s right here. Missing is only for pieces you truly can\'t find.' },
+      ] },
+    { kind: 'learn', title: 'Missing: three honest choices', text: 'When you tap Finish count, every piece the app expected but you didn\'t scan is listed under Missing pieces: what happened? Each one gets three choices. Pick the one that\'s true today. You can change your mind later.',
+      table: { head: ['Choice', 'What it does', 'Use it when'], rows: [
+        ['Look later', 'Keeps it in stock, in this bin', 'You think it\'s nearby: the live table, the packing station, a neighbor bin'],
+        ['Missing', 'Takes it out of stock, reason Missing', 'You searched and it\'s really gone'],
+        ['Damaged', 'Takes it out of stock, reason Damaged', 'You found it, but it\'s broken or stained'],
+      ] },
+      tip: 'Anything you mark Missing or Damaged shows on the Damaged page with the note "Bin audit of BIN-004". If it turns up next week, tap Put back there, or scan it during your next count and tap Put back in stock here.',
+      queen: "Don't rush to call something missing. Look on the live table, the packing station and the bins on either side first. Most \"missing\" pieces are just visiting." },
+    { kind: 'quiz', q: 'Two pairs of hoops didn\'t scan. You think they\'re still on your live table from last night. What do you choose?', options: ['Missing', 'Damaged', 'Look later'], answer: 2, why: 'Look later keeps them in stock while you check the live table. Count the bin again once they\'re back, and it will come out clean.' },
+    { kind: 'learn', title: 'What happens when you save', text: 'Save this count does all the clean-up in one tap. Pieces you marked Missing or Damaged come out of stock, so nobody can claim them on live. Ticked extras move into the bin. And the count itself is saved on the bin\'s history, with the date and how many were found, missing and extra. You\'ll see a green Bin audit saved screen with the results, the date the next count is due, and a big button to count the next bin that\'s due.',
+      visual: { type: 'stats', caption: 'The results screen after a count of BIN-004.', stats: [
+        { value: '7/9', label: 'Found' },
+        { value: '2', label: 'Missing' },
+        { value: '1', label: 'Moved in' },
+      ] } },
+
+    // ---------- Module 4 ----------
+    { chapter: 'Module 4 · Make counting a habit', kind: 'learn', title: 'Which bins are due', text: 'The app keeps the schedule for you. A bin with stock is due for a count when it\'s never been counted, or when its last count was 30 days ago or more. Bin audit opens on Due for a count, with the bins that have waited longest first. Each bin shows how many pieces it holds and when it was last counted, and if pieces were missing last time, it says so in red, so you know where to look extra carefully. In Warehouse, the Bin audit button shows how many bins are due, and each bin tile says Due for a count, Never counted, or Counted 3 days ago.',
+      screen: { title: 'Bin audit · Due for a count', rows: ['BIN-004 Jewelry tote · 9 pieces · Never counted', 'BIN-005 Purse rack · 2 pieces · Due · counted 41 days ago · 1 missing last time'], buttons: ['Show all bins'], highlight: 'BIN-004 Jewelry tote · 9 pieces · Never counted' } },
+    { kind: 'learn', title: 'Count your busy bins more often', text: 'Not every bin needs the same attention. Warehouses count their busiest spots most often, because that\'s where mistakes happen: more hands, more scans, more chances to slip. You can do the same without any fancy math. The bins you pull from every live (your best sellers, your jewelry, anything small) deserve a count every week or two. Slow bins, like seasonal decor in the back, are fine once a month. Tap Show all bins to count any bin anytime, even if it isn\'t due yet.',
+      visual: { type: 'bars', caption: 'A sample plan: how many times a month to count each kind of bin.', unit: 'x a month', max: 4, bars: [
+        { label: 'Best sellers and jewelry', value: 4, hl: true, note: 'Weekly' },
+        { label: 'Regular stock', value: 2, note: 'Every two weeks' },
+        { label: 'Slow or seasonal', value: 1, note: 'Monthly' },
+      ] },
+      tip: 'Small, high-value pieces go missing most. If you can only count one bin this week, count the one with jewelry in it.' },
+    { kind: 'howto', title: 'A ten-minute weekly routine', text: 'Here\'s a routine that fits around your lives. Pick a quiet time, like the morning after a live while you\'re packing anyway.',
+      steps: [
+        { title: 'Open Bin audit', detail: 'Look at Due for a count. Pick two or three bins from the top of the list.' },
+        { title: 'Count the first bin', detail: 'Scan the label, scan every tag, Finish count, save.' },
+        { title: 'Tap Count the next bin', detail: 'The results screen offers the next bin that\'s due. One tap and you\'re counting it.' },
+        { title: 'Search for anything on Look later', detail: 'Check the live table, packing station and nearby bins. Found it? Count that bin again and it comes out clean.' },
+        { title: 'Reprint scuffed tags', detail: 'Any tag you had to type in, reprint from the item page so it scans next time.' },
+      ],
+      queen: "Make counting part of the after-live clean-up. You're already in the basement putting things back. Two bins a day, five days a week, and a hundred bins get counted every ten weeks without you ever losing a weekend." },
+    { kind: 'number', title: 'How long for all your bins?', q: 'You have 40 bins and count 2 bins a day, 5 days a week. How many weeks until every bin has been counted once?', answer: 4, hint: '2 bins a day × 5 days = bins a week. Then divide 40 by that.', why: '2 × 5 = 10 bins a week, and 40 ÷ 10 = 4 weeks. That\'s every bin counted inside the 30-day window, about ten minutes a day.' },
+    { kind: 'learn', title: 'Your stock accuracy', text: 'Your results give you a simple score: stock accuracy. Divide the pieces you found by the pieces the app expected, then times 100. If the app expected 50 and you found 48, your accuracy is 96%. Watch the trend over a few weeks rather than any one count. When a bin keeps coming up short, something about that bin needs fixing: maybe it\'s too full, too high to see into, or right by the door where things get grabbed.',
+      table: { head: ['Bin', 'Expected', 'Found', 'Accuracy'], rows: [
+        ['BIN-004 Jewelry tote', '20', '19', '95%'],
+        ['BIN-005 Purse rack', '10', '10', '100%'],
+        ['BIN-009 Sale bin', '25', '20', '80%: needs a look'],
+      ] },
+      term: { word: 'Stock accuracy', meaning: 'Pieces found ÷ pieces expected × 100. It tells you how closely your app matches your shelves.' } },
+    { kind: 'number', title: 'Work it out', q: 'The app expected 40 pieces in your sale bin and you found 36. What\'s the stock accuracy, in percent?', answer: 90, suffix: '%', hint: 'Found ÷ expected × 100.', why: '36 ÷ 40 = 0.9, and 0.9 × 100 = 90%. Four pieces out of forty didn\'t turn up, so search nearby and keep an eye on that bin.' },
+    { chapter: 'Module 5 · Helpers and tricky moments', kind: 'learn', title: 'Helpers can count too', text: 'Team members can run bin audits, just like they can scan and put away. It\'s a great job for a helper on a slow afternoon, and it\'s an easy way to train someone new on your bins. Show them the colors, remind them to take each piece out as they scan, and ask them to pick Look later for anything missing, so you can decide what\'s really gone.',
+      tip: 'Have a new helper count the same bin you counted last week. If their count matches yours, they\'ve got it.' },
+    { kind: 'learn', title: 'Tricky moments', text: 'A few things can surprise you during a count. None of them are a problem.',
+      points: [
+        'You scan a different bin\'s label: the app says that\'s a different bin and keeps counting this one. Finish this bin first.',
+        'You scan just a Live #, like 2447: the app asks for the whole tag, so each piece is counted once.',
+        'A piece was put away in this bin after you started: scan it, and the app adds it and counts it as found.',
+        'The app thinks the bin is empty but it isn\'t: scan whatever you find. They show as extras, and you can move them in.',
+        'No internet in the basement: the scans need a connection to look up pieces from other bins. Step closer to your router, or count bins near the door first.',
+      ] },
+    { kind: 'recap', title: 'Key takeaways', points: [
+      'A bin audit checks one bin against the app. Count a little, often, instead of one huge count a year.',
+      'Start from Bin audit, Warehouse or a bin\'s page. Scan the bin label, then every tag inside.',
+      'Take each piece out as you scan it. Green is found, orange doesn\'t belong here, red is unknown, gray is already counted.',
+      'Tags that won\'t scan: type the code, or tap it under Still to find.',
+      'Extras: Move it here, or carry it back. Missing: Look later, Missing or Damaged.',
+      'Bins are due every 30 days. Count busy and jewelry bins more often.',
+      'Accuracy = found ÷ expected × 100. A bin that keeps coming up short needs a fix, not just a count.',
+    ] },
+    { kind: 'checklist', title: 'Your first week of counting', prompt: 'Tick these off as you go.', items: [
+      'Count the bin with your most valuable pieces',
+      'Count two more bins from the top of Due for a count',
+      'Search for anything you marked Look later',
+      'Reprint any tag you had to type in',
+      'Pick a regular time for counting, like the morning after a live',
+    ] },
+  ],
+}
+
+export default lesson

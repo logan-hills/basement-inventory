@@ -6,6 +6,7 @@ const PATHS: Record<string, string> = {
   scan: 'M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M8 8v8M12 8v8M16 8v8',
   warehouse: 'M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 17h10',
   damaged: 'M12 3l9 16H3L12 3zM12 10v4M12 17.5v.5',
+  audit: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M8.5 13l2.5 2.5 4.5-5',
   calendar: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
   live: 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
   pack: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
