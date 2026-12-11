@@ -1,0 +1,133 @@
+<!-- Home page "Fresh from The Basement" section for dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML).
+     Replaces the old stock-photo "Coming Soon" gallery and the empty Featured Products block.
+     Shows REAL pieces from the live shop (GoDaddy's public product feed, same one the Shop page uses), so it never goes stale.
+     Dynamic Dazzle branding only. Links open in the top window. Respects reduced motion. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .ddf{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald-hi:#22B074;--card:#111;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       background:#000;color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;max-width:1160px;margin:0 auto;padding:14px 14px 30px;box-sizing:border-box}
+  .ddf *{box-sizing:border-box}
+  .ddf .head{text-align:center;margin:8px 0 22px}
+  .ddf .eyebrow{letter-spacing:5px;font-weight:700;color:var(--emerald-hi);font-size:15px;text-transform:uppercase}
+  .ddf h2{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(30px,5vw,48px);line-height:1.1;margin:6px 0 8px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold) 30%,#FFF3C8 48%,var(--gold) 62%,var(--gold-lo));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ddf-shine 6s linear infinite}
+  .ddf .sub{color:var(--muted);margin:0 auto;max-width:640px}
+  .ddf .live{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-weight:700;color:var(--gold-hi);font-size:17px}
+  .ddf .live i{width:10px;height:10px;border-radius:50%;background:#2BD67B;box-shadow:0 0 0 0 rgba(43,214,123,.7);animation:ddf-pulse 1.8s infinite}
+
+  /* Finds grid */
+  .ddf .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .ddf a.card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;
+       opacity:0;translate:0 18px;transition:opacity .6s,translate .6s,transform .25s,border-color .25s,box-shadow .25s}
+  .ddf a.card.in{opacity:1;translate:0 0}
+  .ddf a.card:hover,.ddf a.card:focus-visible{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 20px 50px -22px rgba(226,190,90,.65)}
+  .ddf .ph{position:relative;aspect-ratio:1/1;background:#1a1a1a;overflow:hidden}
+  .ddf .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease}
+  .ddf a.card:hover .ph img{transform:scale(1.07)}
+  .ddf .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,243,200,.35) 50%,transparent 65%);transform:translateX(-120%)}
+  .ddf a.card:hover .ph::after{animation:ddf-sweep .9s ease}
+  .ddf .tag{position:absolute;top:10px;left:10px;background:var(--gold);color:#1B1405;font-weight:700;font-size:14px;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+  .ddf .info{padding:12px 14px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .ddf .nm{font-weight:600;font-size:18px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ddf .pr{font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--gold);font-size:22px;margin-top:auto}
+  .ddf .see{font-weight:700;color:var(--gold-hi);font-size:16px}
+  .ddf .see::after{content:" →";display:inline-block;transition:transform .2s}
+  .ddf a.card:hover .see::after{transform:translateX(5px)}
+  .ddf .skel{background:linear-gradient(90deg,#141414,#222,#141414);background-size:200% 100%;animation:ddf-skel 1.2s linear infinite;border-radius:20px;aspect-ratio:3/4}
+
+  /* Category tiles with real photos */
+  .ddf h3{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:clamp(24px,3.4vw,32px);text-align:center;margin:38px 0 14px}
+  .ddf .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .ddf a.cat{position:relative;display:block;height:170px;border-radius:20px;overflow:hidden;border:1px solid var(--line);text-decoration:none;background:#151515 center/cover no-repeat;transition:transform .25s,border-color .25s}
+  .ddf a.cat::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.88) 10%,rgba(0,0,0,.25) 70%);transition:background .3s}
+  .ddf a.cat:hover{transform:translateY(-4px) scale(1.01);border-color:var(--gold)}
+  .ddf a.cat:hover::before{background:linear-gradient(0deg,rgba(0,0,0,.82) 5%,rgba(0,0,0,.05) 80%)}
+  .ddf a.cat span{position:absolute;left:18px;bottom:14px;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:26px;color:#FFF3C8;text-shadow:0 2px 10px #000}
+  .ddf a.cat small{position:absolute;right:16px;bottom:18px;color:var(--gold-hi);font-weight:700;font-size:16px}
+
+  .ddf .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+  .ddf .btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:999px;font-weight:700;font-size:19px;text-decoration:none;transition:transform .2s,box-shadow .2s}
+  .ddf .btn.gold{background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:#1B1405;box-shadow:0 10px 30px -12px rgba(226,190,90,.8)}
+  .ddf .btn.line{border:2px solid var(--gold);color:var(--gold)}
+  .ddf .btn:hover{transform:translateY(-2px)}
+
+  @keyframes ddf-shine{to{background-position:-220% 0}}
+  @keyframes ddf-sweep{to{transform:translateX(120%)}}
+  @keyframes ddf-skel{to{background-position:-200% 0}}
+  @keyframes ddf-pulse{70%{box-shadow:0 0 0 10px rgba(43,214,123,0)}100%{box-shadow:0 0 0 0 rgba(43,214,123,0)}}
+  @media (max-width:900px){.ddf .grid{grid-template-columns:repeat(2,1fr)}.ddf .cats{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:600px){.ddf{padding:8px 8px 22px}.ddf .grid{gap:10px}.ddf .nm{font-size:16px}.ddf .pr{font-size:19px}.ddf a.cat{height:130px}.ddf a.cat span{font-size:21px;left:12px}.ddf a.cat small{display:none}.ddf .btn{width:100%}}
+  @media (prefers-reduced-motion:reduce){.ddf *,.ddf *::before,.ddf *::after{animation:none!important;transition:none!important}.ddf a.card{opacity:1;translate:none}}
+</style>
+<div class="ddf">
+  <div class="head">
+    <div class="eyebrow">Just landed</div>
+    <h2>Fresh from The Basement</h2>
+    <p class="sub">Real pieces from our lives, on the shelf right now. When they're gone, they're gone.</p>
+    <div class="live"><i></i><span id="ddf-count">Updated live from our shop</span></div>
+  </div>
+  <div class="grid" id="ddf-grid">
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+  </div>
+
+  <h3>Browse by what you love</h3>
+  <div class="cats" id="ddf-cats">
+    <a class="cat" data-k="bracelet|anklet|earring|necklace|ring|jewel" href="https://dynamicdazzle.com/shop/ols/categories/jewelry" target="_top"><span>Jewelry</span><small>Shop →</small></a>
+    <a class="cat" data-k="bag|purse|handbag|tote|wallet" href="https://dynamicdazzle.com/shop/ols/categories/handbag" target="_top"><span>Handbags</span><small>Shop →</small></a>
+    <a class="cat" data-k="perfume|cologne|pour homme|fragrance|mist" href="https://dynamicdazzle.com/shop/ols/categories/perfumes" target="_top"><span>Perfumes</span><small>Shop →</small></a>
+    <a class="cat" data-k="brow|lash|lip|makeup|hair|mask|oil|keratin" href="https://dynamicdazzle.com/shop/ols/categories/makeup" target="_top"><span>Makeup &amp; Beauty</span><small>Shop →</small></a>
+    <a class="cat" data-k="squish|toy|kid" href="https://dynamicdazzle.com/shop/ols/categories/kids-toys" target="_top"><span>Kids Toys</span><small>Shop →</small></a>
+    <a class="cat" data-k="auto|car|lotion" href="https://dynamicdazzle.com/shop/ols/categories/auto" target="_top"><span>Auto</span><small>Shop →</small></a>
+  </div>
+
+  <div class="cta">
+    <a class="btn gold" href="https://dynamicdazzle.com/shop" target="_top">See everything in the shop</a>
+    <a class="btn line" href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Catch us live on Facebook</a>
+  </div>
+</div>
+<script>
+(function(){
+  var FEED='https://43d79e61-c47e-4a6e-9565-6374b4fc146d.mysimplestore.com/api/v2/products?per_page=100';
+  var SITE='https://dynamicdazzle.com/shop';
+  var grid=document.getElementById('ddf-grid');
+  function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function img(p){var l=p.image_list||[];for(var i=0;i<l.length;i++){var u=l[i]&&l[i].url;if(u&&!/coming-soon/i.test(u))return u}return null}
+  function family(n){return String(n||'').split(' - ')[0].trim().toLowerCase()}
+  function reveal(){
+    var els=document.querySelectorAll('.ddf a.card:not(.in)');
+    if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e,i){if(e.isIntersecting){setTimeout(function(){e.target.classList.add('in')},i*90);io.unobserve(e.target)}})},{threshold:.15});
+    els.forEach(function(e){io.observe(e)});
+    setTimeout(function(){els.forEach(function(e){e.classList.add('in')})},2500);
+  }
+  function fallback(){grid.innerHTML='';grid.style.display='none';document.getElementById('ddf-count').textContent='New pieces drop after every live'}
+  fetch(FEED).then(function(r){return r.json()}).then(function(j){
+    var all=(j.products||[]).filter(function(p){return p.available!==false&&p.in_stock!==false&&img(p)});
+    if(!all.length)return fallback();
+    // Newest first, one piece per product family so the row shows variety. Hot items and sales jump the line.
+    all.sort(function(a,b){
+      var s=(b['bestseller?']?2:0)+(b['on_sale?']?1:0)-((a['bestseller?']?2:0)+(a['on_sale?']?1:0));
+      return s||String(b.created_at).localeCompare(String(a.created_at));
+    });
+    var seen={},pick=[];
+    all.forEach(function(p){var f=family(p.name);if(!seen[f]&&pick.length<8){seen[f]=1;pick.push(p)}});
+    all.forEach(function(p){if(pick.length<8&&pick.indexOf(p)<0)pick.push(p)});
+    grid.innerHTML=pick.map(function(p){
+      var tag=p['on_sale?']?'Sale':p['bestseller?']?'Hot item':p['new_product?']?'New':'';
+      var price=(p['on_sale?']&&p.sale_price&&p.sale_price.display)||p.display_price||(p.price&&p.price.display)||'';
+      return '<a class="card" target="_top" href="'+esc(SITE+(p.relative_url||''))+'"><div class="ph"><img loading="lazy" alt="'+esc(p.name)+'" src="'+esc(img(p))+'">'+(tag?'<span class="tag">'+tag+'</span>':'')+'</div>'+
+             '<div class="info"><div class="nm">'+esc(p.name)+'</div><div class="pr">'+esc(price)+'</div><div class="see">Take a look</div></div></a>';
+    }).join('');
+    document.getElementById('ddf-count').textContent=all.length+' pieces in the shop right now';
+    // Give each category tile a real photo from that category.
+    document.querySelectorAll('.ddf a.cat').forEach(function(a){
+      var re=new RegExp(a.getAttribute('data-k'),'i');
+      for(var i=0;i<all.length;i++){if(re.test(all[i].name)){a.style.backgroundImage='url("'+img(all[i]).replace(/"/g,'%22')+'")';break}}
+    });
+    reveal();
+  }).catch(fallback);
+})();
+</script>
