@@ -70,6 +70,7 @@ export default function OrderDetail() {
           <Link className="btn ghost" to={`/box-labels?ids=${order.id}`}>Print box label</Link>
           <Link className="btn ghost" to={`/order/${order.code}/receipt`}>Print receipt</Link>
           {left > 0 && order.status !== 'cancelled' && <Link className="btn gold" to={`/pick?orders=${order.id}`}>Pick this order</Link>}
+          {order.status !== 'shipped' && order.status !== 'cancelled' && order.lines.some(l => l.picked > 0) && <Link className="btn outline-gold" to={`/box-audit/${order.code}`}>Audit this box</Link>}
         </div>
       </div>
 

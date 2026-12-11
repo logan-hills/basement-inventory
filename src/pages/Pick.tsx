@@ -349,7 +349,7 @@ export default function Pick() {
       <div className="progress"><span style={{ width: `${pct}%` }} /></div>
       <p className="muted small">{totalUnits - left} of {totalUnits} items packed{left === 0 && totalUnits ? '. Every box is done.' : ''}</p>
       {left === 0 && totalUnits > 0 && (
-        <div className="audit-allgood"><span aria-hidden>✓</span><div><b>Every box is packed</b><span>Last step: put the unsold samples from your shown box back in their bins.</span><Link className="btn glass self-start" to="/leftovers">Put away leftovers</Link></div></div>
+        <div className="audit-allgood"><span aria-hidden>✓</span><div><b>Every box is packed</b><span>Last step: put the unsold samples from your shown box back in their bins. Want to double check a box first? Box audit is there if you need it.</span><div className="row-gap"><Link className="btn glass self-start" to="/leftovers">Put away leftovers</Link><Link className="btn glass self-start" to="/box-audit">Box audit (optional)</Link></div></div></div>
       )}
 
       {wrong && <div className="pick-stop" role="alert" onClick={() => setWrong(null)}><span aria-hidden="true">✋</span><b>{wrong}</b></div>}
@@ -370,6 +370,7 @@ export default function Pick() {
           {current && orderRemaining(current) === 0 && (
             <div className="one-done">
               <b>✓ {current.customer?.name ?? current.code}'s box is complete. Tape it up!</b>
+              <Link className="link-btn self-start" to={`/box-audit/${current.code}`}>Nervous? Audit this box before you tape it (optional)</Link>
               {pending[0]
                 ? <button className="btn gold big" onClick={() => { setOneId(pending[0].id); setFocus(0); setMsg({ kind: 'info', text: `Now picking for ${pending[0].customer?.name ?? pending[0].code}.` }) }}>Next customer: {pending[0].customer?.name ?? pending[0].code}</button>
                 : <span className="ok-text">Every box is done.</span>}

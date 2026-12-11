@@ -4032,6 +4032,16 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .audit-missing-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--raised); }
 .audit-missing-row > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .audit-missing-row .seg button { min-height: 44px; padding: 0 14px; }
+/* Box audit (optional double check of a customer's box before shipping) */
+.audit-done.warn { background: linear-gradient(135deg, #F2A93B, #C46A12); color: #1E1206; }
+.audit-done.warn span:last-child { color: #2A1A0C; }
+.audit-badge.none { background: var(--raised); color: var(--text-2); }
+.audit-head.box { background: linear-gradient(135deg, #3A2410, #5A3714); border-color: #7A4E1E; }
+.audit-head.box > div:first-child { color: #F3DDBF; }
+.box-owner { font-weight: 700; color: #F2A93B; line-height: 1.4; }
+.ship-audit { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: .85rem; font-weight: 700; background: rgba(34, 176, 116, .16); color: #A8E6C4; text-decoration: none; }
+.ship-audit.todo { background: transparent; border: 1px solid var(--border-strong); color: var(--gold); }
+.ship-audit.warn { background: rgba(242, 169, 59, .18); color: #F2A93B; }
 .bin-tile-due { margin-top: 2px; font-size: .8rem; font-weight: 700; color: var(--gold); }
 @media (max-width: 560px) {
   .audit-head > div:first-child b { font-size: 1.4rem; }
