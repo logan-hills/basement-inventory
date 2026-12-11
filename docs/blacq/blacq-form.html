@@ -1,0 +1,118 @@
+<!-- VIP Blacq Access membership application for dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML / Embed code).
+     Paste everything in this file into the HTML box. Shoppers apply for the Basement Blacq Access loyalty membership.
+     Answers are saved privately (supabase/037_blacq_members.sql): only the shop owner's account can read them, in the app at
+     Menu > VIP Blacq members. The key below is the public "publishable" key the app already uses; it cannot read any application. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  .vba { --gold:#E2BE5A; --gold-hi:#F2D27E; --emerald:#1A9461; --emerald-hi:#22B074; --ink:#0B0B0B; --card:#141414; --line:#3A3220; --text:#F6F1E4; --muted:#CFC5AE;
+         background:var(--ink); color:var(--text); font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif; font-size:20px; line-height:1.55; padding:28px 18px 40px; border-radius:18px; max-width:820px; margin:0 auto; box-sizing:border-box; }
+  .vba * { box-sizing:border-box; }
+  .vba h2, .vba h3 { font-family:Cinzel,Georgia,serif; color:var(--gold); margin:0 0 10px; letter-spacing:.5px; }
+  .vba h2 { font-size:34px; line-height:1.2; }
+  .vba h3 { font-size:24px; margin-top:6px; }
+  .vba .eyebrow { color:var(--emerald-hi); font-weight:600; letter-spacing:2px; text-transform:uppercase; font-size:15px; }
+  .vba .lead { font-size:21px; }
+  .vba .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin:18px 0; }
+  .vba .perks { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:14px 0 4px; }
+  .vba .perk { border:1px solid var(--line); border-radius:14px; padding:14px; background:#101010; }
+  .vba .perk b { color:var(--gold); display:block; font-size:20px; margin-bottom:4px; }
+  .vba label { display:block; font-weight:600; margin:16px 0 6px; }
+  .vba .hint { display:block; font-weight:400; color:var(--muted); font-size:17px; }
+  .vba input[type=text], .vba input[type=email], .vba input[type=tel], .vba select {
+         width:100%; font:inherit; font-size:20px; color:var(--text); background:#0F0F0F; border:2px solid #3B3B3B; border-radius:12px; padding:13px 14px; min-height:54px; }
+  .vba input:focus, .vba select:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(226,190,90,.25); }
+  .vba .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .vba .row3 { display:grid; grid-template-columns:2fr 1fr 1fr; gap:14px; }
+  .vba .check { display:flex; gap:12px; align-items:flex-start; font-weight:400; margin:14px 0; }
+  .vba .check input { width:28px; height:28px; margin-top:3px; accent-color:var(--emerald); flex:none; }
+  .vba button { font:inherit; font-weight:700; font-size:22px; background:var(--gold); color:#1B1405; border:0; border-radius:14px; padding:17px 26px; width:100%; cursor:pointer; margin-top:10px; }
+  .vba button:hover { background:var(--gold-hi); }
+  .vba button[disabled] { opacity:.6; cursor:wait; }
+  .vba .msg { border-radius:14px; padding:16px 18px; margin-top:16px; font-size:20px; display:none; }
+  .vba .msg.ok { display:block; background:rgba(26,148,97,.18); border:2px solid var(--emerald); }
+  .vba .msg.err { display:block; background:rgba(200,60,60,.15); border:2px solid #C84B4B; }
+  .vba .hp { position:absolute; left:-5000px; }
+  .vba small { color:var(--muted); font-size:17px; }
+  @media (max-width:640px) { .vba { font-size:19px; padding:20px 12px; } .vba h2 { font-size:28px; } .vba .row, .vba .row3 { grid-template-columns:1fr; } }
+</style>
+
+<div class="vba" id="vba">
+  <div class="eyebrow">VIP Blacq Access</div>
+  <h2>Apply for the Blacq Membership</h2>
+  <p class="lead">Blacq Access is our thank-you to the <b>top 50 shoppers</b> who keep The Basement glowing. Members get <b>custom pricing</b>, <b>private offers</b>, <b>early access</b> to the season's hottest arrivals and new brands, and a <b>members-only coupon every quarter</b>. Some deals only ever live here.</p>
+
+  <div class="card">
+    <h3>How it works</h3>
+    <div class="perks">
+      <div class="perk"><b>1. Apply</b>Fill in the short form below. It takes about 2 minutes.</div>
+      <div class="perk"><b>2. We review</b>We read every application and choose our top 50 shoppers.</div>
+      <div class="perk"><b>3. Welcome in</b>Approved members hear from us by email with how to sign in and shop VIP.</div>
+    </div>
+  </div>
+
+  <form id="vba-form" class="card" novalidate>
+    <h3>About you</h3>
+    <div class="row">
+      <div><label for="vba-first">First name *</label><input id="vba-first" type="text" autocomplete="given-name" required maxlength="80"></div>
+      <div><label for="vba-last">Last name *</label><input id="vba-last" type="text" autocomplete="family-name" required maxlength="80"></div>
+    </div>
+    <div class="row">
+      <div><label for="vba-phone">Phone number *</label><input id="vba-phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="(555) 555-5555"></div>
+      <div><label for="vba-email">Email *</label><input id="vba-email" type="email" autocomplete="email" required maxlength="200"></div>
+    </div>
+    <label for="vba-fb">Your name on Facebook <span class="hint">The name you shop under on our lives, so we can match your orders.</span></label>
+    <input id="vba-fb" type="text" maxlength="120">
+
+    <h3 style="margin-top:26px">Mailing address</h3>
+    <label for="vba-a1">Street address *</label><input id="vba-a1" type="text" autocomplete="address-line1" required maxlength="200">
+    <label for="vba-a2">Apartment, suite or unit <span class="hint">If you have one.</span></label><input id="vba-a2" type="text" autocomplete="address-line2" maxlength="200">
+    <div class="row3">
+      <div><label for="vba-city">City *</label><input id="vba-city" type="text" autocomplete="address-level2" required maxlength="100"></div>
+      <div><label for="vba-state">State *</label><input id="vba-state" type="text" autocomplete="address-level1" required maxlength="60"></div>
+      <div><label for="vba-zip">ZIP code *</label><input id="vba-zip" type="text" inputmode="numeric" autocomplete="postal-code" required maxlength="20"></div>
+    </div>
+
+    <label for="vba-heard">How did you find us?</label>
+    <select id="vba-heard"><option value="">Choose one</option><option>Facebook Live</option><option>A friend or family member</option><option>Instagram</option><option>TikTok</option><option>Our website</option><option>Other</option></select>
+
+    <input class="hp" id="vba-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="check"><input type="checkbox" id="vba-ok"><span>Dynamic Dazzle may contact me by email about my Blacq membership, and keep my details privately for it. They are never sold or shared. *</span></label>
+    <label class="check"><input type="checkbox" id="vba-texts"><span>Yes, text me member-only deals at the number above. <small>Texts may be sent automatically. Saying yes is not required to join or to buy. Message and data rates may apply. Reply STOP any time to stop.</small></span></label>
+    <button type="submit" id="vba-send">Send my application</button>
+    <div class="msg" id="vba-msg" role="status" aria-live="polite"></div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var URL = 'https://wmtqtprbgogeyjpaoauv.supabase.co', KEY = 'sb_publishable_e8dTlUxdzfIgw-041mNyBg_WrrW60L4';
+  var $ = function (id) { return document.getElementById(id) };
+  function say(text, ok) { var m = $('vba-msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = text; m.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  $('vba-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('vba-hp').value) return;
+    var p = {
+      first_name: $('vba-first').value, last_name: $('vba-last').value, phone: $('vba-phone').value, email: $('vba-email').value,
+      facebook_name: $('vba-fb').value, address1: $('vba-a1').value, address2: $('vba-a2').value, city: $('vba-city').value,
+      state: $('vba-state').value, zip: $('vba-zip').value, how_heard: $('vba-heard').value,
+      agree: $('vba-ok').checked, texts_ok: $('vba-texts').checked
+    };
+    if (!p.first_name.trim() || !p.last_name.trim()) return say('Please add your first and last name.');
+    if (p.phone.replace(/[^0-9]/g, '').length < 10) return say('Please add your phone number with the area code.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) return say('Please add a real email address so we can reach you.');
+    if (!p.address1.trim() || !p.city.trim() || !p.state.trim() || !p.zip.trim()) return say('Please fill in your full mailing address.');
+    if (!p.agree) return say('Please tick the first box so we can contact you about your membership.');
+    var b = $('vba-send'); b.disabled = true; b.textContent = 'Sending...';
+    fetch(URL + '/rest/v1/rpc/submit_blacq_application', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || 'Something went wrong. Please try again.'); return j }) })
+      .then(function (r) {
+        $('vba-form').querySelectorAll('input,select').forEach(function (el) { el.disabled = true });
+        b.textContent = 'Application sent';
+        say(r === 'updated' ? 'Your details are updated. Thank you! We will be in touch by email.'
+                            : 'Your application is in! Thank you for shopping with The Basement. We will be in touch by email soon.', true);
+      })
+      .catch(function (err) { b.disabled = false; b.textContent = 'Send my application'; say(err.message) });
+  });
+})();
+</script>
