@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
+import { ago, loadOnlineLink, loadOnlineListings, setSellOnline, type OnlineLink, type OnlineListing } from '../lib/onlineStore'
 import { useToast } from '../lib/toast'
 import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, productPhotos, removePhoto, restoreUnit, setVariationPhoto, uploadPhotos, sharePhotoWith, type Photo } from '../lib/data'
 import VariationPhoto from '../components/VariationPhoto'
@@ -12,7 +13,7 @@ import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
-type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; units: UnitRow[] }
+type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; units: UnitRow[] }
 type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: (Photo & { id: string })[] }
 
 export default function ItemDetail() {
@@ -33,6 +34,9 @@ export default function ItemDetail() {
   // Making a variation free (price $0, Live # 100), or taking it back off the free list.
   const [freeEdit, setFreeEdit] = useState<{ id: string; mode: 'make' | 'stop'; price: string; live: string; note: string; busy: boolean } | null>(null)
   const [photoBusy, setPhotoBusy] = useState<string | null>(null)
+  // Website shop (founder shop only): the link, and each variation's listing.
+  const [online, setOnline] = useState<OnlineLink | null>(null)
+  const [listings, setListings] = useState<Record<string, OnlineListing>>({})
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -47,7 +51,20 @@ export default function ItemDetail() {
     it.variants.forEach(v => v.units.sort((a, b) => a.tag_code.localeCompare(b.tag_code)))
     setItem(it)
     setUrls(await photoUrls(it.photos.map(p => p.path)))
-  }, [id, toast])
+    if (shop?.plan === 'founder') {
+      const l = await loadOnlineLink(shop.id)
+      setOnline(l)
+      if (l) setListings(await loadOnlineListings(it.variants.map(v => v.id)))
+    }
+  }, [id, toast, shop?.id, shop?.plan])
+
+  async function toggleOnline(v: VariantRow, on: boolean) {
+    try {
+      await setSellOnline(v.id, on)
+      setItem(it => it && { ...it, variants: it.variants.map(x => x.id === v.id ? { ...x, sell_online: on } : x) })
+      toast(on ? 'It goes on your website within 5 minutes' : 'It comes off your website within 5 minutes', { kind: 'ok' })
+    } catch (e: any) { toast(e.message, { kind: 'bad' }) }
+  }
 
   useEffect(() => { load() }, [load])
 
@@ -348,6 +365,21 @@ export default function ItemDetail() {
                 </div>
               )}
               {liveChanged === v.id && <Link to={`/labels?variant=${v.id}`} className="btn gold">Print the new tags for #{showLive(v.live_number)}</Link>}
+              {online && !isFree(v.live_number) && (() => {
+                const l = listings[v.id]
+                return (
+                  <label className="online-switch">
+                    <input type="checkbox" checked={!!v.sell_online} onChange={e => toggleOnline(v, e.target.checked)} />
+                    <span className="hit-text"><b>Sell online at dynamicdazzle.com</b>
+                      <span className="muted small">{!v.sell_online ? 'Off: this one stays off your website.'
+                        : !(Number(v.price) > 0) ? 'Add a price first, then it goes on your website.'
+                        : l?.last_error ? `✗ ${l.last_error}`
+                        : l?.sku_id ? `On your website · ${l.last_qty ?? 0} for sale · updated ${ago(l.last_synced_at)}`
+                        : online.enabled ? 'Going on your website at the next sync (within 5 minutes).' : 'Ready. It goes on your website once the sync is turned on.'}</span>
+                    </span>
+                  </label>
+                )
+              })()}
               <div className="row3">
                 {isFree(v.live_number) ? <label>Price<input value="FREE" readOnly className="free-price" /></label> : <label>Price
                   <input inputMode="decimal" defaultValue={v.price ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'price', e.target.value)} />

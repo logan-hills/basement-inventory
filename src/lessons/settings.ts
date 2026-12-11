@@ -20,7 +20,7 @@ const lesson: Lesson = {
   slides: [
     { chapter: 'Your lists', kind: 'learn', title: 'Your lists, your words', nova: 'Ten minutes here saves you hours later. Promise.',
       text: 'Settings holds the lists the whole app uses. It opens as a short list; tap a row to open just that page, and ‹ Settings brings you back. Add, rename or remove anything.',
-      points: ['Categories (Jewelry, Bags, Apparel…)', 'Item tags (Holiday, Plus size, New arrival…)', 'Live themes and hosts', 'Bot CSV columns', 'Team members (helpers with their own sign-in, see the Team members lesson)'],
+      points: ['Categories (Jewelry, Bags, Apparel…)', 'Item tags (Holiday, Plus size, New arrival…)', 'Live themes and hosts', 'Bot CSV columns', 'Team members (helpers with their own sign-in, see the Team members lesson)', 'Online shop (the Dynamic Dazzle shop only: keeps dynamicdazzle.com stock in step, see the Online shop lesson)'],
       screen: { title: 'Settings', rows: ['Your shop', 'Team members', 'Categories and tags', 'Live themes and hosts', 'Live checklists', 'Goals, alerts and defaults', 'Bot CSV columns'], buttons: ['Categories and tags'], highlight: 'Categories and tags' } },
     { queen: "Keep categories few and simple, like the signs over store aisles. Tags can be as many and as fun as you like.", kind: 'learn', title: 'Categories vs tags', text: 'Every piece gets ONE category: what kind of thing it is. It can have MANY tags: extra labels that help you find and plan. Mixing them up is the most common setup mistake.',
       table: { head: ['', 'Category', 'Tags'], rows: [

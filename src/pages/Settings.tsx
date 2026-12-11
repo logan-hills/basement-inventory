@@ -13,6 +13,7 @@ import { DEFAULT_BOT_RULES } from '../lib/livebot'
 import { teamLimit } from '../lib/team'
 import { PLAN_NAMES } from '../lib/plan'
 import OrientationCodeCard from '../components/OrientationCodeCard'
+import OnlineStoreCard from '../components/OnlineStoreCard'
 
 const PAGES = [
   { k: 'shop', label: 'Your shop', icon: 'settings' },
@@ -23,6 +24,7 @@ const PAGES = [
   { k: 'goals', label: 'Goals, alerts and defaults', icon: 'trend' },
   { k: 'claims', label: 'Claim and pass words', icon: 'live' },
   { k: 'bot', label: 'Bot CSV columns', icon: 'download' },
+  { k: 'online', label: 'Online shop', icon: 'trend' },
 ] as const
 
 /** Settings is a short list; each row opens its own page so there's only one thing to look at at a time. */
@@ -60,13 +62,16 @@ export default function Settings() {
     goals: `$${settings.monthlyGoal.toLocaleString()} monthly goal · old stock after ${settings.oldStockDays} days`,
     claims: `${(botRules.prefixes ?? []).map(w => w.toUpperCase()).join(', ') || 'No claim words'} · Pass 7384 gives it to the next in line`,
     bot: `${cols.length} column${cols.length === 1 ? '' : 's'} in the file you give your bot`,
+    online: 'Keep dynamicdazzle.com stock in step with NovaScan',
   }
+  // Only the founder shop has a website linked; everyone else never sees this row.
+  const pages = PAGES.filter(p => p.k !== 'online' || (shop?.plan === 'founder' && !isTeam))
 
   if (!page) return (
     <div className="stack wide-gap">
       <div className="page-head"><div><h1>Settings</h1><p className="lede">Make the app speak your language. Everything here feeds the drop-downs across the app, and changes save as you make them.</p></div></div>
       <div className="hub-list">
-        {PAGES.map(p => (
+        {pages.map(p => (
           <Link key={p.k} to={`/settings/${p.k}`} className="hub-row">
             <span className="action-ico"><Icon name={p.icon} size={22} /></span>
             <span className="action-text"><b>{p.label}</b><small>{hint[p.k]}</small></span>
@@ -95,6 +100,7 @@ export default function Settings() {
       <Link to="/settings" className="back-link">‹ Settings</Link>
       <div className="page-head"><div><h1>{page.label}</h1><span className="muted">Changes save as you make them.</span></div></div>
       {page.k === 'team' && <TeamSettings />}
+      {page.k === 'online' && <OnlineStoreCard />}
       {page.k === 'claims' && <ClaimWords rules={botRules} onChange={r => save({ botRules: r })} />}
       {page.k === 'shop' && <div className="settings-one">
         <section className="card stack">

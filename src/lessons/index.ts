@@ -10,6 +10,7 @@ import scan from './scan'
 import damaged from './damaged'
 import audit from './audit'
 import boxaudit from './boxaudit'
+import onlineshop from './onlineshop'
 import planner from './planner'
 import calendar from './calendar'
 import liveprep from './liveprep'
@@ -138,7 +139,9 @@ export const LESSONS: Lesson[] = [launch, host, tour, profile, privacyAi, plans,
 export const COURSES: Lesson[] = [ideatest, priceit, brandsafe, funding, licenses, findwholesale, pallets, realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, soleprop, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
 /** New courses Nova hosts, shown first on the Business school page. */
 export const NOVA_PRESENTS = ['soleprop', 'ideatest', 'priceit', 'brandsafe', 'funding', 'licenses', 'findwholesale', 'pallets', 'realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
-export const ALL_LESSONS: Lesson[] = [...LESSONS, ...COURSES]
+/** Lessons for features only the founder shop has (its website sync). Shown to founder shops only. */
+export const FOUNDER_LESSONS: Lesson[] = [onlineshop]
+export const ALL_LESSONS: Lesson[] = [...LESSONS, ...COURSES, ...FOUNDER_LESSONS]
 export const lessonById = (id?: string) => ALL_LESSONS.find(l => l.id === id)
 export * from './types'
 export * from './time'
