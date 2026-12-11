@@ -8,6 +8,9 @@ import { money } from '../lib/data'
 import { isFree, showLive } from '../lib/liveNumbers'
 import CustomerEditor from '../components/CustomerEditor'
 import { addressBlock, customerMissing } from '../lib/customers'
+import BuyLabel from '../components/BuyLabel'
+import { useSession } from '../lib/session'
+import { loadLabels, serviceName, trackingUrl, voidLabel, type ShipLabel } from '../lib/shipping'
 
 export default function OrderDetail() {
   const { code } = useParams()
@@ -17,6 +20,10 @@ export default function OrderDetail() {
   const [tracking, setTracking] = useState('')
   const [choosing, setChoosing] = useState<OrderLine | null>(null)
   const [editCust, setEditCust] = useState(false)
+  const { shop } = useSession()
+  const [labels, setLabels] = useState<ShipLabel[]>([])
+  const [weightLb, setWeightLb] = useState<number | null>(null)
+  const [buying, setBuying] = useState<'out' | 'return' | null>(null)
 
   const load = useCallback(async () => {
     const o = await loadOrderByCode(code!)
@@ -25,6 +32,12 @@ export default function OrderDetail() {
     if (o) {
       const { data } = await supabase.from('units').select('id,tag_code,order_line_id,status').eq('order_id', o.id).order('tag_code')
       setUnits(data ?? [])
+      setLabels(await loadLabels([o.id]))
+      // Package weight starts from the saved item weights (the seller can change it before buying).
+      const vids = [...new Set(o.lines.map(l => l.variant_id).filter(Boolean))] as string[]
+      const { data: vs } = vids.length ? await supabase.from('variants').select('id,weight_lb').in('id', vids) : { data: [] }
+      const w = new Map((vs ?? []).map((v: any) => [v.id, Number(v.weight_lb) || 0]))
+      setWeightLb(o.lines.reduce((sum, l) => sum + (l.variant_id ? (w.get(l.variant_id) ?? 0) : 0) * (l.picked || l.qty), 0) || null)
     }
   }, [code])
   useEffect(() => { load() }, [load])
@@ -52,6 +65,12 @@ export default function OrderDetail() {
     if (!order?.customer) return
     try { await navigator.clipboard.writeText(addressBlock(order.customer, addressLines(order.customer))); toast('Address copied. Paste it into Pirate Ship.', { kind: 'ok' }) }
     catch { toast('Couldn’t copy on this device. Press and hold the address to copy it.', { kind: 'bad' }) }
+  }
+
+  async function voidIt(l: ShipLabel) {
+    if (!window.confirm(`Void this ${serviceName(l.carrier, l.service)} label? Only do this if it hasn't been mailed. The postage goes back to your shipping wallet (the carrier can take up to a few weeks).`)) return
+    try { const r = await voidLabel(shop?.id, l.id); toast(r.status === 'voided' ? 'Label voided. Postage is on its way back to your wallet.' : 'Void requested. The carrier confirms it in a few days.', { kind: 'ok' }); load() }
+    catch (e: any) { toast(e.message, { kind: 'bad' }) }
   }
 
   if (order === undefined) return <p className="muted">Loading…</p>
@@ -133,15 +152,40 @@ export default function OrderDetail() {
           </div>
           <div className="card stack">
             <span className="eyebrow">Shipping</span>
-            <label>Tracking number (from Pirate Ship)
+            {labels.map(l => {
+              const track = trackingUrl(l.carrier, l.tracking)
+              return (
+                <div key={l.id} className={`label-done ${l.status !== 'bought' ? 'voided' : ''}`}>
+                  <b>{l.kind === 'return' ? 'Return label · ' : ''}{serviceName(l.carrier, l.service)}{l.rate ? ` · $${Number(l.rate).toFixed(2)}` : ''}{l.test ? ' · practice' : ''}</b>
+                  {l.tracking && (track ? <a className="mono small" href={track} target="_blank" rel="noreferrer">{l.tracking}</a> : <span className="mono small">{l.tracking}</span>)}
+                  {l.status === 'bought' ? (
+                    <div className="row-gap">
+                      <Link className="btn gold small" to={`/shipping/labels?labels=${l.id}`}>Print label</Link>
+                      <button className="link-btn danger-text" onClick={() => voidIt(l)}>Void label</button>
+                    </div>
+                  ) : <span className="muted small">{l.status === 'voided' ? 'Voided. Postage refunded to your wallet.' : 'Void requested, waiting on the carrier.'}</span>}
+                </div>
+              )
+            })}
+            {order.status !== 'cancelled' && order.status !== 'shipped' && !labels.some(l => l.kind === 'outbound' && l.status === 'bought') && (
+              <>
+                <button className="btn primary big" onClick={() => setBuying('out')} disabled={!c}>Buy label</button>
+                {!c && <span className="muted small">Add the customer first.</span>}
+                {left > 0 && <span className="muted small">{left} item{left === 1 ? '' : 's'} still to pick. You can still buy the label now.</span>}
+                <span className="muted small">USPS, UPS or FedEx, paid from your <Link to="/shipping/wallet">shipping wallet</Link>. Or buy it somewhere else and paste the tracking number below.</span>
+              </>
+            )}
+            <label>Tracking number{labels.some(l => l.status === 'bought' && l.kind === 'outbound') ? '' : ' (if you bought the label somewhere else)'}
               <input value={tracking} onChange={e => setTracking(e.target.value)} placeholder="9400 1000 0000 0000 0000 00" />
             </label>
             <div className="row-gap">
-              {order.status !== 'shipped' && <button className="btn primary" disabled={!tracking.trim()} onClick={() => setStatus('shipped', { tracking: tracking.trim() })}>Mark shipped</button>}
+              {order.status !== 'shipped' && <button className="btn ghost" disabled={!tracking.trim()} onClick={() => setStatus('shipped', { tracking: tracking.trim() })}>Mark shipped</button>}
               {order.status === 'shipped' && tracking !== (order.tracking ?? '') && <button className="btn ghost" onClick={() => setStatus('shipped', { tracking: tracking.trim() })}>Save tracking</button>}
+              {order.status === 'shipped' && <button className="btn ghost" onClick={() => setBuying('return')}>Make a return label</button>}
               {order.status !== 'cancelled' && order.status !== 'shipped' && <button className="link-btn danger-text" onClick={() => setStatus('cancelled')}>Cancel order</button>}
             </div>
           </div>
+          <BuyLabel order={order} weightLb={weightLb} isReturn={buying === 'return'} open={!!buying} onClose={() => setBuying(null)} onBought={() => { setBuying(null); load() }} />
         </div>
       </div>
     </div>
