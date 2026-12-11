@@ -23,3 +23,15 @@ export async function readSheetFile(f: File): Promise<string[][]> {
 
 /** Excel drops the leading zero from ZIP codes like 08012. Put it back for 5-digit US ZIPs. */
 export const fixZip = (z: string) => (/^\d{3,4}$/.test(z) ? z.padStart(5, '0') : /^\d{3,4}-\d{4}$/.test(z) ? z.padStart(10, '0') : z)
+
+/** Some exports (Loyal Shops' customer list) put a title banner above the real header row.
+    Finds the header: the first of the top 10 rows where at least two cells look like known column names. */
+export function headerRowIndex(grid: string[][], known: string[]): number {
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const set = new Set(known)
+  for (let i = 0; i < Math.min(10, grid.length); i++) {
+    const hits = grid[i].filter(c => set.has(norm(c))).length
+    if (hits >= 2) return i
+  }
+  return 0
+}

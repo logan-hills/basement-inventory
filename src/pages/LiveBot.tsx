@@ -287,7 +287,9 @@ export default function LiveBot() {
 
   // ---- Turning claims into orders -----------------------------------------------------------------------------
   const winners = [...alloc.values()].filter(a => a.won > 0)
-  const toOrder = winners.filter(a => !a.claim.order_id)
+  // A claimed number that isn't in your inventory isn't a real sale: it never goes on an order (Logan's rule).
+  const toOrder = winners.filter(a => !a.claim.order_id && products.has(a.claim.live_number))
+  const notOnFile = winners.filter(a => !a.claim.order_id && !products.has(a.claim.live_number))
   const buyersToOrder = new Set(toOrder.map(a => a.claim.buyer_name.trim().toLowerCase()))
   const salesTotal = winners.reduce((s, a) => s + a.won * (products.get(a.claim.live_number)?.price ?? 0), 0)
 
@@ -593,6 +595,7 @@ export default function LiveBot() {
           <div className="stack tight-gap">
             <b className="big-text">Done selling?</b>
             <span className="muted">{toOrder.length ? `Make orders for ${buyersToOrder.size} buyer${buyersToOrder.size === 1 ? '' : 's'}. They go straight to Pick and pack. Add addresses in Customers before shipping.` : winners.length ? 'Every claim is already in an order.' : 'Orders appear here once people claim items.'}</span>
+            {notOnFile.length > 0 && <span className="small warn-text">{notOnFile.length} claim{notOnFile.length === 1 ? '' : 's'} skipped, number not on file: {notOnFile.map(a => `#${showLive(a.claim.live_number)} (${a.claim.buyer_name})`).join(', ')}. Add the item to your stock if it's real, and the claim joins the next orders.</span>}
           </div>
           <div className="row-gap">
             <button className="btn ghost" disabled={!winners.length} onClick={downloadSales}>Download sales sheet</button>

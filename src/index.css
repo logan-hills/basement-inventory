@@ -4036,3 +4036,4 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
   .audit-missing-row .seg { width: 100%; }
   .audit-missing-row .seg button { flex: 1; padding: 0 6px; }
 }
+.plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 1.05rem; max-height: 50vh; overflow-y: auto; }

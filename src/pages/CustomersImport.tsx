@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { downloadFile, toCsv } from '../lib/csv'
-import { readSheetFile, SHEET_ACCEPT, fixZip } from '../lib/sheetFile'
+import { readSheetFile, SHEET_ACCEPT, fixZip, headerRowIndex } from '../lib/sheetFile'
+import { splitAddress } from '../lib/address'
 import { blankish, customerMissing, joinName, nameParts, saveCustomerRow } from '../lib/customers'
 import { feedbackOk } from '../lib/feedback'
 
@@ -24,7 +25,10 @@ const FIELDS = [
   { key: 'state', label: 'State', hints: ['state', 'province', 'region', 'shippingstate'] },
   { key: 'zip', label: 'ZIP', hints: ['zip', 'zipcode', 'postal', 'postalcode', 'postcode', 'shippingzip'] },
   { key: 'country', label: 'Country', hints: ['country', 'shippingcountry'] },
+  { key: 'archived', label: 'Archived (skipped unless you include them)', hints: ['archived', 'archive', 'isarchived', 'deleted'] },
 ] as const
+const ALL_HINTS = FIELDS.flatMap(f => f.hints as readonly string[]).concat(['recentactiv', 'recentactivity', 'emloptin', 'txtoptin'])
+const yes = (v: string) => /^(true|yes|y|1|x|archived)$/i.test(v.trim())
 type FieldKey = typeof FIELDS[number]['key']
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -66,14 +70,17 @@ export default function CustomersImport() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ added: number; updated: number; needs: number } | null>(null)
+  const [withArchived, setWithArchived] = useState(false)
 
   async function onFile(f?: File) {
     if (!f) return
     setErr(''); setDone(null); setFileName(f.name)
     let grid: string[][]
     try { grid = await readSheetFile(f) } catch (e: any) { setErr(e.message ?? 'That file could not be read.'); return }
-    if (grid.length < 2) { setErr('That file has no customers under the header row.'); return }
-    setHeaders(grid[0]); setRows(grid.slice(1)); setMap(guessMap(grid[0]))
+    // Loyal Shops puts a title line ("LoyalShops - Live Sales | Texting | …") above the real column names.
+    const h = headerRowIndex(grid, ALL_HINTS)
+    if (grid.length < h + 2) { setErr('That file has no customers under the header row.'); return }
+    setHeaders(grid[h]); setRows(grid.slice(h + 1)); setMap(guessMap(grid[h]))
     const { data } = await supabase.from('customers').select('*')
     setExisting((data ?? []) as Existing[])
   }
@@ -83,8 +90,15 @@ export default function CustomersImport() {
     if (!map) return []
     const get = (r: string[], k: FieldKey) => (map[k] >= 0 ? blankish(r[map[k]] ?? '') : '')
     const out = new Map<string, Person>()
+    // One-column address (Loyal Shops): split it into street, apt, city, state and ZIP.
+    const oneLine = map.address1 >= 0 && map.city < 0 && map.zip < 0
     for (const r of rows) {
       const p = Object.fromEntries(FIELDS.map(f => [f.key, get(r, f.key)])) as Person
+      if (yes(p.archived) && !withArchived) continue
+      if (oneLine && p.address1) {
+        const a = splitAddress(p.address1)
+        p.address1 = a.address1; p.address2 = p.address2 || a.address2; p.city = a.city; p.state = a.state; p.zip = a.zip; p.country = p.country || a.country
+      }
       p.zip = fixZip(p.zip)
       if (p.state.length <= 3) p.state = p.state.toUpperCase()
       const who = p.email.toLowerCase() || p.handle.toLowerCase() || (p.name || joinName(p.first, p.last)).toLowerCase()
@@ -94,7 +108,8 @@ export default function CustomersImport() {
       for (const f of FIELDS) if (!prev[f.key] && p[f.key]) prev[f.key] = p[f.key]
     }
     return [...out.values()]
-  }, [map, rows])
+  }, [map, rows, withArchived])
+  const archivedCount = useMemo(() => (map && map.archived >= 0 ? rows.filter(r => yes(r[map.archived] ?? '')).length : 0), [map, rows])
 
   const plan = useMemo(() => people.map(p => {
     const found = findExisting(existing, p)
@@ -208,6 +223,8 @@ export default function CustomersImport() {
               ))}
             </div>
           </details>
+          {archivedCount > 0 && <label className="check-row"><input type="checkbox" checked={withArchived} onChange={e => setWithArchived(e.target.checked)} /> Also bring in the {archivedCount} archived customer{archivedCount === 1 ? '' : 's'}. Leave this off to skip them.</label>}
+          {map.address1 >= 0 && map.city < 0 && map.zip < 0 && <p className="muted small">Your file keeps the whole address in one column, so I split it into street, apt, city, state and ZIP. Check the cards below. If one can't be split, the full address stays on the street line for you to fix.</p>}
           {noWho && <p className="danger-text">Match at least a name, Facebook name or email so I know who each row is.</p>}
 
           <div className="import-tally" role="status">

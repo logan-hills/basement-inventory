@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { toCsv, downloadFile } from '../lib/csv'
-import { readSheetFile, SHEET_ACCEPT, fixZip } from '../lib/sheetFile'
+import { readSheetFile, SHEET_ACCEPT, fixZip, headerRowIndex } from '../lib/sheetFile'
 import { money } from '../lib/data'
 import { feedbackOk } from '../lib/feedback'
 import { blankish, customerMissing, isBackup, joinName, nameParts, saveCustomerRow } from '../lib/customers'
 import { splitNew, type PriorLine } from '../lib/salesDedupe'
-import { FREE_LINE, FREE_LIVE } from '../lib/liveNumbers'
+import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 
 const FIELDS = [
   { key: 'order', label: 'Order / invoice #', hints: ['orderid', 'ordernumber', 'order', 'invoice', 'invoicenumber', 'orderno'] },
@@ -86,6 +86,8 @@ export default function OrdersUpload() {
     setErr(''); setDone(null); setFileName(f.name)
     let grid: string[][]
     try { grid = await readSheetFile(f) } catch (e: any) { setErr(e.message ?? 'That file could not be read.'); return }
+    // Skip a title line above the real column names (Loyal Shops puts one on some exports).
+    grid = grid.slice(headerRowIndex(grid, FIELDS.flatMap(x => x.hints as readonly string[])))
     if (grid.length < 2) { setErr('That file has no sale rows under the header.'); return }
     const guessed = guessMap(grid[0])
     setHeaders(grid[0]); setData(grid.slice(1)); setMap(guessed)
@@ -111,8 +113,10 @@ export default function OrdersUpload() {
     setExisting((cs ?? []) as ExistingCustomer[])
   }
 
-  const drafts = useMemo<Draft[]>(() => {
-    if (!map) return []
+  // Claims for a number that isn't in your inventory aren't real sales: they're left out, and listed so nothing vanishes.
+  const parsed = useMemo<{ drafts: Draft[]; notOnFile: { who: string; live: string; desc: string }[] }>(() => {
+    if (!map) return { drafts: [], notOnFile: [] }
+    const skippedLines: { who: string; live: string; desc: string }[] = []
     const get = (row: string[], k: FieldKey) => (map[k] >= 0 ? blankish(row[map[k]] ?? '') : '')
     const out = new Map<string, Draft>()
     for (const row of data) {
@@ -143,6 +147,7 @@ export default function OrdersUpload() {
       const priceRaw = /^free$/i.test(priceIn) || /^(true|yes|y|1)$/i.test(get(row, 'free')) ? '0' : priceIn.replace(/[$,\s]/g, '')
       if (live === FREE_LIVE) { d.lines.push({ live, desc: FREE_LINE, qty, price: 0, variantId: null, itemName: FREE_LINE }); continue }
       const v = variants.get(live) ?? variants.get(String(Number(liveRaw))) ?? variants.get(`upc:${liveRaw}`) ?? variants.get(`title:${get(row, 'desc').toLowerCase()}`)
+      if (!v) { if (live || get(row, 'desc')) skippedLines.push({ who: name || handle || email, live, desc: get(row, 'desc') }); continue }
       if (live || get(row, 'desc')) d.lines.push({ live, desc: get(row, 'desc'), qty, price: priceRaw ? Number(priceRaw) : null, variantId: v?.id ?? null, itemName: v?.name ?? null })
     }
     // The same buyer can have an email on some rows and "-" on others: keep them in one order.
@@ -156,8 +161,9 @@ export default function OrdersUpload() {
       for (const [k, v] of Object.entries(d.customer)) if (v && !into.customer[k]) into.customer[k] = v
       out.delete(d.key)
     }
-    return [...out.values()].filter(d => d.lines.length)
+    return { drafts: [...out.values()].filter(d => d.lines.length), notOnFile: skippedLines }
   }, [map, data, variants, includeBackups])
+  const { drafts, notOnFile } = parsed
 
   useEffect(() => {
     if (!liveDate) return
@@ -192,7 +198,6 @@ export default function OrdersUpload() {
   const newCount = toAdd.filter(d => who.get(d.key)?.isNew).length
   const needCount = toAdd.filter(d => who.get(d.key)?.missing.length).length
 
-  const unknown = toAdd.reduce((s, d) => s + (split.get(d.key)?.fresh ?? []).filter(l => !l.variantId && l.live !== FREE_LIVE).length, 0)
   const lineCount = newPieces
   const noName = map && map.name < 0 && map.first < 0 && map.handle < 0 && map.email < 0
 
@@ -357,7 +362,13 @@ export default function OrdersUpload() {
               <h2>{toAdd.length ? `${toAdd.length} order${toAdd.length === 1 ? '' : 's'} · ${lineCount} new item${lineCount === 1 ? '' : 's'}` : 'Nothing new to add'}</h2>
               {!toAdd.length && drafts.length > 0 && <span className="muted small">Every sale in this file is already counted. Upload it again later if buyers keep shopping the replay.</span>}
               {(newCount > 0 || needCount > 0) && <span className="muted small">{newCount} new customer{newCount === 1 ? '' : 's'} · {needCount} missing details (flagged below)</span>}
-              {unknown > 0 && <span className="danger-text small">{unknown} line{unknown === 1 ? '' : 's'} have a Live # that isn't in inventory. They'll still be added, flagged for you to check.</span>}
+              {notOnFile.length > 0 && (
+                <details className="warn-box">
+                  <summary>{notOnFile.length} claim{notOnFile.length === 1 ? '' : 's'} skipped: number not on file (tap to see)</summary>
+                  <span className="small">These Live #s aren't in your inventory, so they're left off the orders and nobody gets a customer record for them alone. If one is real, add it to your stock and upload the file again: only the new sales get added.</span>
+                  <ul className="small">{notOnFile.map((x, i) => <li key={i}>#{x.live ? showLive(x.live) : '—'}{x.desc ? ` ${x.desc}` : ''} · {x.who || 'no name'}</li>)}</ul>
+                </details>
+              )}
             </div>
             <button className="btn primary" disabled={busy || !toAdd.length || !!noName} onClick={importAll}>{busy ? 'Adding sales…' : skipped ? `Add ${newPieces} new sale${newPieces === 1 ? '' : 's'}` : `Create ${toAdd.length} order${toAdd.length === 1 ? '' : 's'}`}</button>
           </div>
