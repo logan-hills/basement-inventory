@@ -29,7 +29,7 @@ const PAT = Deno.env.get('GODADDY_PAT') ?? ''
 const API = 'https://api.godaddy.com'
 
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
-const COMING_SOON = 'https://logan-hills.github.io/basement-inventory/coming-soon.jpg'
+const COMING_SOON = 'https://raw.githubusercontent.com/logan-hills/basement-inventory/9eaee8dda72c6d89e9e185ff329d54aabfe048d8/public/coming-soon.jpg'
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])
 
 /** "Pack and ship" email for one new website order. Best effort: a failed email never stops the sync. */
