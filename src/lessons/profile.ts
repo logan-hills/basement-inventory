@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Your profile is your handshake with the other sellers on our Page. I want you to look professional, feel proud, and stay safe. This lesson shows you how to do all three.",
     signoff: "Keep your bio fresh, keep your phone number private, and keep your password to yourself. Now go introduce yourself with confidence.",
   },
-  covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts'],
+  covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts', 'supabase/027_privacy_recheck.sql'],
   updated: '2026-12-11',
   slides: [
     { chapter: 'Your account', kind: 'learn', title: 'Two kinds of accounts', nova: "Let's get you looking good and feeling safe.",
@@ -75,7 +75,7 @@ const lesson: Lesson = {
       lines: ['"Thank y\'all SO much for shopping with me tonight! Invoices are coming right now. And don\'t go anywhere, [next seller] is up next at [time] with [what she sells]. Go show her some love! See you [your next live day]!"'] },
     { kind: 'quiz', q: 'Your live ends at 8. Bee Boutique is on at 8. What helps you both the most?', options: ['End without mentioning her', 'Tell your viewers to stay for her live', 'Run 5 minutes over'], answer: 1, why: 'Your viewers stay on the Page, she starts with a warm room, and she\'ll do the same for you. Plus, stop time is a hard stop.' },
     { chapter: 'Privacy and safety', kind: 'learn', title: 'Shown or hidden', text: 'Your calendar name is always shown. Your photo, bio, email and phone each have a Shown / Hidden switch.',
-      points: ['Shown: other sellers in the app can see it', 'Hidden: only you and the app team'],
+      points: ['Shown: sellers on your shared Page calendar and your own team can see it', 'Hidden: only you and the app team', 'Sellers who aren\'t on your calendar never see your profile at all', 'Your stock, customers, orders and lives are never part of your profile: no other seller can see them'],
       screen: { title: 'My profile', rows: ['Name on the live calendar', 'Email  ·  Hidden', 'Phone  ·  Hidden'], buttons: ['Shown', 'Hidden', 'Save profile'], highlight: 'Hidden' } },
     { kind: 'tap', title: 'Hide your phone number', prompt: 'You want other sellers to see your bio, but not your phone. On the Phone line, tap…', screen: { title: 'My profile', rows: ['Bio  ·  Shown', 'Phone  ·  Shown'], buttons: ['Shown', 'Hidden', 'Remove photo'] }, answer: 'Hidden', hint: 'Each detail has its own Shown / Hidden switch.' },
     { kind: 'learn', title: 'Your business stays yours', text: 'Inventory, prices, costs, customers and orders are never shown to other sellers, only to you and the staff you add to your shop. At sign-up you read a plain summary of how we use AI, then tick one box to agree to the Terms and Privacy Policy, or tap I don\'t agree. When the Terms change in a big way, the app asks again. The AI lesson covers your AI switch and deleting your account.' },
