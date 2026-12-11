@@ -153,9 +153,9 @@
       '.dd-toast.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}.dd-toast a{color:#E2BE5A;font-weight:700;text-decoration:underline;cursor:pointer}'+
       '[data-ux="GridCell"]:has(> [productid]){display:flex!important;flex-direction:column}[productid]{display:flex!important;flex-direction:column;flex:1 1 auto}[productid]>.dd-add{margin-top:auto!important}[productid]>a{margin-bottom:10px}'+
       '[data-ux="CommerceCardPictureContainer"],[data-ux="CommerceCardPictureContainer"] img{border-radius:14px!important;overflow:hidden}'+
-      '.dd-qty{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 0;font:600 16px/1 "Source Sans Pro","Source Sans 3",system-ui,sans-serif;color:#D3C9B2}'+
+      '.dd-qty{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin:8px 0 0;font:600 16px/1 "Source Sans Pro","Source Sans 3",system-ui,sans-serif;color:#D3C9B2}'+
       '.dd-qty button{width:42px;height:42px;border-radius:50%;border:2px solid #E2BE5A;background:transparent;color:#E2BE5A;font:700 22px/1 system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}'+
-      '.dd-qty button[disabled]{opacity:.35;cursor:default}.dd-qty output{min-width:28px;text-align:center;font-size:20px;font-weight:700;color:#F6F1E4}'+
+      '.dd-qty button[disabled]{opacity:.35;cursor:default}.dd-qty output{min-width:28px;text-align:center;font-size:20px;font-weight:700;color:#F6F1E4}.dd-qty small{flex-basis:100%;text-align:center;font-size:14px;color:#D3C9B2}'+
       '@media (prefers-reduced-motion:reduce){.dd-add,.dd-toast{transition:none}}';
     D.head.appendChild(css);
     function wait(test,ms){return new Promise(function(res){var t0=Date.now();(function loop(){var v;try{v=test()}catch(e){}if(v||Date.now()-t0>ms)return res(v);setTimeout(loop,150)})()})}
@@ -217,7 +217,7 @@
     W.ddCart.stock(url).then(function(max){
       if(!max||max<2||btn.__qtyBox)return;
       var box=doc.createElement('div');box.className='dd-qty';btn.__qtyBox=box;
-      box.innerHTML='<span>Qty</span><button type="button" aria-label="One less">−</button><output aria-live="polite">1</output><button type="button" aria-label="One more">+</button><span>of '+max+'</span>';
+      box.innerHTML='<button type="button" aria-label="One less">−</button><output aria-live="polite" aria-label="How many">1</output><button type="button" aria-label="One more">+</button><small>'+max+' in stock</small>';
       var bs=box.querySelectorAll('button'),out=box.querySelector('output');
       function show(){out.textContent=btn.__qty;bs[0].disabled=btn.__qty<=1;bs[1].disabled=btn.__qty>=max;btn.textContent=btn.disabled?btn.textContent:(btn.__qty>1?'🛒 Add '+btn.__qty+' to cart':'🛒 Add to cart')}
       btn.__qty=1;btn.__qtyReset=function(){btn.__qty=1;setTimeout(show,4100)};
