@@ -180,13 +180,15 @@ function StyleThumb({ p, photoUrls, shop, on, name, onPick }: { p: Poster; photo
   )
 }
 
-export default function PosterStudio({ poster, setPoster, photoChoices, onUpload, onOpenInspo, shop, fileName, theme, date, onMade }: {
+export default function PosterStudio({ poster, setPoster, photoChoices, onUpload, onOpenInspo, shop, fileName, theme, date, onMade, onImage }: {
   poster: Poster
   /** The live's theme and date: the first looks shown are made for them. */
   theme?: string
   date?: Date
   /** Called after the poster is downloaded or shared, so Get ready can tick the step. */
   onMade?: () => void
+  /** Gets the finished poster picture after a download or share, so it can show on the website's Current Shows. */
+  onImage?: (png: Blob) => void
   setPoster: (patch: Partial<Poster>) => void
   /** Photos the seller can use: their mood board and the pieces picked for this live. */
   photoChoices: PhotoChoice[]
@@ -233,7 +235,11 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
   async function download() {
     if (!artRef.current) return
     setBusy('one')
-    try { save(await toPng(artRef.current, await opts(size.w, size.h)), fileName); onMade?.() } finally { setBusy('') }
+    try {
+      const url = await toPng(artRef.current, await opts(size.w, size.h))
+      save(url, fileName); onMade?.()
+      if (onImage) fetch(url).then(r => r.blob()).then(onImage).catch(() => {})
+    } finally { setBusy('') }
   }
 
   async function downloadAll() {
@@ -245,6 +251,8 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
         if (el) save(await toPng(el, await opts(v.w, v.h)), fileName.replace(/\.png$/, `-${k}.png`))
       }
       onMade?.()
+      const main = artRef.current
+      if (onImage && main) toBlob(main, await opts(size.w, size.h)).then(b => { if (b) onImage(b) }).catch(() => {})
     } finally { setRenderAll(false); setBusy('') }
   }
 
@@ -254,6 +262,7 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
     try {
       const blob = await toBlob(artRef.current, await opts(size.w, size.h))
       if (!blob) return
+      onImage?.(blob)
       const file = new File([blob], fileName, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: posterCaption(poster) })
       else save(URL.createObjectURL(blob), fileName)
@@ -396,6 +405,7 @@ export default function PosterStudio({ poster, setPoster, photoChoices, onUpload
           <button className="btn glass grow" onClick={share} disabled={!!busy}>{busy === 'share' ? 'Getting it ready…' : 'Share'}</button>
           <button className="btn ghost grow" onClick={downloadAll} disabled={!!busy}>{busy === 'all' ? 'Making all four…' : 'All four sizes'}</button>
         </div>
+        {onImage && <p className="muted small">When you download or share it, this poster also shows as your show's picture on dynamicdazzle.com.</p>}
         <div className="ps-caption">
           <div className="row-between"><b>Caption to paste with it</b><button className="link-btn" onClick={() => { navigator.clipboard?.writeText(posterCaption(poster)); setCopied(true); setTimeout(() => setCopied(false), 1800) }}>{copied ? 'Copied ✓' : 'Copy'}</button></div>
           <pre>{posterCaption(poster)}</pre>
