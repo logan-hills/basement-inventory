@@ -166,6 +166,7 @@
       '[data-ux="GridCell"]:has(> [productid]){display:flex!important;flex-direction:column}[productid]{display:flex!important;flex-direction:column;flex:1 1 auto}[productid]>.dd-buy{margin-top:auto!important}[productid]>a{margin-bottom:10px}'+
       '[data-ux="CommerceCardPictureContainer"],[data-ux="CommerceCardPictureContainer"] img{border-radius:14px!important;overflow:hidden}'+
       'html.dd-quiet [data-ux="Drawer"]{visibility:hidden!important;opacity:0!important}'+
+      '@media (max-width:480px){.dd-step output{font-size:15px}.dd-step button{width:38px;height:38px}}'+
       '@media (prefers-reduced-motion:reduce){.dd-add,.dd-toast{transition:none}}';
     function addCss(doc){if(doc.__ddCss)return;doc.__ddCss=1;var s=doc.createElement('style');s.textContent=CSS;doc.head.appendChild(s)}
     addCss(D);
@@ -225,16 +226,17 @@
     function drawerOpen(){var d=D.querySelector('[data-aid="cart-drawer"]');if(!d||!visible(d))return false;var r=d.getBoundingClientRect();return r.left<W.innerWidth-40&&r.right>40}
     /* Opens GoDaddy's cart drawer out of sight (it reloads the cart when it opens), runs job(line), closes it again. */
     async function withLine(name,job){
-      var html=D.documentElement,sy=W.scrollY,was=drawerOpen(),opened=false;
+      var html=D.documentElement,sy=W.scrollY,opened=false;
       function find(){return [].filter.call(D.querySelectorAll('[data-aid="cart-line-item"]'),function(l){var t=l.querySelector('label[title]');return t&&norm(t.getAttribute('title'))===norm(name)})[0]}
-      if(!was)html.classList.add('dd-quiet');
+      function closeIt(){var x=D.querySelector('svg[data-ux="DrawerPanelCloseIcon"]');if(x)fire(x)}
+      async function openQuiet(){html.classList.add('dd-quiet');if(drawerOpen()){closeIt();await pause(700)}openCart();opened=true;await wait(function(){return D.querySelector('[data-aid="cart-line-item"]')&&drawerOpen()},6000);await pause(400)}
       try{
-        if(!was){openCart();opened=true;await wait(function(){return D.querySelector('[data-aid="cart-line-item"]')&&drawerOpen()},6000);await pause(400)}
-        var li=await wait(find,2500);
+        var li=drawerOpen()?find():null;
+        if(!li){await openQuiet();li=await wait(find,2500)}
         return await job(li||null);
       }finally{
-        if(opened){var x=D.querySelector('svg[data-ux="DrawerPanelCloseIcon"]');if(x)fire(x);await pause(500)}
-        html.classList.remove('dd-quiet');if(!was)W.scrollTo(0,sy);
+        if(opened){closeIt();await pause(600)}
+        html.classList.remove('dd-quiet');if(opened)W.scrollTo(0,sy);
       }
     }
     function inCart(name){return serial(function(){return withLine(name,async function(li){var q=li&&li.querySelector('input[aria-label^="Quantity"]');return q?(parseInt(q.value,10)||0):0})})}
