@@ -16,7 +16,7 @@ export const customerMissing = (c: Record<string, any>) => [
 
 
 // ---------- First and last names ----------
-/** First and last name. Uses the saved ones (Supabase 025) and falls back to splitting the full name. */
+/** First and last name. Uses the saved ones (Supabase 026) and falls back to splitting the full name. */
 export function nameParts(c: { name?: string | null; first_name?: string | null; last_name?: string | null } | null | undefined) {
   if (!c) return { first: '', last: '' }
   if (c.first_name || c.last_name) return { first: (c.first_name ?? '').trim(), last: (c.last_name ?? '').trim() }
@@ -49,11 +49,11 @@ export function formToRow(f: CustomerForm) {
   return row
 }
 
-/** True when Supabase says a column isn't there yet (025 not run). */
+/** True when Supabase says a column isn't there yet (026 not run). */
 const missingColumn = (msg?: string) => !!msg && /first_name|last_name/.test(msg) && /column|schema cache/i.test(msg)
 const withoutParts = (row: Record<string, unknown>) => { const r = { ...row }; delete r.first_name; delete r.last_name; return r }
 
-/** Save a customer (new when id is null). Works before and after Supabase 025 is run. */
+/** Save a customer (new when id is null). Works before and after Supabase 026 is run. */
 export async function saveCustomerRow(supabase: any, shopId: string, id: string | null, row: Record<string, unknown>): Promise<{ id: string } & Record<string, any>> {
   const run = (r: Record<string, unknown>) => id
     ? supabase.from('customers').update(r).eq('id', id).select('*').single()

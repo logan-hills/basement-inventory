@@ -6,7 +6,7 @@ export const isOrderCode = (s: string) => ORDER_CODE_RE.test(s.trim().toUpperCas
 
 export type Customer = {
   id: string; name: string; handle: string | null; email: string | null; phone: string | null
-  /** Added in Supabase 025. Older shops may not have them yet, so read them through nameParts(). */
+  /** Added in Supabase 026. Older shops may not have them yet, so read them through nameParts(). */
   first_name?: string | null; last_name?: string | null
   address1: string | null; address2: string | null; city: string | null; state: string | null; zip: string | null; country: string | null
 }
