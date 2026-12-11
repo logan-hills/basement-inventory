@@ -194,6 +194,7 @@ export default function LivePlan() {
       {tab === 'poster' && (
         <PosterStudio poster={poster} setPoster={setPoster} shop={shop?.name ?? ''} onOpenInspo={() => setTab('inspo')} onUpload={addImages}
           theme={live.theme ?? live.title} date={start} onMade={() => { if (!plan.ready?.poster) update({ ready: { ...(plan.ready ?? {}), poster: true } }) }}
+          onImage={shop ? png => publishPoster(shop.id, live.id, png) : undefined}
           photoChoices={[
             ...(plan.inspiration ?? []).filter(i => i.kind === 'image' && i.path && urls[i.path]).map(i => ({ path: i.path!, url: urls[i.path!], label: 'Mood board' })),
             ...products.filter(p => urls[p.path]).map(p => ({ path: p.path, url: urls[p.path], label: p.label })),
@@ -229,4 +230,13 @@ export default function LivePlan() {
       )}
     </div>
   )
+}
+
+/** Saves the finished poster where the website's Current Shows can show it (public: it's made for Facebook anyway). */
+async function publishPoster(shopId: string, liveId: string, png: Blob) {
+  const path = `${shopId}/${liveId}.png`
+  const { error } = await supabase.storage.from('show-posters').upload(path, png, { upsert: true, contentType: 'image/png', cacheControl: '300' })
+  if (error) return
+  const { data } = supabase.storage.from('show-posters').getPublicUrl(path)
+  await supabase.from('lives').update({ poster_url: `${data.publicUrl}?v=${Date.now()}` }).eq('id', liveId)
 }
