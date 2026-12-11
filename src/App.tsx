@@ -39,6 +39,8 @@ import LivePrep from './pages/LivePrep'
 import Customers from './pages/Customers'
 import CustomersImport from './pages/CustomersImport'
 import Shipping from './pages/Shipping'
+import ShipWallet from './pages/ShipWallet'
+import ShipLabels from './pages/ShipLabels'
 import Reports from './pages/Reports'
 import Lessons from './pages/Lessons'
 import Consult from './pages/Consult'
@@ -280,6 +282,8 @@ function Shell() {
           <Route path="/pick" element={<PlanGate need="toolkit"><Pick /></PlanGate>} />
           <Route path="/box-labels" element={<PlanGate need="toolkit"><BoxLabels /></PlanGate>} />
           <Route path="/shipping" element={<PlanGate need="toolkit"><Shipping /></PlanGate>} />
+          <Route path="/shipping/wallet" element={<PlanGate need="toolkit"><ShipWallet /></PlanGate>} />
+          <Route path="/shipping/labels" element={<PlanGate need="toolkit"><ShipLabels /></PlanGate>} />
           <Route path="/customers" element={<PlanGate need="toolkit"><Customers /></PlanGate>} />
           <Route path="/customers/import" element={<PlanGate need="toolkit"><CustomersImport /></PlanGate>} />
         </Routes>

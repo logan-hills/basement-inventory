@@ -6,6 +6,8 @@ import { feedbackOk } from '../lib/feedback'
 import { loadOrders, orderUnits, type Order } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
 import { localDay } from '../lib/dates'
+import BuyLabel from '../components/BuyLabel'
+import { loadLabels, type ShipLabel } from '../lib/shipping'
 
 export default function Shipping() {
   const toast = useToast()
@@ -14,6 +16,8 @@ export default function Shipping() {
   const [weights, setWeights] = useState<Record<string, number | null>>({})
   const [tracking, setTracking] = useState<Record<string, string>>({})
   const [sel, setSel] = useState<Set<string>>(new Set())
+  const [buyFor, setBuyFor] = useState<Order | null>(null)
+  const [labels, setLabels] = useState<ShipLabel[]>([])
 
   const load = useCallback(async () => {
     setOrders(null); setSel(new Set())
@@ -29,6 +33,7 @@ export default function Shipping() {
       out[o.id] = known ? total : (total || null)
     }
     setWeights(out)
+    setLabels(tab === 'shipped' ? await loadLabels(list.slice(0, 100).map(o => o.id)) : [])
   }, [tab])
   useEffect(() => { load() }, [load])
 
@@ -63,7 +68,10 @@ export default function Shipping() {
     <div className="stack wide-gap">
       <div className="page-head">
         <div><h1>Shipping</h1></div>
-        {tab === 'ready' && <button className="btn primary" disabled={!list.length} onClick={pirateShipCsv}>Download for Pirate Ship{chosen.length ? ` (${chosen.length})` : ''}</button>}
+        <div className="row-gap">
+          <Link className="btn ghost" to="/shipping/wallet">Shipping wallet</Link>
+          {tab === 'ready' && <button className="btn primary" disabled={!list.length} onClick={pirateShipCsv}>Download for Pirate Ship{chosen.length ? ` (${chosen.length})` : ''}</button>}
+        </div>
       </div>
       <div className="seg" role="tablist">
         <button role="tab" aria-selected={tab === 'ready'} className={tab === 'ready' ? 'on' : ''} onClick={() => setTab('ready')}>Ready to ship</button>
@@ -71,7 +79,8 @@ export default function Shipping() {
       </div>
       {tab === 'ready' && (
         <ol className="how-list muted small">
-          <li>Download the file and import it at Pirate Ship (Ship → Import Spreadsheet). Weights come from each item's weight.</li>
+          <li>Buy right here: tap <b>Buy label</b> on a box, pick the price, and print. The tracking number saves by itself. (Set up your <Link to="/shipping/wallet">Shipping wallet</Link> once.)</li>
+          <li>Or download the file and import it at Pirate Ship (Ship → Import Spreadsheet). Weights come from each item's weight.</li>
           <li>Buy the labels there, then paste each tracking number here and tap Shipped.</li>
         </ol>
       )}
@@ -89,9 +98,11 @@ export default function Shipping() {
                 <b>{o.customer?.name ?? '—'}</b>
                 <span className="muted small">{[o.customer?.city, o.customer?.state].filter(Boolean).join(', ') || 'No address'} · {orderUnits(o)} item{orderUnits(o) === 1 ? '' : 's'}{weights[o.id] ? ` · ${weights[o.id]!.toFixed(1)} lb` : ''}</span>
               </div>
+              {tab === 'ready' && <button className="btn gold small" onClick={() => setBuyFor(o)}>Buy label</button>}
+              {tab === 'shipped' && (() => { const l = labels.find(x => x.order_id === o.id && x.kind === 'outbound' && x.status === 'bought'); return l ? <Link className="btn ghost small" to={`/shipping/labels?labels=${l.id}`}>Print label</Link> : null })()}
               {tab === 'ready' ? (
                 <form className="input-suffix ship-track" onSubmit={e => { e.preventDefault(); ship(o) }}>
-                  <input placeholder="Tracking number" value={tracking[o.id] ?? ''} onChange={e => setTracking(t => ({ ...t, [o.id]: e.target.value }))} />
+                  <input placeholder="Or paste tracking" value={tracking[o.id] ?? ''} onChange={e => setTracking(t => ({ ...t, [o.id]: e.target.value }))} />
                   <button className="btn primary small" disabled={!(tracking[o.id] ?? '').trim()}>Shipped</button>
                 </form>
               ) : <span className="mono muted small">{o.tracking}</span>}
@@ -99,6 +110,7 @@ export default function Shipping() {
           ))}
         </div>
       )}
+      <BuyLabel order={buyFor} weightLb={buyFor ? weights[buyFor.id] ?? null : null} open={!!buyFor} onClose={() => setBuyFor(null)} onBought={() => { setBuyFor(null); load() }} />
     </div>
   )
 }

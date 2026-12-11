@@ -4135,3 +4135,24 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
   .shown-home .row-gap .btn, .shown-steps .row-gap .btn, .shown-row > .btn { width: 100%; }
   .shown-steps .row-gap { width: 100%; }
 }
+
+/* ---------- Shipping labels bought in the app (EasyPost) ---------- */
+.rate-list { display: grid; gap: 10px; }
+.rate-tile { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 64px; padding: 10px 16px; border-radius: 16px; border: 2px solid var(--border-strong); background: var(--raised); color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.rate-tile:hover { border-color: rgba(255, 211, 110, .6); }
+.rate-tile.on { border-color: var(--gold); background: rgba(255, 211, 110, .12); box-shadow: 0 0 0 3px rgba(255, 211, 110, .18); }
+.rate-words { display: flex; flex-direction: column; gap: 2px; }
+.rate-words small { color: var(--muted); }
+.rate-price { font-size: 1.25rem; color: var(--gold); white-space: nowrap; }
+.ship-wallet-status { display: flex; gap: 28px; flex-wrap: wrap; }
+.ship-wallet-status > div { display: flex; flex-direction: column; gap: 2px; }
+.ship-wallet-status b { font-size: 1.3rem; }
+.ship-label-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.label-done { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-strong); }
+.label-done.voided { opacity: .6; }
+.shiplabel { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
+.shiplabel img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.shiplabel.turned img { flex: none; width: 5.1in; height: 7.65in; object-fit: contain; transform: rotate(90deg); }
+.shiplabel.cut { outline: 1.5px dashed #555; outline-offset: -1px; }
+.shiplabel-test { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font: 700 14pt/1.2 sans-serif; color: #c00; transform: rotate(-20deg); background: rgba(255, 255, 255, .7); }
+@media print { .shiplabel.cut { outline: 1.5px dashed #555 !important; } }
