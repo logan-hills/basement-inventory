@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Your regulars are the heart of your business. When you know them, their sizes, their favorites, their birthdays, you can treat them like family. That's what this lesson is about.",
     signoff: "Thank them, remember them, and reach out when they go quiet. People shop where they feel known.",
   },
-  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts'], updated: '2026-12-11',
   slides: [
     { chapter: 'Your list builds itself', kind: 'learn', title: 'Built for you', nova: 'Every name on this page is a real person who chose YOU. Let\'s treat them that way.',
       text: 'Every sale you bring in adds or updates the customer: name, Facebook name, email, phone, address, and everything they\'ve bought. You never have to type a customer list.' },
@@ -38,7 +38,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Get your file', detail: 'From Loyal Shops, export your customers, or use Sales History, Export Sales (a buyer listed once per sale is fine: each is saved once). No Loyal Shops? Tap Download the customer template.', example: 'The template columns are First Name, Last Name, Facebook Name, Email, Phone, Address 1, Address 2, City, State, Zip and Country, every part of the address in its own column.' },
         { title: 'Fill it in (template only)', detail: 'One customer per row in Excel or Google Sheets. Keep it as Excel (.xlsx) or save it as CSV. ZIP codes that start with 0, like 08102, are fixed for you if Excel drops the zero.' },
-        { title: 'Tap Choose the customer file', detail: 'The app matches the columns and shows a card per customer marked New or Update, plus anything still missing. Tap Column matches to check or fix one.' },
+        { title: 'Tap Choose the customer file', detail: 'The app matches the columns and shows a card per customer marked New or Update, plus anything still missing. Tap Column matches to check or fix one. The Loyal Shops customer list has a title line on top and keeps the whole address in one Address column; the app skips the title, splits the address into street, apt, city, state and ZIP, and leaves out Archived customers unless you tick Also bring in the archived ones. An address it can\'t split stays whole on the street line, marked Missing city, so you can fix it.', example: 'Loyal Shops row: Keisha Johnson, 412 Elm St Apt 2, Philadelphia, PA 19103. Saved as first name Keisha, last name Johnson, Address 1 412 Elm St, Address 2 Apt 2, City Philadelphia, State PA, ZIP 19103.' },
         { title: 'Tap Save', detail: 'New buyers are added. Buyers you already have are matched by email, Facebook name or name and get the new address or phone, never a double. Names you fixed by hand stay as you saved them.',
           screen: { title: 'Upload customers', rows: ['Renee Walker · New · 77 Pine St, Apt 2, Trenton, NJ 08608', 'Keisha Johnson · Update'], buttons: ['Download the customer template', 'Save 2 customers'], highlight: 'Save 2 customers' } },
       ] },

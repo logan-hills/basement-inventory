@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { toCsv, downloadFile } from '../lib/csv'
-import { readSheetFile, SHEET_ACCEPT, fixZip } from '../lib/sheetFile'
+import { readSheetFile, SHEET_ACCEPT, fixZip, headerRowIndex } from '../lib/sheetFile'
 import { money } from '../lib/data'
 import { feedbackOk } from '../lib/feedback'
 import { blankish, customerMissing, isBackup, joinName, nameParts, saveCustomerRow } from '../lib/customers'
@@ -86,6 +86,8 @@ export default function OrdersUpload() {
     setErr(''); setDone(null); setFileName(f.name)
     let grid: string[][]
     try { grid = await readSheetFile(f) } catch (e: any) { setErr(e.message ?? 'That file could not be read.'); return }
+    // Skip a title line above the real column names (Loyal Shops puts one on some exports).
+    grid = grid.slice(headerRowIndex(grid, FIELDS.flatMap(x => x.hints as readonly string[])))
     if (grid.length < 2) { setErr('That file has no sale rows under the header.'); return }
     const guessed = guessMap(grid[0])
     setHeaders(grid[0]); setData(grid.slice(1)); setMap(guessed)
