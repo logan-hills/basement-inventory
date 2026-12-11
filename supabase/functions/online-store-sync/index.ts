@@ -86,7 +86,11 @@ const PROBES: [string, 'catalog' | 'orders', string][] = [
 async function inspect(storeId: string) {
   const out: Record<string, unknown> = {}
   for (const [name, which, q] of PROBES) {
-    try { out[name] = await gql(storeId, which, q) } catch (e) { out[name] = String((e as Error).message ?? e) }
+    // Only 'ok' plus a count and ids comes back, never order or customer details (the endpoint is public).
+    try {
+      const d = await gql(storeId, which, q); const conn = d[name]
+      out[name] = { ok: true, count: conn?.edges?.length ?? 0, ids: name === 'orders' ? undefined : (conn?.edges ?? []).map((e: any) => ({ id: e.node.id, name: e.node.name ?? e.node.label, status: e.node.status })) }
+    } catch (e) { out[name] = String((e as Error).message ?? e) }
   }
   return out
 }
