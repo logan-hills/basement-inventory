@@ -21,23 +21,12 @@ export type Feature = 'live' | 'bot' | 'inventory' | 'toolkit' | 'courses'
 export const FEATURE_PLAN: Record<Feature, Plan> = { live: 'stream', bot: 'bot', inventory: 'gem', toolkit: 'crown', courses: 'empire' }
 export const FEATURE_NAMES: Record<Feature, string> = {
   live: 'Going live on the shared Page', bot: 'The comment bot', inventory: 'The inventory system',
-  toolkit: 'Live prep, orders, pick and pack, customers and money', courses: 'Dazzle University business courses',
+  toolkit: 'Live prep, orders, pick and pack, customers and money', courses: 'The Queen\'s business courses',
 }
 export const can = (plan: Plan | null | undefined, f: Feature) => atLeast(plan, FEATURE_PLAN[f])
-/** Business courses, certificates, the Resource desk and Nova's course picks come with Empire (and Founder). */
+/** Only the business courses (the Queen's tips and tricks) come with Empire (and Founder). Orientation is open on every plan. */
 export const hasCourses = (plan: Plan | null | undefined) => can(plan, 'courses')
 
-/** Which feature each app lesson teaches, so a seller sees the lessons for the tools on her plan. */
-export const LESSON_FEATURE: Record<string, Feature> = {
-  launch: 'live', tour: 'live', profile: 'live', settings: 'live', gear: 'live', host: 'live', plans: 'live',
-  calendar: 'live', sharedpage: 'live', consult: 'live',
-  bot: 'bot',
-  team: 'inventory', inventory: 'inventory', receive: 'inventory', bulk: 'inventory', labels: 'inventory', printer: 'inventory',
-  scan: 'inventory', warehouse: 'inventory', audit: 'inventory', damaged: 'inventory', free: 'inventory', pricetags: 'inventory',
-  liveprep: 'toolkit', sale: 'toolkit', planner: 'toolkit', banners: 'toolkit', giveaways: 'toolkit',
-  pick: 'toolkit', shipping: 'toolkit', upload: 'toolkit', shown: 'inventory', customers: 'toolkit', reports: 'live',
-}
-export const lessonFeature = (id: string): Feature => LESSON_FEATURE[id] ?? 'live'
 
 /** Prices in US dollars. Quarterly saves 10%; yearly is 2 months free. */
 export type Billing = 'month' | 'quarter' | 'year'

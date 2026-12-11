@@ -6,7 +6,7 @@ import { LESSONS as ALL_LESSONS, COURSES as ALL_COURSES, NOVA_PRESENTS, lessonBy
 import { ASOF, STATE_SALES_TAX, OTHER_STATES, OFFICIAL_LINKS, TAX_DATES, IRS_NUMBERS, NOT_ADVICE } from '../lessons/resources'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
-import { can, hasCourses, lessonFeature, PLAN_NAMES } from '../lib/plan'
+import { hasCourses, PLAN_NAMES } from '../lib/plan'
 import { Nova, NovaSays, type NovaMood } from '../components/Nova'
 import AcademyLocked from '../components/AcademyLocked'
 import CourseBag from '../components/CourseBag'
@@ -74,9 +74,10 @@ const top = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 export default function Lessons() {
   const { progress } = useLessonProgress()
   const { shop } = useSession()
-  // App lessons for the tools on this shop's plan; business courses come with Empire.
+  // Orientation (every app lesson, live classes, certificates, Resource desk) is open on every plan;
+  // only the business courses come with Empire (Logan, 2026-12-11).
   const courses = hasCourses(shop?.plan)
-  const LESSONS = useMemo(() => ALL_LESSONS.filter(l => can(shop?.plan, lessonFeature(l.id))), [shop?.plan])
+  const LESSONS = ALL_LESSONS
   const COURSES = courses ? ALL_COURSES : []
   const [params, setParams] = useSearchParams()
   const tab = (TABS.find(x => x.id === params.get('tab'))?.id ?? 'home') as Tab
@@ -308,7 +309,7 @@ export default function Lessons() {
         <section className="stack wide-gap">
           <LiveClasses classes={classes} isDone={isDone} signups={signups} onSeat={(c, label, date) => setSeat({ c, label, date })} onEditTimes={() => setEditTimes(true)} onCoaching={setCoaching} />
         </section>
-      ) : !courses && (tab === 'business' || tab === 'awards' || tab === 'resources') ? (
+      ) : !courses && tab === 'business' ? (
         <AcademyLocked inline />
       ) : tab === 'business' ? (
         <section className="stack wide-gap">
