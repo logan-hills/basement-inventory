@@ -16,7 +16,7 @@ npm run dev
 
 ## One-time setup
 1. **Database:** in Supabase, open SQL Editor → New query, paste `supabase/001_foundation.sql`, click Run.
-2. **Login links:** in Supabase, Authentication → URL Configuration, set Site URL to `https://novascanapp.com/`.
+2. **Login links:** in Supabase, Authentication → URL Configuration, set Site URL to `https://www.novascanapp.com/`.
 3. **Hosting:** in GitHub, Settings → Pages → Source: GitHub Actions. Every push to `main` then publishes the app.
 
 **Comment bot:** run `supabase/008_live_bot.sql` and `supabase/013_live_claims_realtime.sql` in the SQL Editor once. The bot reads Facebook Live comments on a business Page; until the Page is connected it runs in practice mode.
@@ -30,7 +30,7 @@ Sellers book slots on a shared Page calendar (no overlaps allowed), get a privat
 
 One-time setup:
 1. **Database:** run `supabase/010_shared_page_slots.sql` in the SQL Editor.
-2. **Meta app** (shared with the Live comment bot): at developers.facebook.com create a Business app, add Facebook Login for Business, add `novascanapp.com` (and the old `logan-hills.github.io`) to App Domains and the app URL as a valid OAuth redirect. The person connecting the Page must have a role on the Meta app while it is in Development mode, and a role on the Page. The app asks for: pages_show_list, pages_manage_posts, pages_read_engagement, pages_read_user_content (all four are needed; the last one gives the comment bot buyer names).
+2. **Meta app** (shared with the Live comment bot): at developers.facebook.com create a Business app, add Facebook Login for Business, add `novascanapp.com`, `www.novascanapp.com` (and the old `logan-hills.github.io`) to App Domains and the app URL as a valid OAuth redirect. The person connecting the Page must have a role on the Meta app while it is in Development mode, and a role on the Page. The app asks for: pages_show_list, pages_manage_posts, pages_read_engagement, pages_read_user_content (all four are needed; the last one gives the comment bot buyer names).
 3. **Supabase secrets** (Edge Functions → Secrets): `FB_APP_ID`, `FB_APP_SECRET`.
 4. **Edge Functions** (Edge Functions → Deploy new function → paste each file from `supabase/functions/`):
    `live-slots-tick` (turn **Verify JWT off**), `fb-page-connect`, `facebook-page-token`, `facebook-live-comments`.
