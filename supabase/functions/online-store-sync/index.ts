@@ -193,6 +193,17 @@ async function availableOnline(link: Link, skuId: string) {
   return Number(d.inventoryCount?.quantity ?? 0)
 }
 
+/** GoDaddy only takes its own adjustment reason names. Pick a recount/correction one, else the first. */
+let reasonCache: string | null = null
+async function adjustReason(storeId: string) {
+  if (reasonCache) return reasonCache
+  const d = await gql(storeId, 'catalog', `{ inventoryAdjustmentReasons(first: 50) { edges { node { id name } } } }`)
+  const names: string[] = (d.inventoryAdjustmentReasons?.edges ?? []).map((e: any) => e.node.name).filter(Boolean)
+  reasonCache = names.find(n => /recount|correct|sync|adjust|cycle/i.test(n)) ?? names[0] ?? null
+  if (!reasonCache) throw new Error('GoDaddy has no inventory adjustment reasons')
+  return reasonCache
+}
+
 async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limit = 0) {
   const { data: free } = await db.rpc('free_to_sell', { p_shop: link.shop_id })
   const freeBy = new Map((free ?? []).map((r: any) => [r.variant_id, Number(r.free)]))
@@ -247,7 +258,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
       if (delta !== 0) {
         report.stockMoves++
         if (!dryRun) await gql(link.store_id, 'catalog', `mutation($input: MutationAdjustInventoryInput!){ adjustInventory(input:$input){ id delta } }`, {
-          input: { skuId, locationId: link.location_id, delta, reasonName: 'NovaScan sync', references: [{ origin: 'novascan', value: v.id }] },
+          input: { skuId, locationId: link.location_id, delta, reasonName: await adjustReason(link.store_id), references: [{ origin: 'novascan', value: v.id }] },
         })
       }
       if (!dryRun) await db.from('online_listings').update({ last_qty: want, last_synced_at: new Date().toISOString(), last_error: null }).eq('variant_id', v.id)
