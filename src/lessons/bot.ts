@@ -20,7 +20,7 @@ const lesson: Lesson = {
     { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the On Air screen takes you straight there.',
       screen: { title: '$2 Tuesday', buttons: ['More', 'Add items', 'Comment bot'], highlight: 'Comment bot' } },
     { kind: 'learn', title: 'How buyers claim', text: 'Tell viewers to comment the Live # they want. The bot understands all of these:',
-      points: ['sold 4821', '4821', 'DD 4821 (your shop code, set under Bot settings)', 'Wanted 4821 or Claim 4821 (the same words Loyal Shops uses)', 'Sold 4821 Blue M (extra words like a color or size are fine)', 'Sold #4821 x2 or Sold 4821 Q2 (two of them)', 'mine 4821 please', 'cancel 4821 (changed their mind)', 'sold 100 (free items always use Live # 100, and everyone who claims it is counted)'],
+      points: ['sold 4821', '4821', 'DD 4821 (your shop code, set under Bot settings)', 'Wanted 4821 or Claim 4821 (the same words Loyal Shops uses)', 'Sold 4821 Blue M (extra words like a color or size are fine)', 'Sold #4821 x2 or Sold 4821 Q2 (two of them)', 'mine 4821 please', 'cancel 4821 (changed their mind)', 'sold 100 (free items share Live # 100: it holds a free spot, and you pick which piece from the replay)'],
       tip: 'Saying “sold 4821” twice does not buy two. They need to write x2 or Q2.',
       term: { word: 'Claim', meaning: 'A buyer\'s comment that says "I want this one", like SOLD 4821. The bot turns each claim into a line on that buyer\'s order.' },
       visual: { type: 'flow', caption: 'The life of one claim, from comment to box.', steps: [
@@ -118,7 +118,7 @@ const lesson: Lesson = {
         'Add a claim by hand for sales by text or in person.',
         'After the live: Make orders, send each buyer\'s total with Copy message, and invoice within the hour.',
         'Replay buyers count too: tap Check replay comments after the live. Only new claims are added, never the same one twice.',
-        'Free items are always Live # 100: everyone who claims it is counted, and you match freebies from the replay.',
+        'Free items share Live # 100: "sold 100" holds a free spot, and you pick which piece each buyer gets from the replay.',
       ] },
     { kind: 'checklist', title: 'Bot night routine', prompt: 'Tick these for your next live.', items: [
       'Items are checked out to tonight\'s live',

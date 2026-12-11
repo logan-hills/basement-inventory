@@ -95,7 +95,7 @@ const lesson: Lesson = {
       ] },
     { kind: 'scenario', title: 'A free item', situation: 'You want to give away a scarf to say thank you. It isn\'t in your stock.',
       options: [
-        { text: 'Tap Free item (#100), say "Type SOLD 100!", and pick the winner the way you announced', best: true, feedback: 'Free items always use Live # 100. The banner shows FREE in green, the bot counts everyone who claims it, and you match the freebie to the buyer from the replay.' },
+        { text: 'Tap Free item (#100), say "Type SOLD 100!", and pick the winner the way you announced', best: true, feedback: 'Free items always use Live # 100. The banner shows FREE in green, "sold 100" holds a free spot for the buyer, and you choose which free piece goes to whom from the replay.' },
         { text: 'Make up a new Live # for the scarf', feedback: 'That makes a new number shoppers have to learn. Every freebie is Live # 100, every time.' },
         { text: 'Hide the banner so nobody gets confused', feedback: 'The FREE banner is the least confusing thing on your screen. Use it.' },
       ] },
