@@ -286,16 +286,18 @@ async function polishListings(db: any, link: Link, report: any) {
   const { data: listed } = await db.from('online_listings').select('variant_id, sku_group_id').eq('shop_id', link.shop_id).not('sku_group_id', 'is', null)
   if (!listed?.length) return
   const ids = listed.map((l: any) => l.variant_id)
-  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
+  const { data: vars } = await db.from('variants').select('id, label, price, item:items(name, category, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
   const byVariant = new Map((vars ?? []).map((v: any) => [v.id, v]))
 
   // GoDaddy's side: every product's pictures and lists, plus the store's lists.
-  const groups = new Map<string, { description: string; media: { id: string; url: string; label?: string }[]; lists: string[] }>()
+  const groups = new Map<string, { label: string; description: string; media: { id: string; url: string; label?: string }[]; lists: string[]; skus: { id: string; label: string; prices: { id: string; cents: number }[] }[] }>()
   let after: string | null = null
   for (let page = 0; page < 20; page++) {
     const d: any = await gql(link.store_id, 'catalog', `query($after: String) { skuGroups(first: 100, after: $after) { edges { node { id
-      description mediaObjects { edges { node { id url label } } } lists { edges { node { id } } } } } pageInfo { hasNextPage endCursor } } }`, { after })
-    for (const { node } of d.skuGroups?.edges ?? []) groups.set(node.id, { description: node.description ?? '',
+      label description mediaObjects { edges { node { id url label } } } lists { edges { node { id } } }
+      skus { edges { node { id label prices { edges { node { id value { value } } } } } } } } } pageInfo { hasNextPage endCursor } } }`, { after })
+    for (const { node } of d.skuGroups?.edges ?? []) groups.set(node.id, { label: node.label ?? '', description: node.description ?? '',
+      skus: (node.skus?.edges ?? []).map((e: any) => ({ id: e.node.id, label: e.node.label ?? '', prices: (e.node.prices?.edges ?? []).map((p: any) => ({ id: p.node.id, cents: Number(p.node.value?.value ?? -1) })) })),
       media: (node.mediaObjects?.edges ?? []).map((e: any) => e.node), lists: (node.lists?.edges ?? []).map((e: any) => e.node.id) })
     if (!d.skuGroups?.pageInfo?.hasNextPage) break
     after = d.skuGroups.pageInfo.endCursor
@@ -304,6 +306,7 @@ async function polishListings(db: any, link: Link, report: any) {
   const listId = new Map<string, string>((ld.lists?.edges ?? []).map((e: any) => [String(e.node.label).toLowerCase(), e.node.id]))
 
   const toAdd = new Map<string, string[]>() // list id -> product ids
+  const toRemove = new Map<string, string[]>()
   for (const l of listed as any[]) {
     const v: any = byVariant.get(l.variant_id); const g = groups.get(l.sku_group_id)
     if (!v || !g) continue
@@ -318,6 +321,25 @@ async function polishListings(db: any, link: Link, report: any) {
           id = c.createList?.id; if (id) { listId.set(cat.toLowerCase(), id); report.listsMade = (report.listsMade ?? 0) + 1 }
         }
         if (id && !g.lists.includes(id)) toAdd.set(id, [...(toAdd.get(id) ?? []), l.sku_group_id])
+      }
+      // A category change in NovaScan moves it: out of every other category list.
+      const keep = cat ? listId.get(cat.toLowerCase()) : undefined
+      for (const old of g.lists) if (old !== keep && [...listId.values()].includes(old)) toRemove.set(old, [...(toRemove.get(old) ?? []), l.sku_group_id])
+      // Name and price: NovaScan is the source of truth.
+      const want = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
+      if (want && want !== g.label) {
+        await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuGroupInput!){ updateSkuGroup(id:$id, input:$input){ id } }`, { id: l.sku_group_id, input: { label: want } })
+        for (const k of g.skus) if (k.label !== want) await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuInput!){ updateSku(id:$id, input:$input){ id } }`, { id: k.id, input: { label: want } })
+        g.label = want; report.renamed = (report.renamed ?? 0) + 1
+      }
+      const cents = Math.round(Number(v.price ?? 0) * 100)
+      if (cents > 0) for (const k of g.skus) {
+        const pr = k.prices[0]
+        if (pr && pr.cents === cents) continue
+        if (pr) await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuPriceInput!){ updateSkuPrice(id:$id, input:$input){ id } }`, { id: pr.id, input: { value: { value: cents, currencyCode: 'USD' } } })
+        else await gql(link.store_id, 'catalog', `mutation($input: MutationCreateSkuPriceInput!){ createSkuPrice(input:$input){ id } }`, { input: { skuId: k.id, value: { value: cents, currencyCode: 'USD' } } })
+        report.repriced = (report.repriced ?? 0) + 1
+        await db.from('online_listings').update({ last_price: Number(v.price) }).eq('variant_id', l.variant_id)
       }
       // 2. Description: the item's description in NovaScan is the website copy
       const desc = String(v.item?.description ?? '').trim()
@@ -345,6 +367,12 @@ async function polishListings(db: any, link: Link, report: any) {
         report.comingSoonAdded = (report.comingSoonAdded ?? 0) + 1
       }
     } catch (e) { report.errors.push(`Tidy ${l.variant_id.slice(0, 8)}: ${String((e as Error).message ?? e)}`.slice(0, 300)) }
+  }
+  for (const [id, groupIds] of toRemove) {
+    try {
+      await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationRemoveSkuGroupsFromListInput!){ removeSkuGroupsFromList(id:$id, input:$input){ id } }`, { id, input: { skuGroupIds: groupIds } })
+      report.movedOutOfLists = (report.movedOutOfLists ?? 0) + groupIds.length
+    } catch (e) { report.errors.push(`Category list: ${String((e as Error).message ?? e)}`.slice(0, 300)) }
   }
   for (const [id, groupIds] of toAdd) {
     try {
