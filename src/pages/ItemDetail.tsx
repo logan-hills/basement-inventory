@@ -18,7 +18,7 @@ type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; cat
 
 export default function ItemDetail() {
   const { id } = useParams()
-  const { shop, settings } = useSession()
+  const { shop, settings, isTeam } = useSession()
   const toast = useToast()
   const [item, setItem] = useState<ItemRow | null>(null)
   const [urls, setUrls] = useState<Record<string, string>>({})
@@ -34,7 +34,7 @@ export default function ItemDetail() {
   // Making a variation free (price $0, Live # 100), or taking it back off the free list.
   const [freeEdit, setFreeEdit] = useState<{ id: string; mode: 'make' | 'stop'; price: string; live: string; note: string; busy: boolean } | null>(null)
   const [photoBusy, setPhotoBusy] = useState<string | null>(null)
-  // Website shop (founder shop only): the link, and each variation's listing.
+  // Website shop (founder shop owner only, never team members): the link, and each variation's listing.
   const [online, setOnline] = useState<OnlineLink | null>(null)
   const [listings, setListings] = useState<Record<string, OnlineListing>>({})
 
@@ -51,12 +51,12 @@ export default function ItemDetail() {
     it.variants.forEach(v => v.units.sort((a, b) => a.tag_code.localeCompare(b.tag_code)))
     setItem(it)
     setUrls(await photoUrls(it.photos.map(p => p.path)))
-    if (shop?.plan === 'founder') {
+    if (shop?.plan === 'founder' && !isTeam) {
       const l = await loadOnlineLink(shop.id)
       setOnline(l)
       if (l) setListings(await loadOnlineListings(it.variants.map(v => v.id)))
     }
-  }, [id, toast, shop?.id, shop?.plan])
+  }, [id, toast, shop?.id, shop?.plan, isTeam])
 
   async function toggleOnline(v: VariantRow, on: boolean) {
     try {
