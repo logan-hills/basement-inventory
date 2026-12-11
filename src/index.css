@@ -4037,3 +4037,11 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
   .audit-missing-row .seg button { flex: 1; padding: 0 6px; }
 }
 .plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 1.05rem; max-height: 50vh; overflow-y: auto; }
+/* Same item, more than one: a big quantity on the pick card and a count of what's in your hand */
+.pick-live-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pick-qty { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 6px 14px; border-radius: 16px; background: var(--gold); color: #1B1210; line-height: 1; }
+.pick-qty small { font-size: .8rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+.pick-qty b { font-family: Fraunces, Georgia, serif; font-size: 2.6rem; }
+.hand-count { margin-left: auto; display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 14px; background: rgba(34, 176, 116, .18); color: #6FD19B; line-height: 1; }
+.hand-count b { font-family: Fraunces, Georgia, serif; font-size: 2rem; }
+.hand-count small { font-size: .8rem; font-weight: 700; }
