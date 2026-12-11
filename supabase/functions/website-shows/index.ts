@@ -9,7 +9,7 @@
 //   2. Our own slot timer: a slot that is 'live' and has a went_live_at time.
 //
 // PRIVACY: returns only what the public would see on the Facebook Page anyway: the seller's calendar display
-// name, the show title, start and end times, and the Facebook link. Never user ids, shop ids, stream keys,
+// name, the show title, start and end times, the poster they made for Facebook, and the Facebook link. Never user ids, shop ids, stream keys,
 // photos, emails, phones, or anything from a seller's shop.
 //
 // Deploy with "Verify JWT" OFF (the website calls it with no sign-in). No secrets beyond the built-in ones.
@@ -40,10 +40,16 @@ type Show = {
   ends_at: string | null
   state: 'live' | 'starting' | 'upcoming'
   url: string
+  /** The poster the seller made in the app (public picture), or null. */
+  poster: string | null
 }
 type FbLive = { id: string; title?: string; permalink_url?: string; video?: { id: string } }
 
 let cached: { at: number; body: string } | null = null
+
+/** Only pictures from our own public show-posters bucket ever go out. */
+const posterOk = (u?: string | null) =>
+  u && u.startsWith(`${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/show-posters/`) ? u : null
 
 const fbUrl = (permalink?: string) =>
   !permalink ? '' : permalink.startsWith('http') ? permalink : `https://www.facebook.com${permalink.startsWith('/') ? '' : '/'}${permalink}`
@@ -62,14 +68,14 @@ async function build() {
   const pageName = stage.fb_page_name || stage.name
 
   const { data: slotRows } = await db.from('live_slots')
-    .select('seller_name,title,starts_at,ends_at,status,fb_live_video_id,went_live_at')
+    .select('seller_name,title,starts_at,ends_at,status,fb_live_video_id,went_live_at,live_id')
     .eq('stage_id', stage.id)
     .in('status', ['booked', 'preparing', 'ready', 'live'])
     .gt('ends_at', new Date(now).toISOString())
     .lt('starts_at', new Date(now + DAYS_AHEAD * 86400000).toISOString())
     .order('starts_at')
     .limit(60)
-  const slots = (slotRows ?? []) as { seller_name: string; title: string; starts_at: string; ends_at: string; status: string; fb_live_video_id: string | null; went_live_at: string | null }[]
+  const slots = (slotRows ?? []) as { seller_name: string; title: string; starts_at: string; ends_at: string; status: string; fb_live_video_id: string | null; went_live_at: string | null; live_id?: string | null; poster?: string | null }[]
 
   // Lives sellers planned on their own calendar in the app (Lives > Calendar / Planner). Every seller goes live
   // on the shared Dynamic Dazzle Page, so a planned live is a public show. Skip ones already booked as a slot above.
@@ -80,21 +86,22 @@ async function build() {
     for (const r of (linked ?? []) as { live_id: string }[]) slotLiveIds.add(r.live_id)
   }
   const { data: liveRows, error: livesErr } = await db.from('lives')
-    .select('id,title,starts_at,duration_min,status, shop:shops(name)')
+    .select('id,title,starts_at,duration_min,status,poster_url, shop:shops(name)')
     .eq('status', 'planned')
     .gt('starts_at', new Date(now - 8 * 3600000).toISOString())
     .lt('starts_at', new Date(now + DAYS_AHEAD * 86400000).toISOString())
     .order('starts_at')
     .limit(80)
   if (livesErr) console.error('lives', livesErr.message)
-  for (const l of (liveRows ?? []) as unknown as { id: string; title: string; starts_at: string; duration_min: number; shop: { name: string } | null }[]) {
-    if (slotLiveIds.has(l.id)) continue
+  const lives = (liveRows ?? []) as unknown as { id: string; title: string; starts_at: string; duration_min: number; poster_url: string | null; shop: { name: string } | null }[]
+  for (const l of lives) {
+    if (slotLiveIds.has(l.id)) { const s = slots.find(x => x.live_id === l.id); if (s) s.poster = l.poster_url; continue }
     const ends = new Date(Date.parse(l.starts_at) + (l.duration_min || 90) * 60000).toISOString()
     if (Date.parse(ends) <= now) continue
     const sellerName = l.shop?.name || 'A Dynamic Dazzle seller'
     // Same seller already holds a shared-Page slot at that time: don't list it twice.
     if (slots.some(s => s.seller_name === sellerName && Math.abs(Date.parse(s.starts_at) - Date.parse(l.starts_at)) < 3600000)) continue
-    slots.push({ seller_name: sellerName, title: l.title, starts_at: l.starts_at, ends_at: ends, status: 'planned', fb_live_video_id: null, went_live_at: null })
+    slots.push({ seller_name: sellerName, title: l.title, starts_at: l.starts_at, ends_at: ends, status: 'planned', fb_live_video_id: null, went_live_at: null, poster: l.poster_url })
   }
   slots.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
 
@@ -125,7 +132,7 @@ async function build() {
     const start = Date.parse(s.starts_at), end = Date.parse(s.ends_at)
     const inWindow = start <= now && end > now
     const fb = fbLives?.find(v => v.id === s.fb_live_video_id)
-    const show: Show = { seller: s.seller_name || 'A Dynamic Dazzle seller', title: s.title || 'Live sale', starts_at: s.starts_at, ends_at: s.ends_at, state: 'upcoming', url: pageUrl }
+    const show: Show = { seller: s.seller_name || 'A Dynamic Dazzle seller', title: s.title || 'Live sale', starts_at: s.starts_at, ends_at: s.ends_at, state: 'upcoming', url: pageUrl, poster: posterOk(s.poster) }
     if (fb) {
       usedFb.add(fb.id)
       live.push({ ...show, state: 'live', url: fbUrl(fb.permalink_url) || pageUrl })
@@ -147,7 +154,7 @@ async function build() {
       const s = upcoming.splice(starting, 1)[0]
       live.push({ ...s, state: 'live', url: fbUrl(v.permalink_url) || pageUrl })
     } else {
-      live.push({ seller: pageName, title: v.title || 'Live now', starts_at: null, ends_at: null, state: 'live', url: fbUrl(v.permalink_url) || pageUrl })
+      live.push({ seller: pageName, title: v.title || 'Live now', starts_at: null, ends_at: null, state: 'live', url: fbUrl(v.permalink_url) || pageUrl, poster: null })
     }
   }
 

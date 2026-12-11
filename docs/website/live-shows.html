@@ -3,7 +3,7 @@
      (from NovaScan's shared live calendar, Eastern Time). Shop / Join buttons open the Facebook live in a
      new tab so shoppers can comment to claim, same as always.
      Data: Supabase Edge Function "website-shows": shared-Page slots AND lives sellers planned on their app calendar
-     (public: shop name, title, times only). Refreshes every 30 seconds.
+     (public: shop name, title, times, the poster they made for Facebook). Refreshes every 30 seconds.
      Preview with sample shows: add #demo-live or #demo-next to the page address.
      Dynamic Dazzle branding only. Respects reduced motion. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,6 +29,10 @@
   .dds .is-live .badge i{background:#fff;animation:dds-pulse 1.4s infinite}
   .dds .mono{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-family:Cinzel,Georgia,serif;font-weight:900;font-size:46px;color:#1B1405;
        background:radial-gradient(circle at 30% 25%,#FFF3C8,var(--gold) 45%,var(--gold-lo));box-shadow:0 0 0 6px #0c0c0c,0 0 0 8px var(--gold-lo)}
+  .dds .poster{width:230px;max-height:300px;object-fit:contain;border-radius:16px;background:#000;box-shadow:0 0 0 3px var(--gold-lo),0 18px 40px -18px rgba(226,190,90,.7)}
+  .dds .is-live .poster{box-shadow:0 0 0 3px var(--red),0 18px 40px -18px rgba(229,56,75,.8)}
+  .dds .who-row{display:flex;align-items:center;gap:14px}
+  .dds .thumb{width:64px;height:80px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
   .dds .is-live .mono{box-shadow:0 0 0 6px #0c0c0c,0 0 0 8px var(--red);animation:dds-ring 2s infinite}
   .dds .who{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:clamp(28px,4vw,40px);line-height:1.15;margin:12px 0 2px;color:var(--text)}
   .dds .what{font-size:22px;color:var(--gold-hi);font-weight:600}
@@ -81,6 +85,7 @@
     .dds{padding:10px 8px 26px}
     .dds .spot-in{grid-template-columns:1fr;text-align:center;padding:24px 18px;gap:12px}
     .dds .mono{width:96px;height:96px;font-size:34px;margin:0 auto}
+    .dds .poster{width:min(100%,300px);max-height:none;margin:0 auto}
     .dds .count,.dds .acts{justify-content:center}
     .dds .count div{min-width:68px}.dds .count b{font-size:28px}
     .dds .acts .btn{width:100%}
@@ -131,6 +136,13 @@
     if(myTz===TZ||time(iso)===fmt(iso,{hour:'numeric',minute:'2-digit'},myTz))return '';
     return '<span class="local">That’s '+esc(fmt(iso,{hour:'numeric',minute:'2-digit',timeZoneName:'short'},myTz))+' where you are</span>';
   }
+  var POSTERS='https://wmtqtprbgogeyjpaoauv.supabase.co/storage/v1/object/public/show-posters/';
+  function posterSrc(s){return s&&typeof s.poster==='string'&&s.poster.indexOf(POSTERS)===0?s.poster:''}
+  function art(s){
+    var src=posterSrc(s);
+    return src?'<img class="poster" src="'+esc(src)+'" alt="Poster for '+esc(s.title)+' with '+esc(s.seller)+'">'
+              :'<div class="mono" aria-hidden="true">'+esc(initials(s.seller))+'</div>';
+  }
   function initials(n){var p=String(n||'DD').replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/\s+/);return ((p[0]||'D')[0]+((p[1]||'')[0]||'')).toUpperCase()}
   function gcal(s){
     var f=function(i){return new Date(i).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z')};
@@ -142,7 +154,7 @@
     var when=s.starts_at?('Started '+esc(time(s.starts_at))+' ET'+(s.ends_at?' · on until about '+esc(time(s.ends_at))+' ET':'')):'On the air right now';
     return (first?'':'<div style="height:12px"></div>')+
       '<div class="spot is-live"><div class="spot-in">'+
-        '<div class="mono" aria-hidden="true">'+esc(initials(s.seller))+'</div>'+
+        art(s)+
         '<div><span class="badge"><i></i>Live now</span>'+
           '<div class="who">'+esc(s.seller)+'</div>'+
           '<div class="what">'+esc(s.title)+'</div>'+
@@ -154,7 +166,7 @@
   function nextCard(s){
     var starting=s.state==='starting';
     return '<div class="spot"><div class="spot-in">'+
-      '<div class="mono" aria-hidden="true">'+esc(initials(s.seller))+'</div>'+
+      art(s)+
       '<div><span class="badge"><i></i>'+(starting?'Starting now':'Up next')+'</span>'+
         '<div class="who">'+esc(s.seller)+'</div>'+
         '<div class="what">'+esc(s.title)+'</div>'+
@@ -204,7 +216,7 @@
         var starting=s.state==='starting';
         html+='<div class="row'+(starting?' starting':'')+'">'+
           '<div class="t">'+esc(time(s.starts_at))+'<small>to '+esc(time(s.ends_at))+' ET</small></div>'+
-          '<div><div class="n">'+esc(s.seller)+'</div><div class="s">'+esc(s.title)+'</div></div>'+
+          '<div class="who-row">'+(posterSrc(s)?'<img class="thumb" src="'+esc(posterSrc(s))+'" alt="Poster for '+esc(s.title)+'" loading="lazy">':'')+'<div><div class="n">'+esc(s.seller)+'</div><div class="s">'+esc(s.title)+'</div></div></div>'+
           (starting?'<a class="btn red" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">Starting now</a>'
                    :'<span class="rb"><a class="btn gold" href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener" aria-label="Watch '+esc(s.seller)+' on Facebook">▶ Watch on Facebook</a>'+
                     '<a class="btn ghost" href="'+esc(gcal(s))+'" target="_blank" rel="noopener" aria-label="Remind me about '+esc(s.seller)+' on '+esc(k)+'">🔔 Remind me</a></span>')+
