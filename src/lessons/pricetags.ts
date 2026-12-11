@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Sort, shelve and show your pieces by tag color so helpers never guess',
   ],
   route: { to: '/inventory', label: 'Open Stock' },
+  needs: 'inventory',
   queen: {
     welcome: "Your price tag talks before you do. When the price is right, the markdown is on time and the color tells the story, your buyers trust you and your helpers never have to ask. Let's set up your whole tag system today.",
     signoff: "White sells, yellow clears, green thanks your people. Keep your colors straight, keep your floor in mind, and never be shy about what your pieces are worth.",

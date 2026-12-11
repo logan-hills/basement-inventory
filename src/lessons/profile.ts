@@ -19,19 +19,19 @@ const lesson: Lesson = {
   updated: '2026-12-11',
   slides: [
     { chapter: 'Your account', kind: 'learn', title: 'Two kinds of accounts', nova: "Let's get you looking good and feeling safe.",
-      text: 'Just stream is free: book a 1.5-hour slot on the shared Page and go live. The full seller app adds inventory, labels, live prep, picking and shipping. You can switch in My profile. Joining someone else\'s shop as a team member? Pick Full seller app, then type the owner\'s invite code on the Name your shop screen.',
+      text: 'Just stream is free (the Basic plan): book a 1.5-hour slot on the shared Page and go live. The full seller app gives you your own shop, and your shop\'s plan decides which tools open: Bot Only adds the comment bot, Gem adds tags, bins and scanning, Crown adds live prep, orders, pick and pack and customers. A new shop starts on Basic, and the Plans and prices page shows the rest. You can switch account type in My profile. Joining someone else\'s shop as a team member? Pick Full seller app, then type the owner\'s invite code on the Name your shop screen.',
       table: { head: ['', 'Just stream (free)', 'Full seller app'], rows: [
         ['Book hours on the shared Page', 'Yes', 'Yes'],
         ['Go Live key, comments, on-stream card', 'Yes', 'Yes'],
-        ['Tags, bins, scanning', 'No', 'Yes'],
-        ['Comment bot, orders, pick and pack', 'No', 'Yes'],
-        ['Reports and customers', 'No', 'Yes'],
+        ['Comment bot', 'No', 'Bot Only and up'],
+        ['Tags, bins, scanning', 'No', 'Gem and up'],
+        ['Live prep, orders, pick and pack, customers', 'No', 'Crown and up'],
       ] },
       visual: { type: 'flow', caption: 'Many sellers start free and grow into the full app.', steps: [
         { label: 'Just stream', note: 'Book a slot, go live' },
         { label: 'Outgrow the notebook', note: '50+ pieces or 10+ buyers a live' },
         { label: 'Switch in My profile', note: 'Nothing is lost' },
-        { label: 'Full seller app', note: 'Tags, bins, orders, reports' },
+        { label: 'Full seller app', note: 'Pick the plan with the tools you need' },
       ] } },
     { kind: 'scenario', title: 'Which one fits?', situation: 'Your friend sells about 15 pieces a live from one tote bag, writes sales in a notebook, and wants to try the shared Page.',
       options: [

@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Keep customer details clean so shipping just works',
   ],
   route: { to: '/orders/upload', label: 'Upload live sales' },
+  needs: 'toolkit',
   queen: {
     welcome: "The live is over, the excitement is high, and now the real business begins: turning claims into orders. Let's make this part smooth and accurate.",
     signoff: "Export at the right time, check the names and addresses, and create your orders the same night. A clean upload makes every step after it easy.",

@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Present a piece in about a minute with the banner doing half the talking',
   ],
   route: { to: '/calendar', label: 'Open a live, then Comment bot' },
+  needs: 'toolkit',
   sources: [
     { org: 'Meta', title: 'Messenger Platform: Private Replies', url: 'https://developers.facebook.com/docs/messenger-platform/discovery/private-replies' },
     { org: 'Meta', title: 'Messenger Platform policy (24-hour messaging window)', url: 'https://developers.facebook.com/docs/messenger-platform/policy/policy-overview' },

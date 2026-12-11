@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Decide what to do with damaged pieces: sell, fix, claim or donate',
   ],
   route: { to: '/damaged', label: 'Open Damaged' },
+  needs: 'inventory',
   queen: {
     welcome: "Broken pieces happen in every shop. What matters is that you take them out of stock fast and learn why they broke. That's how you protect your buyers and your profit.",
     signoff: "Damage it out, note the reason, and fix the cause. Then ask your supplier for credit. Every piece you save is profit you keep.",

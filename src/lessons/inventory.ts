@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Run a quick weekly tidy-up and a monthly count',
   ],
   route: { to: '/inventory', label: 'Open Stock' },
+  needs: 'inventory',
   queen: {
     welcome: "Your inventory is your money sitting on shelves. When you can find any piece in seconds, you prep faster, sell more and stop buying things you already own.",
     signoff: "Ten minutes a week keeps your stock honest. Do the weekly tidy, count a little often, and your shelves will always tell you the truth.",
@@ -142,7 +143,7 @@ const lesson: Lesson = {
     { kind: 'number', title: 'Plan your counts', q: 'You have 40 bins and want every bin counted once a month (4 weeks). How many bins do you count each week?', answer: 10, hint: 'Bins ÷ weeks.', why: '40 ÷ 4 = 10 bins a week. Small enough to fit in before a live.' },
     { kind: 'learn', title: 'Your A, B and C stock', text: 'Retailers sort stock into three groups. A is the few pieces that bring in most of your money: keep them easiest to reach and never let them run out. B is the steady middle. C is the long tail of slow, cheap pieces: count them less, bundle them, and buy fewer.',
       tip: 'Sort by Shelf value, and the top rows are a good first guess at your A group. Put those bins closest to your packing table.' },
-    { kind: 'learn', title: 'Save a copy', text: 'Download CSV saves the list you see (or just the rows you selected) as a spreadsheet with every detail. Use it for your accountant, an insurance list, or a backup before a big reorganize.' },
+    { kind: 'learn', title: 'Save a copy', text: 'More, then Download this list, saves the list you see as a spreadsheet with every detail. Use it for your accountant, an insurance list, or a backup before a big reorganize.' },
     { kind: 'reflect', title: 'Your details', prompt: 'Which two or three optional details will you fill in for every piece, and what words will you use?', placeholder: 'I\'ll track…', example: 'Supplier (Atlanta market, Fashion Mart, Liquidation lot), Condition from the drop-down, and Color with one word each: Gold, Silver, Black.' },
     { kind: 'recap', title: 'Your stock, in good shape', points: [
         'Freebies: tap 🎁 Make it free (#100), then print new tags.',

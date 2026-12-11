@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Keep it tidy with a few simple house rules',
   ],
   route: { to: '/locations', label: 'Open Warehouse' },
+  needs: 'inventory',
   queen: {
     welcome: "A home for every piece is the secret of every great warehouse, big or small. Whether you have a closet or a basement, let's give your stock an address.",
     signoff: "Walk your space, label your bins, and keep your best sellers in the golden zone. Now anyone can find anything in seconds, even on your busiest night.",

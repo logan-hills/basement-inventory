@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Handle returned, lost and damaged packages calmly',
   ],
   route: { to: '/shipping', label: 'Open Shipping' },
+  needs: 'toolkit',
   queen: {
     welcome: "Shipping is the last impression of every order, so let's make it a good one. Pirate Ship saves you time and money. Here's how to do it all in one sitting.",
     signoff: "Weigh accurately, buy your labels in one batch, and send tracking right away. Fast, honest shipping keeps buyers coming back.",
