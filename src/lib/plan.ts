@@ -42,6 +42,15 @@ export const SAVINGS: Record<Billing, number> = { month: 0, quarter: 0.1, year: 
 export const TRIAL_DAYS = 7
 export const ONBOARDING_FEE = 99
 
-/** Square checkout links, one per plan and billing. Empty until the Square subscription plans exist;
-    until then the Plans page asks sellers to message us and a host turns the plan on from the Host desk. */
-export const CHECKOUT_LINKS: Partial<Record<PaidPlan, Partial<Record<Billing, string>>>> = {}
+/** Website checkout: the Queen's Stan Store memberships (LaVerne chose Stan, 2026-12-11). Stan bills monthly or
+    yearly only, with no free trial, so the website offers those two; the iPhone app sells all three through Apple.
+    The stan-membership function turns the plan on when Stan (through Zapier) reports a payment. */
+const STAN = 'https://stan.store/Thebasement/p/novascan-'
+export const CHECKOUT_LINKS: Partial<Record<PaidPlan, Partial<Record<Billing, string>>>> = {
+  bot: { month: `${STAN}bot-only-monthly`, year: `${STAN}bot-only-yearly` },
+  gem: { month: `${STAN}gem-monthly`, year: `${STAN}gem-yearly` },
+  crown: { month: `${STAN}crown-monthly`, year: `${STAN}crown-yearly` },
+  empire: { month: `${STAN}empire-monthly`, year: `${STAN}empire-yearly` },
+}
+/** Billing choices on the website (Stan): monthly and yearly. */
+export const WEB_BILLING: Billing[] = ['month', 'year']

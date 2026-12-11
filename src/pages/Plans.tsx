@@ -8,7 +8,7 @@ import { useSession } from '../lib/session'
 import { teamLimit } from '../lib/team'
 import { MANAGE_URL, appleBilling, appleProducts, buyWithApple, productId, restoreApple } from '../lib/appStore'
 import {
-  BILLING_NAMES, CHECKOUT_LINKS, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
+  BILLING_NAMES, CHECKOUT_LINKS, WEB_BILLING, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
   type Billing, type PaidPlan, type Plan,
 } from '../lib/plan'
 
@@ -83,6 +83,9 @@ export default function Plans() {
       if (found) await waitForPlan()
     } catch (e: any) { setNote(e?.message || 'Restore did not work. Please try again.') } finally { setBusy(false) }
   }
+  // Website (Stan) bills monthly or yearly; the iPhone app (Apple) also has every 3 months.
+  const bills: Billing[] = apple ? ['month', 'quarter', 'year'] : WEB_BILLING
+  if (!bills.includes(bill)) setBill('month')
   const choose = (b: Billing) => { setBill(b); try { localStorage.setItem('plans-billing', b) } catch { /* private mode */ } }
 
   return (
@@ -93,7 +96,7 @@ export default function Plans() {
         <p className="plans-lead">Start free and go live on the shared Page today. Add the comment bot, your inventory and the full toolkit when you're ready. We never take a cut of your sales.</p>
         {shop && <p className="plans-mine">{isFounder(mine) ? `You're on ${PLAN_NAMES.founder}: every feature, no bill, ${teamLimit(mine)} team members.` : `You're on ${PLAN_NAMES[mine ?? 'stream']}.`}{isTeam ? ' Plans are chosen by the shop owner.' : ''}</p>}
         <div className="plans-switch" role="group" aria-label="How often you pay">
-          {(['month', 'quarter', 'year'] as Billing[]).map(b => (
+          {bills.map(b => (
             <button key={b} type="button" aria-pressed={bill === b} onClick={() => choose(b)}>
               {BILLING_NAMES[b]}{b === 'quarter' && <small>save 10%</small>}{b === 'year' && <small>save 20%</small>}
             </button>
@@ -126,7 +129,7 @@ export default function Plans() {
               {current ? <span className="btn ghost plans-cta" aria-disabled="true">Your plan</span>
                 : !paid ? (shop ? <Link className="btn ghost plans-cta" to="/">Go live free</Link> : <Link className="btn ghost plans-cta" to="/">Start free</Link>)
                 : isTeam || isFounder(shop ? mine : 'stream') ? null
-                : <button type="button" className={`btn ${c.star ? 'primary' : 'ghost'} plans-cta`} onClick={() => setPick(c.plan as PaidPlan)}>Start {TRIAL_DAYS}-day free trial</button>}
+                : <button type="button" className={`btn ${c.star ? 'primary' : 'ghost'} plans-cta`} onClick={() => setPick(c.plan as PaidPlan)}>{apple ? `Start ${TRIAL_DAYS}-day free trial` : `Choose ${c.name}`}</button>}
             </article>
           )
         })}
@@ -151,7 +154,9 @@ export default function Plans() {
       <section className="stack">
         <h2>Good to know</h2>
         <div className="plans-notes">
-          <div className="card"><h3>Try it free for {TRIAL_DAYS} days</h3><p>Run a real live with the bot before you pay a penny. Cancel any time.</p></div>
+          {apple
+            ? <div className="card"><h3>Try it free for {TRIAL_DAYS} days</h3><p>Run a real live with the bot before you pay a penny. Cancel any time.</p></div>
+            : <div className="card"><h3>Monthly or yearly, cancel any time</h3><p>Pay month to month, or yearly and save 20%. In the NovaScan iPhone app, every paid plan also starts with a {TRIAL_DAYS}-day free trial.</p></div>}
           <div className="card"><h3>Your sales stay yours</h3><p>One flat price. No percentage of your sales, no matter how big your lives get.</p></div>
           <div className="card"><h3>Learn as you go</h3><p>Every plan, Basic included, gets all of Orientation: every step-by-step app lesson, the live classes on Mondays and Wednesdays, and 1:1 coaching booking.</p></div>
           <div className="card plans-orientation"><h3>Orientation: optional, and so worth it</h3><p>Two hours with a real person who sets up your shop with you and walks through your first live. A one-time ${ONBOARDING_FEE}, free when you pay yearly for Crown or Empire. Dynamic Dazzle sellers: use your code and it's free.</p>
@@ -176,8 +181,11 @@ export default function Plans() {
             })() : <>
             <p className="plans-price">{money(PRICES[pick][bill])} <small className="muted">{PER[bill]}</small></p>
             {CHECKOUT_LINKS[pick]?.[bill]
-              ? <a className="btn primary" href={CHECKOUT_LINKS[pick]![bill]} target="_blank" rel="noreferrer">Start my {TRIAL_DAYS}-day free trial</a>
-              : <NovaSays mood="wink">Card checkout opens very soon! For now, message Dynamic Dazzle Bargain Basement on Facebook Messenger with "{PLAN_NAMES[pick]}, {BILLING_NAMES[bill].toLowerCase()}" and the email you sign in with. We'll turn your plan on, {TRIAL_DAYS}-day free trial included.</NovaSays>}
+              ? <>
+                <NovaSays mood="wink">Pay on our Stan checkout with the <strong>same email you sign in to NovaScan with</strong>{session?.user?.email ? <> ({session.user.email})</> : null}. Your plan turns on by itself within a few minutes.</NovaSays>
+                <a className="btn primary" href={CHECKOUT_LINKS[pick]![bill]} target="_blank" rel="noreferrer">Go to checkout</a>
+              </>
+              : <NovaSays mood="wink">Message Dynamic Dazzle Bargain Basement on Facebook Messenger with "{PLAN_NAMES[pick]}, {BILLING_NAMES[bill].toLowerCase()}" and the email you sign in with. We'll turn your plan on.</NovaSays>}
             </>}
             <button type="button" className="btn ghost" onClick={() => setPick(null)}>Close</button>
           </div>
