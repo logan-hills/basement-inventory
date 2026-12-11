@@ -7,7 +7,7 @@ import { readSheetFile, SHEET_ACCEPT, fixZip, headerRowIndex } from '../lib/shee
 import { money } from '../lib/data'
 import { feedbackOk } from '../lib/feedback'
 import { blankish, customerMissing, isBackup, joinName, nameParts, saveCustomerRow } from '../lib/customers'
-import { splitNew, type PriorLine } from '../lib/salesDedupe'
+import { rowFingerprint, splitNew, type PriorLine } from '../lib/salesDedupe'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 
 const FIELDS = [
@@ -61,7 +61,8 @@ type Draft = {
   key: string
   ref: string
   customer: Record<string, string>
-  lines: { live: string; desc: string; qty: number; price: number | null; variantId: string | null; itemName: string | null }[]
+  /** key: the sheet row's fingerprint (buyer + Live # + claim time), so a re-upload recognises it. */
+  lines: { live: string; desc: string; qty: number; price: number | null; variantId: string | null; itemName: string | null; key: string | null }[]
 }
 
 export default function OrdersUpload() {
@@ -109,7 +110,7 @@ export default function OrdersUpload() {
       m.set(`title:${rec.name.toLowerCase()}`, rec)
     }
     setVariants(m)
-    const { data: cs } = await supabase.from('customers').select('id,name,handle,email,phone,address1,address2,city,state,zip,country')
+    const { data: cs } = await supabase.from('customers').select('*')
     setExisting((cs ?? []) as ExistingCustomer[])
   }
 
@@ -119,6 +120,15 @@ export default function OrdersUpload() {
     const skippedLines: { who: string; live: string; desc: string }[] = []
     const get = (row: string[], k: FieldKey) => (map[k] >= 0 ? blankish(row[map[k]] ?? '') : '')
     const out = new Map<string, Draft>()
+    const repeats = new Map<string, number>()
+    // Same buyer, same item, same second: still two sales. Number them so each row keeps its own fingerprint.
+    const fingerprint = (who: string, item: string, at: string) => {
+      const k = rowFingerprint(who, item, at)
+      if (!k) return null
+      const n = (repeats.get(k) ?? 0) + 1
+      repeats.set(k, n)
+      return n === 1 ? k : `${k}#${n}`
+    }
     for (const row of data) {
       const ref = get(row, 'order')
       const name = get(row, 'name') || joinName(get(row, 'first'), get(row, 'last')), email = get(row, 'email'), handle = get(row, 'handle')
@@ -145,10 +155,11 @@ export default function OrdersUpload() {
       const qty = parseInt(qtyText.match(/\d+/)?.[0] ?? '1', 10) || 1
       const priceIn = get(row, 'price')
       const priceRaw = /^free$/i.test(priceIn) || /^(true|yes|y|1)$/i.test(get(row, 'free')) ? '0' : priceIn.replace(/[$,\s]/g, '')
-      if (live === FREE_LIVE) { d.lines.push({ live, desc: FREE_LINE, qty, price: 0, variantId: null, itemName: FREE_LINE }); continue }
+      const fp = fingerprint(name || handle || email, live || get(row, 'desc'), get(row, 'created'))
+      if (live === FREE_LIVE) { d.lines.push({ live, desc: FREE_LINE, qty, price: 0, variantId: null, itemName: FREE_LINE, key: fp }); continue }
       const v = variants.get(live) ?? variants.get(String(Number(liveRaw))) ?? variants.get(`upc:${liveRaw}`) ?? variants.get(`title:${get(row, 'desc').toLowerCase()}`)
       if (!v) { if (live || get(row, 'desc')) skippedLines.push({ who: name || handle || email, live, desc: get(row, 'desc') }); continue }
-      if (live || get(row, 'desc')) d.lines.push({ live, desc: get(row, 'desc'), qty, price: priceRaw ? Number(priceRaw) : null, variantId: v?.id ?? null, itemName: v?.name ?? null })
+      if (live || get(row, 'desc')) d.lines.push({ live, desc: get(row, 'desc'), qty, price: priceRaw ? Number(priceRaw) : null, variantId: v?.id ?? null, itemName: v?.name ?? null, key: fp })
     }
     // The same buyer can have an email on some rows and "-" on others: keep them in one order.
     const byName = new Map<string, Draft>()
@@ -165,23 +176,60 @@ export default function OrdersUpload() {
   }, [map, data, variants, includeBackups])
   const { drafts, notOnFile } = parsed
 
+  // What's already on orders: every line for this live date, plus any line (any date) whose sheet-row fingerprint
+  // is in this file. Works before Supabase 030 is run too (then it counts by buyer, Live # and quantity).
+  const [hasKeys, setHasKeys] = useState(true)
+  const fileKeys = useMemo(() => [...new Set(drafts.flatMap(d => d.lines.map(l => l.key).filter(Boolean) as string[]))], [drafts])
   useEffect(() => {
     if (!liveDate) return
     let gone = false
-    supabase.from('orders').select('id,status,customer_id,total, lines:order_lines(live_number,description,qty)').eq('live_date', liveDate)
-      .then(({ data }) => { if (!gone) setPrior((data ?? []) as any) })
+    ;(async () => {
+      const cols = 'id,status,customer_id,total'
+      let keyed = true
+      let { data, error }: { data: any; error: any } = await supabase.from('orders').select(`${cols}, lines:order_lines(live_number,description,qty,sale_key)`).eq('live_date', liveDate)
+      if (error && /sale_key/.test(error.message)) {
+        keyed = false
+        ;({ data } = await supabase.from('orders').select(`${cols}, lines:order_lines(live_number,description,qty)`).eq('live_date', liveDate))
+      }
+      const list = ((data ?? []) as any[]).slice()
+      if (keyed && fileKeys.length) {
+        const have = new Set(list.map(o => o.id))
+        for (let i = 0; i < fileKeys.length; i += 150) {
+          const { data: hits } = await supabase.from('order_lines').select('order_id, sale_key').in('sale_key', fileKeys.slice(i, i + 150))
+          const ids = [...new Set(((hits ?? []) as any[]).map(h => h.order_id))].filter(id => !have.has(id))
+          if (!ids.length) continue
+          const { data: more } = await supabase.from('orders').select(`${cols}, lines:order_lines(live_number,description,qty,sale_key)`).in('id', ids)
+          for (const o of (more ?? []) as any[]) { have.add(o.id); list.push(o) }
+        }
+      }
+      if (!gone) { setPrior(list); setHasKeys(keyed) }
+    })()
     return () => { gone = true }
-  }, [liveDate, priorTick])
+  }, [liveDate, priorTick, fileKeys])
 
-  /** For each buyer on the sheet: which lines are new, and how many pieces were already counted before. */
+  /** Everyone saved who could be this buyer: same email, Facebook name, or name (first + last too). */
+  const sameBuyer = (c: Record<string, string>) => {
+    const low = (v?: string | null) => (v ?? '').trim().toLowerCase()
+    const names = new Set([c.name, c.handle, joinName(c.first ?? '', c.last ?? '')].map(low).filter(Boolean))
+    return existing.filter(x =>
+      (c.email && low(x.email) === low(c.email)) ||
+      (c.handle && low(x.handle) === low(c.handle)) ||
+      names.has(low(x.name)) || names.has(low(x.handle)) ||
+      names.has(low(joinName(x.first_name ?? '', x.last_name ?? ''))))
+  }
+
+  /** For each buyer on the sheet: which lines are new, and how many pieces were already counted before
+      (picked, packed, shipped or just waiting: all of them count). */
   const split = useMemo(() => new Map(drafts.map(d => {
-    const cust = findCustomer(existing, d.customer)
-    const theirs = cust ? prior.filter(o => o.customer_id === cust.id) : []
+    const ids = new Set(sameBuyer(d.customer).map(x => x.id))
+    const keys = new Set(d.lines.map(l => l.key).filter(Boolean))
+    const theirs = prior.filter(o => ids.has(o.customer_id) || (o.lines ?? []).some(l => l.sale_key && keys.has(l.sale_key)))
     const parts = splitNew(d.lines, theirs.flatMap(o => o.lines ?? []))
     // New sales join their order from this live if it isn't picked yet (one box), otherwise a new order.
-    const openOrder = theirs.find(o => o.status === 'open') ?? null
+    const cust = findCustomer(existing, d.customer)
+    const openOrder = theirs.find(o => o.status === 'open' && (!cust || o.customer_id === cust.id)) ?? null
     return [d.key, { ...parts, openOrder }]
-  })), [drafts, existing, prior])
+  })), [drafts, existing, prior]) // eslint-disable-line react-hooks/exhaustive-deps
   const skipped = [...split.values()].reduce((s, f) => s + f.counted, 0)
   const newPieces = [...split.values()].reduce((s, f) => s + f.fresh.reduce((a, l) => a + l.qty, 0), 0)
   const toAdd = drafts.filter(d => split.get(d.key)?.fresh.length)
@@ -214,7 +262,8 @@ export default function OrdersUpload() {
         const f = split.get(d.key)!
         const lines = f.fresh
         const c = d.customer
-        let cust = findCustomer(custs, c)
+        // The same buyer you already have (even if you fixed her name or email by hand) keeps her one profile.
+        let cust = findCustomer(custs, c) ?? sameBuyer(c)[0]
         const parts = c.first || c.last ? { first: c.first ?? '', last: c.last ?? '' } : nameParts({ name: c.name })
         const fields = { name: c.name || c.handle || c.email || 'Customer', first_name: parts.first || null, last_name: parts.last || null, handle: c.handle || null, email: c.email || null, phone: c.phone || null, address1: c.address1 || null, address2: c.address2 || null, city: c.city || null, state: c.state || null, zip: c.zip || null, country: c.country || null }
         if (cust) {
@@ -242,6 +291,7 @@ export default function OrdersUpload() {
         added += lines.reduce((a, l) => a + l.qty, 0)
         const { error: lErr } = await supabase.from('order_lines').insert(lines.map(l => ({
           shop_id: shop.id, order_id: order.id, variant_id: l.variantId, live_number: l.live || null, description: l.desc || l.itemName || null, qty: l.qty, price: l.price,
+          ...(hasKeys ? { sale_key: l.key } : {}),
         })))
         if (lErr) throw lErr
       }
@@ -249,7 +299,7 @@ export default function OrdersUpload() {
       setDone({ ids, lines: lineCount, needs: needCount, isNew: newCount, skipped, added })
       setData([]); setMap(null)
       setPriorTick(t => t + 1)
-      const { data: cs } = await supabase.from('customers').select('id,name,handle,email,phone,address1,address2,city,state,zip,country')
+      const { data: cs } = await supabase.from('customers').select('*')
       setExisting((cs ?? []) as ExistingCustomer[])
     } catch (e: any) {
       setErr(`Stopped after ${ids.length} order(s): ${e.message ?? e}`)
@@ -308,6 +358,7 @@ export default function OrdersUpload() {
           <li>Come back here and tap <b>Choose the sales file</b> above.</li>
         </ol>
         <span className="muted small">Items are matched by claim number (your Live #), UPC, or product title.</span>
+        <span className="muted small"><b>Buyers kept shopping the replay?</b> Export again and upload the whole file. No need to clean it up: sales you already have (even ones already packed or shipped) are skipped, and only the new ones are added.</span>
       </div>
 
       <div className="card template-card">
