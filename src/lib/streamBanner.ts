@@ -25,6 +25,7 @@ export const DEFAULT_ROOM_RULES: RoomRules = {
     'New here? Comment REGISTER and we will message you privately to set up your account.',
     'To buy, comment SOLD and the Live #, like SOLD 4821.',
     'First comment gets it. Everyone after waits in line.',
+    'Changed your mind? Comment PASS and the Live #, like PASS 4821, and the next person in line gets it.',
     'Free items are Live # 100.',
     'Your invoice comes after the live. Thank you for shopping small! 💛',
   ],

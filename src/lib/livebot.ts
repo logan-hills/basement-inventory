@@ -1,14 +1,16 @@
-// Live comment bot: reads comments like "sold 4821", decides who gets each item, and keeps a waitlist.
+// Live comment bot: reads comments like "DD7384" or "sold 4821", decides who gets each item, keeps a waitlist,
+// and hands a piece to the next person in line when someone writes "Pass 7384" (during the live or after it).
 // Everything here is plain logic with no database or Facebook calls, so it can be tested on its own.
 
 export type BotRules = {
   /** Words that mean "I want this". Any one of them counts. */
   claimWords: string[]
-  /** Words that mean "I changed my mind". */
+  /** Pass words: "I changed my mind, give it to the next person". "pass" always works, even if it's not in the list. */
   cancelWords: string[]
   /** Count a comment that is only a Live # (like "4821") as a claim, without a claim word. */
   plainNumbers: boolean
-  /** Shop codes buyers put in front of the Live #, like "DD 4821" or "DD4821". A code + Live # always counts as a claim. */
+  /** Claim words (Settings > Claim and pass words): what buyers put in front of the Live #, like "DD 7384", "DD7384"
+   *  or "Duo7384". A claim word + Live # always counts as a claim. */
   prefixes?: string[]
   /** The thank-you message for each buyer. {name}, {first}, {items}, {count}, {total} and {live} are filled in. */
   message?: string
@@ -32,10 +34,14 @@ export function buyerMessage(template: string, v: { name: string; live: string; 
 
 export const DEFAULT_BOT_RULES: BotRules = {
   claimWords: ['sold', 'mine', 'claim', 'wanted'],
-  cancelWords: ['cancel', 'unsold', 'nevermind', 'never mind'],
+  cancelWords: ['pass', 'cancel', 'unsold', 'nevermind', 'never mind'],
   plainNumbers: true,
-  prefixes: ['dd'],
+  prefixes: ['dd', 'duo'],
 }
+
+/** "Pass 7384" and "Pass7384" always hand the piece to the next person in line, whatever the shop's settings say. */
+export const ALWAYS_PASS = ['pass', 'passing']
+export const passWords = (rules: BotRules) => [...new Set([...ALWAYS_PASS, ...rules.cancelWords.map(w => w.trim().toLowerCase()).filter(Boolean)])]
 
 export type BotComment = { id: string; text: string; fromId: string | null; fromName: string; at: string }
 
@@ -85,7 +91,7 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
   const found = real.length ? real : items
   if (!found.length) return { kind: 'none' }
 
-  if (hasWord(text, rules.cancelWords)) return { kind: 'cancel', items: found }
+  if (hasWord(text, passWords(rules))) return { kind: 'cancel', items: found }
   if (hasWord(text, rules.claimWords)) return { kind: 'claim', items: found }
   // "DD 4821", "DD4821", "dd-4821", "DD #4821"
   const prefixes = (rules.prefixes ?? []).map(p => p.trim().toLowerCase()).filter(Boolean)
@@ -107,13 +113,18 @@ export type Claim = {
   buyer_fb_id: string | null
   buyer_name: string
   qty: number
-  state: 'active' | 'cancelled'
+  /** cancelled = taken back by the seller; passed = the buyer wrote "Pass 7384" (the next in line gets it). */
+  state: 'active' | 'cancelled' | 'passed'
   commented_at: string
   comment_text: string | null
   /** Facebook's id for the comment that made this claim (none for claims added by hand). */
   comment_id?: string | null
   source: string
   order_id: string | null
+  /** When the buyer passed (supabase/032). Set with state still active when the piece was already packed: check by hand. */
+  passed_at?: string | null
+  /** The pass comment, like "Pass 7384". */
+  pass_text?: string | null
 }
 
 export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string }) =>
@@ -141,6 +152,21 @@ export function allocate(claims: Claim[], available: Map<string, number>): Map<s
 }
 
 /**
+ * How many of each Live # can be sold. `base` comes from tonight's list or the shelf. With no stock in the app (Bot Only),
+ * every Live # someone claims is one piece: the first comment wins and the rest wait in line as backups.
+ */
+export function availability(base: Map<string, number>, claims: Claim[], oneEach: boolean): Map<string, number> {
+  const m = new Map(base)
+  if (oneEach) for (const c of claims) if (c.state === 'active' && !m.has(c.live_number)) m.set(c.live_number, 1)
+  return m
+}
+
+/** Who got a piece after a change that they didn't have before (the next in line moving up after a pass). */
+export function movedUp(before: Map<string, Allocation>, after: Map<string, Allocation>, liveNumbers: Set<string>): Allocation[] {
+  return [...after.values()].filter(a => liveNumbers.has(a.claim.live_number) && a.won > (before.get(a.claim.id)?.won ?? 0))
+}
+
+/**
  * What a new comment should do to the claims, given what's already saved.
  * Returns new claims to add and claim ids to cancel.
  */
@@ -154,9 +180,10 @@ export function applyComment(
   const mine = existing.filter(c => c.state === 'active' && buyerKey(c) === who)
   if (parsed.kind === 'cancel') {
     const nums = new Set(parsed.items.map(i => i.liveNumber))
-    // Only claims made before this comment: reading the same "cancel" again later (say, when catching up on
-    // the replay) never drops a claim the buyer made after it.
-    return { add: [], cancel: mine.filter(c => nums.has(c.live_number) && !c.order_id && Date.parse(c.commented_at) <= Date.parse(comment.at)).map(c => c.id) }
+    // Only claims made before this comment: reading the same "Pass" again later (say, when catching up on
+    // the replay) never drops a claim the buyer made after it. A pass after the show counts too, even when the
+    // claim is already on an order: the app takes it off the order and the next person in line gets it.
+    return { add: [], cancel: mine.filter(c => nums.has(c.live_number) && !c.passed_at && Date.parse(c.commented_at) <= Date.parse(comment.at)).map(c => c.id) }
   }
   // Repeating "sold 4821" doesn't buy a second one. Asking for more ("4821 x2") tops it up.
   const add: { live_number: string; qty: number }[] = []
@@ -172,7 +199,7 @@ export function applyComment(
 export const alreadyCounted = (comment: BotComment, existing: Claim[]) =>
   existing.some(c => c.comment_id === comment.id)
 
-/** A fake live for practice: tonight's Live #s get claimed, a line forms, someone drops out and the next person moves up. */
+/** A fake live for practice: tonight's Live #s get claimed, a line forms, someone passes and the next person moves up. */
 export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at'>[] {
   const people = ['Keisha Monroe', 'Tasha Greene', 'Brenda Lewis', 'Monique Carter', 'Aaliyah Brooks', 'Denise Hall', 'Shanice Price', 'Gloria James', 'Renee Walker', 'Toni Baker']
   const chatter = ['Hey LaVerne! 👑', 'Love that color 😍', 'Is that real leather?', 'Hi from Atlanta!', 'Show the back please', 'Yesss queen', 'What size is that?', 'Just joined!', 'Those earrings 🔥']
@@ -182,11 +209,12 @@ export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at
   nums.forEach((n, k) => {
     const a = k * 3, b = k * 3 + 1, c = k * 3 + 2
     out.push(say(a + 4, chatter[(k + 1) % chatter.length]))
-    out.push(say(a, k % 2 ? n : `sold ${n}`))            // first one in gets it
-    out.push(say(b, k === 1 ? `Sold #${n} x2` : `mine ${n} please`)) // next in line
-    out.push(say(a, `sold ${n}`))                        // a repeat doesn't buy a second one
-    out.push(say(c, k === 2 ? `DD ${n}` : `${n}`))       // waits in line if it's sold out
-    if (k === 0) out.push(say(a, `cancel ${n}`))         // drops out: the next person moves up
+    out.push(say(a, k % 2 ? `DD${n}` : `DD ${n}`))      // first one in gets it ("DD7384" or "DD 7384")
+    out.push(say(b, k === 1 ? `Sold #${n} x2` : `Duo${n}`)) // next in line
+    out.push(say(a, `DD ${n}`))                          // a repeat doesn't buy a second one
+    out.push(say(c, k === 2 ? `Duo ${n}` : `${n}`))      // waits in line if it's sold out
+    if (k === 0) out.push(say(a, `Pass ${n}`))           // passes: the next person in line gets it
+    if (k === 1) out.push(say(b, `pass${n}`))            // no space works too
   })
   out.push(say(9, 'Thank you LaVerne!! 💚'))
   return out
