@@ -1,0 +1,82 @@
+<!-- Home page "Step inside The Basement" section for dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML, after Our Mission).
+     Dynamic Dazzle branding only. Links open in the top window. Respects reduced motion. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .ddh{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald:#1A9461;--emerald-hi:#22B074;--card:#111;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       background:#000;color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;max-width:1100px;margin:0 auto;padding:10px 14px 24px;box-sizing:border-box}
+  .ddh *{box-sizing:border-box}
+  .ddh .head{text-align:center;margin:10px 0 22px}
+  .ddh .eyebrow{letter-spacing:5px;font-weight:700;color:var(--emerald-hi);font-size:15px;text-transform:uppercase}
+  .ddh h2{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(30px,5vw,50px);line-height:1.1;margin:6px 0 10px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold) 30%,#FFF3C8 48%,var(--gold) 62%,var(--gold-lo));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ddh-shine 6s linear infinite}
+  .ddh .rot{font-family:Cinzel,Georgia,serif;font-size:clamp(20px,3vw,28px);color:var(--gold);min-height:1.5em}
+  .ddh .rot span{display:inline-block;animation:ddh-in .6s ease both}
+  .ddh .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .ddh a.door{position:relative;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:22px;
+       padding:26px 22px 22px;overflow:hidden;min-height:230px;transform-style:preserve-3d;transition:transform .25s ease,border-color .25s,box-shadow .25s;opacity:0;translate:0 20px}
+  .ddh a.door.in{opacity:1;translate:0 0;transition:opacity .6s,translate .6s,transform .25s,border-color .25s,box-shadow .25s}
+  .ddh a.door::before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:1px;background:conic-gradient(from var(--a,0deg),transparent 0 70%,var(--gold) 80%,transparent 90%);
+       -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s}
+  .ddh a.door:hover,.ddh a.door:focus-visible{border-color:var(--gold);box-shadow:0 18px 50px -20px rgba(226,190,90,.6)}
+  .ddh a.door:hover::before{opacity:1;animation:ddh-spin 3s linear infinite}
+  .ddh .glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(226,190,90,.22),transparent 65%);pointer-events:none;left:var(--x,50%);top:var(--y,0%);transform:translate(-50%,-50%);transition:opacity .3s;opacity:0}
+  .ddh a.door:hover .glow{opacity:1}
+  .ddh .ic{font-size:40px;line-height:1;margin-bottom:6px;display:inline-block}
+  .ddh a.door:hover .ic{animation:ddh-bounce .7s ease}
+  .ddh .door b{font-family:Cinzel,Georgia,serif;font-size:24px;color:var(--gold)}
+  .ddh .door p{margin:0;color:var(--muted);font-size:18px}
+  .ddh .go{margin-top:auto;padding-top:10px;font-weight:700;color:var(--gold-hi)}
+  .ddh .go::after{content:" →";display:inline-block;transition:transform .2s}
+  .ddh a.door:hover .go::after{transform:translateX(6px)}
+  .ddh .social{margin-top:26px;text-align:center}
+  .ddh .social h3{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:26px;margin:0 0 12px}
+  .ddh .chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .ddh .chips a{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 22px;border-radius:999px;border:2px solid var(--gold);color:var(--gold);font-weight:700;text-decoration:none;transition:background .2s,color .2s,transform .2s}
+  .ddh .chips a:hover{background:var(--gold);color:#1B1405;transform:translateY(-2px)}
+  @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+  @keyframes ddh-spin{to{--a:360deg}}
+  @keyframes ddh-shine{to{background-position:-220% 0}}
+  @keyframes ddh-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes ddh-bounce{0%,100%{transform:none}40%{transform:translateY(-8px) rotate(-6deg)}70%{transform:translateY(-2px) rotate(4deg)}}
+  @media (max-width:600px){.ddh{padding:6px 8px 18px}.ddh a.door{min-height:0;padding:20px 18px}.ddh .door b{font-size:22px}}
+  @media (prefers-reduced-motion:reduce){.ddh *,.ddh *::before{animation:none!important;transition:none!important}.ddh a.door{opacity:1;translate:none}}
+</style>
+<div class="ddh">
+  <div class="head">
+    <div class="eyebrow">Step inside</div>
+    <h2>Welcome to The Basement</h2>
+    <div class="rot" aria-live="polite"><span id="ddh-rot">Deals</span></div>
+  </div>
+  <div class="doors">
+    <a class="door" href="https://dynamicdazzle.com/shop" target="_top"><i class="glow"></i><span class="ic">🛍️</span><b>Shop the Boutique</b><p>Treasures from our lives, ready to add to your cart and ship to your door.</p><span class="go">Start shopping</span></a>
+    <a class="door" href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener"><i class="glow"></i><span class="ic">🔴</span><b>Catch us live</b><p>Pull up a seat on Facebook. Claim pieces in the comments and get first dibs.</p><span class="go">Watch on Facebook</span></a>
+    <a class="door" href="https://dynamicdazzle.com/sellers" target="_top"><i class="glow"></i><span class="ic">👑</span><b>Sell with us</b><p>Run your own lives on our platform with a family of sellers who lift each other up.</p><span class="go">For sellers</span></a>
+    <a class="door" href="https://dynamicdazzle.com/nova-ambassadors" target="_top"><i class="glow"></i><span class="ic">✨</span><b>Nova Ambassadors</b><p>Top sellers who rep the Dazzle on their lives and stories. Applications are open.</p><span class="go">Learn more</span></a>
+  </div>
+  <div class="social">
+    <h3>Follow the Dazzle</h3>
+    <div class="chips">
+      <a href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://www.instagram.com/ladybosslq" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.tiktok.com/@blacq27" target="_blank" rel="noopener">TikTok</a>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var words=['Deals','Good Vibes','Amazing People','Steals','Fan Favorites'], i=0, el=document.getElementById('ddh-rot');
+  if(!reduce) setInterval(function(){ i=(i+1)%words.length; var s=document.createElement('span'); s.textContent=words[i]; el.parentNode.replaceChild(s,el); el=s; }, 2200);
+  var doors=[].slice.call(document.querySelectorAll('.ddh a.door'));
+  function show(){ doors.forEach(function(d,k){ setTimeout(function(){d.classList.add('in')},k*150); }); }
+  if('IntersectionObserver' in window && !reduce){ var io=new IntersectionObserver(function(es){ if(es.some(function(e){return e.isIntersecting})){show();io.disconnect();} },{threshold:.15}); io.observe(doors[0]); setTimeout(show,5000); } else show();
+  if(!reduce && matchMedia('(hover: hover)').matches) doors.forEach(function(d){
+    d.addEventListener('mousemove',function(e){ var r=d.getBoundingClientRect(), x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+      d.style.setProperty('--x',x*100+'%'); d.style.setProperty('--y',y*100+'%');
+      d.style.transform='perspective(800px) rotateX('+((.5-y)*8)+'deg) rotateY('+((x-.5)*10)+'deg) translateY(-4px)'; });
+    d.addEventListener('mouseleave',function(){ d.style.transform=''; });
+  });
+})();
+</script>
