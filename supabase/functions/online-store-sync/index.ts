@@ -15,7 +15,7 @@
 // Never put either key in the repo.
 //
 // POST {}                    -> normal run (skipped if one ran in the last 60 seconds)
-// POST {"inspect": true}     -> reports the GoDaddy schema field names (for setup), no changes
+// POST {"inspect": true}     -> runs each GoDaddy read once and shows the answer (for setup), no changes
 // POST {"dryRun": true}      -> works out what it would do, changes nothing
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -72,17 +72,21 @@ async function gql(storeId: string, which: 'catalog' | 'orders', query: string, 
 
 const money = (n: number) => ({ currencyCode: 'USD', value: Math.round(n * 100) }) // minor units: 1999 = $19.99
 
-/** Field names of a few GraphQL types, so setup can confirm the queries below match GoDaddy's schema. */
+/** Setup check: runs each read the sync uses once and reports GoDaddy's answer (GoDaddy turns schema browsing off,
+ *  so a wrong field name shows up here as GoDaddy's "Cannot query field" message). Reads only, changes nothing. */
+const PROBES: [string, 'catalog' | 'orders', string][] = [
+  ['locations', 'catalog', `{ locations(first: 5) { edges { node { id name status } } } }`],
+  ['skuGroups', 'catalog', `{ skuGroups(first: 2) { edges { node { id label skus { edges { node { id code } } } } } } }`],
+  ['orders', 'orders', `{ orders(first: 1) { edges { node { id number createdAt statuses { status }
+      lineItems { id name quantity skuId status unitAmount { value currencyCode } }
+      customer { id email firstName lastName phone }
+      shipping { address { addressLine1 addressLine2 adminArea1 adminArea2 postalCode countryCode } } } }
+      pageInfo { hasNextPage endCursor } } }`],
+]
 async function inspect(storeId: string) {
-  const q = `query($n:String!){ __type(name:$n){ name fields{ name args{ name } type{ name kind ofType{ name kind ofType{ name } } } } inputFields{ name } } }`
   const out: Record<string, unknown> = {}
-  for (const [which, names] of [['catalog', ['Query', 'Mutation', 'SKU', 'SKUGroup', 'Location', 'InventoryCount']], ['orders', ['Query', 'Order', 'LineItem', 'QueryOrdersConnection']]] as const) {
-    for (const n of names) {
-      try {
-        const d = await gql(storeId, which, q, { n })
-        out[`${which}.${n}`] = (d.__type?.fields ?? d.__type?.inputFields ?? []).map((f: any) => f.name + (f.args?.length ? `(${f.args.map((a: any) => a.name).join(',')})` : ''))
-      } catch (e) { out[`${which}.${n}`] = String(e) }
-    }
+  for (const [name, which, q] of PROBES) {
+    try { out[name] = await gql(storeId, which, q) } catch (e) { out[name] = String((e as Error).message ?? e) }
   }
   return out
 }
