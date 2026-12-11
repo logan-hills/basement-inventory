@@ -251,7 +251,8 @@ Deno.serve(async req => {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
   if (!PAT) return json({ ok: false, error: 'GODADDY_PAT secret is not set yet' })
 
-  const { data: links } = await db.from('online_store_links').select('*')
+  const { data: links, error: linkErr } = await db.from('online_store_links').select('*')
+  if (linkErr) return json({ ok: false, error: `Could not read the store link: ${linkErr.message}` })
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
     return json(first ? { ok: true, schema: await inspect(first.store_id) } : { ok: false, error: 'No store linked' })
