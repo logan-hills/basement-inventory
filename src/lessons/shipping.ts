@@ -34,7 +34,7 @@ const lesson: Lesson = {
         { title: 'Paste tracking and tap Shipped', detail: 'Back in the app, paste each tracking number on its order and tap Shipped. The order moves to Shipped and the customer\'s history updates.' },
       ],
       queen: "Do shipping on the same days every week and say so in your shop hours. Buyers relax when they know exactly when their box goes out." },
-    { kind: 'learn', title: 'Close it out', text: 'Buy the labels at Pirate Ship, then paste each tracking number back here and tap Shipped. The order moves to done and the customer\'s history is up to date.' },
+    { kind: 'learn', title: 'Close it out', text: 'Buy the labels at Pirate Ship, then paste each tracking number back here and tap Shipped. The order moves to done and the customer\'s history is up to date. A buyer who shopped two lives before you shipped shows as ONE box: one row that says "One box, 2 lives", one line in the Pirate Ship file under her box label, and one tracking number that ships both. If part of her order is still being picked, a note says so, so you can wait and send it all together. Once her box is marked shipped, her next purchase starts a fresh box and label.' },
     { kind: 'order', title: 'Practice', prompt: 'Put the steps in order.', steps: ['Download for Pirate Ship', 'Import at Pirate Ship (Ship → Import Spreadsheet)', 'Check weights and buy the labels', 'Print and stick the labels', 'Paste tracking numbers and tap Shipped'] },
 
     { chapter: 'Weight is money', kind: 'learn', title: 'Where weights come from', text: 'The file uses the weight you saved on each item, in pounds, added up for every piece in the box. If a weight is missing or wrong, the label price is wrong too.',

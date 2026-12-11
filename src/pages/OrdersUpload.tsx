@@ -332,7 +332,7 @@ export default function OrdersUpload() {
         <div className="card success-card stack">
           <b className="big-text">Added {done.added ?? done.lines} new sale{(done.added ?? done.lines) === 1 ? '' : 's'} to {done.ids.length} order{done.ids.length === 1 ? '' : 's'}</b>
           {!!done.skipped && <span className="muted">Skipped {done.skipped} sale{done.skipped === 1 ? '' : 's'} you already had, so nobody was counted twice.</span>}
-          <span className="muted">Each order has its own ID for its box label, invoice and lookups. New sales for a buyer whose box isn’t picked yet went into that same order.</span>
+          <span className="muted">Each live gets its own order, so every live's totals stay right. A buyer who still has an unshipped box keeps her one box label: her new sales go in that same box, and Print box labels skips her (no second label until you mark her box shipped).</span>
           {!!done.needs && <p className="warn-box">{done.isNew ? `${done.isNew} new customer${done.isNew === 1 ? '' : 's'} added. ` : ''}{done.needs} customer{done.needs === 1 ? ' is' : 's are'} missing an address or email. <Link to="/customers?needs=1">Fill them in</Link> before you ship.</p>}
           <div className="row-gap">
             <Link className="btn gold" to={`/pick?orders=${done.ids.join(',')}`}>Start picking</Link>
