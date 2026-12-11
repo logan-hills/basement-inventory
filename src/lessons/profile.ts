@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Your profile is your handshake with the other sellers on our Page. I want you to look professional, feel proud, and stay safe. This lesson shows you how to do all three.",
     signoff: "Keep your bio fresh, keep your phone number private, and keep your password to yourself. Now go introduce yourself with confidence.",
   },
-  covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts', 'supabase/027_privacy_recheck.sql'],
+  covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts', 'supabase/027_privacy_recheck.sql', 'src/components/IdentityPicker.tsx', 'src/lib/identity.ts', 'supabase/036_greeting_identity.sql'],
   updated: '2026-12-11',
   slides: [
     { chapter: 'Your account', kind: 'learn', title: 'Two kinds of accounts', nova: "Let's get you looking good and feeling safe.",
@@ -63,10 +63,11 @@ const lesson: Lesson = {
         { title: 'Set your calendar name', detail: 'In "Name on the live calendar," type the name buyers know you by on Facebook. This one is always shown.', example: 'Tasha · Bee Boutique' },
         { title: 'Add your photo', detail: 'Tap Add a photo and pick the window-light photo you took. If you change your mind later, tap Change photo or Remove photo.', example: 'A bright, smiling head-and-shoulders shot in your brand color.' },
         { title: 'Paste your bio', detail: 'Paste the four-part bio into the Bio box. Read it once out loud. Trim anything you would not say on a live.', example: '"Hey, I\'m Tasha! Bags and bling for busy mamas, mostly under $25. Live Thursdays 7 PM ET 💛"' },
+        { title: 'Pick how we greet you (optional)', detail: 'Tap Woman, Man, Non-binary or Prefer not to say, or skip it. Only you see it. (Make the app yours in Settings explains it.)', example: 'Man: "Good morning, King."' },
         { title: 'Choose Shown or Hidden for each line', detail: 'Photo and bio start Shown. Email and phone start Hidden. Leave phone Hidden unless you use a separate business number.', example: 'Photo: Shown. Bio: Shown. Email: Hidden. Phone: Hidden.' },
         { title: 'Tap Save profile', detail: 'Then open the live calendar and tap your own name to see your profile the way other sellers will.', example: 'Looks good on the phone. Done.' },
       ],
-      queen: "Look at your profile the way a stranger would. Would you want to watch her live? Make it a yes." },
+      queen: "Look at your profile the way a stranger would. Would you want to watch this seller's live? Make it a yes." },
 
     { chapter: 'Sellers helping sellers', kind: 'learn', title: 'Why other sellers see your profile', text: 'Everyone on the shared Page is part of the same community. When sellers know each other, they lift each other up, and every seller\'s buyers find the others. Tap any name on the live calendar to see that seller\'s profile.',
       points: ['Shout out the seller whose hour comes after yours: "Stay on, Bee Boutique is up next with bags!"', 'Swap a Reel: you feature her piece, she features yours', 'Co-host a themed night across two back-to-back hours', 'Share what works: posters, prices, packing tips'],

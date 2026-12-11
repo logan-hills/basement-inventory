@@ -285,6 +285,7 @@ export function burst(x?: number, y?: number) {
   setTimeout(() => box.remove(), 1400)
 }
 
-export const NOVA_CHEERS = ['Yes, queen!', 'You got it!', 'That\'s my seller!', 'Ooh, look at you go!', 'Nailed it!', 'Bargain brain activated!', 'Period. Next!']
+/** Cheers can carry {, queen}; LessonPlayer fills it per the person's greeting choice ("Yes, queen!" / "Yes, king!" / "Yes!"). */
+export const NOVA_CHEERS = ['Yes{, queen}!', 'You got it!', 'That\'s my seller!', 'Ooh, look at you go!', 'Nailed it!', 'Bargain brain activated!', 'Period. Next!']
 export const NOVA_OOPS = ['Close! Try again.', 'Not quite, but you\'re learning.', 'Ooh, so close. Look again.', 'No worries, everybody misses one.']
 export const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]

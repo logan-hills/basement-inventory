@@ -9,6 +9,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { bestPhoto, compressImage, money, photoSel, photoUrls } from '../lib/data'
 import { liveWhen, projected, type Live } from '../lib/lives'
+import { useIdentity, withName } from '../lib/identity'
 import { ENGAGEMENT_IDEAS, PALETTES, POSTER_STYLES, posterPhotos, progress, savePlan, stepKey, steps, uid, type Phase, type Plan, type Poster } from '../lib/planner'
 import { feedbackOk, tap } from '../lib/feedback'
 
@@ -18,6 +19,7 @@ const PHASES: [Phase, string, string][] = [['before', 'Before the live', 'Get se
 export default function LivePlan() {
   const { id } = useParams()
   const { shop, settings } = useSession()
+  const identity = useIdentity()
   const toast = useToast()
   const [live, setLive] = useState<(Live & { plan: Plan; items?: any[] }) | null | undefined>(undefined)
   const [plan, setPlan] = useState<Plan>({})
@@ -96,7 +98,7 @@ export default function LivePlan() {
     const k = stepKey(phase, text)
     const was = !!plan.checked?.[k]
     update({ checked: { ...(plan.checked ?? {}), [k]: !was } })
-    if (!was) { tap(); const after = progress(settings.checklist, { ...plan, checked: { ...(plan.checked ?? {}), [k]: true } }); if (after.done === after.total) { feedbackOk(); toast('Every step done. Go shine, Queen! 👑', { kind: 'ok' }) } }
+    if (!was) { tap(); const after = progress(settings.checklist, { ...plan, checked: { ...(plan.checked ?? {}), [k]: true } }); if (after.done === after.total) { feedbackOk(); toast(`Every step done. ${withName('Go shine', identity)}${identity === 'woman' || identity === 'man' ? ' 👑' : ' ✨'}`, { kind: 'ok' }) } }
   }
 
   return (

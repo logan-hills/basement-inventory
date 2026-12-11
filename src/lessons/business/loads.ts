@@ -23,7 +23,7 @@ const lesson: Lesson = {
   },
   covers: [], updated: '2026-11-25',
   slides: [
-    { chapter: 'Three ways to buy', kind: 'learn', title: 'Wholesale, liquidation, thrift', nova: "Treasure hunting time! But we hunt with a calculator in one hand, sis.",
+    { chapter: 'Three ways to buy', kind: 'learn', title: 'Wholesale, liquidation, thrift', nova: "Treasure hunting time! But we hunt with a calculator in one hand{, sis}.",
       text: "Most live sellers mix these three. Each one trades money, time and risk in a different way.",
       table: { head: ['', 'Wholesale', 'Liquidation', 'Thrift and estate'], rows: [
         ['What it is', 'New items from a vendor, in sizes and colors you choose', 'Returns, overstock and closeouts from big stores, sold by the lot', 'Used and vintage pieces you hand-pick'],

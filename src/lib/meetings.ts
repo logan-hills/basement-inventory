@@ -270,7 +270,7 @@ export function queenConfirmEmail(s: QueenSession): string {
 /** The email the Queen sends everyone with a class seat: the time and the join link. */
 export function classReminderEmail(opts: { emails: string[]; title: string; when: string; link: string | null }): string {
   const body = [
-    'Hi Queens,',
+    'Hi everyone,',
     '',
     `See you at ${opts.title}, ${opts.when}.`,
     opts.link ? `Join here: ${opts.link}` : '',

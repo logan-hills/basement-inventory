@@ -476,7 +476,7 @@ export const INSPIRATION = [
   'Consistency is the real flex. Same time, every week.',
   'Every piece has a story. Tell it.',
   'Build the business your grandmother would brag about.',
-  'Rest is part of the hustle, Queen.',
+  'Rest is part of the hustle{, Queen}.',
   'One live at a time, one box at a time, one dream at a time.',
   'Your light is somebody\'s inspiration tonight.',
 ]

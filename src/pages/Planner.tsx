@@ -10,6 +10,7 @@ import { liveWhen, projected, type Live } from '../lib/lives'
 import { NovaSays, burst } from '../components/Nova'
 import { tap } from '../lib/feedback'
 import { ENGAGEMENT_IDEAS, IDEA_BANK, PALETTES, THEME_CATS, findIdea, fitLabel, ideaFit, ideaPreset, ideasForDate, inspirationOfTheDay, liveDayLabel, nextFitDate, progress, swatch, upcomingIdeas, type Idea, type Plan } from '../lib/planner'
+import { fillAddress, useIdentity } from '../lib/identity'
 
 type LiveWithPlan = Live & { plan: Plan }
 
@@ -17,6 +18,7 @@ type LiveWithPlan = Live & { plan: Plan }
 export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) {
   const navigate = useNavigate()
   const { settings } = useSession()
+  const identity = useIdentity()
   const [lives, setLives] = useState<LiveWithPlan[] | null>(null)
   const [preset, setPreset] = useState<{ title: string; theme: string; plan: Plan } | null>(null)
   const [spin, setSpin] = useState<{ i: number; spinning: boolean } | null>(null)
@@ -159,7 +161,7 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
 
       <div className="quote-card">
         <Icon name="sparkle" size={22} />
-        <p>“{inspirationOfTheDay()}”</p>
+        <p>“{fillAddress(inspirationOfTheDay(), identity)}”</p>
       </div>
 
       <section className="stack">

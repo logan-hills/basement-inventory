@@ -9,13 +9,14 @@ const lesson: Lesson = {
     'Pick an old-stock age that keeps cash moving',
     'Build before, during and after checklists so lives run calm',
     'Match your bot\'s CSV columns',
+    'Choose how the app greets you, privately',
   ],
   route: { to: '/settings', label: 'Open Settings' },
   queen: {
     welcome: "Settings is where you make this app speak your language. Ten quiet minutes here saves you hours of typing later, so pour a cup of something nice and let's set it up together.",
     signoff: "Your lists, goals and checklists are set. Revisit them every season, because your shop will grow and your settings should grow with it.",
   },
-  covers: ['src/pages/Settings.tsx', 'src/lib/settings.ts'], updated: '2026-12-11',
+  covers: ['src/pages/Settings.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-11',
   slides: [
     { chapter: 'Your lists', kind: 'learn', title: 'Your lists, your words', nova: 'Ten minutes here saves you hours later. Promise.',
       text: 'Settings holds the lists the whole app uses. It opens as a short list; tap a row to open just that page, and ‹ Settings brings you back. Add, rename or remove anything.',
@@ -110,10 +111,24 @@ const lesson: Lesson = {
         { text: 'Try to remember better next time', feedback: 'Memory is the first thing to go on a busy live day. Write it down once and let the checklist remember.' },
       ] },
     { kind: 'reflect', title: 'What you always forget', prompt: 'Write the three things you most often forget before or after a live. Then add them to your checklist in Settings.', placeholder: '1. … 2. … 3. …', example: '1. Plug in my phone. 2. Read the payment rules at the end. 3. Post a thank-you after.' },
+    { chapter: 'How the app greets you', kind: 'learn', title: 'Good morning, your way', nova: "I want to greet you the way that feels right to you. You tell me, I'll remember.",
+      text: 'Nova and the Home screen talk to you like a friend. Not everyone wants to be called Queen, so the app asks once, "How should we greet you?" This one lives in My profile, not Settings. It\'s optional: at sign-up, or on a small card on Home if you joined earlier (tap Not now to skip). Change it any time in My profile.',
+      points: [
+        'Woman: queen-style greetings, like "Good morning, Queen" and "Yes, queen!"',
+        'Man: the same warmth with King, like "Good morning, King" and "Go shine, King!"',
+        'Non-binary, Prefer not to say, or no answer: friendly and neutral, like "Good morning" and "You\'re ready!"',
+        '"The Queen" in Time with the Queen and the Queen\'s tips is still LaVerne, our CEO. That\'s her title, not a greeting to you.',
+      ],
+      visual: { type: 'compare', style: 'plain', left: { title: 'You picked Woman', items: ['Good morning, Queen', 'Yes, queen!', 'Every step done. Go shine, Queen! 👑'] }, right: { title: 'You picked Prefer not to say', items: ['Good morning', 'Yes!', 'Every step done. Go shine! ✨'] }, caption: 'Same app, same warmth. Only the word you get called changes.' },
+      queen: "Everybody who walks into my room deserves to be greeted right. Tell the app how you like to be called, and it will say it every single morning." },
+    { kind: 'quiz', q: 'Who can see how you asked to be greeted?', options: ['Every seller on the shared Page', 'Sellers on your calendar, if you switch it to Shown', 'Only you'], answer: 2, why: 'It has no Shown switch because it is never shown. It stays on your own private profile, and no other seller, team member or buyer ever sees it.' },
+
+
     { kind: 'recap', title: 'Make the app speak your language', points: [
         'Settings is a short list of pages. Tap one, change it, and ‹ Settings brings you back. Changes save as you make them.',
         'One category per piece (what it is), as many tags as you like (everything else), one spelling each. Categories always sort A to Z on their own.',
         'Themes and hosts you add here appear when you schedule a live.',
+        'How should we greet you? (in My profile) is optional and private: Woman gets Queen, Man gets King, everyone else a warm, neutral hello.',
         'Work your monthly goal out from lives × buyers × average order, plus a stretch, and pick your old-stock days.',
         'Your live checklists start every new live. Add a line every time something goes wrong.',
       ] },
