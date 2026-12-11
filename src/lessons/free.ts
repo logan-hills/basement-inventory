@@ -11,7 +11,8 @@ const lesson: Lesson = {
     'Watch the replay and choose which free piece each buyer gets, at your desk or while packing',
     'Plan freebies that bring buyers back without giving away your profit',
   ],
-  route: { to: '/receive', label: 'Receive a free item' },
+  route: { to: '/intake', label: 'Receive a free item' },
+  needs: 'inventory',
   queen: {
     welcome: "A freebie is a thank-you, not a giveaway of your profit. Give it with a plan, track it like real stock, and every free piece will bring somebody back to your next live.",
     signoff: "Keep your freebies on one number, keep your tags on every piece, and watch the replay before you pack. That's how a free item stays a blessing and never turns into a headache.",
@@ -52,7 +53,7 @@ const lesson: Lesson = {
     // ---------------- Module 2 ----------------
     { chapter: 'Module 2 · Making something free', kind: 'howto', title: 'Make a new product free', text: 'When the free item is brand new to your shop, set it free right on the Receive items screen.',
       steps: [
-        { title: 'Open Receive items', detail: 'From Stock, tap + Receive items, the same as any new product.', screen: { title: 'Stock', rows: ['42 items in stock'], buttons: ['+ Receive items', 'Scan to find'], highlight: '+ Receive items' } },
+        { title: 'Open Receive items', detail: 'From Stock, tap + Add item (just + Add on a phone), the same as any new product. Or tap Add stock on Home.', screen: { title: 'Inventory', rows: ['Your stock tools', 'Search or scan a tag'], buttons: ['More', '+ Add item'], highlight: '+ Add item' } },
         { title: 'Type the name and add a photo', detail: 'A clear photo matters even more for free items, because you\'ll pick them from a list later and the photo helps you choose the right one fast.', example: 'Name: Silk hair scarf. Photo: the scarf laid flat on a white towel.' },
         { title: 'Tap 🎁 Make it free', detail: 'It\'s the big box just above Variations. When it turns green, the price boxes say FREE and the Live # line says "Live # 100 · free item." You don\'t type a number.', screen: { title: 'Receive items', rows: ['Item name: Silk hair scarf', '🎁 Make it free  (off)'], buttons: ['🎁 Make it free', 'Save'], highlight: '🎁 Make it free' } },
         { title: 'Set the quantity', detail: 'Type how many pieces you have. Each piece gets its own free tag.', example: 'Qty 3 makes three tags: 0100-001, 0100-002 and 0100-003.' },

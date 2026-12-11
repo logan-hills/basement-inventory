@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Fix a scanner that "does nothing"',
   ],
   route: { to: '/scan', label: 'Open Scan' },
+  needs: 'inventory',
   queen: {
     welcome: "Scanning is how you stop typing and start flying. Once you get the rhythm, putting away a whole haul feels like a game. Let's learn it together.",
     signoff: "Scan the bin, then the pieces. Do a little count each week. That simple rhythm keeps your whole shop accurate.",

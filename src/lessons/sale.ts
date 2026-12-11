@@ -11,6 +11,7 @@ const lesson: Lesson = {
     'Know when to stop discounting and let a piece go',
   ],
   route: { to: '/live', label: 'Get ready for live' },
+  needs: 'toolkit',
   queen: {
     welcome: "Old stock is cash taking a nap on your shelf. Sales aren't a sign of failure; they're how smart shops stay fresh. Let's turn that stock back into money.",
     signoff: "Set a markdown ladder, know your floor price, and let go of what won't move. Fresh shelves sell better than full ones.",

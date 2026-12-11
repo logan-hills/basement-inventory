@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Build a simple weekly counting routine that takes minutes, not a weekend',
   ],
   route: { to: '/audit', label: 'Open Bin audit' },
+  needs: 'inventory',
   queen: {
     welcome: "Every seller has had that moment on live: a buyer claims it, and it's not in the bin. Counting one bin at a time is how we stop that from happening. It's quick, it's calm, and it keeps your word good with your buyers.",
     signoff: "Count a few bins every week, fix what you find the same day, and your shelves will match your app. That's how you sell with confidence and never have to say \"sorry, I can't find it\" on live.",

@@ -1,3 +1,5 @@
+import type { Feature } from '../lib/plan'
+
 /* Lesson format. Each feature has one lesson file in this folder.
    RULE: whenever a feature changes, update its lesson in the same change, bump `updated`,
    and keep `covers` pointing at the files the lesson teaches. `npm run lessons:check` lists
@@ -107,6 +109,9 @@ export type Lesson = {
   outcomes?: string[]
   /** Where to try it for real. */
   route?: { to: string; label: string }
+  /** The plan feature the lesson's tool needs (src/lib/plan.ts). Leave out when every plan has it.
+      The lesson itself is open on every plan; the cover says which plan opens the tool. */
+  needs?: Feature
   /** Which school a business course belongs to. */
   school?: School
   /** Videos for further support (official or well-known channels), shown on the cover and the finish page. */

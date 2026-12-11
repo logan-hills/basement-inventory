@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Build a simple packing-day habit that keeps mistakes off your buyers\' doorsteps',
   ],
   route: { to: '/box-audit', label: 'Open Box audit' },
+  needs: 'toolkit',
   queen: {
     welcome: "You worked hard to make that sale. The last thing you want is the wrong scrunchie landing in Texas while the right one sits on your table. Box audit is your calm, optional double check. Use it when your gut tells you to, and ship with confidence.",
     signoff: "You don't have to audit every box. Audit the big ones, the ones that sat for a week, and any box that makes you wonder. When it comes back green, tape it up proud. That's how you protect your name, one box at a time.",

@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Send the list to Loyal Shops or any bot',
   ],
   route: { to: '/live', label: 'Get ready for live' },
+  needs: 'toolkit',
   queen: {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
