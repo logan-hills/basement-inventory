@@ -178,7 +178,7 @@ export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at
   const chatter = ['Hey LaVerne! 👑', 'Love that color 😍', 'Is that real leather?', 'Hi from Atlanta!', 'Show the back please', 'Yesss queen', 'What size is that?', 'Just joined!', 'Those earrings 🔥']
   const say = (i: number, text: string) => ({ text, fromId: `practice-${i % people.length}`, fromName: people[i % people.length] })
   const nums = (numbers.length ? numbers : ['4821']).slice(0, 5)
-  const out: Omit<BotComment, 'id' | 'at'>[] = [say(3, chatter[0]), say(7, chatter[3])]
+  const out: Omit<BotComment, 'id' | 'at'>[] = [say(3, chatter[0]), say(7, chatter[3]), say(8, 'REGISTER')]
   nums.forEach((n, k) => {
     const a = k * 3, b = k * 3 + 1, c = k * 3 + 2
     out.push(say(a + 4, chatter[(k + 1) % chatter.length]))

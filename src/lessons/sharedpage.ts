@@ -15,8 +15,8 @@ const lesson: Lesson = {
     welcome: "Our shared Page is a stage with thousands of people in the seats. I want every seller who goes live there to shine, follow the house rules and leave the room better than she found it.",
     signoff: "Read the guidelines every time, start on time, end on time, and thank the next seller on your way out. That's how we keep the Page strong for everyone.",
   },
-  covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx'],
-  updated: '2026-12-09',
+  covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx', 'src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts'],
+  updated: '2026-12-11',
   slides: [
     { chapter: 'Book your slot', kind: 'learn', title: 'One calendar, one seller at a time', text: 'Everyone shares one live calendar for the Facebook Page. Every live is one 1.5-hour slot, and it can start on the hour or the half hour, like 7:00 or 7:30. Once a time is taken, nobody else can book over it.', points: ['Your name shows next to the slots you book', 'Tap any name to see that seller\'s profile', 'Cancel early if plans change, so someone else can use the time'],
       visual: { type: 'flow', caption: 'Your night on the shared Page, from booking to goodbye.', steps: [
@@ -54,7 +54,7 @@ const lesson: Lesson = {
       ] },
     { chapter: 'Get set up', kind: 'learn', title: 'Pick your streaming app', text: 'Your Go Live key works with the apps the pros use. Install one and get comfortable with it before your first booked hour.',
       table: { head: ['App', 'Device', 'Good for'], rows: [
-        ['Prism Live Studio', 'Phone', 'Easiest start. Supports the product card as a Web widget.'],
+        ['Prism Live Studio', 'Phone', 'Easiest start. Supports the product banner as a Web widget.'],
         ['Larix Broadcaster', 'Phone', 'Simple and steady streaming from your phone'],
         ['OBS Studio', 'Computer', 'Free, powerful, uses a webcam or phone as camera'],
         ['Streamlabs', 'Computer', 'Like OBS, with friendlier menus'],
@@ -97,7 +97,7 @@ const lesson: Lesson = {
       'Set up your streaming app ahead of time. Your Go Live key unlocks 5 minutes before your start for a private test.',
       'Paste the Server and Stream key into your app, turn on only that channel, and you go public at your start time.',
       'More than 10 minutes late cancels the live. The stop time is hard, with a 5-minute warning.',
-      'Use the Overlay link for product cards, and a second device for On Air and comments.',
+      'Use the Overlay link for product banners and room rules, and a second device for On Air and comments.',
       'Never share your key. It is tied to you and your booking.',
     ] },
     { kind: 'checklist', title: 'Your 10-minutes-before routine', prompt: 'Tick these every time, starting 10 minutes before your slot.', items: [
@@ -114,15 +114,15 @@ const lesson: Lesson = {
         { text: 'Stay calm, restart the stream in your app with the same key, and when you\'re back say "We\'re back, family! Where were we?" Then repeat the last Live Number.', best: true, feedback: 'Your key works for your whole 1.5 hours. A calm comeback keeps the room, and repeating the number keeps the claims clean.' },
         { text: 'Ask the next seller if you can borrow some of her time', feedback: 'Her slot is hers, and stop times are hard. Make the most of what\'s left of yours.' },
       ] },
-    { chapter: 'Sell on stream', kind: 'learn', title: 'Show products on your stream', text: 'Like the big live apps, you can put a product card on the bottom of your video: the photo (the variation\'s own photo when it has one, so viewers see the exact scent or color), a big Live Number and the price. Set it up once: open Set up the on-stream card on the On Air screen, copy your Overlay link, and paste it into Prism (Widget, then Web) or OBS (Browser source). The same link also pops up your giveaway wheel, lucky number, countdown and mystery boxes from the Giveaways screen.', points: ['Type the 4-digit Live Number and tap Show', 'Or tap a quick pick from your planned live', 'Or tap Say it and just say the number out loud', 'Hide card takes it off the screen', 'Your card is private: other sellers on the calendar never see what you queued up, only your viewers do once it\'s on your stream'], tip: 'Your phone is the camera, so open On Air on a second device (tablet, laptop or spare phone) to pick numbers and read comments.' },
+    { chapter: 'Sell on stream', kind: 'learn', title: 'Show products on your stream', text: 'Like the big live apps, you can put a product banner on the bottom of your video: the photo (the variation\'s own photo when it has one, so viewers see the exact scent or color), the name, a big Live #, the price, and the words to type to claim it, like Comment SOLD 4821 to claim. Free items show a green FREE banner with Live # 100. Set it up once: open Set up the banners in your streaming app on the On Air screen, copy your Overlay link, and paste it into Prism (Widget, then Web) or OBS (Browser source). The same link shows your room rules banner at the top and pops up your giveaway wheel, lucky number, countdown and mystery boxes from the Giveaways screen.', points: ['Type the Live # in the Next Live # box and press Enter (or tap Enter: show it)', 'Tap Next item to show the next piece on your planned list', 'Tap Free item (#100) for a freebie', 'Or tap Say the number and just say it out loud', 'Hide banner takes it off the screen', 'Your banner is private: other sellers on the calendar never see what you queued up, only your viewers do once it\'s on your stream'], tip: 'Your phone is the camera, so open On Air on a second device (tablet, laptop or spare phone) to pick numbers and read comments.' },
     {
       kind: 'tap', title: 'Put a product on stream', prompt: 'You typed 4821 and want it on your video now. What do you tap?',
-      screen: { title: 'Show on stream', rows: ['Live Number: 4821', 'Nothing on stream yet'], buttons: ['Show', '🎙 Say it', 'Hide card'] },
-      answer: 'Show', hint: 'The gold button right next to the number puts the card on your stream.',
+      screen: { title: 'Show a product on the stream', rows: ['Next Live #: 4821', 'Nothing on the stream yet'], buttons: ['Enter: show it', 'Next item ▶', '🎙 Say the number', 'Hide banner'] },
+      answer: 'Enter: show it', hint: 'The gold button right next to the number (or the Enter key) puts the banner on your stream.',
     },
     { kind: 'learn', title: 'Read comments as they come in', text: 'Facebook comments show on the On Air screen in real time while you are live. Comments that look like claims (sold, a 4-digit Live Number, or DD words) light up in gold so you never miss a buyer. The Loyal Shops bot keeps reading claims from the Page like always.' },
     { kind: 'reflect', title: 'Your streaming setup', prompt: 'Which app will you stream with, what\'s your camera and light setup, and what device will you use for On Air and comments?', placeholder: 'I\'ll stream with…', example: 'Prism on my iPhone on a stand with my ring light. My old iPad runs On Air for the product card and comments.' },
-    { chapter: 'Rules check', kind: 'quiz', q: 'Where do you paste your Overlay link so the product card shows on your live?', options: ['In a Facebook comment', 'In your streaming app, as a Web widget or Browser source', 'In your stream key box'], answer: 1, why: 'The Overlay link goes in Prism as a Web widget (or OBS as a Browser source). Keep it private, and tap Make a new link if it ever gets shared.' },
+    { chapter: 'Rules check', kind: 'quiz', q: 'Where do you paste your Overlay link so the product banner shows on your live?', options: ['In a Facebook comment', 'In your streaming app, as a Web widget or Browser source', 'In your stream key box'], answer: 1, why: 'The Overlay link goes in Prism as a Web widget (or OBS as a Browser source). Keep it private, and tap Make a new link if it ever gets shared.' },
     { kind: 'quiz', q: 'You book a slot that starts at 7:00 PM. When does the app end your live?', options: ['8:00 PM', '8:30 PM', '9:00 PM'], answer: 1, why: 'Every shared Page slot is 1.5 hours, so a 7:00 start ends at 8:30. Your 5-minute warning chimes at 8:25.' },
     { kind: 'quiz', q: 'The 5-minute warning just chimed. What do you do?', options: ['Keep selling, the next seller can wait', 'Do your last call, thank buyers, and say goodbye', 'Restart the stream to get more time'], answer: 1, why: 'Stop time is hard. The live ends on its own, so finish strong and leave the stage for the next seller.' },
     { kind: 'quiz', q: 'Your slot starts at 7:00. It is 7:11 and you are not streaming yet. What happens?', options: ['Nothing, you still have the whole slot', 'The live is canceled automatically and the slot is lost'], answer: 1, why: 'More than 10 minutes late = live canceled. Log in 5 to 10 minutes early.' },

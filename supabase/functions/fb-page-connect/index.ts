@@ -67,7 +67,14 @@ Deno.serve(async req => {
       const { error } = await admin.from('stage_page_tokens').upsert({ stage_id, page_token: page.access_token, scopes, connected_by: u.user.id, connected_at: new Date().toISOString() })
       if (error) throw error
       await admin.from('stages').update({ fb_page_id: page.id, fb_page_name: page.name }).eq('id', stage_id)
-      return reply({ ok: true, page: { id: page.id, name: page.name }, scopes })
+      // Private REGISTER sign-up: Facebook sends the Page's Messenger replies to our messenger-webhook.
+      // Needs pages_messaging; without it this quietly does nothing and the comment bot still works.
+      let messenger = false
+      if (scopes.includes('pages_messaging')) {
+        const sub = await fetch(`${GRAPH}/${page.id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks&access_token=${encodeURIComponent(page.access_token)}`, { method: 'POST' })
+        messenger = sub.ok
+      }
+      return reply({ ok: true, page: { id: page.id, name: page.name }, scopes, messenger })
     }
 
     return reply({ error: 'Unknown action' }, 400)

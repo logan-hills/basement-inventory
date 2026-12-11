@@ -20,7 +20,7 @@ const lesson: Lesson = {
     { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the On Air screen takes you straight there.',
       screen: { title: '$2 Tuesday', buttons: ['More', 'Add items', 'Comment bot'], highlight: 'Comment bot' } },
     { kind: 'learn', title: 'How buyers claim', text: 'Tell viewers to comment the Live # they want. The bot understands all of these:',
-      points: ['sold 4821', '4821', 'DD 4821 (your shop code, set under Bot settings)', 'Wanted 4821 or Claim 4821 (the same words Loyal Shops uses)', 'Sold 4821 Blue M (extra words like a color or size are fine)', 'Sold #4821 x2 or Sold 4821 Q2 (two of them)', 'mine 4821 please', 'cancel 4821 (changed their mind)'],
+      points: ['sold 4821', '4821', 'DD 4821 (your shop code, set under Bot settings)', 'Wanted 4821 or Claim 4821 (the same words Loyal Shops uses)', 'Sold 4821 Blue M (extra words like a color or size are fine)', 'Sold #4821 x2 or Sold 4821 Q2 (two of them)', 'mine 4821 please', 'cancel 4821 (changed their mind)', 'sold 100 (free items always use Live # 100, and everyone who claims it is counted)'],
       tip: 'Saying “sold 4821” twice does not buy two. They need to write x2 or Q2.',
       term: { word: 'Claim', meaning: 'A buyer\'s comment that says "I want this one", like SOLD 4821. The bot turns each claim into a line on that buyer\'s order.' },
       visual: { type: 'flow', caption: 'The life of one claim, from comment to box.', steps: [
@@ -35,7 +35,7 @@ const lesson: Lesson = {
         '"Here\'s how to shop tonight! When you see something you love, type SOLD and the Live Number. Like this: SOLD 4821."',
         '"Want two? SOLD 4821 x2. Changed your mind before the live ends? Type CANCEL 4821."',
         '"First comment wins. If it sells out, you\'re next in line automatically, so claim anyway!"',
-      ], tip: 'Pin a comment with the same rules at the top of your live.' },
+      ], tip: 'Turn on the room rules banner too (it\'s in Show a product on the stream), so the rules stay on screen for people who join late.' },
     { kind: 'quiz', q: 'A viewer types "Sold 4821 Q2". What do they get?', options: ['Two of Live # 4821', 'One of Live # 4821', 'Nothing'], answer: 0, why: 'Q2 means a quantity of two, the same way Loyal Shops reads it. x2 works too.' },
     { chapter: 'Fair and square', kind: 'learn', title: 'Bot settings', text: 'Bot settings sets which words mean "I want it", which mean "I changed my mind", and your shop code in front of the Live # (like DD in "DD 4821"). Separate words with commas. Keep your claim words short and easy to type on a phone, and use the same ones every live so your regulars never have to think about it. Say them out loud at the start of every show.',
       term: { word: 'Shop code', meaning: 'The short letters in front of a Live #, like DD in DD 4821. Buyers can type your shop code and a Live # to claim, with no other word needed.' },
@@ -74,6 +74,7 @@ const lesson: Lesson = {
         { title: 'Teach claiming, then sell', detail: 'Say your 20-second claiming script, then show your first piece.' },
       ],
       tip: 'Two screens are easiest: your phone runs the live, a tablet or laptop runs the bot. A helper can open the same bot screen on their own phone.' },
+    { kind: 'learn', title: 'Banners and REGISTER', text: 'At the top of the Comment bot screen is Show a product on the stream: type the Live # of the piece in your hands, press Enter, and a banner with the photo, price and Comment SOLD 4821 to claim slides onto your video. Below it is the Room rules banner. And when a new shopper comments REGISTER, the bot has the Page message them privately for their name, email and phone. The lesson Banners on your live, and REGISTER walks through all three step by step.' },
     { kind: 'learn', title: 'Watch the comments', text: 'The Comments column shows every comment as it comes in, so you can greet people by name while you sell. Claims glow gold. Tap Claims to see only the sales.' },
     { kind: 'learn', title: 'Sales so far', text: 'While you sell, the bot counts Sales so far, Items claimed and Buyers. Glance at it at the halfway mark: if you\'re behind your goal, bring out a showstopper or a flash round.',
       example: 'At the 45-minute mark the bot shows Sales so far $310, and her goal is $700. She pulls her two croc totes forward, does a 2-minute flash round of $5 earrings, and finishes at $735.' },
@@ -116,6 +117,7 @@ const lesson: Lesson = {
         'Add a claim by hand for sales by text or in person.',
         'After the live: Make orders, send each buyer\'s total with Copy message, and invoice within the hour.',
         'Replay buyers count too: tap Check replay comments after the live. Only new claims are added, never the same one twice.',
+        'Free items are always Live # 100: everyone who claims it is counted, and you match freebies from the replay.',
       ] },
     { kind: 'checklist', title: 'Bot night routine', prompt: 'Tick these for your next live.', items: [
       'Items are checked out to tonight\'s live',

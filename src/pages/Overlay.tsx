@@ -2,20 +2,23 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import GiveawayStage from '../components/GiveawayStage'
+import { BannerCard, RulesCard } from '../components/StreamBanner'
 import { clockShift, type PublicShow } from '../lib/giveaway'
+import type { Featured, RoomRules } from '../lib/streamBanner'
 
-type Featured = { live_number: string; name?: string; label?: string; price?: number | null; photo?: string | null; at?: string }
-type State = { featured: Featured | null; title: string; seller: string; status: string; ends_at: string } | null
+type SlotState = { featured: Featured | null } | null
+type ShopState = { featured: Featured | null; rules: RoomRules | null } | null
 
 /**
- * The on-stream product card, plus giveaway popups (wheel, lucky number, countdown, mystery boxes).
- * /overlay/<token> shows both; /overlay/<token>/giveaway shows only the giveaway (for a full-screen Prism widget). Added once to Prism (Web widget), OBS or Streamlabs (Browser source)
- * as a web overlay. Transparent everywhere except the card at the bottom.
+ * What shoppers see on the live: the product banner (bottom), the room rules (top), and giveaway popups.
+ * /overlay/<token> shows everything; /overlay/<token>/giveaway shows only the giveaway (for a full-screen Prism widget).
+ * Added once to Prism (Web widget), OBS or Streamlabs (Browser source). Transparent everywhere except the banners.
  */
 export default function Overlay() {
   const { token = '', part } = useParams()
   const onlyGiveaway = part === 'giveaway'
-  const [state, setState] = useState<State>(null)
+  const [slot, setSlot] = useState<SlotState>(null)
+  const [shop, setShop] = useState<ShopState>(null)
   const [gift, setGift] = useState<{ show: PublicShow; shift: number } | null>(null)
 
   useEffect(() => {
@@ -27,13 +30,16 @@ export default function Overlay() {
 
   useEffect(() => {
     let alive = true
+    const none = Promise.resolve({ data: null })
     async function tick() {
-      const [card, g] = await Promise.all([
-        onlyGiveaway ? Promise.resolve({ data: null }) : supabase.rpc('overlay_state', { p_token: token }),
+      const [s, c, g] = await Promise.all([
+        onlyGiveaway ? none : supabase.rpc('overlay_state', { p_token: token }).then(r => r, () => ({ data: null })),
+        onlyGiveaway ? none : supabase.rpc('stream_state', { p_token: token }).then(r => r, () => ({ data: null })),
         supabase.rpc('giveaway_state', { p_token: token }),
       ])
       if (!alive) return
-      setState((card.data as State) ?? null)
+      setSlot((s.data as SlotState) ?? null)
+      setShop((c.data as ShopState) ?? null)
       const show = (g.data as PublicShow | null) ?? null
       // Keep the clock difference steady once known, so a spin never jumps mid-turn.
       setGift(prev => show ? { show, shift: prev && Math.abs(prev.shift - clockShift(show, Date.now())) < 1500 ? prev.shift : clockShift(show, Date.now()) } : null)
@@ -43,7 +49,10 @@ export default function Overlay() {
     return () => { alive = false; clearInterval(t) }
   }, [token, onlyGiveaway])
 
-  const f = onlyGiveaway ? null : state?.featured
+  // The newest banner wins: one picked on the comment bot screen, or on a booked slot's On Air screen.
+  const a = slot?.featured, b = shop?.featured
+  const f = onlyGiveaway ? null : !a ? b : !b ? a : Date.parse(a.at ?? '') > Date.parse(b.at ?? '') ? a : b
+  const rules = !onlyGiveaway && shop?.rules?.on && shop.rules.lines?.length ? shop.rules : null
   const g = gift?.show?.visible ? gift : null
   return (
     <>
@@ -52,23 +61,11 @@ export default function Overlay() {
           <GiveawayStage show={g.show} shift={g.shift} variant="overlay" />
         </div>
       )}
-      {f?.live_number ? <ProductCard f={f} /> : <div className="overlay-root" />}
-    </>
-  )
-}
-
-function ProductCard({ f }: { f: Featured }) {
-  return (
-    <div className="overlay-root">
-      <div className="overlay-card" key={f.at ?? f.live_number}>
-        {f.photo ? <img className="overlay-photo" src={f.photo} alt="" /> : <div className="overlay-photo blank">👜</div>}
-        <div className="overlay-info">
-          <span className="overlay-tag">LIVE #</span>
-          <b className="overlay-num">{f.live_number}</b>
-          {(f.name || f.label) && <span className="overlay-name">{[f.name, f.label && f.label !== 'Default' ? f.label : ''].filter(Boolean).join(' · ')}</span>}
-        </div>
-        {f.price != null && <div className="overlay-price">${Number(f.price).toFixed(Number(f.price) % 1 ? 2 : 0)}</div>}
+      <div className="overlay-root">
+        {rules ? <RulesCard r={rules} onStream /> : <span />}
+        <span className="overlay-spacer" />
+        {f?.live_number ? <BannerCard f={f} onStream /> : <span />}
       </div>
-    </div>
+    </>
   )
 }
