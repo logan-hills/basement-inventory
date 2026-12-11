@@ -286,16 +286,16 @@ async function polishListings(db: any, link: Link, report: any) {
   const { data: listed } = await db.from('online_listings').select('variant_id, sku_group_id').eq('shop_id', link.shop_id).not('sku_group_id', 'is', null)
   if (!listed?.length) return
   const ids = listed.map((l: any) => l.variant_id)
-  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
+  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
   const byVariant = new Map((vars ?? []).map((v: any) => [v.id, v]))
 
   // GoDaddy's side: every product's pictures and lists, plus the store's lists.
-  const groups = new Map<string, { media: { id: string; url: string }[]; lists: string[] }>()
+  const groups = new Map<string, { description: string; media: { id: string; url: string; label?: string }[]; lists: string[] }>()
   let after: string | null = null
   for (let page = 0; page < 20; page++) {
     const d: any = await gql(link.store_id, 'catalog', `query($after: String) { skuGroups(first: 100, after: $after) { edges { node { id
-      mediaObjects { edges { node { id url } } } lists { edges { node { id } } } } } pageInfo { hasNextPage endCursor } } }`, { after })
-    for (const { node } of d.skuGroups?.edges ?? []) groups.set(node.id, {
+      description mediaObjects { edges { node { id url label } } } lists { edges { node { id } } } } } pageInfo { hasNextPage endCursor } } }`, { after })
+    for (const { node } of d.skuGroups?.edges ?? []) groups.set(node.id, { description: node.description ?? '',
       media: (node.mediaObjects?.edges ?? []).map((e: any) => e.node), lists: (node.lists?.edges ?? []).map((e: any) => e.node.id) })
     if (!d.skuGroups?.pageInfo?.hasNextPage) break
     after = d.skuGroups.pageInfo.endCursor
@@ -319,10 +319,16 @@ async function polishListings(db: any, link: Link, report: any) {
         }
         if (id && !g.lists.includes(id)) toAdd.set(id, [...(toAdd.get(id) ?? []), l.sku_group_id])
       }
-      // 2. Picture
+      // 2. Description: the item's description in NovaScan is the website copy
+      const desc = String(v.item?.description ?? '').trim()
+      if (desc && desc !== g.description.trim()) {
+        await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuGroupInput!){ updateSkuGroup(id:$id, input:$input){ id } }`, { id: l.sku_group_id, input: { description: desc } })
+        g.description = desc; report.descriptions = (report.descriptions ?? 0) + 1
+      }
+      // 3. Picture
       const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
       const photo = pickPhoto(v)
-      const placeholders = g.media.filter(m => /coming-soon/.test(m.url ?? ''))
+      const placeholders = g.media.filter(m => /coming-soon/.test(m.url ?? '') || /photo coming soon/i.test(m.label ?? ''))
       const real = g.media.length - placeholders.length
       if (photo && real === 0) {
         const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
