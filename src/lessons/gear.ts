@@ -8,7 +8,7 @@ const lesson: Lesson = {
     'Know which label size does which job: 2×1, 4×4 and 4×6',
     'Pair a Bluetooth scanner and prove it works with the scanner test',
     'Run a test print for every label size before a big batch',
-    'Print from a phone through your printer\'s own app',
+    'Know which jobs your phone does and why labels print from a computer',
     'Print receipts when you sell in person',
   ],
   route: { to: '/gear', label: 'Open Recommended gear' },
@@ -21,7 +21,7 @@ const lesson: Lesson = {
     welcome: "Good tools make hard work feel easy, but you don't need the most expensive tools to run a great shop. Here's the gear I'd pick for you, and how to set it up so it works the first time.",
     signoff: "Start with what you need today, test everything before a big night, and upgrade when your sales tell you to. Now go make those happy beeps.",
   },
-  covers: ['src/pages/Gear.tsx', 'src/lib/gear.ts', 'src/lib/scanner.ts', 'src/lib/printImage.ts', 'src/pages/Receipt.tsx', 'src/lib/printNudge.ts', 'src/components/TypingPad.tsx', 'src/lib/typingPad.ts'], updated: '2026-12-08',
+  covers: ['src/pages/Gear.tsx', 'src/lib/gear.ts', 'src/lib/scanner.ts', 'src/lib/printImage.ts', 'src/pages/Receipt.tsx', 'src/lib/printNudge.ts', 'src/components/TypingPad.tsx', 'src/lib/typingPad.ts', 'src/components/PrintOnComputer.tsx', 'src/lib/device.ts'], updated: '2026-12-11',
   slides: [
     { chapter: 'Your starter kit', kind: 'learn', title: 'Three things run the whole warehouse', nova: 'Shopping for gear is the fun part. Let\'s spend smart so every dollar pays you back.',
       text: 'You need three things to run Dazzle Warehouse like the big stores do: a scanner, one thermal label printer, and the right rolls of labels. Everything on the Recommended gear page has been picked to work smoothly with the app, so you\'re not guessing on Amazon at midnight.',
@@ -95,13 +95,14 @@ const lesson: Lesson = {
       points: ['Small weeks: the MFLABEL roll is plenty', 'Big shipping days: fan-fold, so you never stop to reload', 'Same print settings for both: 4 x 6 in, 100%, margins None'] },
     { kind: 'number', title: 'Bin label math', q: 'Your warehouse has 3 aisles, each with 4 sections, 3 levels and 2 bins per level. How many 4×4 bin labels do you need?', answer: 72, hint: 'Multiply aisles × sections × levels × bins.', why: '3 × 4 × 3 × 2 = 72 labels. Grab a roll with a few extra for new shelves.' },
 
-    { chapter: 'Print it right', queen: "Print one label before you print fifty. One wasted label is cheaper than a wasted roll.", kind: 'learn', title: 'Test print before a big batch', text: 'On Recommended gear, Check it works has a Test print for every size: 2×1, 4×4, 4×6 and both receipt widths. The test label has a corner mark in each corner and a barcode. If you see all four corners and the barcode scans, you\'re lined up.',
+    { chapter: 'Print it right', queen: "Print one label before you print fifty. One wasted label is cheaper than a wasted roll.", kind: 'learn', title: 'Test print before a big batch', text: 'On Recommended gear on your laptop or computer, Check it works has a Test print for every size: 2×1, 4×4, 4×6 and both receipt widths. The test label has a corner mark in each corner and a barcode. If you see all four corners and the barcode scans, you\'re lined up.',
       screen: { title: 'Test print', buttons: ['2×1 item tag', '4×4 bin label', '4×6 shipping / box label', 'Print test label'], highlight: 'Print test label' },
       points: ['Corner cut off on one side? Tap Nudge it and move the print half a millimeter at a time', 'Corner cut off everywhere? Check paper size and margins None', 'Everything tiny? Scale must be 100% (Actual size)', 'Creeping down each label? Let the printer re-learn the label size'] },
     { kind: 'order', title: 'Practice: switch to bin labels', prompt: 'Put the steps in order.', steps: ['Swap in the 4×4 roll', 'Hold the feed button so the printer learns the size', 'Print a 4×4 test label', 'Scan the test barcode', 'Print your bin labels'] },
-    { kind: 'learn', title: 'Printing from your phone', text: 'Bluetooth label printers don\'t appear in the iPhone print window, but they all have their own app. Every print screen in Dazzle Warehouse has Save for printer app (phones). It turns each label into a picture at 203 dots per inch, your printer\'s exact resolution, and opens the share sheet so you can send it to the printer\'s app.',
-      points: ['On a computer: use Print, and pick the printer in the print window', 'On a phone: tap Save for printer app, then choose the Nelko (or your printer\'s) app', 'In the printer app, pick the same label size and print at 100%'] },
-    { kind: 'tap', title: 'Practice: phone printing', prompt: 'You only have your phone and the Bluetooth printer. Which button do you tap on Bin labels?', screen: { title: 'Bin labels', buttons: ['Print', 'Save for printer app (phones)'] }, answer: 'Save for printer app (phones)', hint: 'Phones print to Bluetooth label printers through the printer\'s own app.' },
+    { kind: 'learn', title: 'Phone for scanning, computer for printing', text: 'Your label printer gets set up with a laptop or computer, and that\'s where every label prints: item tags, sale tags, bin labels, box labels and test labels. Phones and Bluetooth label printers just don\'t get along reliably. The iPhone print window only reaches Wi-Fi printers, and Safari on a phone or iPad can\'t reach Bluetooth or USB printers. So on a phone or tablet, the Test print box is replaced by a note that says Print from your laptop or computer, with the web address and a Copy the link button.',
+      points: ['Computer: test prints, item tags, sale tags, bin labels and box labels', 'Phone or iPad: the free camera scanner, the scanner test, the Dazzle keyboard, receiving, put-away and picking', 'Receipts are not labels, so Print receipt on an order still works from a phone at a market table'],
+      visual: { type: 'compare', style: 'plain', caption: 'Each device has its job.', left: { title: 'Your phone', items: ['Scan tags and bins', 'Receive items', 'Put away and pick'] }, right: { title: 'Your computer', items: ['Print tags and sale tags', 'Print bin and box labels', 'Test prints'] } } },
+    { kind: 'tap', title: 'Practice: where do you print?', prompt: 'Your new 4×4 bin roll just arrived and you want to run a test print. You have your phone, an iPad and your laptop on the table. Which do you use?', screen: { title: 'Where to print', buttons: ['My phone', 'My iPad', 'My laptop'] }, answer: 'My laptop', hint: 'Every label prints from a laptop or computer.' },
 
     { chapter: 'Selling in person', kind: 'learn', title: 'Receipts at your table', text: 'Selling at a church bazaar, a pop-up or doing local pickup? A mobile receipt printer prints receipts right at your table.',
       points: ['Square sales: pair the printer in the Square app (Settings, then Hardware, then Printers). Square prints its own receipts.', 'Dazzle orders: open the order and tap Print receipt. Pick 2¼ in (58 mm) or 3⅛ in (80 mm) to match your roll.', 'The receipt lists each piece with its Live #, the total, and the order barcode, so a scan pulls the order back up.'],
@@ -115,7 +116,7 @@ const lesson: Lesson = {
       ] },
 
     { chapter: 'Your plan', kind: 'reflect', title: 'Your shopping list', prompt: 'Which scanner, printer and labels will you get first, and what will you add once sales grow?', placeholder: 'First I\'ll get…', example: 'First the Eyoyo scanner, the Nelko printer and white and yellow 2×1 rolls. Next month, the 4×4 bin roll. Fan-fold labels once I ship 50 boxes a week.' },
-    { kind: 'checklist', title: 'Gear setup checklist', prompt: 'Tick these off when your gear arrives.', items: ['Pair or plug in the scanner', 'Get "It works!" on the scanner test', 'Print a 2×1 test tag', 'Print a 4×4 test bin label and scan it', 'Print a 4×6 test label', 'Try Save for printer app from your phone', 'Print a test receipt (if you sell in person)'] },
+    { kind: 'checklist', title: 'Gear setup checklist', prompt: 'Tick these off when your gear arrives.', items: ['Pair or plug in the scanner', 'Get "It works!" on the scanner test', 'Print a 2×1 test tag', 'Print a 4×4 test bin label and scan it', 'Print a 4×6 test label', 'Open Recommended gear on your computer for the test prints', 'Print a test receipt (if you sell in person)'] },
   ],
 }
 export default lesson

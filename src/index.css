@@ -4161,3 +4161,13 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .field-label { font-size: .9rem; color: var(--muted); }
 .identity-nudge { border-color: rgba(255, 211, 110, .45); }
 .identity-nudge .chip { min-height: 48px; font-size: 1rem; }
+
+/* Print from a computer: the note phones and tablets see instead of a print screen. Big, plain, easy to read. */
+.pc-note { gap: 14px; }
+.pc-title { font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.2; }
+.pc-lead { font-size: 1.2rem; line-height: 1.5; color: var(--text-2); }
+.pc-saved { font-size: 1.1rem; }
+.pc-steps { font-size: 1.2rem; line-height: 1.6; padding-left: 1.4em; margin: 0; display: grid; gap: 6px; }
+.pc-site { color: var(--gold); word-break: break-all; }
+.pc-actions { display: grid; gap: 10px; }
+@media (min-width: 700px) { .pc-actions { grid-template-columns: 1fr 1fr; } }
