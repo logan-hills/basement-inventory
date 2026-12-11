@@ -70,7 +70,8 @@ export default function Pick() {
 
   const load = useCallback(async () => {
     const list = ids ? await loadOrders({ ids }) : await loadOrders({ status: ['open', 'picking'] })
-    const active = list.filter(o => o.status !== 'cancelled' && o.status !== 'shipped')
+    // Boxes show in the same order as your Pick and pack list (and your printed labels).
+    const active = list.filter(o => o.status !== 'cancelled' && o.status !== 'shipped').sort((a, b) => (ids ? ids.indexOf(a.id) - ids.indexOf(b.id) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
     setOrders(active)
     const variantIds = [...new Set(active.flatMap(o => o.lines.filter(l => l.variant_id && lineRemaining(l) > 0).map(l => l.variant_id!)))]
     if (variantIds.length) {

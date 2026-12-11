@@ -82,8 +82,9 @@ export default function BoxLabels() {
   useEffect(() => { try { localStorage.setItem('boxLabelSize', format) } catch { /* ignore */ } }, [format])
   const [noTurn, setNoTurn] = useState(() => { try { return localStorage.getItem('dymoNoTurn') === '1' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('dymoNoTurn', noTurn ? '1' : '0') } catch { /* ignore */ } }, [noTurn])
+  // Labels print in the same order as your Pick and pack list.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadOrders({ ids }).then(list => setOrders([...list].sort((a, b) => (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))) }, [params])
+  useEffect(() => { loadOrders({ ids }).then(list => setOrders([...list].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)))) }, [params])
 
   const f: LabelFormat = FORMATS[format]
   const dymo = f.group === 'dymo'

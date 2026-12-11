@@ -36,6 +36,7 @@ import Calendar from './pages/Calendar'
 import LiveDetail from './pages/LiveDetail'
 import LivePrep from './pages/LivePrep'
 import Customers from './pages/Customers'
+import CustomersImport from './pages/CustomersImport'
 import Shipping from './pages/Shipping'
 import Reports from './pages/Reports'
 import Lessons from './pages/Lessons'
@@ -262,6 +263,7 @@ function Shell() {
           <Route path="/box-labels" element={<BoxLabels />} />
           <Route path="/shipping" element={<Shipping />} />
           <Route path="/customers" element={<Customers />} />
+          <Route path="/customers/import" element={<CustomersImport />} />
         </Routes>
       </main>
 
