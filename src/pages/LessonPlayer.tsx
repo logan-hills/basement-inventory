@@ -6,6 +6,7 @@ import type { NovaMove } from '../components/novaMotion'
 import { LESSONS, COURSES, GRADED, INTERACTIVE, lessonById, lessonMinutes, lessonTone, type Lesson, type Screen, type Slide, type Video, type Visual } from '../lessons'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
+import { fillAddress, personalize, useIdentity, type Identity } from '../lib/identity'
 import { can, hasCourses, FEATURE_PLAN, PLAN_NAMES, type Plan } from '../lib/plan'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import AcademyLocked from '../components/AcademyLocked'
@@ -27,7 +28,7 @@ function shuffle<T>(arr: T[], seed: string): T[] {
 }
 
 const INTROS = ['Here\'s the tea.', 'Okay, lean in.', 'This part is good.', 'Stay with me, this one matters.', 'Let me show you.']
-const PRACTICE = ['Your turn! I believe in you.', 'Show me what you\'ve got.', 'Let\'s see it, queen.']
+const PRACTICE = ['Your turn! I believe in you.', 'Show me what you\'ve got.', 'Let\'s see it{, queen}.']
 const QUIZ = ['Quick check. No pressure.', 'Pop quiz! You know this.']
 const REFLECT = ['Grab a thought and write it down. It\'s just for you.', 'Workbook time. Be honest, there\'s no wrong answer.']
 const SCENARIO = ['This happens to all of us. What would you do?', 'Real life, real shop. Pick your move.', 'Put yourself right there. What\'s the play?']
@@ -412,14 +413,14 @@ function Sources({ lesson, title }: { lesson: Lesson; title: string }) {
 
 const LINES: Record<Slide['kind'], string[]> = { learn: INTROS, howto: HOWTO, recap: RECAP, script: SCRIPT, tap: PRACTICE, order: PRACTICE, quiz: QUIZ, scenario: SCENARIO, number: NUMBER, reflect: REFLECT, checklist: CHECK }
 /** What Nova says above a slide: the lesson's own line, or a friendly default. */
-function novaLineFor(lesson: Lesson, i: number) {
+function novaLineFor(lesson: Lesson, i: number, id: Identity | null) {
   const slide = lesson.slides[i]
   const arr = LINES[slide.kind]
-  return slide.nova ?? (slide.kind === 'learn' && i === 0 ? `Hey love, I'm Nova. ${lesson.why}` : arr[(lesson.id.length + i) % arr.length])
+  return fillAddress(slide.nova ?? (slide.kind === 'learn' && i === 0 ? `Hey love, I'm Nova. ${lesson.why}` : arr[(lesson.id.length + i) % arr.length]), id)
 }
 
 /** The words Nova reads out loud for a slide, in order. A how-to gets one chunk per step so each step appears as she reads it. */
-function slideChunks(lesson: Lesson, i: number, reveal: (n: number) => void): Chunk[] {
+function slideChunks(lesson: Lesson, i: number, reveal: (n: number) => void, id: Identity | null): Chunk[] {
   const s = lesson.slides[i]
   const c: Chunk[] = []
   const say = (...t: (string | undefined | false)[]) => { const x = t.filter(Boolean).join(' '); if (x.trim()) c.push({ text: x }) }
@@ -428,7 +429,7 @@ function slideChunks(lesson: Lesson, i: number, reveal: (n: number) => void): Ch
     say(lesson.title + '.', lesson.queen && `First, a note from the Queen. ${lesson.queen.welcome}`)
     if (lesson.outcomes?.length) say('By the end, you will be able to:', lesson.outcomes.map(end).join(' '))
   }
-  say(novaLineFor(lesson, i))
+  say(novaLineFor(lesson, i, id))
   if (s.kind === 'learn') {
     say(end(s.title), s.text)
     if (s.points) say(s.points.map(end).join(' '))
@@ -510,7 +511,9 @@ function WatchLink({ v }: { v: Video }) {
 function Player({ id }: { id?: string }) {
   const nav = useNavigate()
   const { shop } = useSession()
-  const lesson = lessonById(id)
+  const identity = useIdentity()
+  // Lesson text can carry {, sis} / {, Queen}; fill them the way this person asked to be greeted.
+  const lesson = useMemo(() => { const l = lessonById(id); return l ? personalize(l, identity) : l }, [id, identity])
   const { progress, save } = useLessonProgress()
   const saved = lesson ? progress[lesson.id] : undefined
   const [i, setI] = useState(() => saved && !saved.completed_at ? Math.min(saved.step, (lesson?.slides.length ?? 1) - 1) : 0)
@@ -525,9 +528,9 @@ function Player({ id }: { id?: string }) {
   // Nova reads each slide when the seller turned her voice on. A how-to's steps appear one by one as she reads them.
   useEffect(() => {
     if (!lesson || !voiceOn || finished) return
-    narrate(slideChunks(lesson, i, n => setShown(x => Math.max(x, n))))
+    narrate(slideChunks(lesson, i, n => setShown(x => Math.max(x, n)), identity))
     return () => stopNarration()
-  }, [lesson, i, voiceOn, finished])
+  }, [lesson, i, voiceOn, finished, identity])
   useEffect(() => {
     if (!lesson || !voiceOn || !finished) return
     narrate([{ text: `You did it! ${lesson.title}, complete.` }, { text: lesson.queen ? `Before you go, from the Queen. ${lesson.queen.signoff}` : '' }])
@@ -553,7 +556,7 @@ function Player({ id }: { id?: string }) {
   const chapter = [...lesson.slides.slice(0, i + 1)].reverse().find(s => s.chapter)?.chapter
   const chapters = lesson.slides.filter(s => s.chapter).map(s => s.chapter!)
 
-  const novaLine = react?.line ?? novaLineFor(lesson, i)
+  const novaLine = fillAddress(react?.line ?? novaLineFor(lesson, i, identity), identity)
   const novaMood: NovaMood = react?.mood ?? (['quiz', 'reflect', 'scenario', 'number'].includes(slide.kind) ? 'think' : slide.kind === 'learn' ? (i === 0 ? 'wink' : 'happy') : 'wow')
 
   function go(n: number) {
@@ -654,7 +657,7 @@ function Player({ id }: { id?: string }) {
             <button type="button" className={`voice-btn${voiceOn ? ' on' : ''}`} aria-pressed={voiceOn} onClick={() => { tap(); setVoiceOn(!voiceOn) }}>
               {voiceOn ? (speaking ? '■ Nova is reading · tap to stop' : '🔊 Nova reads to me: on') : '🔈 Have Nova read this to me'}
             </button>
-            {voiceOn && !speaking && <button type="button" className="voice-btn" onClick={() => { tap(); narrate(slideChunks(lesson, i, n => setShown(x => Math.max(x, n)))) }}>↻ Read it again</button>}
+            {voiceOn && !speaking && <button type="button" className="voice-btn" onClick={() => { tap(); narrate(slideChunks(lesson, i, n => setShown(x => Math.max(x, n)), identity)) }}>↻ Read it again</button>}
             <button type="button" className="voice-btn" aria-expanded={voicePanel} onClick={() => { tap(); setVoicePanel(!voicePanel) }}>Voice and speed</button>
             {voicePanel && <VoicePanel onClose={() => setVoicePanel(false)} />}
           </div>

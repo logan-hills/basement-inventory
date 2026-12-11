@@ -4153,3 +4153,8 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 /* Nova Ambassadors: tappable rows (Home banner, applicant pool) */
 .quick.amb-row { flex-direction: row; align-items: center; gap: 14px; text-align: left; font: inherit; width: 100%; min-height: 0; cursor: pointer; }
 .quick.amb-row > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+/* Greeting choice (Woman / Man / Non-binary / Prefer not to say), PR: greet by identity */
+.field-label { font-size: .9rem; color: var(--muted); }
+.identity-nudge { border-color: rgba(255, 211, 110, .45); }
+.identity-nudge .chip { min-height: 48px; font-size: 1rem; }

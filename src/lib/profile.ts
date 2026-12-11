@@ -10,6 +10,8 @@ export type Profile = {
   account_type: 'stream' | 'seller'; terms_version: string | null; terms_accepted_at: string | null
   /** On = leave this person's records out when we use AI (Claude) to work on the App. */
   ai_review_opt_out?: boolean
+  /** Optional, private (owner-only): how the app greets this person. See lib/identity.ts. */
+  identity?: 'woman' | 'man' | 'nonbinary' | 'no_say' | null
 }
 export type PublicProfile = Pick<Profile, 'user_id' | 'display_name' | 'photo_path' | 'bio' | 'email' | 'phone'>
 
@@ -21,7 +23,12 @@ export async function loadProfile(userId: string): Promise<Profile | null | unde
 }
 
 export async function saveProfile(p: Partial<Profile> & { user_id: string }) {
-  const { error } = await supabase.from('profiles').upsert(p)
+  let { error } = await supabase.from('profiles').upsert(p)
+  // Before database update 036 is run there's no identity column: save everything else.
+  if (error && 'identity' in p && /identity/i.test(error.message)) {
+    const { identity: _skip, ...rest } = p
+    ;({ error } = await supabase.from('profiles').upsert(rest))
+  }
   if (error) throw error
 }
 

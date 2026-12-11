@@ -18,7 +18,7 @@ const lesson: Lesson = {
   },
   covers: ['src/pages/LivePrep.tsx', 'src/pages/Home.tsx'], updated: '2026-12-11',
   slides: [
-    { chapter: 'Why old stock hurts', kind: 'learn', title: 'Cash on a shelf', nova: 'Let\'s get that money moving, sis.',
+    { chapter: 'Why old stock hurts', kind: 'learn', title: 'Cash on a shelf', nova: 'Let\'s get that money moving{, sis}.',
       text: 'Every piece on your shelf is money you already spent. While it sits, it can\'t buy the new pieces your buyers are asking for. The longer it sits, the less it\'s worth: trends move on, seasons pass, and it starts to look tired.',
       points: ['It ties up cash you could use for fresh stock', 'It takes up bins your best sellers need', 'Buyers who\'ve seen it three lives in a row stop noticing it', 'Some pieces date: holiday, trends, colors of the season'] },
     { kind: 'learn', title: 'The math of waiting', text: 'Holding out for full price often costs more than a sale. Compare two choices for 20 bags you paid $8 each for.',

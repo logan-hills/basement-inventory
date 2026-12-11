@@ -31,7 +31,7 @@ const lesson: Lesson = {
   ],
   queen: {
     welcome: "You don't have to spend a dime on paperwork to find out if this business is for you. Start simple, start legal, keep clean records, and let your sales tell you when it's time to grow up into an LLC. I'm proud of you for testing it the smart way.",
-    signoff: "Simple doesn't mean sloppy. Keep your money separate, set aside your tax money every week, and check your scorecard. When the numbers say grow, you'll be ready. Now go sell, sis.",
+    signoff: "Simple doesn't mean sloppy. Keep your money separate, set aside your tax money every week, and check your scorecard. When the numbers say grow, you'll be ready. Now go sell{, sis}.",
   },
   covers: [], updated: '2026-12-11',
   slides: [

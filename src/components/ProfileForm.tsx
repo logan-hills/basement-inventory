@@ -4,6 +4,8 @@ import Avatar from './Avatar'
 import { useToast } from '../lib/toast'
 import { AiSummary, ContentSummary } from './AccountChoices'
 import { saveProfile, uploadAvatar, TERMS_VERSION, type Profile } from '../lib/profile'
+import { IdentityField } from './IdentityPicker'
+import { rememberIdentity, type Identity } from '../lib/identity'
 
 type Mode = 'signup' | 'edit'
 
@@ -25,6 +27,7 @@ export default function ProfileForm({ userId, email: loginEmail, initial, mode, 
   const [phone, setPhone] = useState(initial?.phone ?? '')
   const [show, setShow] = useState({ photo: initial?.show_photo ?? true, bio: initial?.show_bio ?? true, email: initial?.show_email ?? false, phone: initial?.show_phone ?? false })
   const [type, setType] = useState<'stream' | 'seller'>(initial?.account_type ?? 'stream')
+  const [identity, setIdentity] = useState<Identity | null>(initial?.identity ?? null)
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -42,10 +45,11 @@ export default function ProfileForm({ userId, email: loginEmail, initial, mode, 
     try {
       await saveProfile({
         user_id: userId, display_name: name.trim(), photo_path: photo, bio: bio.trim() || null, email: email.trim() || null, phone: phone.trim() || null,
-        show_photo: show.photo, show_bio: show.bio, show_email: show.email, show_phone: show.phone, account_type: type,
+        show_photo: show.photo, show_bio: show.bio, show_email: show.email, show_phone: show.phone, account_type: type, identity,
         ...(mode === 'signup' ? { terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() } : {}),
       })
       toast(mode === 'signup' ? 'Welcome! Your profile is ready.' : 'Profile saved', { kind: 'ok' })
+      rememberIdentity(identity)
       onSaved()
     } catch (e: any) { toast(e.message, { kind: 'bad' }) }
     setBusy(false)
@@ -79,6 +83,8 @@ export default function ProfileForm({ userId, email: loginEmail, initial, mode, 
 
       <label>Name on the live calendar<input required maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="Your name or shop name" /></label>
       <p className="muted small field-note">Always shown next to the hours you book, so everyone knows whose live it is.</p>
+
+      <IdentityField value={identity} onChange={setIdentity} />
 
       <div className="field-with-toggle">
         <label>Bio<textarea rows={3} maxLength={600} value={bio} onChange={e => setBio(e.target.value)} placeholder="What you sell, your live style, your shop vibe…" /></label>

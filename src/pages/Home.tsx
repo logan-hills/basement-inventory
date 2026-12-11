@@ -17,6 +17,8 @@ import { lessonById } from '../lessons'
 import { JoinNowBanner } from '../components/JoinNow'
 import { AmbassadorBanner } from './Ambassadors'
 import { localDay, localMonth } from '../lib/dates'
+import { hello, useIdentity, withName } from '../lib/identity'
+import { IdentityNudge } from '../components/IdentityPicker'
 
 /** Nova's 5-minute tip in a pop-up: tiny steps to tick off, and the course that goes deeper. */
 function FiveMinuteTip({ tip, open, onClose, showCourse }: { tip: DailyTip; open: boolean; onClose: () => void; showCourse: boolean }) {
@@ -73,6 +75,7 @@ const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toD
 /** The first few unchecked "before" steps for the next live, tickable right here. */
 function MiniChecklist({ live, onChange }: { live: Live & { plan?: Plan }; onChange: (p: Plan) => void }) {
   const { settings } = useSession()
+  const identity = useIdentity()
   const plan = live.plan ?? {}
   const all = steps(settings.checklist, plan).filter(x => x.phase === 'before')
   const pr = progress(settings.checklist, plan)
@@ -87,7 +90,7 @@ function MiniChecklist({ live, onChange }: { live: Live & { plan?: Plan }; onCha
   return (
     <div className="stack tight-gap">
       <div className="plan-progress"><span style={{ width: `${Math.round(pr.pct * 100)}%` }} /></div>
-      <span className="muted small">{pr.done} of {pr.total} steps done{pr.done === pr.total && pr.total ? ". You're ready, Queen!" : ''}</span>
+      <span className="muted small">{pr.done} of {pr.total} steps done{pr.done === pr.total && pr.total ? '. ' + withName("You're ready", identity) : ''}</span>
       <div className="mini-check">
         {show.map(x => {
           const on = !!plan.checked?.[stepKey('before', x.text)]
@@ -105,6 +108,7 @@ type Stats = {
 
 export default function Home() {
   const { settings, shop, isTeam } = useSession()
+  const identity = useIdentity()
   const [s, setS] = useState<Stats | null>(null)
   const [next, setNext] = useState<(Live & { plan?: Plan }) | null | undefined>(undefined)
   const [work, setWork] = useState<{ pick: number; ship: number }>({ pick: 0, ship: 0 })
@@ -161,12 +165,14 @@ export default function Home() {
     <div className="stack wide-gap">
       <div className="page-head home-head">
         <div className="stack tight-gap">
-          <span className="script">{greeting()}, Queen</span>
+          <span className="script">{hello(greeting(), identity)}</span>
           <h1>{headline()}</h1>
           {s && s.livesRecent > 0 && <span className="streak self-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 11 11 11c0-4 1-9 1-9z" /></svg> {s.livesRecent} live{s.livesRecent === 1 ? '' : 's'} in the last 4 weeks</span>}
         </div>
         <Link to="/intake" className="btn gold"><Icon name="plus" size={18} />Add stock</Link>
       </div>
+
+      <IdentityNudge />
 
       <JoinNowBanner />
 
