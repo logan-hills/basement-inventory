@@ -3,16 +3,20 @@ import { TERMS_VERSION } from '../lib/profile'
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
+import { LEGAL_UPDATED } from '../lib/legal'
+import { AiSummary, DeclinePanel } from './AccountChoices'
 
 /**
  * Shown once to existing members when the Terms change in an important way. They must agree
- * before using the App again; the agreement is saved with the version and the time.
+ * before using the App again (saved with the version and the time), or choose "I don't agree"
+ * and sign out or delete their account.
  */
 export default function TermsUpdate() {
   const { session, refreshProfile } = useSession()
   const toast = useToast()
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [decline, setDecline] = useState(false)
 
   async function accept() {
     if (!session) return
@@ -28,26 +32,27 @@ export default function TermsUpdate() {
       <div className="gate-panel">
         <div className="gate-scroll">
           <span className="gate-crown" aria-hidden="true">👑</span>
-          <span className="eyebrow">Terms of Use update</span>
-          <h2 id="terms-update-title">We updated our Terms</h2>
+          <span className="eyebrow">Terms of Use update · {LEGAL_UPDATED}</span>
+          <h2 id="terms-update-title">Please review our updated Terms</h2>
           <div className="gate-intro">
-            <p>Please read what changed, then agree to keep using the app.</p>
+            <p>We want you to know exactly how this app is made and how your data is handled, especially where AI is involved. Read the short version, open the full Terms if you like, then choose.</p>
           </div>
-          <ul className="gate-sub">
-            <li><b>Your giveaways are yours.</b> You set the prize, the rules and the winner, and you deliver the prize. You follow Facebook's rules and the law, and never charge for a chance to win.</li>
-            <li><b>You're responsible for how you use the app.</b> We aren't responsible for a seller's giveaway that goes wrong or for misuse of the tools.</li>
-            <li><b>We stand with buyers.</b> If a buyer or winner is cheated, we'll pull the records the app holds to support their refund.</li>
-            <li><b>Who owns what.</b> The app, Nova, the names and the lessons belong to LaVerne Quarles, Dynamic Dazzle Bargain Basement. Your own items, photos and customers stay yours.</li>
-          </ul>
-          <p className="muted small" style={{ textAlign: 'center' }}>Read the full <a href="#/terms" target="_blank" rel="noreferrer">Terms of Use</a> and <a href="#/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
+          <AiSummary title="What's new: how we use AI" />
+          <p className="muted small">Everything else you agreed to before still stands: your shop stays private, you run your own sales and giveaways, and the app belongs to LaVerne Quarles, Dynamic Dazzle Bargain Basement.</p>
+          <p className="small" style={{ textAlign: 'center' }}>Read the full <a href="#/terms" target="_blank" rel="noreferrer">Terms of Use</a> (section 9 is about AI) and <a href="#/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
         </div>
         <div className="gate-actions">
-          <label className="check-row">
-            <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} />
-            <span>I agree to the updated Terms of Use and Privacy Policy, including that I run my own giveaways and am responsible for them and for how I use the App.</span>
-          </label>
-          <button className="btn gold big" disabled={!agree || busy} onClick={accept}>{busy ? 'Saving…' : 'I agree'}</button>
-          <button className="link-btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+          {decline && session ? <DeclinePanel userId={session.user.id} onBack={() => setDecline(false)} /> : <>
+            <label className="check-row">
+              <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} />
+              <span>I have read and agree to the updated Terms of Use and Privacy Policy, including that the App is built and updated with AI (Claude), which may review the system and the seller and customer data stored in it as described in section 9.</span>
+            </label>
+            <div className="row-wrap">
+              <button className="btn gold big" disabled={!agree || busy} onClick={accept}>{busy ? 'Saving…' : 'I agree'}</button>
+              <button className="btn ghost big" disabled={busy} onClick={() => setDecline(true)}>I don't agree</button>
+            </div>
+            <span className="muted small">Agreeing saves today's date with your account.</span>
+          </>}
         </div>
       </div>
     </div>

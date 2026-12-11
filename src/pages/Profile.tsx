@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import ProfileForm from '../components/ProfileForm'
 import PhoneForReset from '../components/PhoneForReset'
+import { PrivacyAndAccount } from '../components/AccountChoices'
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 
@@ -14,6 +15,7 @@ export default function Profile() {
         <ProfileForm userId={session.user.id} email={session.user.email ?? ''} initial={profile} mode="edit" onSaved={() => { refreshProfile(); refreshShop() }} />
       </div>
       <PhoneForReset current={session.user.phone ? '+' + session.user.phone : undefined} />
+      <PrivacyAndAccount userId={session.user.id} optOut={!!profile.ai_review_opt_out} onChanged={refreshProfile} />
       <p className="muted small"><Link to="/terms">Terms of Use</Link> · <Link to="/privacy">Privacy Policy</Link> · <button className="link-btn" onClick={() => supabase.auth.signOut()}>Sign out</button></p>
     </div>
   )

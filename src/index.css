@@ -4053,6 +4053,18 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .hand-count { margin-left: auto; display: inline-flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 14px; background: rgba(34, 176, 116, .18); color: #6FD19B; line-height: 1; }
 .hand-count b { font-family: Fraunces, Georgia, serif; font-size: 2rem; }
 .hand-count small { font-size: .8rem; font-weight: 700; }
+/* ===== Terms: plain summary, AI choice, leave or delete ===== */
+.plain-points { list-style: disc; margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--text-2); line-height: 1.5; }
+.plain-points b { color: var(--text); }
+.legal-summary { border: 1px solid var(--gold); }
+.legal-summary h2 { margin: 0; color: var(--gold); }
+.ai-box { padding: 12px 14px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; gap: 8px; }
+.ai-box h3 { margin: 0; font-size: 1rem; color: var(--gold); }
+.danger-card { border: 1px solid rgba(255, 120, 100, .45); }
+.danger-card h2, .danger-card h3 { margin: 0; }
+.btn.danger { background: #b3402e; color: #fff; border-color: #b3402e; }
+.btn.danger:disabled { opacity: .5; }
+.gate-actions .row-wrap { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
 
 /* Show one, keep the rest shelved: pull samples + put away leftovers */
 .shown-page { max-width: 900px; }
