@@ -103,6 +103,10 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.free_to_sell(uuid) from public, anon, authenticated;
 
+-- The sync (Edge Function, service role) reads and writes these.
+grant select, insert, update, delete on public.online_store_links, public.online_listings, public.online_orders to service_role;
+grant execute on function public.free_to_sell(uuid) to service_role;
+
 -- 6. Run the sync every 5 minutes. Run this part AFTER deploying the online-store-sync Edge Function
 --    (with "Verify JWT" OFF; it does nothing unless a link is enabled and returns no shop data).
 create extension if not exists pg_cron;
