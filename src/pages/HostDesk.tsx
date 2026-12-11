@@ -368,7 +368,7 @@ function FreeTeam() {
 }
 
 /** Until card checkout is wired, the Queen's team turns a seller's paid plan on (or back to Basic) by hand
- *  after she pays or starts her free trial. Uses set_shop_plan from supabase/027_novascan_plans.sql. */
+ *  after she pays or starts her free trial. Uses set_shop_plan from supabase/029_novascan_plans.sql. */
 function SetPlan() {
   const [email, setEmail] = useState('')
   const [plan, setPlan] = useState<PaidPlan | 'stream'>('gem')
@@ -378,7 +378,7 @@ function SetPlan() {
     setBusy(true); setMsg(null)
     const { data, error } = await supabase.rpc('set_shop_plan', { p_email: email.trim(), p_plan: plan })
     setBusy(false)
-    if (error) { setMsg({ ok: false, text: /set_shop_plan/.test(error.message) ? 'Ask Logan to run 027_novascan_plans.sql in Supabase first.' : error.message }); return }
+    if (error) { setMsg({ ok: false, text: /set_shop_plan/.test(error.message) ? 'Ask Logan to run 029_novascan_plans.sql in Supabase first.' : error.message }); return }
     if (!Number(data ?? 0)) { setMsg({ ok: false, text: 'No shop found for that email. Ask her to sign up and create her shop first.' }); return }
     setMsg({ ok: true, text: `Done! Her shop is on ${PLAN_NAMES[plan]} now. She may need to close and reopen the app.` }); setEmail('')
   }

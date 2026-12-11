@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want you to pay for what helps you sell, and not a penny more. Some of you only need to go live. Some of you need the bot tonight and the stock system next month. This lesson walks you through every plan so you can choose with a clear head and a happy budget.",
     signoff: "Start where you are. Use what you pay for, all the way. When your plan starts to feel too small for your shop, that's a good sign, and moving up is one tap away. I'm proud of you for running this like the business it is.",
   },
-  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/027_novascan_plans.sql'], updated: '2026-12-11',
+  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql'], updated: '2026-12-11',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Five plans, one ladder', kind: 'learn', title: 'A ladder, not a maze', nova: 'Let\'s find the step that fits you today.',

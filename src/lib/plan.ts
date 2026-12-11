@@ -6,7 +6,7 @@
      crown   = + everything else in the app (live prep, giveaways, orders, pick and pack, customers, money)
      empire  = + Dazzle University business courses (premium)
    'founder' = Dynamic Dazzle's own shop (LaVerne, the creator) and her team: every feature, free forever.
-   Only the platform owner (Supabase SQL editor) or the Queen's hosts (Host desk) can set it: supabase/020_founder_plan + 021 + 027.
+   Only the platform owner (Supabase SQL editor) or the Queen's hosts (Host desk) can set it: supabase/020_founder_plan + 021 + 029.
    null = a shop from before plans existed, which 020 turns into founder; until that update runs we treat it the same way. */
 export type Plan = 'stream' | 'bot' | 'gem' | 'crown' | 'empire' | 'founder'
 export type PaidPlan = 'bot' | 'gem' | 'crown' | 'empire'
