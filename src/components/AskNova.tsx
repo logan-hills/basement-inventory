@@ -14,6 +14,9 @@ import { useSession } from '../lib/session'
 const SEEN_KEY = 'askNovaSeen'
 const GUIDE_KEY = 'novaGuide'
 const HIDE_ON = [/^\/lessons\/./, /^\/on-air\//]
+// Screens where sellers fill in forms: Nova shrinks to a small button so Save and Add variation stay easy to hit.
+const FORM_ON = [/^\/intake/, /^\/item\//, /^\/receive\//, /^\/orders\/upload/, /^\/customers\/import/, /^\/order\//, /^\/settings/, /^\/profile/, /^\/bin\//]
+const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file]), textarea, select, [contenteditable="true"]'
 // Her brain (the lesson search) loads the first time someone opens Ask Nova, not with the app.
 const brain = () => import('../lib/novaBrain')
 const STARTERS = ['How do Live Numbers work?', 'How do I print tags?', 'How do I pack an order?', 'Where do I add tracking?', 'How do I set up my shelves?', 'How do I run a sale?']
@@ -53,6 +56,31 @@ export default function AskNova() {
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem(SEEN_KEY) === '1' } catch { return true } })
   const [guide, setGuideState] = useState<Guide | null>(loadGuide)
   const input = useRef<HTMLInputElement>(null)
+  // She steps aside while you type (phone keyboard or the Dazzle keyboard) and while the page scrolls,
+  // so a tap meant for Save or Add variation never lands on her.
+  const [typing, setTyping] = useState(false)
+  const [scrolling, setScrolling] = useState(false)
+
+  useEffect(() => {
+    let back = 0
+    const editing = (el: EventTarget | null) => el instanceof Element && el.matches(TYPING) && !el.closest('.sheet-panel .ask-nova')
+    const onIn = (e: FocusEvent) => { if (editing(e.target)) { clearTimeout(back); setTyping(true) } }
+    // Wait a beat after the keyboard closes: the page jumps back down and the next tap is meant for the form.
+    const onOut = () => { clearTimeout(back); back = window.setTimeout(() => setTyping(editing(document.activeElement)), 700) }
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => { clearTimeout(back); document.removeEventListener('focusin', onIn); document.removeEventListener('focusout', onOut) }
+  }, [])
+
+  useEffect(() => {
+    let still = 0
+    const onScroll = () => { setScrolling(true); clearTimeout(still); still = window.setTimeout(() => setScrolling(false), 450) }
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    return () => { clearTimeout(still); window.removeEventListener('scroll', onScroll, { capture: true }) }
+  }, [])
+
+  // A real tap only: a finger that slid (a scroll or drag) doesn't open her.
+  const press = useRef({ x: 0, y: 0, ok: false })
 
   const setGuide = (g: Guide | null) => { setGuideState(g); saveGuide(g) }
 
@@ -133,6 +161,7 @@ export default function AskNova() {
   }
 
   const academy = hasAcademy(shop?.plan) && !isTeam
+  const compact = FORM_ON.some(r => r.test(pathname))
   const first = guide && guide.i === 0 && guide.route && guide.steps[0].startsWith('Open ')
   return (
     <>
@@ -155,8 +184,17 @@ export default function AskNova() {
           </div>
         </section>
       )}
-      <button className={`ask-nova-fab no-print${seen ? '' : ' fresh'}`} onClick={show} aria-label="Ask Nova a question">
-        <Nova mood="wink" size={58} act={act} />
+      <button className={`ask-nova-fab no-print${seen ? '' : ' fresh'}${compact ? ' compact' : ''}${typing ? ' tucked' : ''}${scrolling ? ' quiet' : ''}`}
+        aria-label="Ask Nova a question" aria-hidden={typing || undefined} tabIndex={typing ? -1 : undefined}
+        onPointerDown={e => { press.current = { x: e.clientX, y: e.clientY, ok: !scrolling } }}
+        onPointerMove={e => { const p = press.current; if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) p.ok = false }}
+        onClick={e => {
+          // Keyboard and screen-reader presses have no pointer (detail 0) and always count.
+          if (e.detail !== 0 && !press.current.ok) return
+          press.current.ok = false
+          show()
+        }}>
+        <Nova mood="wink" size={compact ? 44 : 54} act={act} />
         <span className="ask-nova-pill">Ask Nova</span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Ask Nova">

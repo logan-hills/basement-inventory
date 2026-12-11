@@ -2889,13 +2889,26 @@ body { line-height: 1.5; }
 .nudge-pad .btn { min-height: 52px; font-size: 1rem; padding: 0 8px; }
 
 /* Ask Nova: she floats in the corner of every screen. */
-.ask-nova-fab { position: fixed; right: 22px; bottom: 22px; z-index: 40; display: flex; align-items: center; gap: 10px; flex-direction: row-reverse; padding: 0; border: 0; background: none; cursor: pointer; }
+.ask-nova-fab { position: fixed; right: 22px; bottom: 22px; z-index: 40; display: flex; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .25s var(--ease); }
+/* Only her round button counts as a tap. Her art may spill past it, and the "Ask Nova" label floats
+   beside her, but neither catches a finger, so nearby buttons like Save stay safe. */
+.ask-nova-fab .nova-stage, .ask-nova-fab .nova-stage .nv-hit > * { pointer-events: none !important; }
+.ask-nova-fab .ask-nova-pill { position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; pointer-events: none; }
+/* While the page scrolls she fades a little and ignores taps; while you type she steps aside. */
+.ask-nova-fab.quiet { opacity: .45; pointer-events: none; }
+.ask-nova-fab.tucked { opacity: 0; transform: translateX(140%); pointer-events: none; visibility: hidden; transition: opacity .15s, transform .2s var(--ease), visibility 0s .2s; }
+body:has(.typing-pad) .ask-nova-fab, body:has(.tp-show) .ask-nova-fab { opacity: 0; pointer-events: none; visibility: hidden; }
 .ask-nova-fab:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 999px; }
 .ask-nova-pill { padding: 7px 13px; border-radius: 999px; background: linear-gradient(135deg, #FFF1C1, #F2C14E 60%, #D69A2B); color: #2A1A0C; font-weight: 700; font-size: .9rem; box-shadow: 0 8px 22px rgba(0, 0, 0, .35); white-space: nowrap; }
 .ask-nova-fab:not(.fresh) .ask-nova-pill { opacity: 0; transform: translateX(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
 .ask-nova-fab:not(.fresh):hover .ask-nova-pill, .ask-nova-fab:not(.fresh):focus-visible .ask-nova-pill { opacity: 1; transform: none; }
 .ask-nova-fab.fresh .ask-nova-pill { animation: nova-hop .8s var(--ease) 3; }
-@media (max-width: 899px) { .ask-nova-fab { right: 14px; bottom: calc(96px + var(--safe-b)); } }
+@media (max-width: 899px) {
+  .ask-nova-fab { right: 10px; bottom: calc(96px + var(--safe-b)); }
+  /* On form screens (adding stock, editing an item, settings) she shrinks and sits lower, beside the tabs. */
+  .ask-nova-fab.compact { right: 8px; bottom: calc(88px + var(--safe-b)); }
+  .ask-nova-fab.compact .ask-nova-pill { display: none; }
+}
 .ask-nova-form { display: flex; gap: 8px; }
 .ask-nova-form .input { flex: 1; min-width: 0; font-size: 1.05rem; }
 .ask-nova-answers { display: grid; gap: 12px; }
