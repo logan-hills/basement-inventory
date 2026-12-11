@@ -49,7 +49,7 @@ export const TERMS: LegalDoc = {
     { b: 'Your shop is private.', t: 'Your stock, customers and orders are seen only by you and the team you add. Only your calendar name is shown to everyone.' },
     { b: 'You run your own sales and giveaways.', t: 'You are the seller. You handle your buyers, payments, shipping and prizes, and you follow Facebook\'s rules and the law.' },
   ],
-  intro: `These Terms are an agreement between you and ${COMPANY} ("we", "us"), which runs Dazzle Warehouse (the "App"). By creating an account or using the App you agree to these Terms and to our Privacy Policy, including section 9 about how we use artificial intelligence (AI). The short version above is there to help you; the full text below is what counts. If you do not agree, please do not use the App: you can choose "I don't agree" and leave, or delete your account in My profile. You must be at least 18 years old.`,
+  intro: `These Terms are an agreement between you and ${COMPANY} ("we", "us"), which runs NovaScan, formerly called Dazzle Warehouse (the "App"). By creating an account or using the App you agree to these Terms and to our Privacy Policy, including section 9 about how we use artificial intelligence (AI). The short version above is there to help you; the full text below is what counts. If you do not agree, please do not use the App: you can choose "I don't agree" and leave, or delete your account in My profile. You must be at least 18 years old.`,
   sections: [
     {
       h: '1. Accounts',
@@ -171,7 +171,7 @@ export const PRIVACY: LegalDoc = {
     ...AI_SUMMARY,
     { b: 'You are in charge.', t: 'Change what others see in My profile, ask for a copy of your data, or delete your account yourself.' },
   ],
-  intro: `This policy explains what ${COMPANY} collects in Dazzle Warehouse (the "App"), who can see it, and your choices.`,
+  intro: `This policy explains what ${COMPANY} collects in NovaScan, formerly called Dazzle Warehouse (the "App"), who can see it, and your choices.`,
   sections: [
     {
       h: 'What we collect',
