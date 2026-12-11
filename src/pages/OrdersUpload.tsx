@@ -9,6 +9,7 @@ import { feedbackOk } from '../lib/feedback'
 import { blankish, customerMissing, isBackup, joinName, nameParts, saveCustomerRow } from '../lib/customers'
 import { rowFingerprint, splitNew, type PriorLine } from '../lib/salesDedupe'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
+import { recomputeOrderTotal } from '../lib/orders'
 
 const FIELDS = [
   { key: 'order', label: 'Order / invoice #', hints: ['orderid', 'ordernumber', 'order', 'invoice', 'invoicenumber', 'orderno'] },
@@ -279,7 +280,6 @@ export default function OrdersUpload() {
         if (f.openOrder && f.openOrder.customer_id === cust.id) {
           // They already have an order from this live that isn't picked yet: the new sales go in the same box.
           order = f.openOrder
-          await supabase.from('orders').update({ total: Number(f.openOrder.total ?? 0) + total }).eq('id', order.id)
         } else {
           const { data: made, error: oErr } = await supabase.from('orders')
             .insert({ shop_id: shop.id, customer_id: cust.id, external_ref: d.ref || null, live_date: liveDate || null, total, upload_id: uploadId })
@@ -294,6 +294,8 @@ export default function OrdersUpload() {
           ...(hasKeys ? { sale_key: l.key } : {}),
         })))
         if (lErr) throw lErr
+        // The order's total (and so the live's sales in Reports) is worked out from all its lines, old and new.
+        await recomputeOrderTotal(order.id)
       }
       feedbackOk()
       setDone({ ids, lines: lineCount, needs: needCount, isNew: newCount, skipped, added })

@@ -140,3 +140,11 @@ export async function removeNotOnFile(orders: Order[]): Promise<number> {
   }
   return removed
 }
+
+/** Sets an order's total from its lines, so sales added later (replay claims, a re-upload) always add up exactly. */
+export async function recomputeOrderTotal(orderId: string) {
+  const { data } = await supabase.from('order_lines').select('qty,price').eq('order_id', orderId)
+  const total = Math.round(((data ?? []) as any[]).reduce((s, l) => s + Number(l.price ?? 0) * (l.qty || 0), 0) * 100) / 100
+  await supabase.from('orders').update({ total }).eq('id', orderId)
+  return total
+}

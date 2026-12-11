@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
+import { recomputeOrderTotal } from '../lib/orders'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
@@ -404,7 +405,6 @@ export default function LiveBot() {
         let order: { id: string }
         if (open?.[0]) {
           order = open[0]
-          await supabase.from('orders').update({ total: Number(open[0].total ?? 0) + total }).eq('id', order.id)
         } else {
           const { data: made, error: oErr } = await supabase.from('orders')
             .insert({ shop_id: shop.id, customer_id: cust.id, live_id: live.id, live_date: new Date(live.starts_at).toLocaleDateString('en-CA'), source: 'live_bot', total })
@@ -416,6 +416,8 @@ export default function LiveBot() {
         const { error: lErr } = await supabase.from('order_lines').insert(lines.map(l => ({ ...l, order_id: order.id })))
         if (lErr) throw lErr
         await supabase.from('live_claims').update({ order_id: order.id }).in('id', list.map(a => a.claim.id))
+        // Total from every line on the order, so replay sales add to the live's sales exactly once.
+        await recomputeOrderTotal(order.id)
       }
       feedbackOk()
       toast(`Created ${ids.length} order${ids.length === 1 ? '' : 's'}`, { kind: 'ok' })
