@@ -1,0 +1,45 @@
+name: Android app
+# Builds the Google Play upload file (.aab) for NovaScan, unsigned. The upload key is never in GitHub:
+# the .aab is signed afterwards with jarsigner using the key kept in the project's private files.
+# Run it from the Actions tab ("Run workflow") with the next version code.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Version code (must go up by 1 for every upload to Google Play)
+        required: true
+        default: '1'
+  push:
+    branches: ['claude/**']
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build release bundle (unsigned)
+        working-directory: android
+        env:
+          ANDROID_VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaScan-android
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
