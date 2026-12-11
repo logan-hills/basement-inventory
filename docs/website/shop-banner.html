@@ -123,3 +123,72 @@
   });
 })();
 </script>
+<script>
+/* One-tap "Add to cart" on every item in the shop grid (Logan 2026-12-11).
+   GoDaddy's own Quick View only shows on mouse hover, so phone shoppers never see it.
+   This adds a big gold button under each item. Tapping it opens GoDaddy's Quick View and presses its own
+   Add to Cart, so the real GoDaddy cart and checkout do all the work. Items with choices (size, colour)
+   stay open in Quick View so the shopper can pick first. */
+(function(){
+  var W; try{ W=window.top; W.document.body; }catch(e){ return; }
+  var D=W.document;
+  if(W.__ddQuickAdd) return; W.__ddQuickAdd=1;
+  var css=D.createElement('style');
+  css.textContent=
+    '.dd-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:10px 0 4px;padding:0 14px;border:0;border-radius:999px;'+
+    'background:linear-gradient(180deg,#F6DC8C,#E2BE5A);color:#1B1405;font:700 17px/1.2 "Source Sans Pro","Source Sans 3",system-ui,sans-serif;cursor:pointer;'+
+    'box-shadow:0 8px 22px -12px rgba(226,190,90,.9);transition:transform .15s,filter .15s}'+
+    '.dd-add:hover{transform:translateY(-2px);filter:brightness(1.05)}.dd-add:focus-visible{outline:3px solid #fff;outline-offset:2px}'+
+    '.dd-add[disabled]{opacity:.7;cursor:wait}.dd-add.ok{background:#1A9461;color:#fff}'+
+    '.dd-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:2147483000;background:#111;color:#F6F1E4;border:2px solid #E2BE5A;'+
+    'border-radius:999px;padding:14px 22px;font:600 18px/1.3 "Source Sans Pro",system-ui,sans-serif;box-shadow:0 14px 40px -14px #000;transition:.3s;display:flex;gap:14px;align-items:center}'+
+    '.dd-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}.dd-toast a{color:#E2BE5A;font-weight:700;text-decoration:underline;cursor:pointer}'+
+    '@media (prefers-reduced-motion:reduce){.dd-add,.dd-toast{transition:none}}';
+  D.head.appendChild(css);
+
+  function wait(test,ms){return new Promise(function(res){var t0=Date.now();(function loop(){var v=test();if(v||Date.now()-t0>ms)return res(v);setTimeout(loop,120)})()})}
+  function visible(e){return e&&e.offsetParent!==null}
+  var toast;
+  function say(msg){
+    if(!toast){toast=D.createElement('div');toast.className='dd-toast';toast.setAttribute('role','status');D.body.appendChild(toast)}
+    toast.innerHTML=msg; toast.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){toast.classList.remove('on')},4500);
+    var v=toast.querySelector('[data-cart]'); if(v) v.onclick=function(){var c=D.querySelector('[data-aid="CART_ICON_RENDER"]'); c=c&&(c.closest('a,button,[role=button]')||c); if(c)c.click()};
+  }
+  function closeModal(){
+    var x=[].slice.call(D.querySelectorAll('[data-aid*="CLOSE"],[aria-label="Close"],[data-ux="CloseIcon"]')).filter(visible)[0];
+    if(x){(x.closest('button,a,[role=button]')||x).click()}
+  }
+  async function add(btn,cell){
+    var qv=cell.querySelector('[data-aid^="PRODUCT_QUICK_VIEW_BUTTON"]');
+    var link=cell.querySelector('a[href*="/ols/products/"]');
+    if(!qv){ if(link) W.location.href=link.href; return; }
+    btn.disabled=true; btn.textContent='Adding…';
+    var target=qv.querySelector('p')||qv; target.click();
+    var addBtn=await wait(function(){var b=D.querySelector('button[data-aid="ADD_TO_CART"]');return visible(b)&&!/added/i.test(b.textContent)?b:null},6000);
+    var hasChoices=D.querySelector('[data-aid*="VARIANT"],[data-aid*="OPTION"] select, select[data-aid]');
+    if(!addBtn){ btn.disabled=false; btn.textContent='🛒 Add to cart'; if(link) W.location.href=link.href; return; }
+    if(hasChoices && visible(hasChoices)){ btn.disabled=false; btn.textContent='🛒 Add to cart'; return; } // let them pick a choice in Quick View
+    addBtn.click();
+    var done=await wait(function(){var b=D.querySelector('button[data-aid="ADD_TO_CART"]');return b&&/added/i.test(b.textContent)},6000);
+    closeModal();
+    btn.disabled=false;
+    if(done){ btn.classList.add('ok'); btn.textContent='✓ In your cart'; say('Added to your cart! <a data-cart>View cart &amp; check out</a>'); setTimeout(function(){btn.classList.remove('ok');btn.textContent='🛒 Add to cart'},3500); }
+    else { btn.textContent='🛒 Add to cart'; say('Hmm, that one didn\'t go in. Tap the item to open it.'); }
+  }
+  function decorate(){
+    [].forEach.call(D.querySelectorAll('[data-ux="GridCell"]'),function(cell){
+      if(cell.__ddAdd) return;
+      var price=cell.querySelector('[data-aid^="PRODUCT_PRICE_RENDERED"]'); var block=cell.querySelector('[productid]');
+      if(!price||!block) return;
+      cell.__ddAdd=1;
+      var b=D.createElement('button'); b.type='button'; b.className='dd-add'; b.textContent='🛒 Add to cart';
+      var name=(cell.querySelector('[data-aid^="PRODUCT_CARD_NAME_RENDERED"]')||{}).textContent||'this item';
+      b.setAttribute('aria-label','Add '+name.trim()+' to cart');
+      b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();add(b,cell)});
+      block.appendChild(b); // outside the product link, so it never opens the listing
+    });
+  }
+  decorate();
+  new W.MutationObserver(function(){clearTimeout(W.__ddAddT);W.__ddAddT=setTimeout(decorate,250)}).observe(D.body,{childList:true,subtree:true});
+})();
+</script>
