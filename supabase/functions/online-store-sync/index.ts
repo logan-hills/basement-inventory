@@ -1,0 +1,278 @@
+// Online shop sync: keeps the GoDaddy online store (dynamicdazzle.com) in step with NovaScan.
+// Founder shops only (see supabase/034_online_store.sql). Runs every 5 minutes from pg_cron and can be
+// poked by the app's "Sync now" button. Each run, for every ENABLED link:
+//
+//   1. Orders in:  new website orders become NovaScan orders (source 'online') with one line per piece,
+//                  so they land on the pick list and count against stock like live sales do.
+//   2. Stock out:  every variation switched to "Sell online" gets a product in the online store (made once,
+//                  SKU code = Live #), and its online stock is moved to NovaScan's free-to-sell count.
+//                  Switching "Sell online" off sets the online stock to 0.
+//
+// Deploy with "Verify JWT" OFF. The function returns only counts, never shop data.
+// Secrets (Edge Functions -> Secrets): GODADDY_PAT = a GoDaddy Personal Access Token with scopes
+//   commerce.product:read, commerce.product:write, commerce.order:read
+//          RESEND_API_KEY = a Resend API key (sends the 'new website order' email to the link's alert_email)
+// Never put either key in the repo.
+//
+// POST {}                    -> normal run (skipped if one ran in the last 60 seconds)
+// POST {"inspect": true}     -> reports the GoDaddy schema field names (for setup), no changes
+// POST {"dryRun": true}      -> works out what it would do, changes nothing
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+function envKey(legacy: string, modern: string) {
+  const v = Deno.env.get(legacy)
+  if (v) return v
+  try { const o = JSON.parse(Deno.env.get(modern) ?? '{}'); return (o.default ?? Object.values(o)[0]) as string } catch { return '' }
+}
+const SERVICE_KEY = envKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS')
+const PAT = Deno.env.get('GODADDY_PAT') ?? ''
+const API = 'https://api.godaddy.com'
+
+const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
+const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])
+
+/** "Pack and ship" email for one new website order. Best effort: a failed email never stops the sync. */
+async function emailOrder(to: string, o: { number: string; code: string; name: string; address: string; lines: { live: string | null; text: string; qty: number }[]; total: number }) {
+  if (!RESEND_KEY || !to) return false
+  const rows = o.lines.map(l => `<tr><td style="padding:6px 10px;font-weight:700">${l.live ? '#' + esc(l.live) : ''}</td><td style="padding:6px 10px">${esc(l.text)}</td><td style="padding:6px 10px;text-align:right">x${l.qty}</td></tr>`).join('')
+  const html = `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;background:#0B0B0C;color:#f5efe0;padding:28px;border-radius:14px">
+    <h1 style="color:#E2BE5A;font-size:24px;margin:0 0 6px">New website order to pack and ship</h1>
+    <p style="margin:0 0 16px">Website order #${esc(o.number)} &middot; box label <b>${esc(o.code)}</b></p>
+    <p style="margin:0 0 4px"><b>${esc(o.name)}</b></p><p style="margin:0 0 16px;color:#cfc6b0">${esc(o.address)}</p>
+    <table style="width:100%;border-collapse:collapse;background:#16161a;border-radius:10px">${rows}</table>
+    <p style="margin:16px 0 0">Total paid online: <b>$${o.total.toFixed(2)}</b></p>
+    <p style="margin:16px 0 0;color:#cfc6b0">It's already in Orders and on the pick list. Pick it, pack it, and ship it like a live order.</p>
+    <p style="margin:20px 0 0;color:#E2BE5A">Dynamic Dazzle: The Basement</p></div>`
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'Dynamic Dazzle <hello@dynamicdazzle.com>', to: [to], subject: `New website order #${o.number}: pack and ship`, html }),
+  }).catch(() => null)
+  return !!res?.ok
+}
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+type Link = { alert_email?: string | null; shop_id: string; store_id: string; location_id: string | null; channel_id: string | null; enabled: boolean; orders_since: string; last_run_at: string | null }
+
+/** One GraphQL call to a GoDaddy Commerce subgraph. Throws with GoDaddy's own message on errors. */
+async function gql(storeId: string, which: 'catalog' | 'orders', query: string, variables: Record<string, unknown> = {}) {
+  const url = which === 'catalog' ? `${API}/v2/commerce/stores/${storeId}/catalog-subgraph` : `${API}/v1/commerce/order-subgraph`
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${PAT}`, 'x-store-id': storeId, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || body.errors?.length) {
+    const e = body.errors?.[0]
+    throw new Error(`GoDaddy ${which} ${res.status}: ${e?.message ?? body.message ?? 'error'}${e?.extensions?.code ? ` (${e.extensions.code})` : ''}`)
+  }
+  return body.data
+}
+
+const money = (n: number) => ({ currencyCode: 'USD', value: Math.round(n * 100) }) // minor units: 1999 = $19.99
+
+/** Field names of a few GraphQL types, so setup can confirm the queries below match GoDaddy's schema. */
+async function inspect(storeId: string) {
+  const q = `query($n:String!){ __type(name:$n){ name fields{ name args{ name } type{ name kind ofType{ name kind ofType{ name } } } } inputFields{ name } } }`
+  const out: Record<string, unknown> = {}
+  for (const [which, names] of [['catalog', ['Query', 'Mutation', 'SKU', 'SKUGroup', 'Location', 'InventoryCount']], ['orders', ['Query', 'Order', 'LineItem', 'QueryOrdersConnection']]] as const) {
+    for (const n of names) {
+      try {
+        const d = await gql(storeId, which, q, { n })
+        out[`${which}.${n}`] = (d.__type?.fields ?? d.__type?.inputFields ?? []).map((f: any) => f.name + (f.args?.length ? `(${f.args.map((a: any) => a.name).join(',')})` : ''))
+      } catch (e) { out[`${which}.${n}`] = String(e) }
+    }
+  }
+  return out
+}
+
+/** Finds (and remembers) the store's inventory location and Online Store channel. */
+async function ensureIds(db: any, link: Link) {
+  if (!link.location_id) {
+    const d = await gql(link.store_id, 'catalog', `{ locations(first: 20) { edges { node { id name status } } } }`)
+    const nodes = (d.locations?.edges ?? []).map((e: any) => e.node)
+    const loc = nodes.find((n: any) => n.status === 'ACTIVE') ?? nodes[0]
+    if (!loc) throw new Error('The online store has no inventory location yet')
+    link.location_id = loc.id
+    await db.from('online_store_links').update({ location_id: loc.id }).eq('shop_id', link.shop_id)
+  }
+}
+
+type OrderNode = { id: string; number?: string; statuses?: { status: string }; createdAt?: string; lineItems?: any; customer?: any; shipping?: any; billing?: any }
+
+async function pullOrders(db: any, link: Link, dryRun: boolean, report: any) {
+  const { data: known } = await db.from('online_orders').select('external_id').eq('shop_id', link.shop_id)
+  const seen = new Set((known ?? []).map((r: any) => r.external_id))
+  const { data: listings } = await db.from('online_listings').select('variant_id, sku_id').eq('shop_id', link.shop_id)
+  const bySku = new Map((listings ?? []).filter((l: any) => l.sku_id).map((l: any) => [l.sku_id, l.variant_id]))
+  const since = new Date(link.orders_since).getTime()
+
+  let after: string | null = null
+  for (let page = 0; page < 20; page++) {
+    const d = await gql(link.store_id, 'orders', `query($after: ID) { orders(first: 50, after: $after) {
+      edges { node { id number createdAt statuses { status }
+        lineItems { id name quantity skuId status unitAmount { value currencyCode } }
+        customer { id email firstName lastName phone }
+        shipping { address { addressLine1 addressLine2 adminArea1 adminArea2 postalCode countryCode } }
+      } }
+      pageInfo { hasNextPage endCursor } } }`, { after })
+    const conn = d.orders
+    for (const { node } of (conn?.edges ?? []) as { node: OrderNode }[]) {
+      if (seen.has(node.id)) continue
+      const status = node.statuses?.status ?? ''
+      if (status === 'DRAFT') continue // not placed yet; look again next run
+      if (node.createdAt && new Date(node.createdAt).getTime() < since) continue
+      seen.add(node.id)
+      if (status === 'CANCELED') { if (!dryRun) await db.from('online_orders').insert({ shop_id: link.shop_id, external_id: node.id, number: node.number ?? null, status }); continue }
+      const items = Array.isArray(node.lineItems) ? node.lineItems : (node.lineItems?.edges ?? []).map((e: any) => e.node)
+      const lines = items.filter((li: any) => li.status !== 'CANCELED').map((li: any) => ({ li, variant: bySku.get(li.skuId) ?? null }))
+      report.ordersNew++
+      if (dryRun) continue
+
+      // Customer: reuse by email, else create.
+      let customerId: string | null = null
+      const c = node.customer, a = node.shipping?.address
+      const name = [c?.firstName, c?.lastName].filter(Boolean).join(' ') || c?.email || `Website order ${node.number ?? ''}`.trim()
+      if (c?.email) {
+        const { data: found } = await db.from('customers').select('id').eq('shop_id', link.shop_id).ilike('email', c.email).limit(1)
+        customerId = found?.[0]?.id ?? null
+      }
+      if (!customerId) {
+        const { data: made } = await db.from('customers').insert({
+          shop_id: link.shop_id, name, first_name: c?.firstName ?? null, last_name: c?.lastName ?? null, email: c?.email ?? null, phone: c?.phone ?? null,
+          address1: a?.addressLine1 ?? null, address2: a?.addressLine2 ?? null, city: a?.adminArea2 ?? null, state: a?.adminArea1 ?? null, zip: a?.postalCode ?? null, country: a?.countryCode ?? null,
+        }).select('id').single()
+        customerId = made?.id ?? null
+      }
+
+      const { data: vrows } = await db.from('variants').select('id, live_number, label, item:items(name)').in('id', lines.map((l: any) => l.variant).filter(Boolean))
+      const vmap = new Map((vrows ?? []).map((v: any) => [v.id, v]))
+      const total = lines.reduce((s: number, { li }: any) => s + (Number(li.unitAmount?.value ?? 0) / 100) * Number(li.quantity ?? 1), 0)
+      const { data: order, error } = await db.from('orders').insert({
+        shop_id: link.shop_id, customer_id: customerId, external_ref: `Website #${node.number ?? node.id}`, source: 'online', status: 'open',
+        live_date: (node.createdAt ?? new Date().toISOString()).slice(0, 10), total,
+      }).select('id, code').single()
+      if (error) throw new Error(`Could not save website order ${node.number}: ${error.message}`)
+      const rows = lines.map(({ li, variant }: any) => {
+        const v: any = variant ? vmap.get(variant) : null
+        return {
+          shop_id: link.shop_id, order_id: order.id, variant_id: variant, live_number: v?.live_number ?? null,
+          description: v ? `${v.item?.name ?? ''}${v.label && v.label !== 'Default' ? ` (${v.label})` : ''}` : (li.name ?? 'Website item'),
+          qty: Math.max(1, Number(li.quantity ?? 1)), price: Number(li.unitAmount?.value ?? 0) / 100,
+          sale_key: `web:${li.id}`,
+        }
+      })
+      if (rows.length) await db.from('order_lines').insert(rows)
+      await db.from('online_orders').insert({ shop_id: link.shop_id, external_id: node.id, number: node.number ?? null, order_id: order.id, status })
+      report.ordersAdded++
+      if (link.alert_email && await emailOrder(link.alert_email, {
+        number: String(node.number ?? ''), code: order.code, name,
+        address: [a?.addressLine1, a?.addressLine2, [a?.adminArea2, a?.adminArea1, a?.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+        lines: rows.map((r: any) => ({ live: r.live_number, text: r.description, qty: r.qty })), total,
+      })) report.emailsSent++
+      if (lines.some((l: any) => !l.variant)) report.ordersUnmatchedLines++
+    }
+    if (!conn?.pageInfo?.hasNextPage) break
+    after = conn.pageInfo.endCursor
+  }
+}
+
+async function availableOnline(link: Link, skuId: string) {
+  const d = await gql(link.store_id, 'catalog', `query($l:String!,$s:String!){ inventoryCount(locationId:$l, skuId:$s, type:"AVAILABLE"){ quantity } }`, { l: link.location_id, s: skuId })
+  return Number(d.inventoryCount?.quantity ?? 0)
+}
+
+async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
+  const { data: free } = await db.rpc('free_to_sell', { p_shop: link.shop_id })
+  const freeBy = new Map((free ?? []).map((r: any) => [r.variant_id, Number(r.free)]))
+  const { data: vars } = await db.from('variants')
+    .select('id, label, live_number, price, sale_price, upc, weight_lb, sell_online, item:items(name, description), photos:item_photos(path, sort)')
+    .eq('shop_id', link.shop_id)
+  const { data: listed } = await db.from('online_listings').select('*').eq('shop_id', link.shop_id)
+  const listing = new Map((listed ?? []).map((l: any) => [l.variant_id, l]))
+
+  for (const v of (vars ?? []) as any[]) {
+    const have = listing.get(v.id) as any
+    if (!v.sell_online && !have?.sku_id) continue
+    const want = v.sell_online ? (freeBy.get(v.id) ?? 0) : 0
+    const price = Number(v.price ?? 0)
+    try {
+      let skuId: string | null = have?.sku_id ?? null
+      if (!skuId) {
+        if (!(price > 0)) { report.skippedNoPrice++; continue }
+        report.created++
+        if (dryRun) continue
+        const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
+        const photo = (v.photos ?? []).sort((a: any, b: any) => a.sort - b.sort)[0]
+        let mediaObjects: any[] | undefined
+        if (photo) {
+          const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
+          if (signed?.signedUrl) mediaObjects = [{ type: 'IMAGE', url: signed.signedUrl, label: title, position: 0 }]
+        }
+        const d = await gql(link.store_id, 'catalog', `mutation($input: MutationCreateSkuGroupInput!){ createSkuGroup(input:$input){ id skus { edges { node { id code } } } } }`, {
+          input: {
+            label: title, name: title, type: 'PHYSICAL', status: 'ACTIVE', description: v.item?.description ?? undefined,
+            ...(link.channel_id ? { channels: [{ channelId: link.channel_id }] } : {}),
+            ...(mediaObjects ? { mediaObjects } : {}),
+            references: [{ origin: 'novascan', value: v.id }],
+            skus: [{
+              label: title, code: v.live_number, status: 'ACTIVE', prices: [{ value: money(price) }],
+              ...(v.upc ? { upcCode: v.upc } : {}), ...(v.weight_lb ? { weight: Number(v.weight_lb), unitOfWeight: 'LB' } : {}),
+              references: [{ origin: 'novascan', value: v.id }],
+            }],
+          },
+        })
+        const g = d.createSkuGroup
+        skuId = g?.skus?.edges?.[0]?.node?.id ?? null
+        await db.from('online_listings').upsert({ variant_id: v.id, shop_id: link.shop_id, sku_group_id: g?.id ?? null, sku_id: skuId, last_price: price, last_error: skuId ? null : 'No SKU id came back' })
+        if (!skuId) continue
+      }
+      const now = await availableOnline(link, skuId)
+      const delta = want - now
+      if (delta !== 0) {
+        report.stockMoves++
+        if (!dryRun) await gql(link.store_id, 'catalog', `mutation($input: MutationAdjustInventoryInput!){ adjustInventory(input:$input){ id delta } }`, {
+          input: { skuId, locationId: link.location_id, delta, reasonName: 'NovaScan sync', references: [{ origin: 'novascan', value: v.id }] },
+        })
+      }
+      if (!dryRun) await db.from('online_listings').update({ last_qty: want, last_synced_at: new Date().toISOString(), last_error: null }).eq('variant_id', v.id)
+    } catch (e) {
+      report.errors.push(`Live # ${v.live_number}: ${String((e as Error).message ?? e)}`.slice(0, 300))
+      if (!dryRun) await db.from('online_listings').upsert({ variant_id: v.id, shop_id: link.shop_id, last_error: String((e as Error).message ?? e).slice(0, 500) })
+    }
+  }
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  const body = await req.json().catch(() => ({}))
+  const dryRun = !!body.dryRun
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
+  if (!PAT) return json({ ok: false, error: 'GODADDY_PAT secret is not set yet' })
+
+  const { data: links } = await db.from('online_store_links').select('*')
+  if (body.inspect) {
+    const first = (links ?? [])[0] as Link | undefined
+    return json(first ? { ok: true, schema: await inspect(first.store_id) } : { ok: false, error: 'No store linked' })
+  }
+
+  const results: any[] = []
+  for (const link of (links ?? []) as Link[]) {
+    if (!link.enabled && !dryRun) continue
+    if (!dryRun && link.last_run_at && Date.now() - new Date(link.last_run_at).getTime() < 60_000) { results.push({ skipped: 'ran under a minute ago' }); continue }
+    const report = { emailsSent: 0, ordersNew: 0, ordersAdded: 0, ordersUnmatchedLines: 0, created: 0, stockMoves: 0, skippedNoPrice: 0, errors: [] as string[], dryRun }
+    if (!dryRun) await db.from('online_store_links').update({ last_run_at: new Date().toISOString() }).eq('shop_id', link.shop_id)
+    try {
+      await ensureIds(db, link)
+      await pullOrders(db, link, dryRun, report) // orders first, so stock sent out already counts them
+      await pushStock(db, link, dryRun, report)
+      if (!dryRun) await db.from('online_store_links').update({ last_ok_at: new Date().toISOString(), last_error: report.errors[0] ?? null, last_report: report }).eq('shop_id', link.shop_id)
+    } catch (e) {
+      report.errors.push(String((e as Error).message ?? e).slice(0, 500))
+      if (!dryRun) await db.from('online_store_links').update({ last_error: report.errors.at(-1), last_report: report }).eq('shop_id', link.shop_id)
+    }
+    results.push(report)
+  }
+  return json({ ok: true, results })
+})

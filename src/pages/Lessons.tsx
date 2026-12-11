@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { Ring } from '../components/Charts'
-import { LESSONS as ALL_LESSONS, COURSES as ALL_COURSES, NOVA_PRESENTS, lessonById, TRACKS, SCHOOLS, TRACK_TONE, INTERACTIVE, lessonMinutes, lessonTone, type Track, type Lesson } from '../lessons'
+import { LESSONS as ALL_LESSONS, COURSES as ALL_COURSES, FOUNDER_LESSONS, NOVA_PRESENTS, lessonById, TRACKS, SCHOOLS, TRACK_TONE, INTERACTIVE, lessonMinutes, lessonTone, type Track, type Lesson } from '../lessons'
 import { ASOF, STATE_SALES_TAX, OTHER_STATES, OFFICIAL_LINKS, TAX_DATES, IRS_NUMBERS, NOT_ADVICE } from '../lessons/resources'
 import { useLessonProgress } from '../lib/lessonProgress'
 import { useSession } from '../lib/session'
@@ -77,7 +77,7 @@ export default function Lessons() {
   // Orientation (every app lesson, live classes, certificates, Resource desk) is open on every plan;
   // only the business courses come with Empire (Logan, 2026-12-11).
   const courses = hasCourses(shop?.plan)
-  const LESSONS = ALL_LESSONS
+  const LESSONS = shop?.plan === 'founder' ? [...ALL_LESSONS, ...FOUNDER_LESSONS] : ALL_LESSONS
   const COURSES = courses ? ALL_COURSES : []
   const [params, setParams] = useSearchParams()
   const tab = (TABS.find(x => x.id === params.get('tab'))?.id ?? 'home') as Tab
