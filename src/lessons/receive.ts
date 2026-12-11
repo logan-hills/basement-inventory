@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
   },
-  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-10',
+  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Items, variations, tags', kind: 'learn', title: 'Three words to know', nova: 'Get this part right and everything else in the app just works.',
       text: 'An item is the product (a gold hoop set). A variation is a size or color, and gets a 4-digit Live Number buyers type in comments. Every single piece gets its own tag, like 4821-003.',
@@ -44,7 +44,7 @@ const lesson: Lesson = {
         { title: 'Brand and Category', detail: 'Brand if it has one you\'d mention on live. Category from your list (you can change the list in Settings).' },
         { title: 'Put in bin (optional)', detail: 'If you already know where it\'s going, pick the bin. Named bins show their name too, like BIN-004 · Shoe rack. Otherwise leave No bin yet and scan it into a bin when you put it away.' },
         { title: 'Tags, Notes and More details', detail: 'Tags are your own labels, like "church" or "plus size". Notes are for measurements and flaws. More details holds condition, color, material, season, supplier and the date you bought it.' },
-        { title: 'Photos', detail: 'Snap the whole piece, a close-up and any flaw. Each variation also gets its own photo box.' },
+        { title: 'Photos', detail: 'Tap 📷 Take photo for the camera, or 🖼️ From my photos for pictures you already took. They show right away and save with the item when you tap Save. Each variation also gets its own photo box.' },
         { title: 'Variations', detail: 'One row per size or color: the Variation name, Price, Cost (what you paid) and Qty (how many pieces you have; each one gets its own tag). + Add variation adds a row with the last price and cost already filled in.', example: 'Black: $28, cost $9, qty 2. Emerald: $28, cost $9, qty 1.' },
         { title: 'Live # (optional)', detail: 'Under each variation is a Live # box. Leave it empty and the app picks a random free number. If you already gave this piece a number, type it in. A green check means it\'s free; a red note tells you which item already has it.', example: 'Leave it empty for new stock. Type 2447 for the bag you already showed on Facebook as #2447.' },
         { title: 'Save, or Save and print', detail: 'Two big buttons: green Save just saves and takes you back to Stock. Save and print 3 tags saves and opens printing.' },
