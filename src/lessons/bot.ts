@@ -12,6 +12,7 @@ const lesson: Lesson = {
     'Turn claims into orders and get paid fast',
   ],
   route: { to: '/calendar', label: 'Open a live, then Comment bot' },
+  needs: 'bot',
   queen: {
     welcome: "The comment bot is like having an assistant who never blinks. While you sell, it writes down every claim. Let's teach it, and your buyers, how to work together.",
     signoff: "Teach claiming at the start of every live, keep your claim rules simple, and run a practice live first. Then let the bot do the writing while you do the selling.",
