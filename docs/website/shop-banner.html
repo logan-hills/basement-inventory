@@ -40,6 +40,16 @@
   .ddb .live{text-align:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:16px;font-size:18px;color:var(--muted)}
   .ddb .dot{width:12px;height:12px;border-radius:50%;background:#E0493A;box-shadow:0 0 0 0 rgba(224,73,58,.7);animation:ddb-pulse 1.8s infinite}
   .ddb .live a{color:var(--gold-hi);font-weight:700}
+  .ddb .cats{margin:16px 0 0;text-align:center}
+  .ddb .cats .lbl{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:22px;margin:0 0 10px}
+  .ddb .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .ddb .chips a{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:999px;border:2px solid var(--gold);color:var(--gold);
+       font-weight:700;font-size:19px;text-decoration:none;background:#0D0D0D;transition:background .2s,color .2s,transform .2s}
+  .ddb .chips a:hover{transform:translateY(-2px);background:#1d1a10}
+  .ddb .chips a[aria-current=page]{background:var(--gold);color:#1B1405}
+  .ddb.compact .stage,.ddb.compact .ticker,.ddb.compact .how,.ddb.compact .live{display:none}
+  .ddb.compact .cats{margin-top:4px}
+  @media (max-width:600px){.ddb .chips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:6px;-webkit-overflow-scrolling:touch}.ddb .chips a{flex:none;min-height:48px;font-size:17px;padding:0 16px}.ddb .cats .lbl{font-size:19px}}
   @keyframes ddb-shine{to{background-position:-220% 0}}
   @keyframes ddb-sweep{0%,100%{background-position:100% 0}50%{background-position:0 0}}
   @keyframes ddb-bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
@@ -65,6 +75,19 @@
     </div>
   </div>
 
+
+  <div class="cats">
+    <div class="lbl" id="ddb-lbl">Shop by category</div>
+    <nav class="chips" aria-label="Shop by category">
+      <a href="/shop" data-cat="">✨ All</a>
+      <a href="/shop/ols/categories/jewelry" data-cat="jewelry">💎 Jewelry</a>
+      <a href="/shop/ols/categories/handbag" data-cat="handbag">👜 Handbags</a>
+      <a href="/shop/ols/categories/makeup" data-cat="makeup">💄 Makeup</a>
+      <a href="/shop/ols/categories/perfumes" data-cat="perfumes">🌸 Perfumes</a>
+      <a href="/shop/ols/categories/kids-toys" data-cat="kids-toys">🧸 Kids Toys</a>
+      <a href="/shop/ols/categories/auto" data-cat="auto">🚗 Auto</a>
+    </nav>
+  </div>
   <div class="ticker" aria-hidden="true"><div class="row" id="ddb-row">
     <span>New pieces added after every live</span><span>Packed with love in Allentown, PA</span><span>Tap any piece for photos and details</span><span>Limited stock: when it's gone, it's gone</span><span>Deals, Good Vibes, Amazing People</span>
   </div></div>
@@ -79,6 +102,11 @@
 </div>
 <script>
 (function(){
+  // category chips: open in the main window, mark the current one, and shrink the banner on category/product pages
+  var path='/shop'; try{ path=window.top.location.pathname.replace(/\/$/,''); }catch(e){}
+  var m=path.match(/\/categories\/([^\/]+)/), cur=m?m[1]:(path==='/shop'?'':null);
+  [].forEach.call(document.querySelectorAll('.ddb .chips a'),function(a){ a.target='_top'; if(cur!==null && a.getAttribute('data-cat')===cur){ a.setAttribute('aria-current','page'); } });
+  if(path!=='/shop'){ document.querySelector('.ddb').classList.add('compact'); if(m){ var on=document.querySelector('.ddb .chips a[aria-current]'); document.getElementById('ddb-lbl').textContent= on? 'Now showing: '+on.textContent.replace(/^\S+\s/,'') : 'Shop by category'; } }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var row = document.getElementById('ddb-row'); row.innerHTML += row.innerHTML; // seamless loop
   var stage = document.getElementById('ddb-stage');
