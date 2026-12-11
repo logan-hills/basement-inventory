@@ -1,0 +1,129 @@
+<!-- VIP Blacq Access members page section for dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML).
+     Members-only page (GoDaddy private page). Dynamic Dazzle branding only. Coupon wording matches the program terms on the site. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .ddv{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald:#1A9461;--emerald-hi:#22B074;--card:#111;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       background:#000;color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;max-width:1100px;margin:0 auto;padding:10px 14px 28px;box-sizing:border-box}
+  .ddv *{box-sizing:border-box}
+  .ddv .top{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+  .ddv .eyebrow{letter-spacing:5px;font-weight:700;color:var(--emerald-hi);font-size:15px;text-transform:uppercase}
+  .ddv h2{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(30px,4.6vw,48px);line-height:1.1;margin:6px 0 12px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold) 30%,#FFF3C8 48%,var(--gold) 62%,var(--gold-lo));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ddv-shine 6s linear infinite}
+  .ddv h3{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:28px;margin:0 0 6px;text-align:center}
+  .ddv .lead{font-size:21px;margin:0 0 18px}
+  .ddv .btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 28px;border-radius:16px;font-weight:700;font-size:20px;text-decoration:none;background:var(--gold);color:#1B1405;transition:transform .2s,background .2s}
+  .ddv .btn:hover{background:var(--gold-hi);transform:translateY(-2px)}
+
+  /* the members card */
+  .ddv .stage{perspective:1100px;display:flex;justify-content:center}
+  .ddv .mcard{position:relative;width:min(440px,100%);aspect-ratio:1.586;border-radius:24px;padding:24px 26px;color:var(--gold);
+       background:radial-gradient(120% 90% at 0% 0%,#2a2414 0%,#0b0b0b 55%),#0b0b0b;border:1.5px solid rgba(226,190,90,.65);
+       box-shadow:0 30px 70px -25px rgba(226,190,90,.55),inset 0 0 0 1px rgba(255,255,255,.04);transform-style:preserve-3d;transition:transform .2s ease-out;animation:ddv-float 6s ease-in-out infinite;overflow:hidden}
+  .ddv .mcard::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,243,200,.22) 48%,transparent 60%);background-size:260% 100%;animation:ddv-sweep 5s ease-in-out infinite;pointer-events:none}
+  .ddv .mcard .row{display:flex;justify-content:space-between;align-items:flex-start}
+  .ddv .mcard .brand{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:2px;font-size:15px;color:var(--muted)}
+  .ddv .mcard .crown{font-size:30px}
+  .ddv .mcard .name{position:absolute;left:26px;bottom:58px;font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(26px,4vw,36px);letter-spacing:4px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold),#FFF3C8,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ddv .mcard .sub{position:absolute;left:26px;bottom:26px;font-size:15px;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+  .ddv .mcard .chip{width:50px;height:38px;border-radius:8px;margin-top:14px;background:linear-gradient(135deg,#f6dc8c,#a9852e);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+
+  .ddv section{margin-top:40px}
+  .ddv .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+  .ddv .perk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;transition:transform .25s,border-color .25s;opacity:0;translate:0 18px}
+  .ddv .perk.in{opacity:1;translate:0 0;transition:opacity .6s,translate .6s,transform .25s,border-color .25s}
+  .ddv .perk:hover{transform:translateY(-4px);border-color:var(--gold)}
+  .ddv .perk .ic{font-size:32px}
+  .ddv .perk b{display:block;font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:21px;margin:4px 0}
+  .ddv .perk p{margin:0;color:var(--muted);font-size:18px}
+
+  .ddv .hint{text-align:center;color:var(--muted);font-size:17px;margin:0 0 14px}
+  .ddv .coupons{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .ddv .flip{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;perspective:900px;min-height:200px;text-align:center}
+  .ddv .flip .in{position:relative;display:block;width:100%;height:100%;min-height:200px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+  .ddv .flip[aria-pressed=true] .in{transform:rotateY(180deg)}
+  .ddv .face{position:absolute;inset:0;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .ddv .front{background:repeating-linear-gradient(45deg,#121212 0 12px,#161616 12px 24px);border:2px dashed var(--gold)}
+  .ddv .front .big{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:40px;color:var(--gold);line-height:1}
+  .ddv .front .sm{margin-top:8px;color:var(--muted);font-size:17px}
+  .ddv .back{transform:rotateY(180deg);background:linear-gradient(160deg,#1d1a10,#0d0d0d);border:2px solid var(--gold);font-size:18px}
+  .ddv .back b{color:var(--gold);font-family:Cinzel,Georgia,serif;font-size:20px;display:block;margin-bottom:6px}
+  .ddv .fine{text-align:center;color:var(--muted);font-size:16px;margin-top:14px}
+
+  .ddv .cta{margin-top:40px;text-align:center;border:1px solid var(--line);border-radius:22px;padding:30px 18px;background:radial-gradient(70% 120% at 50% 0%,rgba(26,148,97,.22),transparent 70%),#0a0a0a}
+  .ddv .cta p{margin:0 auto 18px;max-width:640px}
+
+  @keyframes ddv-shine{to{background-position:-220% 0}}
+  @keyframes ddv-sweep{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+  @keyframes ddv-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+  @media (max-width:760px){.ddv .top{grid-template-columns:1fr;text-align:center}.ddv{padding:6px 8px 20px}}
+  @media (prefers-reduced-motion:reduce){.ddv *,.ddv *::after{animation:none!important;transition:none!important}.ddv .perk{opacity:1;translate:none}}
+</style>
+<div class="ddv">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Members lounge</div>
+      <h2>Welcome to Blacq Access</h2>
+      <p class="lead">You're one of our top shoppers, and this is your private corner of The Basement. First looks, members-only coupons and a few surprises, just for you.</p>
+      <a class="btn" href="https://dynamicdazzle.com/shop" target="_top">Shop the newest arrivals</a>
+    </div>
+    <div class="stage"><div class="mcard" id="ddv-card" aria-label="Blacq Access membership card">
+      <div class="row"><span class="brand">DYNAMIC DAZZLE<br>THE BASEMENT</span><span class="crown">👑</span></div>
+      <div class="chip" aria-hidden="true"></div>
+      <div class="name">BLACQ ACCESS</div>
+      <div class="sub">Luxury Pass · Member</div>
+    </div></div>
+  </div>
+
+  <section>
+    <h3>Your member perks</h3>
+    <div class="perks">
+      <div class="perk"><div class="ic">⏰</div><b>First access</b><p>See the season's hottest arrivals before they're released to the public.</p></div>
+      <div class="perk"><div class="ic">💎</div><b>Emerging brands</b><p>Be first to discover new names and exclusive releases from around the world.</p></div>
+      <div class="perk"><div class="ic">🧪</div><b>Product testing</b><p>Get picked to try select products and share what you think.</p></div>
+      <div class="perk"><div class="ic">🎟️</div><b>Quarterly coupons</b><p>A members-only coupon every quarter. Tap the cards below to see them.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Quarterly VIP coupons</h3>
+    <p class="hint">Tap a card to flip it</p>
+    <div class="coupons">
+      <button class="flip" type="button" aria-pressed="false"><span class="in">
+        <span class="face front"><span class="big">$25 OFF</span><span class="sm">when you spend $100</span></span>
+        <span class="face back"><b>Big haul?</b>Spend $100 or more and take $25 off your order.</span></span></button>
+      <button class="flip" type="button" aria-pressed="false"><span class="in">
+        <span class="face front"><span class="big">$15 OFF</span><span class="sm">when you spend $50</span></span>
+        <span class="face back"><b>Treat yourself</b>Spend $50 or more and take $15 off your order.</span></span></button>
+      <button class="flip" type="button" aria-pressed="false"><span class="in">
+        <span class="face front"><span class="big">50% OFF</span><span class="sm">one item</span></span>
+        <span class="face back"><b>Half off</b>Take 50% off one item. It's automatically your lowest-priced item.</span></span></button>
+    </div>
+    <p class="fine">Excludes purses, makeup, electronics, appliances and other select items.</p>
+  </section>
+
+  <div class="cta">
+    <h3>Thank you for shopping with us</h3>
+    <p>Blacq Access is our thank-you to the shoppers who keep The Basement dazzling. Keep an eye on our lives for members-first drops.</p>
+    <a class="btn" href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Catch us live</a>
+  </div>
+</div>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  [].forEach.call(document.querySelectorAll('.ddv .flip'),function(b){ b.addEventListener('click',function(){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')==='true'?'false':'true'); }); });
+  var perks=[].slice.call(document.querySelectorAll('.ddv .perk'));
+  function show(){ perks.forEach(function(p,k){ setTimeout(function(){p.classList.add('in')},k*150); }); }
+  if('IntersectionObserver' in window && !reduce){ var io=new IntersectionObserver(function(es){ if(es.some(function(e){return e.isIntersecting})){show();io.disconnect();} },{threshold:.15}); io.observe(perks[0]); setTimeout(show,5000); } else show();
+  var card=document.getElementById('ddv-card');
+  if(!reduce && matchMedia('(hover: hover)').matches){
+    card.addEventListener('mousemove',function(e){ var r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+      card.style.transform='rotateY('+(x*18)+'deg) rotateX('+(-y*14)+'deg)'; });
+    card.addEventListener('mouseleave',function(){ card.style.transform=''; });
+  }
+  // gentle auto-flip of the first coupon once, so people see the cards move
+  if(!reduce){ var f=document.querySelector('.ddv .flip'); setTimeout(function(){ f.setAttribute('aria-pressed','true'); setTimeout(function(){ f.setAttribute('aria-pressed','false'); },1800); },2500); }
+})();
+</script>
