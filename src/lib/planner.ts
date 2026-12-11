@@ -16,7 +16,7 @@ export type Plan = {
   extra?: { phase: Phase; text: string }[]
   poster?: Partial<Poster>
   /** Get ready steps the seller has finished (see lib/ready.ts). */
-  ready?: Partial<Record<'theme' | 'prices' | 'poster' | 'bot', boolean>>
+  ready?: Partial<Record<'theme' | 'prices' | 'poster' | 'bot' | 'pull', boolean>>
   /** Which bot she loaded last time: 'loyal', 'csv' or 'dazzle'. */
   botKind?: 'loyal' | 'csv' | 'dazzle'
 }

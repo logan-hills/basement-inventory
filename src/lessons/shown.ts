@@ -1,0 +1,150 @@
+import type { Lesson } from './types'
+
+const lesson: Lesson = {
+  id: 'shown', title: 'Show one, keep the rest shelved', track: 'Sell', icon: 'scan',
+  why: 'Pulling one sample per Live # (and putting the leftovers back by scanning) keeps your shelves organized, your packing fast and your counts true.',
+  outcomes: [
+    'Explain why you pull only one piece of each Live # for a live',
+    'Pull one sample of each number with the Pull one of each step',
+    'Set up and use a shown box so samples never get lost',
+    'Pack every order from the shelf, with the sample going last',
+    'Put away leftovers: scan the piece, read its bin, scan the bin to confirm',
+    'Handle the tricky ones: wrong bins, no bin on file, free #100 items and pieces pulled by hand',
+  ],
+  route: { to: '/leftovers', label: 'Put away leftovers' },
+  queen: {
+    welcome: "Here's a habit that changes everything: you don't need the whole shelf on your table to sell it. Show one beautiful piece, keep the rest put away, and your basement stays calm before, during and after the live.",
+    signoff: "One sample per number, a shown box that empties every night, and every leftover scanned back home. Do that and you'll never dig through a mountain of product again. Organized is how we grow.",
+  },
+  covers: ['src/pages/ShownPieces.tsx', 'src/lib/shown.ts', 'src/lib/ready.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-11',
+  slides: [
+    // ---------- Module 1 ----------
+    { chapter: 'Module 1 · Why only one', kind: 'learn', title: 'You sell the number, not the pile', nova: 'One on camera, the rest on the shelf. That\'s the whole secret.',
+      text: 'On a live, buyers claim a Live #, not a particular piece. When you hold up the gold hoops and say "number 2447, twenty dollars", every buyer who comments 2447 is buying the same thing. So you don\'t need all six pairs on your table. You need one pair to show, up close, front and back. The other five can stay right where they are, in their bin, tagged and counted. That one piece is your sample. It\'s the one the camera sees. Everyone else\'s pair comes off the shelf later, when you pack.',
+      term: { word: 'Sample (the shown piece)', meaning: 'The ONE piece of a Live # that you take off the shelf to show on camera. Every other piece of that number stays in its bin until it\'s packed for a buyer.' } },
+    { kind: 'learn', title: 'What happens when you pull everything', text: 'A lot of sellers start out pulling every piece for the live: all six hoops, all twelve scrunchies, all four bags. It feels prepared. But after the live, you\'re standing in front of a table piled high, with sold pieces and unsold pieces all mixed together, and no idea which bin half of them came from. Packing turns into a treasure hunt. Leftovers get shoved into whatever tote is closest. A week later the app says BIN-004 has six hoops and the bin has two. Pulling one of each fixes all of that before it starts.',
+      visual: { type: 'compare', style: 'beforeafter', caption: 'Same live, same sales. Very different night.', left: { title: 'Pull everything', items: ['A table piled with every piece', 'Sold and unsold mixed together', 'Leftovers land in the nearest tote', 'Bins drift away from the app'] }, right: { title: 'Pull one of each', items: ['One sample per number on the table', 'Buyers\' pieces still safe on the shelf', 'A handful of leftovers to scan back', 'Shelves and app agree every night'] } },
+      queen: "Your table is a stage, not a storage unit. Give each piece its moment, then let the shelf do the holding." },
+    { kind: 'learn', title: 'The whole idea in one picture', text: 'Every live follows the same loop. Before the live, you pull one sample of each Live # into your shown box. During the live, you show each sample. After the live, you pack every order from the shelf. Last, the samples that didn\'t sell go back to the exact bin they came from. The app tracks each step, so it always knows where every piece is.',
+      visual: { type: 'flow', caption: 'The shown-box loop. It starts and ends with an empty box.', steps: [
+        { label: 'Pull one of each', note: 'one tag per Live #' },
+        { label: 'Show it on live', note: 'from the shown box' },
+        { label: 'Pack from the shelf', note: 'buyers\' pieces' },
+        { label: 'Put away leftovers', note: 'scan piece, scan bin' },
+        { label: 'Shown box empty', note: 'ready for next time' },
+      ] } },
+    { kind: 'learn', title: 'Why this is how warehouses do it', text: 'Big warehouses have a simple rule: product only moves when it has a reason to move, and every move gets scanned. The fewer times a piece is handled, the fewer chances it has to be damaged, lost or put in the wrong place. Pulling one sample instead of a whole stack cuts the number of pieces you touch for a live by a lot. Picture a live with 40 numbers and about 5 pieces each. Pull everything and you handle 200 pieces before you even go live, then again after. Pull one of each and you handle 40, and only the leftovers come back.',
+      visual: { type: 'bars', caption: 'Pieces handled before the live, 40 numbers with about 5 each.', bars: [
+        { label: 'Pull everything', value: 200 },
+        { label: 'Pull one of each', value: 40, hl: true },
+      ] },
+      tip: 'Less handling means fewer scuffs, fewer tangled necklaces and fewer "where did that go?" moments.' },
+    { kind: 'quiz', q: 'Five buyers claim #2447 on your live. How many pairs of #2447 did you need on your table?', options: ['Five, one for each buyer', 'One, the sample you showed', 'All of them, just in case'], answer: 1, why: 'Buyers claim the number. One sample shows them what they\'re getting; their pairs come off the shelf when you pack.' },
+    { kind: 'recap', title: 'Module 1 key takeaways', points: [
+      'Buyers claim a Live #, so you only need one piece of each number to show.',
+      'Pulling everything piles up your table and scrambles your bins.',
+      'The loop: pull one, show it, pack from the shelf, put leftovers away.',
+      'Fewer pieces handled means less damage and fewer lost pieces.',
+    ] },
+
+    // ---------- Module 2 ----------
+    { chapter: 'Module 2 · Before the live: pull one of each', kind: 'learn', title: 'Set up your shown box', nova: 'Grab a box. Any box. It\'s about to become your best helper.',
+      text: 'Pick one container that will hold your samples: a shallow tote, a basket, a big shoebox, a rolling cart. Write SHOWN on it in marker so nobody mistakes it for a buyer\'s box. This is where every sample lives from the moment you pull it until it sells or goes home to its bin. The app has a matching spot called your shown box. You don\'t have to set it up: the first time you pull a sample, the app makes it for you. It never shows up as a bin in Warehouse or Bin audit, because it isn\'t a home. It\'s a waiting room.',
+      term: { word: 'Shown box', meaning: 'The one box where live samples wait. In the app it\'s a special spot (code SHOWN), not a bin. A piece in the shown box still counts as in stock, and the app remembers which bin it came from.' },
+      queen: "Keep your shown box right next to your live table. If a sample isn't on camera, it's in the box. That's the rule." },
+    { kind: 'howto', title: 'Pull one of each, step by step', text: 'This is step 6 of your Get ready steps. Plan on about one minute for every five numbers.',
+      steps: [
+        { title: 'Open the step', detail: 'Lives, Get ready, tap your live. Step 6, Pull one of each, has a big button. You can also open the live\'s page and tap Pull one of each.', screen: { title: 'Get ready · Holiday Glam Night', rows: ['✓ 5. Load your comment bot', '6 Pull one of each · Next up', '7 Final checklist'], buttons: ['Pull one of each'], highlight: 'Pull one of each' } },
+        { title: 'Read the list from the top', detail: 'Every Live # on tonight\'s list shows with the bin to pull from, sorted in bin order so you make one trip around your shelves.', example: '#2447 Gold hoop earrings · Pull 1 from BIN-004 · 6 on the shelf.' },
+        { title: 'Take ONE piece out of the bin', detail: 'Just one. Leave the rest exactly where they are.' },
+        { title: 'Scan its tag', detail: 'A big green Pulled #2447 answer says: Leave the other 5 in BIN-004. Set this one in your shown box. The line ticks green, and the counter at the top climbs.', example: 'Pulled #2447 · Leave the other 5 in BIN-004.' },
+        { title: 'Drop it in the shown box', detail: 'Into the SHOWN box it goes, then on to the next line.' },
+        { title: 'Finish the list', detail: 'When every number has its sample, a green Every number has its sample note shows, and step 6 ticks itself on your Get ready page.' },
+      ],
+      tip: 'Tag won\'t scan? Tap Pull one on its line. The app picks one tag from the first bin listed, and you take that piece.' },
+    { kind: 'learn', title: 'Only ONE piece moves', text: 'You may know that in Scan, scanning one tag and then a bin puts away every tag of that Live # at once. That\'s perfect for receiving new stock. Pull one of each works differently on purpose: it moves only the tag you scanned. The other five tags of #2447 stay in BIN-004 in the app, exactly like they do on your shelf. Put away leftovers works the same way. One piece out, one piece back.',
+      table: { head: ['Screen', 'You scan', 'What moves'], rows: [
+        ['Scan (putting new stock away)', 'One tag, then a bin', 'Every in-stock tag of that Live #'],
+        ['Pull one of each', 'One tag', 'Only that tag, into the shown box'],
+        ['Put away leftovers', 'One tag, then its bin', 'Only that tag, back to its bin'],
+      ] } },
+    { kind: 'learn', title: 'If you scan a second one by mistake', text: 'Grabbed two of the same number? The app catches it. Scan a second #2447 and you get an orange answer: You already pulled a #2447. 2447-003 is your sample. Put this one back so the rest stay on the shelf. Nothing moves. Just set it back in its bin. Scanned something that isn\'t on tonight\'s list? Orange again: it isn\'t on tonight\'s list. Put it back, or add it to the live first with Add items. Changed your mind on a sample? Tap Undo on the green note right after you pull it.',
+      screen: { title: 'Pull one of each · 7 of 12 pulled', rows: ['! You already pulled a #2447', '2447-003 is your sample. Put this one back.'], buttons: ['Use camera', 'Pull it'] } },
+    { kind: 'tap', title: 'Practice', prompt: 'The tag on your pearl necklace sample is too wrinkled to scan. What do you tap?', screen: { title: '#3812 Pearl drop necklace · Pull 1 from BIN-006', buttons: ['Item list', 'Pull one', 'Use camera'] }, answer: 'Pull one', hint: 'Pull one on that line pulls a single tag from the bin for you.' },
+    { kind: 'learn', title: 'Free items (#100) get one sample each', text: 'Free items all share Live # 100, but they\'re different products: a lip gloss, a scrunchie, a keychain. So Pull one of each lists every free product on its own line, with a little gift, and you pull one sample of each product. Your buyers still claim 100, and you decide who gets which free item from the replay, the same as always.',
+      tip: 'Keep your free samples together in one corner of the shown box. When the giveaway comes up, they\'re all in one place.' },
+    { kind: 'order', title: 'Put pulling in order', prompt: 'Tap the steps of pulling samples in the right order.', steps: ['Open step 6, Pull one of each', 'Go to the bin on the first line', 'Take out one piece', 'Scan its tag', 'Set it in the shown box', 'Move on to the next line'] },
+    { kind: 'recap', title: 'Module 2 key takeaways', points: [
+      'One labeled SHOWN box holds every sample. The app makes its matching spot for you.',
+      'Pull one of each is step 6 of Get ready, sorted in bin order.',
+      'Only the tag you scan moves. The rest stay in their bin, in the app and on the shelf.',
+      'A second scan of the same number gets an orange warning, and nothing moves.',
+    ] },
+
+    // ---------- Module 3 ----------
+    { chapter: 'Module 3 · After the live: pack from the shelf', kind: 'learn', title: 'Buyers\' pieces come from the shelf', nova: 'Your shelves did the holding. Now they do the giving.',
+      text: 'When you pick and pack, the Picking screen sends you to the bin first. That\'s on purpose: the buyers\' pieces are still sitting there, neat and counted. The sample in your shown box is listed last, as "Also in: your shown box". Say four buyers claimed #2447, and you have five pairs: four in BIN-004 and one in the shown box. You pack all four from BIN-004. The sample is the one left over, and it goes back home.',
+      table: { head: ['#2447 gold hoops', 'Pieces', 'Where they go'], rows: [
+        ['In BIN-004 before packing', '4', 'All 4 go in buyers\' boxes'],
+        ['In the shown box', '1', 'Leftover, put away in BIN-004'],
+        ['After put-away', '1 in BIN-004', 'Ready for the next live'],
+      ] } },
+    { kind: 'learn', title: 'When the sample sells too', text: 'Sometimes a number sells out. If five buyers claim #2447 and you only have five pairs, the fifth buyer gets the sample. That\'s fine. Pack the four from the shelf first, then scan the sample from the shown box into the fifth box. The Picking screen shows "In your shown box (the sample from the live)" when the shelf is empty, so you know where to look. When the last box is packed, a green Every box is packed note offers Put away leftovers, your reminder that the night isn\'t done until the shown box is empty.',
+      queen: "Check every sample before it goes in a box. It's been handled on camera, so give it a quick wipe and make sure the tag is still on." },
+    { kind: 'scenario', title: 'The sample or the shelf?', situation: 'Three buyers claimed #5190, the satin scrunchie set. BIN-002 has three sets, and the sample is in your shown box, right next to you at the packing table.',
+      options: [
+        { text: 'Pack the three from BIN-002, and put the sample away afterward', best: true, feedback: 'Exactly. Buyers get the fresh, untouched sets from the shelf. The sample goes home to BIN-002 with one scan.' },
+        { text: 'Pack the sample first since it\'s closest, then two from the shelf', feedback: 'It works, but now a sample that was handled on camera went out, and a shelf piece has to stay. Packing from the shelf first keeps the cleanest pieces going to buyers.' },
+        { text: 'Leave the sample on the table for next week\'s live', feedback: 'A sample left out is how bins drift. If it isn\'t sold, it goes back to its bin tonight.' },
+      ] },
+    // ---------- Module 4 ----------
+    { chapter: 'Module 4 · Put away leftovers', kind: 'howto', title: 'Put the leftovers back, one scan at a time', nova: 'Scan the piece, read the bin, scan the bin. Done.',
+      text: 'Open Put away leftovers from the live\'s page (or the Stock or Orders tiles). The screen shows how many pieces are left in your shown box, with this live\'s samples listed first.',
+      steps: [
+        { title: 'Pick up any piece from the shown box', detail: 'Any order. You don\'t need to sort them first.' },
+        { title: 'Scan its tag', detail: 'A big gold card fills the top of the screen: Goes back in, then the bin code in giant letters, the bin\'s name, and why the app knows.', example: 'Goes back in BIN-004 · Jewelry tote by the door · This is the bin you pulled it from.' },
+        { title: 'Walk it to that bin', detail: 'Read the bin code from across the room. That\'s why it\'s so big.' },
+        { title: 'Scan the bin label', detail: 'Right bin: green Back in BIN-004 and a happy beep. Only that one piece moves; the rest of #2447 never changes.' },
+        { title: 'Repeat until the box is empty', detail: 'The counter at the top counts down. At zero you get All put away! Your shelves match your app.' },
+      ],
+      tip: 'Bin label won\'t scan? Tap Label won\'t scan? Put it in BIN-004 on the gold card.' },
+    { kind: 'learn', title: 'How the app knows the bin', text: 'The app keeps a record of every move. When you pulled the sample, it wrote down the bin it came from. That\'s the first place it looks. If you pulled a piece by hand without scanning, the app still has it in its old bin, so that\'s the answer. If neither is known, it checks the last bin that piece was ever in, and last of all, the bin where the rest of that Live # sits. The gold card always tells you which of these it used.',
+      table: { head: ['The card says', 'What it means'], rows: [
+        ['This is the bin you pulled it from', 'You scanned it out with Pull one of each'],
+        ['The app still has it in this bin', 'You pulled it by hand; the app never saw it leave'],
+        ['This is the last bin it was in', 'From the piece\'s move history'],
+        ['The rest of this Live # is in this bin', 'Its brothers and sisters live there'],
+      ] } },
+    { kind: 'learn', title: 'Wrong bin? Big red stop', text: 'Walked to the wrong tote and scanned it? The card turns red: Wrong bin! This piece goes in BIN-004, not BIN-009. Nothing moves. Tap OK, I\'ll find BIN-004 and go to the right one. If you really do want it to live somewhere new (the old tote is full, say), tap Put it in BIN-009 anyway, and the app records the new home. A piece with no bin on file at all? Scan any bin label and that becomes its home.',
+      screen: { title: 'Wrong bin!', rows: ['This piece goes in BIN-004, not BIN-009.'], buttons: ['OK, I\'ll find BIN-004', 'Put it in BIN-009 anyway'] },
+      queen: "When the app says wrong bin, believe it. Thirty seconds of walking tonight saves you ten minutes of searching on your next live." },
+    { kind: 'learn', title: 'Pulled by hand? Still works', text: 'Forgot to scan your samples before the live? No problem. Pieces you pulled by hand never left their bin in the app, so they won\'t be listed in the shown box. Just scan each leftover anyway. The app finds its bin, shows it big, and when you scan the bin it records the put-away. Next live, try Pull one of each so the list is waiting for you.',
+      example: 'She pulled 30 samples by hand on Friday. On Saturday she opened Put away leftovers, saw an empty list, and scanned each leftover anyway. Every one showed its bin, and she was done in 15 minutes.' },
+    { kind: 'learn', title: 'A sample that sold, or was damaged', text: 'Scan a piece that already sold and you get an orange answer: sold! This piece belongs in a buyer\'s box, not back on the shelf. Open Pick and pack to see whose. Scan a piece marked Damaged or Missing and the app tells you; found it after all? Open Damaged and tap Put back first.' },
+    { kind: 'tap', title: 'Practice', prompt: 'The gold card says Goes back in BIN-004, but the bin label is torn and won\'t scan. You\'re standing at BIN-004. What do you tap?', screen: { title: 'Goes back in BIN-004', rows: ['#2447 Gold hoop earrings · tag 2447-003'], buttons: ['Label won\'t scan? Put it in BIN-004', 'A different bin', 'Cancel'] }, answer: 'Label won\'t scan? Put it in BIN-004', hint: 'You\'re at the right bin, so put it there with one tap. Reprint that bin label later.' },
+    { kind: 'quiz', q: 'You scan the bin label for BIN-009, but the card said BIN-004. What happens?', options: ['The piece moves to BIN-009', 'A red Wrong bin! card shows and nothing moves until you choose', 'All of #2447 moves to BIN-009'], answer: 1, why: 'Wrong bin stops you. Go to BIN-004, or tap Put it in BIN-009 anyway if you mean to give it a new home.' },
+    { kind: 'order', title: 'Put away leftovers, in order', prompt: 'Tap the steps in the right order.', steps: ['Open Put away leftovers', 'Pick up a piece from the shown box', 'Scan its tag', 'Read the bin on the gold card', 'Walk to that bin and scan its label', 'Repeat until the box is empty'] },
+
+    // ---------- Module 5 ----------
+    { chapter: 'Module 5 · Make it a habit', kind: 'learn', title: 'Your live night routine', text: 'The magic is doing it the same way every time. Here is a routine you can copy, and the time each part usually takes once you\'re used to it.',
+      table: { head: ['When', 'What', 'About'], rows: [
+        ['Day of the live', 'Pull one of each into the shown box', '1 min per 5 numbers'],
+        ['On live', 'Show each sample, back into the box', 'No extra time'],
+        ['After the live', 'Upload sales, print box labels, pack from the shelf', 'As usual'],
+        ['Last thing', 'Put away leftovers until the box is empty', '1 min per 4 pieces'],
+      ] },
+      queen: "Don't go to bed with a full shown box. Tomorrow-you will thank tonight-you every single time." },
+    { kind: 'checklist', title: 'Your shown-box plan', prompt: 'Tick each one as you set it up.', items: ['Pick a box and write SHOWN on it', 'Keep it next to the live table', 'Use Pull one of each before your next live', 'Pack from the shelf first', 'Empty the shown box with Put away leftovers before bed'] },
+    { kind: 'reflect', title: 'Your turn', prompt: 'Where will your shown box live, and who will put the leftovers away after each live?', placeholder: 'My shown box lives…', example: 'A clear tote on the left side of my live table. My daughter scans the leftovers back while I print shipping labels.' },
+    { kind: 'recap', title: 'Key takeaways', points: [
+      'Show one, keep the rest shelved: one sample per Live # goes in the shown box.',
+      'Pull one of each (Get ready step 6) moves only the tag you scan.',
+      'Pack buyers\' pieces from the shelf; the sample goes last.',
+      'Put away leftovers: scan the piece, read the big bin, scan the bin. Wrong bin stops you.',
+      'Pieces pulled by hand still work: scan them and the app finds their bin.',
+      'End every live night with an empty shown box.',
+    ] },
+  ],
+}
+
+export default lesson
