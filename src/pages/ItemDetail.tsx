@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import { ago, loadOnlineLink, loadOnlineListings, setSellOnline, type OnlineLink, type OnlineListing } from '../lib/onlineStore'
+import { ago, loadOnlineLink, loadOnlineListings, setChannelMany, setSellOnline, type OnlineLink, type OnlineListing } from '../lib/onlineStore'
 import { useToast } from '../lib/toast'
 import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, productPhotos, removePhoto, restoreUnit, setVariationPhoto, uploadPhotos, sharePhotoWith, type Photo } from '../lib/data'
 import VariationPhoto from '../components/VariationPhoto'
@@ -13,7 +13,7 @@ import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
-type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; units: UnitRow[] }
+type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; sell_vip?: boolean; units: UnitRow[] }
 type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: (Photo & { id: string })[] }
 
 export default function ItemDetail() {
@@ -63,6 +63,14 @@ export default function ItemDetail() {
       await setSellOnline(v.id, on)
       setItem(it => it && { ...it, variants: it.variants.map(x => x.id === v.id ? { ...x, sell_online: on } : x) })
       toast(on ? 'It goes on your website within 5 minutes' : 'It comes off your website within 5 minutes', { kind: 'ok' })
+    } catch (e: any) { toast(e.message, { kind: 'bad' }) }
+  }
+
+  async function toggleVip(v: VariantRow, on: boolean) {
+    try {
+      await setChannelMany([v.id], 'vip', on)
+      setItem(it => it && { ...it, variants: it.variants.map(x => x.id === v.id ? { ...x, sell_vip: on } : x) })
+      toast(on ? 'It shows in the VIP store now' : 'It is out of the VIP store', { kind: 'ok' })
     } catch (e: any) { toast(e.message, { kind: 'bad' }) }
   }
 
@@ -367,7 +375,8 @@ export default function ItemDetail() {
               {liveChanged === v.id && <Link to={`/labels?variant=${v.id}`} className="btn gold">Print the new tags for #{showLive(v.live_number)}</Link>}
               {online && !isFree(v.live_number) && (() => {
                 const l = listings[v.id]
-                return (
+                return (<>
+                  <p className="sheet-label">Where it sells</p>
                   <label className="online-switch">
                     <input type="checkbox" checked={!!v.sell_online} onChange={e => toggleOnline(v, e.target.checked)} />
                     <span className="hit-text"><b>Sell online at dynamicdazzle.com</b>
@@ -378,7 +387,15 @@ export default function ItemDetail() {
                         : online.enabled ? 'Going on your website at the next sync (within 5 minutes).' : 'Ready. It goes on your website once the sync is turned on.'}</span>
                     </span>
                   </label>
-                )
+                  <label className="online-switch">
+                    <input type="checkbox" checked={!!v.sell_vip} onChange={e => toggleVip(v, e.target.checked)} />
+                    <span className="hit-text"><b>Sell in the VIP store</b>
+                      <span className="muted small">{!v.sell_vip ? 'Off: VIP Blacq members won\'t see it.'
+                        : !(Number(v.price) > 0) ? 'Add a price first, then members can see it.'
+                        : v.sell_online ? 'On: members see it in their VIP store, and it\'s on the website too.' : 'On: only VIP Blacq members see it, behind their login.'}</span>
+                    </span>
+                  </label>
+                </>)
               })()}
               <div className="row3">
                 {isFree(v.live_number) ? <label>Price<input value="FREE" readOnly className="free-price" /></label> : <label>Price

@@ -21,7 +21,7 @@ import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { localDay } from '../lib/dates'
 import { isFree, showLive } from '../lib/liveNumbers'
 import { useToast } from '../lib/toast'
-import { loadOnlineLink, setSellOnlineMany } from '../lib/onlineStore'
+import { CHANNELS, loadOnlineLink, setChannelMany, type Channel } from '../lib/onlineStore'
 
 type Sort = 'newest' | 'oldest' | 'name' | 'live' | 'price_hi' | 'price_lo' | 'stock_hi' | 'stock_lo' | 'value' | 'margin'
 const SORTS: { key: Sort; label: string }[] = [
@@ -192,16 +192,26 @@ export default function Inventory() {
   }
   /** After a bulk action on the ticked rows succeeds: untick everything and reload. */
   const doneWithSelection = () => { setSel(new Set()); load() }
-  /** Put the ticked pieces on dynamicdazzle.com, or take them off. Free items and pieces with no price never go on. */
-  async function website(on: boolean) {
-    const ok = on ? picked.filter(r => !isFree(r.live_number) && r.price != null && r.price > 0) : picked
-    const skipped = picked.length - ok.length
+  // Sales channels for the ticked pieces: each channel can stay as it is, go on, or come off.
+  const [channels, setChannels] = useState<Record<Channel, 'keep' | 'on' | 'off'> | null>(null)
+  /** Apply the Sales channels choices. Free items and pieces with no price never go on a channel. */
+  async function applyChannels() {
+    if (!channels) return
+    const sellable = picked.filter(r => !isFree(r.live_number) && r.price != null && r.price > 0)
+    const notes: string[] = []
     try {
-      const n = await setSellOnlineMany(ok.map(r => r.id), on)
-      const what = `${n} piece${n === 1 ? '' : 's'}`
-      toast(on ? `${what} going on your website within 5 minutes${skipped ? `. ${skipped} skipped: free or no price yet` : ''}` : `${what} coming off your website within 5 minutes`, { kind: n ? 'ok' : 'bad' })
-      doneWithSelection()
-    } catch (e: any) { toast(e.message ?? 'Could not change the website', { kind: 'bad' }) }
+      for (const c of CHANNELS) {
+        const want = channels[c.k]
+        if (want === 'keep') continue
+        const list = want === 'on' ? sellable : picked
+        const n = await setChannelMany(list.map(r => r.id), c.k, want === 'on')
+        notes.push(`${n} ${want === 'on' ? 'added to' : 'taken off'} the ${c.label.toLowerCase()}`)
+      }
+      const skipped = picked.length - sellable.length
+      if (!notes.length) { toast('Nothing to change: pick On or Off for a channel', { kind: 'bad' }); return }
+      toast(`${notes.join(', ')}${skipped && Object.values(channels).includes('on') ? `. ${skipped} skipped: free or no price yet` : ''}`, { kind: 'ok' })
+      setChannels(null); doneWithSelection()
+    } catch (e: any) { toast(e.message ?? 'Could not change the sales channels', { kind: 'bad' }) }
   }
 
   const ids = [...sel].join(',')
@@ -343,8 +353,7 @@ export default function Inventory() {
             <MoreActions title={`${sel.size} selected`} items={[
               { label: 'Print yellow sale tags', hint: 'Tags that show the sale price', icon: 'tag', tone: 'sale', to: `/labels?variants=${ids}&style=sale` },
               ...(hasWebsite ? [
-                { label: 'Put on website', hint: 'Sell these on dynamicdazzle.com', icon: 'upload', onClick: () => website(true) },
-                { label: 'Take off website', hint: 'Stop selling these on dynamicdazzle.com', icon: 'download', onClick: () => website(false) },
+                { label: 'Sales channels', hint: 'Website shop, VIP store, or both', icon: 'cart', onClick: () => setChannels({ web: 'keep', vip: 'keep' }) },
               ] : []),
               { label: 'Download as a spreadsheet', hint: 'A CSV of just these items', icon: 'download', onClick: exportCsv },
               { label: 'Damage out', hint: 'Take broken or missing pieces out of stock', icon: 'damaged', tone: 'danger', onClick: () => setDamage(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
@@ -353,6 +362,22 @@ export default function Inventory() {
           </div>
         </div>
       )}
+
+      <Sheet open={!!channels} onClose={() => setChannels(null)} title={`Sales channels · ${picked.length} selected`}>
+        {channels && <div className="stack">
+          <p className="muted">Choose where these pieces sell. Pick one channel, or both.</p>
+          {CHANNELS.map(c => (
+            <div key={c.k} className="sheet-section"><span className="sheet-label">{c.label}</span>
+              <span className="muted small">{c.hint}</span>
+              <div className="chips">
+                {([['keep', 'Leave as is'], ['on', 'Sell here'], ['off', 'Stop selling here']] as const).map(([k, l]) => (
+                  <button key={k} className={`chip ${channels[c.k] === k ? 'on' : ''}`} aria-pressed={channels[c.k] === k} onClick={() => setChannels(x => x && { ...x, [c.k]: k })}>{l}</button>))}
+              </div>
+            </div>
+          ))}
+          <button className="btn primary big" onClick={applyChannels}>Save sales channels</button>
+        </div>}
+      </Sheet>
 
       <Sheet open={showFilters} onClose={() => setShowFilters(false)} title="Sort and filter">
         <div className="stack">

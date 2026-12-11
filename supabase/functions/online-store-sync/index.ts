@@ -29,6 +29,7 @@ const PAT = Deno.env.get('GODADDY_PAT') ?? ''
 const API = 'https://api.godaddy.com'
 
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
+const COMING_SOON = 'https://raw.githubusercontent.com/logan-hills/basement-inventory/9eaee8dda72c6d89e9e185ff329d54aabfe048d8/public/coming-soon.jpg'
 const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])
 
 /** "Pack and ship" email for one new website order. Best effort: a failed email never stops the sync. */
@@ -190,14 +191,32 @@ async function pullOrders(db: any, link: Link, dryRun: boolean, report: any) {
 
 async function availableOnline(link: Link, skuId: string) {
   const d = await gql(link.store_id, 'catalog', `query($l:String!,$s:String!){ inventoryCount(locationId:$l, skuId:$s, type:"AVAILABLE"){ quantity } }`, { l: link.location_id, s: skuId })
-  return Number(d.inventoryCount?.quantity ?? 0)
+  const c = d.inventoryCount; const rows = Array.isArray(c) ? c : c ? [c] : []  // GoDaddy answers with a list
+  return rows.reduce((n: number, r: any) => n + Number(r?.quantity ?? 0), 0)
 }
 
-async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
+/** The variation's own photo first, else the item's first shared photo (one with no variation). */
+function pickPhoto(v: any): { path: string } | undefined {
+  const by = (a: any, b: any) => a.sort - b.sort
+  return [...(v.photos ?? [])].sort(by)[0] ?? [...(v.item?.photos ?? [])].filter((x: any) => !x.variant_id).sort(by)[0]
+}
+
+/** GoDaddy only takes its own adjustment reason names. Pick a recount/correction one, else the first. */
+let reasonCache: string | null = null
+async function adjustReason(storeId: string) {
+  if (reasonCache) return reasonCache
+  const d = await gql(storeId, 'catalog', `{ inventoryAdjustmentReasons(first: 50) { edges { node { id name } } } }`)
+  const names: string[] = (d.inventoryAdjustmentReasons?.edges ?? []).map((e: any) => e.node.name).filter(Boolean)
+  reasonCache = names.find(n => /recount|correct|sync|adjust|cycle/i.test(n)) ?? names[0] ?? null
+  if (!reasonCache) throw new Error('GoDaddy has no inventory adjustment reasons')
+  return reasonCache
+}
+
+async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limit = 0) {
   const { data: free } = await db.rpc('free_to_sell', { p_shop: link.shop_id })
   const freeBy = new Map((free ?? []).map((r: any) => [r.variant_id, Number(r.free)]))
   const { data: vars } = await db.from('variants')
-    .select('id, label, live_number, price, sale_price, upc, weight_lb, sell_online, item:items(name, description), photos:item_photos(path, sort)')
+    .select('id, label, live_number, price, sale_price, upc, weight_lb, sell_online, item:items(name, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)')
     .eq('shop_id', link.shop_id)
   const { data: listed } = await db.from('online_listings').select('*').eq('shop_id', link.shop_id)
   const listing = new Map((listed ?? []).map((l: any) => [l.variant_id, l]))
@@ -205,6 +224,9 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
   for (const v of (vars ?? []) as any[]) {
     const have = listing.get(v.id) as any
     if (!v.sell_online && !have?.sku_id) continue
+    // Made on GoDaddy before but no SKU id saved: never make it again (that would double-list it).
+    if (!have?.sku_id && have?.sku_group_id) { report.errors.push(`Live # ${v.live_number}: listed on GoDaddy but its SKU id is missing`); continue }
+    if (limit && !have?.sku_id && report.created >= limit) continue
     const want = v.sell_online ? (freeBy.get(v.id) ?? 0) : 0
     const price = Number(v.price ?? 0)
     try {
@@ -213,16 +235,19 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
         if (!(price > 0)) { report.skippedNoPrice++; continue }
         report.created++
         if (dryRun) continue
+        const slug = `novascan-${String(v.live_number).trim()}-${String(v.id).slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-')
         const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
-        const photo = (v.photos ?? []).sort((a: any, b: any) => a.sort - b.sort)[0]
+        const photo = pickPhoto(v)
         let mediaObjects: any[] | undefined
         if (photo) {
           const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
           if (signed?.signedUrl) mediaObjects = [{ type: 'IMAGE', url: signed.signedUrl, label: title, position: 0 }]
         }
+        // No photo yet: the branded Coming soon picture. A real photo replaces it later.
+        if (!mediaObjects) mediaObjects = [{ type: 'IMAGE', url: COMING_SOON, label: `${title} - photo coming soon`, position: 0 }]
         const d = await gql(link.store_id, 'catalog', `mutation($input: MutationCreateSkuGroupInput!){ createSkuGroup(input:$input){ id skus { edges { node { id code } } } } }`, {
           input: {
-            label: title, name: title, type: 'PHYSICAL', status: 'ACTIVE', description: v.item?.description ?? undefined,
+            label: title, name: slug, type: 'PHYSICAL', status: 'ACTIVE', description: v.item?.description ?? undefined,
             ...(link.channel_id ? { channels: [{ channelId: link.channel_id }] } : {}),
             ...(mediaObjects ? { mediaObjects } : {}),
             references: [{ origin: 'novascan', value: v.id }],
@@ -243,7 +268,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
       if (delta !== 0) {
         report.stockMoves++
         if (!dryRun) await gql(link.store_id, 'catalog', `mutation($input: MutationAdjustInventoryInput!){ adjustInventory(input:$input){ id delta } }`, {
-          input: { skuId, locationId: link.location_id, delta, reasonName: 'NovaScan sync', references: [{ origin: 'novascan', value: v.id }] },
+          input: { skuId, locationId: link.location_id, delta, reasonName: await adjustReason(link.store_id), references: [{ origin: 'novascan', value: v.id }] },
         })
       }
       if (!dryRun) await db.from('online_listings').update({ last_qty: want, last_synced_at: new Date().toISOString(), last_error: null }).eq('variant_id', v.id)
@@ -254,10 +279,87 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
   }
 }
 
+/** Keeps each website product tidy after it's listed: its category list (so shoppers can filter), and its picture
+ *  (the branded Coming soon picture until a real photo exists, then the real photo replaces it). Reads GoDaddy's
+ *  current state every run, so it fixes itself and never adds the same thing twice. */
+async function polishListings(db: any, link: Link, report: any) {
+  const { data: listed } = await db.from('online_listings').select('variant_id, sku_group_id').eq('shop_id', link.shop_id).not('sku_group_id', 'is', null)
+  if (!listed?.length) return
+  const ids = listed.map((l: any) => l.variant_id)
+  const { data: vars } = await db.from('variants').select('id, label, item:items(name, category, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
+  const byVariant = new Map((vars ?? []).map((v: any) => [v.id, v]))
+
+  // GoDaddy's side: every product's pictures and lists, plus the store's lists.
+  const groups = new Map<string, { description: string; media: { id: string; url: string; label?: string }[]; lists: string[] }>()
+  let after: string | null = null
+  for (let page = 0; page < 20; page++) {
+    const d: any = await gql(link.store_id, 'catalog', `query($after: String) { skuGroups(first: 100, after: $after) { edges { node { id
+      description mediaObjects { edges { node { id url label } } } lists { edges { node { id } } } } } pageInfo { hasNextPage endCursor } } }`, { after })
+    for (const { node } of d.skuGroups?.edges ?? []) groups.set(node.id, { description: node.description ?? '',
+      media: (node.mediaObjects?.edges ?? []).map((e: any) => e.node), lists: (node.lists?.edges ?? []).map((e: any) => e.node.id) })
+    if (!d.skuGroups?.pageInfo?.hasNextPage) break
+    after = d.skuGroups.pageInfo.endCursor
+  }
+  const ld: any = await gql(link.store_id, 'catalog', `{ lists(first: 100) { edges { node { id label } } } }`)
+  const listId = new Map<string, string>((ld.lists?.edges ?? []).map((e: any) => [String(e.node.label).toLowerCase(), e.node.id]))
+
+  const toAdd = new Map<string, string[]>() // list id -> product ids
+  for (const l of listed as any[]) {
+    const v: any = byVariant.get(l.variant_id); const g = groups.get(l.sku_group_id)
+    if (!v || !g) continue
+    try {
+      // 1. Category -> GoDaddy list
+      const cat = String(v.item?.category ?? '').trim()
+      if (cat) {
+        let id = listId.get(cat.toLowerCase())
+        if (!id) {
+          const name = cat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'category'
+          const c: any = await gql(link.store_id, 'catalog', `mutation($input: MutationCreateListInput!){ createList(input:$input){ id } }`, { input: { label: cat, name, status: 'ACTIVE' } })
+          id = c.createList?.id; if (id) { listId.set(cat.toLowerCase(), id); report.listsMade = (report.listsMade ?? 0) + 1 }
+        }
+        if (id && !g.lists.includes(id)) toAdd.set(id, [...(toAdd.get(id) ?? []), l.sku_group_id])
+      }
+      // 2. Description: the item's description in NovaScan is the website copy
+      const desc = String(v.item?.description ?? '').trim()
+      if (desc && desc !== g.description.trim()) {
+        await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuGroupInput!){ updateSkuGroup(id:$id, input:$input){ id } }`, { id: l.sku_group_id, input: { description: desc } })
+        g.description = desc; report.descriptions = (report.descriptions ?? 0) + 1
+      }
+      // 3. Picture
+      const title = `${v.item?.name ?? 'Item'}${v.label && v.label !== 'Default' ? ` - ${v.label}` : ''}`
+      const photo = pickPhoto(v)
+      const placeholders = g.media.filter(m => /coming-soon/.test(m.url ?? '') || /photo coming soon/i.test(m.label ?? ''))
+      const real = g.media.length - placeholders.length
+      if (photo && real === 0) {
+        const { data: signed } = await db.storage.from('item-photos').createSignedUrl(photo.path, 60 * 60 * 24 * 365 * 5)
+        if (signed?.signedUrl) {
+          await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationAddMediaObjectsToSkuGroupInput!){ addMediaObjectsToSkuGroup(id:$id, input:$input){ id } }`,
+            { id: l.sku_group_id, input: { mediaObjects: [{ type: 'IMAGE', url: signed.signedUrl, label: title, position: 0 }] } })
+          report.photosAdded = (report.photosAdded ?? 0) + 1
+          if (placeholders.length) await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationRemoveMediaObjectsFromSkuGroupInput!){ removeMediaObjectsFromSkuGroup(id:$id, input:$input){ id } }`,
+            { id: l.sku_group_id, input: { mediaObjectIds: placeholders.map(m => m.id) } })
+        }
+      } else if (!photo && g.media.length === 0) {
+        await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationAddMediaObjectsToSkuGroupInput!){ addMediaObjectsToSkuGroup(id:$id, input:$input){ id } }`,
+          { id: l.sku_group_id, input: { mediaObjects: [{ type: 'IMAGE', url: COMING_SOON, label: `${title} - photo coming soon`, position: 0 }] } })
+        report.comingSoonAdded = (report.comingSoonAdded ?? 0) + 1
+      }
+    } catch (e) { report.errors.push(`Tidy ${l.variant_id.slice(0, 8)}: ${String((e as Error).message ?? e)}`.slice(0, 300)) }
+  }
+  for (const [id, groupIds] of toAdd) {
+    try {
+      await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationAddSkuGroupsToListInput!){ addSkuGroupsToList(id:$id, input:$input){ id } }`, { id, input: { skuGroupIds: groupIds } })
+      report.addedToLists = (report.addedToLists ?? 0) + groupIds.length
+    } catch (e) { report.errors.push(`Category list: ${String((e as Error).message ?? e)}`.slice(0, 300)) }
+  }
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const body = await req.json().catch(() => ({}))
   const dryRun = !!body.dryRun
+  // Test run: list at most this many new pieces (1 to 3), even while the sync is off. Does not pull orders.
+  const testLimit = Math.min(3, Math.max(0, Math.floor(Number(body.testLimit) || 0)))
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
   if (!PAT) return json({ ok: false, error: 'GODADDY_PAT secret is not set yet' })
 
@@ -293,6 +395,25 @@ Deno.serve(async req => {
     }
     return json({ ok: false, tries })
   }
+  // Setup helper: learn a mutation's argument names WITHOUT running it. The made-up argument zzzNovaScanProbe
+  // always fails GraphQL validation, and validation happens before anything runs, so this never changes data.
+  if (typeof body.checkMutation === 'string' && /^\w+$/.test(body.checkMutation)) {
+    const first = (links ?? [])[0] as Link | undefined
+    if (!first) return json({ ok: false, error: 'No store linked' })
+    const lit = typeof body.inputLiteral === 'string' && /^[\w\s{}:"\[\],.\-]*$/.test(body.inputLiteral) ? `input: ${body.inputLiteral}, ` : ''
+    const url = `${API}/v2/commerce/stores/${first.store_id}/catalog-subgraph`
+    const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${PAT}`, 'x-store-id': first.store_id, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: `mutation { ${body.checkMutation}(${lit}zzzNovaScanProbe: 1) { __typename } }` }) })
+    const out = await res.json().catch(() => ({}))
+    return json({ ok: true, messages: (out.errors ?? []).map((e: any) => e.message) })
+  }
+  // Setup helper: the picture labels and file names on the first few website products (public product images only).
+  if (body.mediaPeek) {
+    const first = (links ?? [])[0] as Link | undefined
+    if (!first) return json({ ok: false, error: 'No store linked' })
+    const d: any = await gql(first.store_id, 'catalog', `{ skuGroups(first: 100) { edges { node { label mediaObjects { edges { node { label url } } } } } } }`)
+    return json({ ok: true, media: (d.skuGroups?.edges ?? []).map((e: any) => ({ g: e.node.label, m: (e.node.mediaObjects?.edges ?? []).map((x: any) => `${x.node.label ?? ''} | ${String(x.node.url ?? '').split('?')[0].slice(-60)}`) })) })
+  }
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
     // keyKind says which kind of database key the function got (never the key itself), for setup checks.
@@ -302,6 +423,11 @@ Deno.serve(async req => {
 
   const results: any[] = []
   for (const link of (links ?? []) as Link[]) {
+    if (testLimit && !dryRun) {
+      const report = { created: 0, stockMoves: 0, skippedNoPrice: 0, errors: [] as string[], dryRun, testLimit }
+      try { await ensureIds(db, link); await pushStock(db, link, false, report, testLimit); if (body.polish) await polishListings(db, link, report) } catch (e) { report.errors.push(String((e as Error).message ?? e).slice(0, 500)) }
+      results.push(report); continue
+    }
     if (!link.enabled && !dryRun) continue
     if (!dryRun && link.last_run_at && Date.now() - new Date(link.last_run_at).getTime() < 60_000) { results.push({ skipped: 'ran under a minute ago' }); continue }
     const report = { emailsSent: 0, ordersNew: 0, ordersAdded: 0, ordersUnmatchedLines: 0, created: 0, stockMoves: 0, skippedNoPrice: 0, errors: [] as string[], dryRun }
@@ -310,6 +436,7 @@ Deno.serve(async req => {
       await ensureIds(db, link)
       await pullOrders(db, link, dryRun, report) // orders first, so stock sent out already counts them
       await pushStock(db, link, dryRun, report)
+      if (!dryRun) await polishListings(db, link, report)
       if (!dryRun) await db.from('online_store_links').update({ last_ok_at: new Date().toISOString(), last_error: report.errors[0] ?? null, last_report: report }).eq('shop_id', link.shop_id)
     } catch (e) {
       report.errors.push(String((e as Error).message ?? e).slice(0, 500))
