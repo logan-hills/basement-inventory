@@ -1,0 +1,175 @@
+<!-- Nova Ambassadors application form for dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML / Embed code).
+     Paste everything in this file into the HTML box. Answers are saved privately in NovaScan's database
+     (supabase/034_ambassadors.sql): only Logan's account can read them, in the app at Ambassadors.
+     The key below is the public "publishable" key the app already uses; it cannot read any application. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  .nva { --gold:#E2BE5A; --gold-hi:#F2D27E; --emerald:#1A9461; --emerald-hi:#22B074; --ink:#0B0B0B; --card:#141414; --line:#3A3220; --text:#F6F1E4; --muted:#CFC5AE;
+         background:var(--ink); color:var(--text); font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif; font-size:19px; line-height:1.55; padding:28px 18px 40px; border-radius:18px; max-width:880px; margin:0 auto; box-sizing:border-box; }
+  .nva * { box-sizing:border-box; }
+  .nva h2, .nva h3 { font-family:Cinzel,Georgia,serif; color:var(--gold); margin:0 0 10px; letter-spacing:.5px; }
+  .nva h2 { font-size:34px; line-height:1.2; }
+  .nva h3 { font-size:23px; margin-top:6px; }
+  .nva .eyebrow { color:var(--emerald-hi); font-weight:600; letter-spacing:2px; text-transform:uppercase; font-size:15px; }
+  .nva .lead { font-size:21px; color:var(--text); }
+  .nva .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin:18px 0; }
+  .nva .perks { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin:14px 0 4px; }
+  .nva .perk { border:1px solid var(--line); border-radius:14px; padding:14px; background:#101010; }
+  .nva .perk b { color:var(--gold); display:block; font-size:19px; margin-bottom:4px; }
+  .nva .when { display:inline-block; background:var(--emerald); color:#fff; border-radius:999px; padding:6px 16px; font-weight:600; margin:6px 0; }
+  .nva label { display:block; font-weight:600; margin:16px 0 6px; }
+  .nva .hint { display:block; font-weight:400; color:var(--muted); font-size:16px; }
+  .nva input[type=text], .nva input[type=email], .nva input[type=tel], .nva input[type=number], .nva textarea, .nva select {
+         width:100%; font:inherit; font-size:19px; color:var(--text); background:#0F0F0F; border:2px solid #3B3B3B; border-radius:12px; padding:12px 14px; }
+  .nva textarea { min-height:120px; resize:vertical; }
+  .nva input:focus, .nva textarea:focus, .nva select:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(226,190,90,.25); }
+  .nva .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .nva .plat { display:grid; grid-template-columns:150px 1fr 170px; gap:10px; align-items:center; margin:8px 0; }
+  .nva .plat span { font-weight:600; }
+  .nva .check { display:flex; gap:12px; align-items:flex-start; font-weight:400; margin:14px 0; }
+  .nva .check input { width:26px; height:26px; margin-top:3px; accent-color:var(--emerald); flex:none; }
+  .nva button { font:inherit; font-weight:700; font-size:21px; background:var(--gold); color:#1B1405; border:0; border-radius:14px; padding:16px 26px; width:100%; cursor:pointer; margin-top:10px; }
+  .nva button:hover { background:var(--gold-hi); }
+  .nva button[disabled] { opacity:.6; cursor:wait; }
+  .nva .msg { border-radius:14px; padding:16px 18px; margin-top:16px; font-size:19px; display:none; }
+  .nva .msg.ok { display:block; background:rgba(26,148,97,.18); border:2px solid var(--emerald); }
+  .nva .msg.err { display:block; background:rgba(200,60,60,.15); border:2px solid #C84B4B; }
+  .nva .total { color:var(--gold); font-weight:700; }
+  .nva .hp { position:absolute; left:-5000px; }
+  .nva small { color:var(--muted); }
+  @media (max-width:640px) { .nva { font-size:18px; padding:20px 12px; } .nva h2 { font-size:27px; } .nva .row { grid-template-columns:1fr; }
+    .nva .plat { grid-template-columns:1fr 1fr; } .nva .plat span { grid-column:1 / -1; margin-top:6px; } }
+</style>
+
+<div class="nva" id="nva">
+  <div class="eyebrow">Nova Ambassadors</div>
+  <h2>Become a Dynamic Dazzle Ambassador</h2>
+  <p class="lead">You already bring the sparkle to your lives. Now let us send you some! We're choosing <b>5 of our top sellers</b> as Nova Ambassadors to represent Dynamic Dazzle: The Basement on their pages.</p>
+  <span class="when" id="nva-when">Applications close January 31, 2027</span>
+
+  <div class="card">
+    <h3>How it works</h3>
+    <div class="perks">
+      <div class="perk"><b>1. Apply</b>Tell us about your pages, your people and your style. It takes about 10 minutes.</div>
+      <div class="perk"><b>2. We pick 5</b>After January 31, 2027 we read every application and choose 5 ambassadors.</div>
+      <div class="perk"><b>3. Sign on</b>We contact our 5 ambassadors in February, and they sign a simple ambassador agreement.</div>
+      <div class="perk"><b>4. Free merch monthly</b>Each month we send you a box of free merchandise to keep. Show it on your lives and stories and tag us.</div>
+    </div>
+    <p>Tag us: Facebook <b>DynamicDazzleLQ</b> · Instagram <b>@ladybosslq</b> · TikTok <b>@blacq27</b></p>
+    <p><small>The merchandise is free in exchange for the social media posts in your agreement. Ambassadors always let viewers know it was gifted (for example #gifted or #ad), the way the FTC asks.</small></p>
+  </div>
+
+  <form id="nva-form" class="card" novalidate>
+    <h3>About you</h3>
+    <div class="row">
+      <div><label for="nva-name">Your name *</label><input id="nva-name" type="text" autocomplete="name" required maxlength="120"></div>
+      <div><label for="nva-page">Your shop or page name</label><input id="nva-page" type="text" maxlength="160"></div>
+    </div>
+    <div class="row">
+      <div><label for="nva-email">Email *</label><input id="nva-email" type="email" autocomplete="email" required maxlength="200"></div>
+      <div><label for="nva-phone">Phone</label><input id="nva-phone" type="tel" autocomplete="tel" maxlength="40"></div>
+    </div>
+    <label for="nva-city">City and state <span class="hint">So we know where to ship your monthly box.</span></label>
+    <input id="nva-city" type="text" maxlength="120">
+
+    <h3 style="margin-top:26px">Your social media</h3>
+    <p style="margin:0"><small>Fill in every platform you use. Leave the others blank.</small></p>
+    <div id="nva-plats"></div>
+    <p>Total followers: <span class="total" id="nva-total">0</span></p>
+
+    <h3 style="margin-top:22px">How active are you?</h3>
+    <div class="row">
+      <div><label for="nva-lives">Lives per week</label>
+        <select id="nva-lives"><option value="">Choose one</option><option>Less than 1</option><option>1</option><option>2 to 3</option><option>4 to 6</option><option>Every day</option></select></div>
+      <div><label for="nva-posts">Posts and stories per week</label>
+        <select id="nva-posts"><option value="">Choose one</option><option>1 to 3</option><option>4 to 7</option><option>8 to 14</option><option>15 or more</option></select></div>
+    </div>
+    <label for="nva-activity">Tell us about your activity <span class="hint">Your usual live days and times, how many people watch, how much your viewers comment and share.</span></label>
+    <textarea id="nva-activity" maxlength="2000"></textarea>
+
+    <h3 style="margin-top:22px">You and your page</h3>
+    <label for="nva-why">Why do you want to be a Dynamic Dazzle ambassador? *</label>
+    <textarea id="nva-why" required maxlength="3000"></textarea>
+    <label for="nva-approach">How do you market and advertise products for brands or agencies? * <span class="hint">How you show a product, tell its story, and get your viewers excited to buy. Share any brand work you've done.</span></label>
+    <textarea id="nva-approach" required maxlength="3000"></textarea>
+    <label for="nva-vibe">What's the mood and vibe of your page? * <span class="hint">Glam, cozy, funny, faith-filled, bargain-hunter, high energy... tell us in your own words.</span></label>
+    <textarea id="nva-vibe" required maxlength="2000"></textarea>
+    <label for="nva-audience">Who is your main audience? * <span class="hint">Who watches and buys from you: ages, interests, where they live, what they love.</span></label>
+    <textarea id="nva-audience" required maxlength="2000"></textarea>
+    <label for="nva-links">Links to a live replay or a post you're proud of</label>
+    <textarea id="nva-links" maxlength="1000" style="min-height:80px"></textarea>
+    <label for="nva-extra">Anything else we should know?</label>
+    <textarea id="nva-extra" maxlength="2000" style="min-height:80px"></textarea>
+
+    <input class="hp" id="nva-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="check"><input type="checkbox" id="nva-ok1"><span>I understand that if I'm chosen I'll sign an ambassador agreement, and that the monthly merchandise is free in exchange for posting about it on my lives and stories, tagging Dynamic Dazzle, and saying it was gifted.</span></label>
+    <label class="check"><input type="checkbox" id="nva-ok2"><span>Dynamic Dazzle may keep my answers privately to choose ambassadors. They are never sold or shared.</span></label>
+    <button type="submit" id="nva-send">Send my application</button>
+    <div class="msg" id="nva-msg" role="status" aria-live="polite"></div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var URL = 'https://wmtqtprbgogeyjpaoauv.supabase.co', KEY = 'sb_publishable_e8dTlUxdzfIgw-041mNyBg_WrrW60L4';
+  var PLATFORMS = ['Facebook', 'Instagram', 'TikTok', 'YouTube', 'Other'];
+  var $ = function (id) { return document.getElementById(id) };
+  var box = $('nva-plats');
+  PLATFORMS.forEach(function (p, i) {
+    var d = document.createElement('div'); d.className = 'plat';
+    d.innerHTML = (p === 'Other'
+      ? '<input type="text" id="nva-pn' + i + '" placeholder="Other (name it)" maxlength="40" aria-label="Other platform name">'
+      : '<span>' + p + '</span>') +
+      '<input type="text" id="nva-ph' + i + '" placeholder="Page name or @handle" maxlength="120" aria-label="' + p + ' page or handle">' +
+      '<input type="text" inputmode="numeric" id="nva-pf' + i + '" placeholder="Followers" maxlength="12" aria-label="' + p + ' followers">';
+    box.appendChild(d);
+  });
+  function num(v) { return parseInt(String(v || '').replace(/[^0-9]/g, ''), 10) || 0 }
+  function platforms() {
+    var out = [];
+    PLATFORMS.forEach(function (p, i) {
+      var name = p === 'Other' ? $('nva-pn' + i).value.trim() : p;
+      var h = $('nva-ph' + i).value.trim(), f = $('nva-pf' + i).value.trim();
+      if (name && (h || f)) out.push({ platform: name, handle: h, followers: num(f) });
+    });
+    return out;
+  }
+  box.addEventListener('input', function () { $('nva-total').textContent = platforms().reduce(function (s, p) { return s + p.followers }, 0).toLocaleString() });
+  function rpc(fn, body) {
+    return fetch(URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || 'Something went wrong'); return j }) });
+  }
+  function say(text, ok) { var m = $('nva-msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = text; m.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  function closed() {
+    $('nva-when').textContent = 'Applications are closed';
+    $('nva-send').disabled = true; $('nva-send').textContent = 'Applications are closed';
+    say('Thank you for your interest! Applications closed January 31, 2027. Follow Dynamic Dazzle Bargain Basement to meet our ambassadors.', true);
+  }
+  rpc('ambassador_window').then(function (r) { var w = r && r[0]; if (w && !w.open) closed() }).catch(function () {});
+
+  $('nva-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('nva-hp').value) return;
+    var p = {
+      name: $('nva-name').value, email: $('nva-email').value, phone: $('nva-phone').value, page_name: $('nva-page').value,
+      city_state: $('nva-city').value, platforms: platforms(), lives_per_week: $('nva-lives').value, posts_per_week: $('nva-posts').value,
+      activity: $('nva-activity').value, why: $('nva-why').value, marketing_approach: $('nva-approach').value, vibe: $('nva-vibe').value,
+      audience: $('nva-audience').value, sample_links: $('nva-links').value, extra: $('nva-extra').value
+    };
+    if (!p.name.trim()) return say('Please add your name.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) return say('Please add a real email address so we can reach you.');
+    if (!p.platforms.length) return say('Please fill in at least one social media platform and your follower count.');
+    if (!p.why.trim() || !p.marketing_approach.trim() || !p.vibe.trim() || !p.audience.trim()) return say('Please answer the four questions marked with a star (*). We love hearing your story!');
+    if (!$('nva-ok1').checked || !$('nva-ok2').checked) return say('Please tick both boxes at the bottom.');
+    var b = $('nva-send'); b.disabled = true; b.textContent = 'Sending...';
+    rpc('submit_ambassador_application', { p: p }).then(function (r) {
+      if (r === 'closed') return closed();
+      $('nva-form').querySelectorAll('input,textarea,select').forEach(function (el) { el.disabled = true });
+      b.textContent = 'Application sent';
+      say(r === 'updated' ? 'Your application is updated. Thank you! We pick our 5 ambassadors after January 31, 2027 and reach out by email in February.'
+                          : 'Your application is in! Thank you for sharing your sparkle. We pick our 5 ambassadors after January 31, 2027 and reach out by email in February.', true);
+    }).catch(function (err) { b.disabled = false; b.textContent = 'Send my application'; say(err.message) });
+  });
+})();
+</script>

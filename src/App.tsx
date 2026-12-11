@@ -60,6 +60,7 @@ import SubNav, { sectionOf } from './components/SubNav'
 import Profile from './pages/Profile'
 import FinishSignup from './pages/FinishSignup'
 import Legal from './pages/Legal'
+import Ambassadors from './pages/Ambassadors'
 import Gear from './pages/Gear'
 import Receipt from './pages/Receipt'
 import OwnerOnly from './components/OwnerOnly'
@@ -89,10 +90,11 @@ const AREAS: Shortcut[] = [
   { to: '/settings', label: 'Settings', hint: 'Your shop and printers', icon: 'settings' },
 ]
 /** Seller-only extras. Team members (employees) don't see these in the menu. */
-const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team'])
+const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/ambassadors'])
 const EXTRAS = [
   { to: '/profile', label: 'My profile', icon: 'users' },
   { to: '/consult', label: 'Time with the Queen', icon: 'sparkle' },
+  { to: '/ambassadors', label: 'Nova Ambassadors', icon: 'gift' },
   { to: '/settings/team', label: 'Team members', icon: 'users' },
   { to: '/gear', label: 'Recommended gear', icon: 'scan' },
   { to: '/plans', label: 'Plans and prices', icon: 'gift' },
@@ -132,6 +134,7 @@ const STREAM_NAV = [
   { to: '/reports', label: 'My reports', icon: 'reports' },
   { to: '/gear', label: 'Gear', icon: 'scan' },
   { to: '/plans', label: 'Plans', icon: 'sparkle' },
+  { to: '/ambassadors', label: 'Ambassadors', icon: 'gift' },
 ]
 
 /** The free "just stream" account: the shared live calendar, On Air, and a profile. */
@@ -159,6 +162,7 @@ function StreamShell() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/reports/:view" element={<Reports />} />
           <Route path="/gear" element={<Gear />} />
+          <Route path="/ambassadors" element={<Ambassadors />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
           <Route path="*" element={<SharedPage />} />
@@ -273,6 +277,7 @@ function Shell() {
           <Route path="/lessons" element={isTeam ? <OwnerOnly what="Dazzle University" /> : <Lessons />} />
           <Route path="/host" element={<HostDesk />} />
           <Route path="/consult" element={isTeam ? <OwnerOnly what="Time with the Queen" /> : <Consult />} />
+          <Route path="/ambassadors" element={isTeam ? <OwnerOnly what="Nova Ambassadors" /> : <Ambassadors />} />
           <Route path="/lessons/:id" element={isTeam ? <OwnerOnly what="Dazzle University" /> : <LessonPlayer />} />
           <Route path="/orders" element={<PlanGate need="toolkit"><Orders /></PlanGate>} />
           <Route path="/orders/upload" element={<PlanGate need="toolkit"><OrdersUpload /></PlanGate>} />

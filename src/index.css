@@ -4149,3 +4149,7 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 /* Orientation sign-up card on Plans: optional, highly recommended. */
 .plans-orientation { border: 2px solid var(--gold, #c9a24b); display: flex; flex-direction: column; gap: 10px; }
 .plans-orientation .btn { align-self: flex-start; }
+
+/* Nova Ambassadors: tappable rows (Home banner, applicant pool) */
+.quick.amb-row { flex-direction: row; align-items: center; gap: 14px; text-align: left; font: inherit; width: 100%; min-height: 0; cursor: pointer; }
+.quick.amb-row > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
