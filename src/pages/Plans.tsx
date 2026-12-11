@@ -14,10 +14,10 @@ const APP = 'NovaScan'
 
 type Card = { plan: Plan; name: string; for: string; plus?: string; adds: string[]; star?: string }
 const CARDS: Card[] = [
-  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Free orientation classes'] },
-  { plan: 'bot', name: 'Bot Only', for: 'Just the comment bot and its report', plus: 'Everything in Basic, plus', adds: ['Comment bot reads "sold" claims', 'Buyers list with copy message', 'Sales report download'] },
-  { plan: 'gem', name: 'Gem', for: 'Bot plus your whole inventory', plus: 'Everything in Bot Only, plus', adds: ['Stock, Live Numbers, photos', 'Print tags and sale tags', 'Scan with camera or scanner', 'Warehouse bins and audits', '1 team member'] },
-  { plan: 'crown', name: 'Crown', for: 'The full app toolkit', plus: 'Everything in Gem, plus', adds: ['Get ready for live, theme ideas', 'Orders, pick and pack, box labels', 'Shipping and tracking', 'Customers, money and reports', '2 team members'] },
+  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Reports on your lives', 'Free orientation classes'] },
+  { plan: 'bot', name: 'Bot Only', for: 'Just the comment bot and its report', plus: 'Everything in Basic, plus', adds: ['Comment bot reads "sold" claims', 'Buyers list with copy message', 'Sales report download', 'Bot claim and top buyer reports'] },
+  { plan: 'gem', name: 'Gem', for: 'Bot plus your whole inventory', plus: 'Everything in Bot Only, plus', adds: ['Stock, Live Numbers, photos', 'Print tags and sale tags', 'Scan with camera or scanner', 'Warehouse bins and audits', 'Stock reports', '1 team member'] },
+  { plan: 'crown', name: 'Crown', for: 'The full app toolkit', plus: 'Everything in Gem, plus', adds: ['Get ready for live, theme ideas', 'Orders, pick and pack, box labels', 'Shipping and tracking', 'Customers, sales and money reports', '2 team members'] },
   { plan: 'empire', name: 'Empire', for: 'Everything, including business school', plus: 'Everything in Crown, plus', adds: ['Dazzle University business courses', 'Certificates and Resource desk', "Nova's daily course picks", '5 team members'], star: 'Best value' },
 ]
 
@@ -31,7 +31,8 @@ const ROWS: [string, ...(0 | 1 | string)[]][] = [
   ['Warehouse bins, labels, audits', 0, 0, 1, 1, 1],
   ['Get ready for live, theme ideas', 0, 0, 0, 1, 1],
   ['Orders, pick and pack, shipping', 0, 0, 0, 1, 1],
-  ['Customers, money and reports', 0, 0, 0, 1, 1],
+  ['Reports for the tools on your plan', 1, 1, 1, 1, 1],
+  ['Customers, sales and money reports', 0, 0, 0, 1, 1],
   ['App lessons for your tools', 1, 1, 1, 1, 1],
   ['Business courses and certificates', 0, 0, 0, 0, 1],
   ['Team members', '0', '0', '1', '2', '5'],

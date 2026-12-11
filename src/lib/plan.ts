@@ -3,7 +3,8 @@
      stream  = Basic (free): profile, shared live calendar, On Air
      bot     = Bot Only: + the comment bot and its sales report
      gem     = + the inventory system (stock, tags, scanning, bins)
-     crown   = + everything else in the app (live prep, giveaways, orders, pick and pack, customers, money)
+     crown   = + everything else in the app (live prep, orders, pick and pack, customers, sales reports)
+   Reports open on every plan and show the reports for that plan's tools (Logan, 2026-12-11).
      empire  = + Dazzle University business courses (premium)
    'founder' = Dynamic Dazzle's own shop (LaVerne, the creator) and her team: every feature, free forever.
    Only the platform owner (Supabase SQL editor) or the Queen's hosts (Host desk) can set it: supabase/020_founder_plan + 021 + 029.
@@ -34,7 +35,7 @@ export const LESSON_FEATURE: Record<string, Feature> = {
   team: 'inventory', inventory: 'inventory', receive: 'inventory', bulk: 'inventory', labels: 'inventory', printer: 'inventory',
   scan: 'inventory', warehouse: 'inventory', audit: 'inventory', damaged: 'inventory', free: 'inventory', pricetags: 'inventory',
   liveprep: 'toolkit', sale: 'toolkit', planner: 'toolkit', banners: 'toolkit', giveaways: 'toolkit',
-  pick: 'toolkit', shipping: 'toolkit', upload: 'toolkit', shown: 'inventory', customers: 'toolkit', reports: 'toolkit',
+  pick: 'toolkit', shipping: 'toolkit', upload: 'toolkit', shown: 'inventory', customers: 'toolkit', reports: 'live',
 }
 export const lessonFeature = (id: string): Feature => LESSON_FEATURE[id] ?? 'live'
 
