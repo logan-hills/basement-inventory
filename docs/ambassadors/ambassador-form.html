@@ -45,7 +45,7 @@
 <div class="nva" id="nva">
   <div class="eyebrow">Nova Ambassadors</div>
   <h2>Become a Dynamic Dazzle Ambassador</h2>
-  <p class="lead">You already bring the sparkle to your lives. Now let us send you some! We're choosing <b>5 of our top sellers</b> to represent Dynamic Dazzle Bargain Basement and NovaScan on their pages.</p>
+  <p class="lead">You already bring the sparkle to your lives. Now let us send you some! We're choosing <b>5 of our top sellers</b> as Nova Ambassadors to represent Dynamic Dazzle: The Basement on their pages.</p>
   <span class="when" id="nva-when">Applications close January 31, 2027</span>
 
   <div class="card">
@@ -53,9 +53,10 @@
     <div class="perks">
       <div class="perk"><b>1. Apply</b>Tell us about your pages, your people and your style. It takes about 10 minutes.</div>
       <div class="perk"><b>2. We pick 5</b>After January 31, 2027 we read every application and choose 5 ambassadors.</div>
-      <div class="perk"><b>3. Sign on</b>Our 5 ambassadors sign a simple ambassador agreement.</div>
-      <div class="perk"><b>4. Free merch monthly</b>Each month we send you free merchandise to show on your lives and stories, and you tag us.</div>
+      <div class="perk"><b>3. Sign on</b>We contact our 5 ambassadors in February, and they sign a simple ambassador agreement.</div>
+      <div class="perk"><b>4. Free merch monthly</b>Each month we send you a box of free merchandise to keep. Show it on your lives and stories and tag us.</div>
     </div>
+    <p>Tag us: Facebook <b>DynamicDazzleLQ</b> · Instagram <b>@ladybosslq</b> · TikTok <b>@blacq27</b></p>
     <p><small>The merchandise is free in exchange for the social media posts in your agreement. Ambassadors always let viewers know it was gifted (for example #gifted or #ad), the way the FTC asks.</small></p>
   </div>
 
@@ -166,8 +167,8 @@
       if (r === 'closed') return closed();
       $('nva-form').querySelectorAll('input,textarea,select').forEach(function (el) { el.disabled = true });
       b.textContent = 'Application sent';
-      say(r === 'updated' ? 'Your application is updated. Thank you! We pick our 5 ambassadors after January 31, 2027 and will reach out by email.'
-                          : 'Your application is in! Thank you for sharing your sparkle. We pick our 5 ambassadors after January 31, 2027 and will reach out by email.', true);
+      say(r === 'updated' ? 'Your application is updated. Thank you! We pick our 5 ambassadors after January 31, 2027 and reach out by email in February.'
+                          : 'Your application is in! Thank you for sharing your sparkle. We pick our 5 ambassadors after January 31, 2027 and reach out by email in February.', true);
     }).catch(function (err) { b.disabled = false; b.textContent = 'Send my application'; say(err.message) });
   });
 })();
