@@ -49,6 +49,7 @@ import Planner from './pages/Planner'
 import LivePlan from './pages/LivePlan'
 import LiveReady from './pages/LiveReady'
 import LiveBot from './pages/LiveBot'
+import { PullSamples, PutAwayLeftovers } from './pages/ShownPieces'
 import SharedPage from './pages/SharedPage'
 import OnAir from './pages/OnAir'
 import Overlay from './pages/Overlay'
@@ -254,6 +255,9 @@ function Shell() {
           <Route path="/lives/:id/plan" element={<PlanGate need="toolkit"><LivePlan /></PlanGate>} />
           <Route path="/lives/:id/ready" element={<PlanGate need="toolkit"><LiveReady /></PlanGate>} />
           <Route path="/lives/:id/bot" element={<PlanGate need="bot"><LiveBot /></PlanGate>} />
+          <Route path="/lives/:id/pull" element={<PlanGate need="inventory"><PullSamples /></PlanGate>} />
+          <Route path="/lives/:id/leftovers" element={<PlanGate need="inventory"><PutAwayLeftovers /></PlanGate>} />
+          <Route path="/leftovers" element={<PlanGate need="inventory"><PutAwayLeftovers /></PlanGate>} />
           <Route path="/planner" element={<PlanGate need="bot"><Planner /></PlanGate>} />
           <Route path="/planner/ideas" element={<PlanGate need="toolkit"><Planner view="ideas" /></PlanGate>} />
           <Route path="/settings" element={<Settings />} />

@@ -34,7 +34,7 @@ export const LESSON_FEATURE: Record<string, Feature> = {
   team: 'inventory', inventory: 'inventory', receive: 'inventory', bulk: 'inventory', labels: 'inventory', printer: 'inventory',
   scan: 'inventory', warehouse: 'inventory', audit: 'inventory', damaged: 'inventory', free: 'inventory', pricetags: 'inventory',
   liveprep: 'toolkit', sale: 'toolkit', planner: 'toolkit', banners: 'toolkit', giveaways: 'toolkit',
-  pick: 'toolkit', shipping: 'toolkit', upload: 'toolkit', customers: 'toolkit', reports: 'toolkit',
+  pick: 'toolkit', shipping: 'toolkit', upload: 'toolkit', shown: 'inventory', customers: 'toolkit', reports: 'toolkit',
 }
 export const lessonFeature = (id: string): Feature => LESSON_FEATURE[id] ?? 'live'
 
