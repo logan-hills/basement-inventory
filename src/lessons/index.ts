@@ -50,6 +50,7 @@ import strategy1 from './business/strategy1'
 import strategy2 from './business/strategy2'
 import industry from './business/industry'
 import official from './business/official'
+import soleprop from './business/soleprop'
 import salestax from './business/salestax'
 import taxes from './business/taxes'
 import finance from './business/finance'
@@ -129,9 +130,9 @@ import gear from './gear'
 import giveaways from './giveaways'
 
 export const LESSONS: Lesson[] = [launch, host, tour, profile, team, settings, gear, receive, inventory, bulk, printer, labels, warehouse, scan, audit, damaged, planner, calendar, sharedpage, liveprep, giveaways, bot, banners, sale, pricetags, free, upload, pick, shipping, customers, reports, consult]
-export const COURSES: Lesson[] = [ideatest, priceit, brandsafe, funding, licenses, findwholesale, pallets, realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
+export const COURSES: Lesson[] = [ideatest, priceit, brandsafe, funding, licenses, findwholesale, pallets, realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, soleprop, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
 /** New courses Nova hosts, shown first on the Business school page. */
-export const NOVA_PRESENTS = ['ideatest', 'priceit', 'brandsafe', 'funding', 'licenses', 'findwholesale', 'pallets', 'realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
+export const NOVA_PRESENTS = ['soleprop', 'ideatest', 'priceit', 'brandsafe', 'funding', 'licenses', 'findwholesale', 'pallets', 'realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
 export const ALL_LESSONS: Lesson[] = [...LESSONS, ...COURSES]
 export const lessonById = (id?: string) => ALL_LESSONS.find(l => l.id === id)
 export * from './types'
