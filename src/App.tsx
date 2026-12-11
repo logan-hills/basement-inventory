@@ -25,6 +25,7 @@ import Warehouse from './pages/Warehouse'
 import UpdateBar from './components/UpdateBar'
 import TypingPad from './components/TypingPad'
 import BinDetail from './pages/BinDetail'
+import BinAudit from './pages/BinAudit'
 import BinLabels from './pages/BinLabels'
 import Orders from './pages/Orders'
 import OrdersUpload from './pages/OrdersUpload'
@@ -232,6 +233,8 @@ function Shell() {
           <Route path="/damaged" element={<Damaged />} />
           <Route path="/locations" element={<Warehouse />} />
           <Route path="/bin/:id" element={<BinDetail />} />
+          <Route path="/audit" element={<BinAudit />} />
+          <Route path="/audit/:id" element={<BinAudit />} />
           <Route path="/bin-labels" element={<BinLabels />} />
           <Route path="/receive/bulk" element={<BulkReceive />} />
           <Route path="/live" element={<LivePrep />} />
