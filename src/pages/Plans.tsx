@@ -14,7 +14,7 @@ const APP = 'NovaScan'
 
 type Card = { plan: Plan; name: string; for: string; plus?: string; adds: string[]; star?: string }
 const CARDS: Card[] = [
-  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Reports on your lives', 'All of Orientation: app lessons, live classes, coaching'] },
+  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Reports on your lives', 'All of Orientation: app lessons, live classes, coaching', 'Recommended gear guide'] },
   { plan: 'bot', name: 'Bot Only', for: 'Just the comment bot and its report', plus: 'Everything in Basic, plus', adds: ['Comment bot reads "sold" claims', 'Buyers list with copy message', 'Sales report download', 'Bot claim and top buyer reports'] },
   { plan: 'gem', name: 'Gem', for: 'Bot plus your whole inventory', plus: 'Everything in Bot Only, plus', adds: ['Stock, Live Numbers, photos', 'Print tags and sale tags', 'Scan with camera or scanner', 'Warehouse bins and audits', 'Stock reports', '1 team member'] },
   { plan: 'crown', name: 'Crown', for: 'The full app toolkit', plus: 'Everything in Gem, plus', adds: ['Get ready for live, theme ideas', 'Orders, pick and pack, box labels', 'Shipping and tracking', 'Customers, sales and money reports', '2 team members'] },
@@ -34,6 +34,7 @@ const ROWS: [string, ...(0 | 1 | string)[]][] = [
   ['Reports for the tools on your plan', 1, 1, 1, 1, 1],
   ['Customers, sales and money reports', 0, 0, 0, 1, 1],
   ['Orientation: every app lesson, live classes, 1:1 coaching', 1, 1, 1, 1, 1],
+  ['Recommended gear: scanners, printers, labels', 1, 1, 1, 1, 1],
   ['The Queen\'s business courses and certificates', 0, 0, 0, 0, 1],
   ['Team members', '0', '0', '1', '2', '5'],
 ]

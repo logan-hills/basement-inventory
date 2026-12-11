@@ -130,6 +130,7 @@ const STREAM_NAV = [
   { to: '/giveaways', label: 'Giveaways', icon: 'gift' },
   { to: '/profile', label: 'My profile', icon: 'users' },
   { to: '/reports', label: 'My reports', icon: 'reports' },
+  { to: '/gear', label: 'Gear', icon: 'scan' },
   { to: '/plans', label: 'Plans', icon: 'sparkle' },
 ]
 
@@ -146,7 +147,7 @@ function StreamShell() {
       </header>
       <header className="mobile-top no-print">
         <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
-        <NavLink to="/profile" className="btn ghost small">My profile</NavLink>
+        <span className="row-gap"><NavLink to="/gear" className="btn ghost small">Gear</NavLink><NavLink to="/plans" className="btn ghost small">Plans</NavLink></span>
       </header>
       <main className="content">
         <OnAirBar />
@@ -157,6 +158,7 @@ function StreamShell() {
           <Route path="/plans" element={<Plans />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/reports/:view" element={<Reports />} />
+          <Route path="/gear" element={<Gear />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
           <Route path="*" element={<SharedPage />} />
@@ -164,7 +166,7 @@ function StreamShell() {
         <BrandFooter />
       </main>
       <nav className="tabbar no-print">
-        {STREAM_NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} size={22} /><span>{n.label}</span></NavLink>)}
+        {STREAM_NAV.slice(0, 4).map(n => <NavLink key={n.to} to={n.to} end={n.end}><Icon name={n.icon} size={22} /><span>{n.label}</span></NavLink>)}
       </nav>
     </div>
   )
