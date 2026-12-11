@@ -53,7 +53,7 @@ const lesson: Lesson = {
         ['✓ Done, back to Stock', 'Closes the pop-up and puts you back on your Stock list'],
       ] } },
     { kind: 'learn', title: 'Save your changes on the item page', text: 'On the full item page, each box saves when you leave it, and a little note says so, like Price saved. When you\'re finished, tap the green ✓ Save at the top, or ✓ Save and back to Stock at the bottom. It saves the box you\'re still in, waits until every change is stored, says All changes saved, and takes you back to your Stock list.',
-      example: 'Dee fixes a bag\'s brand, adds a sale price of $22 and changes the color to Emerald. She taps ✓ Save and back to Stock and lands on her list, with all three changes saved.',
+      example: 'Dee fixes a bag\'s brand, adds a sale price of $22 and changes the color to Emerald. She taps ✓ Save and back to Stock, all three changes saved.',
       queen: "Make your changes, tap Save, and move on. One tap and you know it's all saved." },
     { kind: 'order', title: 'Found 3 more in a box', prompt: 'You found 3 more of #2447 in a box. Put the steps in order.', steps: [
       'Scan or search 2447 and tap it',
@@ -96,7 +96,7 @@ const lesson: Lesson = {
       ] },
     { kind: 'tap', title: 'Practice', prompt: 'You want to see where most of your money is sitting. In the sort menu, tap…', screen: { title: 'Sort by', buttons: ['Newest first', 'Name A to Z', 'Shelf value (price × stock)', 'Live # low to high'] }, answer: 'Shelf value (price × stock)', hint: 'Shelf value multiplies price by how many you have.' },
 
-    { chapter: 'Select and act', kind: 'learn', title: 'One, a few, or everything', text: 'Tick a row\'s box to select it. Tick more for a few. Select all ticks every row you can see right now, so filter first, then select all. A bar appears with the two you use most, Print tags and Edit. Everything else is under More in that bar.',
+    { chapter: 'Select and act', kind: 'learn', title: 'One, a few, or everything', text: 'Tick a row\'s box to select it, or tick a few. Select all ticks every row you can see right now, so filter first, then select all. A bar appears with the two you use most, Print tags and Edit. Everything else is under More in that bar. When an action finishes, the ticks clear so your next job starts fresh.',
       table: { head: ['Button', 'What it does'], rows: [
         ['Print tags', 'Prints tags for every piece in stock on those rows'],
         ['Edit', 'Changes details on all of them at once: category, brand, condition, tags, sale price, bin'],
@@ -142,7 +142,7 @@ const lesson: Lesson = {
     { kind: 'number', title: 'Plan your counts', q: 'You have 40 bins and want every bin counted once a month (4 weeks). How many bins do you count each week?', answer: 10, hint: 'Bins ÷ weeks.', why: '40 ÷ 4 = 10 bins a week. Small enough to fit in before a live.' },
     { kind: 'learn', title: 'Your A, B and C stock', text: 'Retailers sort stock into three groups. A is the few pieces that bring in most of your money: keep them easiest to reach and never let them run out. B is the steady middle. C is the long tail of slow, cheap pieces: count them less, bundle them, and buy fewer.',
       tip: 'Sort by Shelf value, and the top rows are a good first guess at your A group. Put those bins closest to your packing table.' },
-    { kind: 'learn', title: 'Save a copy', text: 'Download CSV saves the list you see (or just the rows you selected) as a spreadsheet: names, Live #, stock, prices, costs, bins and every optional detail. Use it for your accountant, an insurance list, or a backup before a big reorganize.' },
+    { kind: 'learn', title: 'Save a copy', text: 'Download CSV saves the list you see (or just the rows you selected) as a spreadsheet with every detail. Use it for your accountant, an insurance list, or a backup before a big reorganize.' },
     { kind: 'reflect', title: 'Your details', prompt: 'Which two or three optional details will you fill in for every piece, and what words will you use?', placeholder: 'I\'ll track…', example: 'Supplier (Atlanta market, Fashion Mart, Liquidation lot), Condition from the drop-down, and Color with one word each: Gold, Silver, Black.' },
     { kind: 'recap', title: 'Your stock, in good shape', points: [
         'Freebies: tap 🎁 Make it free (#100), then print new tags.',

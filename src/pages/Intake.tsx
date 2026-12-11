@@ -54,6 +54,13 @@ export default function Intake() {
     }, 400)
   }
 
+  // Copy the picked files out first: clearing the picker (so the same photo can be picked again)
+  // empties its file list, and React reads the list later than this line.
+  function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (picked.length) setPhotos(p => [...p, ...picked])
+  }
   const previews = useMemo(() => photos.map(f => URL.createObjectURL(f)), [photos])
   // Preview links for each variation's own photo. Rows sharing one photo share one link.
   const rowPhotoKey = rows.map(r => r.photo ? `${r.photo.name}:${r.photo.size}:${r.photo.lastModified}` : '').join('|')
@@ -192,11 +199,15 @@ export default function Intake() {
       <section className="card stack">
         <h2>{rows.length > 1 ? 'Product photos' : 'Photos'}</h2>
         {rows.length > 1 && <p className="muted small">Photos of the whole product. Every variation without its own photo shows these. Add a photo of each scent, size or color under Variations below.</p>}
-        <label className="photo-pick">
-          <input type="file" accept="image/*" capture="environment" multiple
-            onChange={e => { setPhotos(p => [...p, ...Array.from(e.target.files ?? [])]); e.target.value = '' }} />
-          <span>📷 Take or add photos</span>
-        </label>
+        <div className="var-photo-btns">
+          <label className="btn outline-gold var-photo-btn">📷 Take photo
+            <input type="file" accept="image/*" capture="environment" hidden onChange={addPhotos} />
+          </label>
+          <label className="btn ghost var-photo-btn">🖼️ From my photos
+            <input type="file" accept="image/*" multiple hidden onChange={addPhotos} />
+          </label>
+        </div>
+        {photos.length > 0 && <p className="muted small">{photos.length === 1 ? '1 photo ready.' : `${photos.length} photos ready.`} They save with the item when you tap Save.</p>}
         {previews.length > 0 && (
           <div className="thumbs">
             {previews.map((src, i) => (
