@@ -25,7 +25,7 @@ const lesson: Lesson = {
   covers: ['src/pages/BlacqMembers.tsx', 'src/lib/blacq.ts', 'docs/blacq/blacq-form.html'], updated: '2026-12-11',
   slides: [
     { chapter: 'Module 1: Why a VIP membership', kind: 'learn', title: 'What a VIP shopper membership is', nova: "VIP means Very Important Purse-holder. Okay, not really, but your best shoppers deserve the red carpet!",
-      text: "A VIP shopper membership is a simple promise to your most loyal buyers: because you keep coming back, you get something the general public doesn't. At Dynamic Dazzle: The Basement this is called Basement Blacq Access, or the Blacq Membership. Members get custom pricing, private offers, and they see deals before anyone else. Some deals only ever live inside the membership. Shoppers apply on the VIP Blacq Access page of our website, the shop reviews every application, and approved members are welcomed in by email. Membership is not a points card that nobody remembers to use. It is a relationship: you know who your members are, they know you saved something special for them, and both sides win when they keep shopping.",
+      text: "A VIP shopper membership is a simple promise to your most loyal buyers: because you keep coming back, you get something the general public doesn't. At Dynamic Dazzle: The Basement this is called Basement Blacq Access, or the Blacq Membership. It is for our top 50 shoppers. Members get custom pricing, private offers, early access to the season's hottest arrivals and new brands, and a members-only coupon every quarter. Some deals only ever live inside the membership. Shoppers apply on the VIP Blacq Access page of our website, the shop reviews every application, and approved members are welcomed in by email. Membership is not a points card that nobody remembers to use. It is a relationship: you know who your members are, they know you saved something special for them, and both sides win when they keep shopping.",
       visual: { type: 'flow', caption: 'From shopper to member', steps: [
         { label: 'Shopper', note: 'Buys on lives or the website' },
         { label: 'Applies', note: 'Short form on the VIP page' },
@@ -42,7 +42,7 @@ const lesson: Lesson = {
         ['Who it is for', 'Shoppers who buy from us', 'Sellers with their own page'],
         ['What they get', 'Custom pricing, private offers, early access', 'Free merchandise every month'],
         ['What we ask', 'Name, phone, email, mailing address', 'Followers, activity, marketing answers'],
-        ['How many', 'As many as we approve', 'Five chosen sellers'],
+        ['How many', 'Our top 50 shoppers', 'Five chosen sellers'],
         ['Website page', 'VIP Blacq Access', 'Nova Ambassadors'],
         ['App list', 'Menu > VIP Blacq members', 'Menu > Nova Ambassadors'],
       ] },
@@ -76,8 +76,8 @@ const lesson: Lesson = {
       { title: 'Find anyone fast', detail: 'Type a name, email, phone, Facebook name or city into Find someone. The chips at the top switch between New, Members, Waitlist and Not this time.' },
     ], tip: 'Do a review session once or twice a week, so new applicants never wait long for an answer.' },
     { kind: 'tap', title: 'Approve Bev', prompt: 'Bev shops every live and you want her in. Tap the button that makes her a member.', screen: { title: 'Bev Jackson', buttons: ['New', 'Approve', 'Waitlist', 'Not this time'] }, answer: 'Approve', hint: 'Members are the approved applications.' },
-    { kind: 'learn', title: 'Approve, waitlist or decline?', text: "Decide with a simple, fair rule and use it every time, so you never have to explain a gut feeling. Approve shoppers who already buy from you regularly or who clearly fit your shop. Waitlist good people you can't serve yet, for example if you only want so many members while you test your first private offers, or if you don't recognize the name and want to see her shop a few times first. Use Not this time sparingly: duplicate or joke entries, people who have broken your shop rules, or applications that are clearly fake. Whatever you choose, be kind. A waitlisted shopper who gets a warm \"we'll have room soon\" email often becomes your most excited member later.",
-      visual: { type: 'compare', style: 'dodont', left: { title: 'Good reasons', items: ['Approve: shops with us regularly', 'Waitlist: new name, let her shop a few times first', 'Waitlist: membership is full for this round', 'Decline: fake, duplicate or rule-breaking'] }, right: { title: 'Not good reasons', items: ['Where she lives or how she looks', 'How much she spent once', 'A bad mood that day', 'Someone else\'s gossip'] } },
+    { kind: 'learn', title: 'Approve, waitlist or decline?', text: "Decide with a simple, fair rule and use it every time, so you never have to explain a gut feeling. Approve shoppers who already buy from you regularly or who clearly fit your shop. Waitlist good people you can't serve yet, for example when all 50 spots are taken, or if you don't recognize the name and want to see her shop a few times first. Use Not this time sparingly: duplicate or joke entries, people who have broken your shop rules, or applications that are clearly fake. Whatever you choose, be kind. A waitlisted shopper who gets a warm \"we'll have room soon\" email often becomes your most excited member later.",
+      visual: { type: 'compare', style: 'dodont', left: { title: 'Good reasons', items: ['Approve: shops with us regularly', 'Waitlist: new name, let her shop a few times first', 'Waitlist: all 50 spots are taken', 'Decline: fake, duplicate or rule-breaking'] }, right: { title: 'Not good reasons', items: ['Where she lives or how she looks', 'How much she spent once', 'A bad mood that day', 'Someone else\'s gossip'] } },
       queen: "Treat every application like a person, because it is one. Even a no can be said in a way that makes someone want to come back." },
     { kind: 'scenario', title: 'What would you do?', situation: 'Three applications came in. Angela shops nearly every live and pays fast. Tonya is a name you don\'t recognize and has never ordered. A third one says "Mickey Mouse" with a made-up address.', options: [
       { text: 'Approve all three, more members is always better', feedback: 'A fake entry clutters your list and your mailing costs. Not every application belongs in.' },
@@ -116,7 +116,7 @@ const lesson: Lesson = {
       'I planned one low-cost perk for this month',
     ] },
     { kind: 'recap', title: 'Key takeaways', points: [
-      'The Blacq Membership is a loyalty membership for shoppers: custom pricing, private offers and early access.',
+      'The Blacq Membership is a loyalty membership for our top 50 shoppers: custom pricing, private offers, early access and a quarterly coupon.',
       'Nova Ambassadors is a different program, for sellers.',
       'Shoppers apply on the VIP Blacq Access page with name, phone, email and mailing address.',
       'Only the platform owner sees applications, at Menu > VIP Blacq members: approve, waitlist or decline, with private notes.',
