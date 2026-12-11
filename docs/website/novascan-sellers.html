@@ -1,0 +1,223 @@
+<!-- NovaScan showcase for the Sellers page on dynamicdazzle.com (GoDaddy Website Builder > Add section > HTML).
+     Paste everything in this file into the HTML box. This is the ONE place on the website with NovaScan branding;
+     the rest of the site is Dynamic Dazzle: The Basement. Prices match src/lib/plan.ts (keep them in step). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Fraunces:ital,wght@1,800&family=Inter:wght@800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  .nsx { --gold:#E2BE5A; --gold-hi:#F2D27E; --emerald:#1A9461; --emerald-hi:#22B074; --ink:#0B0B0B; --card:#141414; --line:#3A3220; --text:#F6F1E4; --muted:#CFC5AE;
+         background:var(--ink); color:var(--text); font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif; font-size:20px; line-height:1.55;
+         padding:30px 18px 44px; border-radius:18px; max-width:1040px; margin:0 auto; box-sizing:border-box; }
+  .nsx * { box-sizing:border-box; }
+  .nsx h2, .nsx h3 { font-family:Cinzel,Georgia,serif; color:var(--gold); margin:0 0 12px; letter-spacing:.5px; line-height:1.2; }
+  .nsx h2 { font-size:34px; }
+  .nsx h3 { font-size:23px; }
+  .nsx p { margin:0 0 14px; }
+  .nsx a { color:var(--gold-hi); }
+  .nsx section { margin:44px 0 0; }
+  .nsx .eyebrow { color:var(--emerald-hi); font-weight:700; letter-spacing:2px; text-transform:uppercase; font-size:15px; margin-bottom:8px; }
+  .nsx .lead { font-size:22px; }
+  .nsx .muted { color:var(--muted); }
+
+  .nsx .hero { text-align:center; padding:34px 18px 30px; border:1px solid var(--line); border-radius:22px;
+               background:radial-gradient(80% 90% at 50% 0%, rgba(26,148,97,.28), transparent 70%), #0F0F0F; }
+  .nsx .hero img { width:132px; height:132px; border-radius:30px; box-shadow:0 10px 40px -10px rgba(226,190,90,.55); }
+  .nsx .word { margin:16px 0 2px; font-size:58px; line-height:1; }
+  .nsx .word .n { font-family:Fraunces,Georgia,serif; font-style:italic; font-weight:800; color:var(--gold); }
+  .nsx .word .s { font-family:Inter,system-ui,sans-serif; font-weight:800; color:var(--emerald-hi); }
+  .nsx .tagline { letter-spacing:6px; font-weight:700; color:var(--muted); font-size:15px; margin-bottom:18px; }
+  .nsx .hero .lead { max-width:720px; margin:0 auto 22px; }
+  .nsx .btns { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; }
+  .nsx .btn { display:inline-flex; align-items:center; justify-content:center; min-height:58px; padding:0 28px; border-radius:16px; font-weight:700; font-size:20px; text-decoration:none; }
+  .nsx .btn.gold { background:var(--gold); color:#1B1405; }
+  .nsx .btn.gold:hover { background:var(--gold-hi); }
+  .nsx .btn.line { border:2px solid var(--gold); color:var(--gold); }
+  .nsx .note { margin-top:14px; font-size:17px; color:var(--muted); }
+
+  .nsx .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:16px; }
+  .nsx .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .nsx .card b { display:block; color:var(--gold); font-size:21px; margin-bottom:6px; }
+  .nsx .icon { font-size:30px; margin-bottom:6px; display:block; }
+
+  .nsx ol.steps { list-style:none; padding:0; margin:16px 0 0; display:grid; gap:14px; counter-reset:s; }
+  .nsx ol.steps li { counter-increment:s; position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 18px 18px 78px; }
+  .nsx ol.steps li::before { content:counter(s); position:absolute; left:18px; top:18px; width:44px; height:44px; border-radius:50%; background:var(--emerald); color:#fff;
+                             font-weight:700; font-size:22px; display:flex; align-items:center; justify-content:center; }
+  .nsx ol.steps b { color:var(--gold); }
+
+  .nsx .switch { display:inline-flex; flex-wrap:wrap; gap:4px; padding:5px; border-radius:999px; background:#1A1A1A; border:1px solid var(--line); margin:6px 0 4px; }
+  .nsx .switch button { font:inherit; font-size:18px; font-weight:700; color:var(--text); background:none; border:0; border-radius:999px; min-height:50px; padding:0 20px; cursor:pointer; }
+  .nsx .switch button[aria-pressed=true] { background:var(--gold); color:#1B1405; }
+  .nsx .save { color:var(--emerald-hi); font-size:15px; margin-left:4px; }
+  .nsx .switch button[aria-pressed=true] .save { color:#0E5A38; }
+  .nsx .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:14px; margin-top:16px; }
+  .nsx .plan { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px 18px; display:flex; flex-direction:column; gap:6px; }
+  .nsx .plan.star { border:2px solid var(--gold); }
+  .nsx .badge { position:absolute; top:-14px; right:14px; background:var(--gold); color:#1B1405; font-size:14px; font-weight:700; border-radius:999px; padding:3px 12px; }
+  .nsx .pname { font-family:Cinzel,Georgia,serif; font-size:24px; font-weight:700; }
+  .nsx .price { font-family:Cinzel,Georgia,serif; font-size:32px; font-weight:700; color:var(--gold); white-space:nowrap; }
+  .nsx .per { font-size:16px; color:var(--muted); min-height:2.6em; }
+  .nsx .plan ul { margin:6px 0 0; padding-left:20px; font-size:17px; }
+  .nsx .plan li { margin:4px 0; }
+  .nsx .plan li.plus { list-style:none; margin-left:-20px; font-weight:700; color:var(--emerald-hi); }
+
+  .nsx details { background:var(--card); border:1px solid var(--line); border-radius:16px; margin:12px 0; }
+  .nsx summary { cursor:pointer; padding:18px 52px 18px 20px; font-weight:700; font-size:20px; list-style:none; position:relative; }
+  .nsx summary::-webkit-details-marker { display:none; }
+  .nsx summary::after { content:'+'; position:absolute; right:20px; top:12px; font-size:30px; color:var(--gold); }
+  .nsx details[open] summary::after { content:'–'; }
+  .nsx details p { padding:0 20px; }
+
+  .nsx .links { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:16px; }
+  .nsx .links a { display:block; text-decoration:none; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .nsx .links a:hover { border-color:var(--gold); }
+  .nsx .links a b { display:block; color:var(--gold); font-size:20px; }
+  .nsx .links a { overflow-wrap:anywhere; }
+  .nsx .soon { display:inline-block; background:#2A2A2A; color:var(--muted); font-size:14px; font-weight:700; border-radius:999px; padding:2px 10px; margin-left:6px; }
+
+  @media (max-width:640px) {
+    .nsx { font-size:19px; padding:20px 12px 34px; }
+    .nsx h2 { font-size:28px; }
+    .nsx .word { font-size:46px; }
+    .nsx .btn { width:100%; }
+    .nsx ol.steps li { padding-left:70px; }
+  }
+</style>
+
+<div class="nsx" id="nsx">
+
+  <div class="hero">
+    <img src="https://logan-hills.github.io/basement-inventory/icon-512.png" alt="NovaScan app icon: Nova the handbag in an emerald and gold ring">
+    <div class="word"><span class="n">Nova</span><span class="s">Scan</span></div>
+    <div class="tagline">SCAN · SELL · SHINE</div>
+    <p class="lead">The all-in-one app for Facebook live sellers, made by Dynamic Dazzle: The Basement. Tag your stock, sell on your lives, and pack every box right, all from your phone or computer.</p>
+    <div class="btns">
+      <a class="btn gold" href="https://logan-hills.github.io/basement-inventory/" target="_blank" rel="noopener">Start free</a>
+      <a class="btn line" href="#nsx-plans">See plans and prices</a>
+    </div>
+    <p class="note">Every paid plan starts with a free 7-day trial. Start on the free Basic plan and grow when you're ready.</p>
+  </div>
+
+  <section>
+    <div class="eyebrow">Small business for small business</div>
+    <h2>Why sellers love NovaScan</h2>
+    <p class="lead">We built NovaScan for our own lives first. It does the busy work so you can do what you do best: shine on camera.</p>
+    <div class="grid">
+      <div class="card"><span class="icon">💬</span><b>A comment bot that keeps up</b>It watches your live comments, catches every "sold", and lists who bought what. No more scrolling back through the replay.</div>
+      <div class="card"><span class="icon">🏷️</span><b>Live numbers and tags</b>Every piece gets its own Live # and a printed tag. Your buyers comment the number, and you always know exactly which item they mean.</div>
+      <div class="card"><span class="icon">📷</span><b>Your phone is the scanner</b>Scan tags with your phone or iPad camera for free. USB and Bluetooth scanners work too, if you have one.</div>
+      <div class="card"><span class="icon">📦</span><b>Know where everything is</b>Put stock away in bins like a real warehouse. Scan a tag to find any piece in seconds.</div>
+      <div class="card"><span class="icon">✨</span><b>Get ready for live, step by step</b>Pick what you'll sell, check prices, pull one of each, and make a poster that fits your theme for the day.</div>
+      <div class="card"><span class="icon">✅</span><b>Pack every box right</b>Scan the item, then the buyer's box label. NovaScan stops you if it's the wrong box, so every customer gets the right things.</div>
+      <div class="card"><span class="icon">👑</span><b>Customers and money in one place</b>Names, addresses, orders and sales reports, kept private to your shop. No other seller can ever see your stock or customers.</div>
+      <div class="card"><span class="icon">🎓</span><b>Learn as you go</b>Short, friendly lessons for every feature, taught by Nova the handbag. Live orientation classes, too.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Getting started</div>
+    <h2>How to sign up</h2>
+    <ol class="steps">
+      <li><b>Open NovaScan.</b> Go to <a href="https://logan-hills.github.io/basement-inventory/" target="_blank" rel="noopener">the NovaScan app</a> on your phone or computer, then tap <b>"New here? Create an account."</b></li>
+      <li><b>Confirm your email.</b> We'll send you an email from NovaScan. Tap the button inside it to confirm your account.</li>
+      <li><b>Name your shop and pick a plan.</b> Sign in, tell us your shop's name, and choose a plan. Basic is free. Paid plans start with a 7-day free trial.</li>
+      <li><b>Join orientation (optional, but worth it).</b> Our live orientation walks you through setting up and going live. It's a one-time $99, and it's free with a yearly Crown or Empire plan.</li>
+    </ol>
+    <p class="note">Already selling with Dynamic Dazzle? Ask us for your private code to make orientation free.</p>
+  </section>
+
+  <section id="nsx-plans">
+    <div class="eyebrow">Plans and prices</div>
+    <h2>Pick the plan that fits your shop</h2>
+    <p>Each plan includes everything in the plans before it.</p>
+    <div class="switch" role="group" aria-label="How often you pay">
+      <button type="button" data-bill="month" aria-pressed="true">Monthly</button>
+      <button type="button" data-bill="quarter" aria-pressed="false">Every 3 months <span class="save">save 10%</span></button>
+      <button type="button" data-bill="year" aria-pressed="false">Yearly <span class="save">save 20%</span></button>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <div class="pname">Basic</div>
+        <div class="price">Free</div>
+        <div class="per">always</div>
+        <ul><li>Your seller profile</li><li>Book lives on the shared Dynamic Dazzle calendar</li><li>Orientation lessons</li><li>Free giveaways tool</li></ul>
+      </div>
+      <div class="plan">
+        <div class="pname">Bot Only</div>
+        <div class="price" data-p="bot">$14.99</div>
+        <div class="per" data-per>a month</div>
+        <ul><li class="plus">Everything in Basic, plus:</li><li>The live comment bot</li><li>Your bot sales report</li></ul>
+      </div>
+      <div class="plan">
+        <div class="pname">Gem</div>
+        <div class="price" data-p="gem">$19.99</div>
+        <div class="per" data-per>a month</div>
+        <ul><li class="plus">Everything in Bot Only, plus:</li><li>Full inventory system</li><li>Live #s, tags and scanning</li><li>Bins and put-away</li></ul>
+      </div>
+      <div class="plan star">
+        <span class="badge">Recommended</span>
+        <div class="pname">Crown</div>
+        <div class="price" data-p="crown">$24.99</div>
+        <div class="per" data-per>a month</div>
+        <ul><li class="plus">Everything in Gem, plus:</li><li>Get ready for live</li><li>Orders, pick and pack</li><li>Customers and sales reports</li></ul>
+      </div>
+      <div class="plan">
+        <div class="pname">Empire</div>
+        <div class="price" data-p="empire">$29.99</div>
+        <div class="per" data-per>a month</div>
+        <ul><li class="plus">Everything in Crown, plus:</li><li>The Queen's business courses in Dazzle University</li></ul>
+      </div>
+    </div>
+    <p class="note">7-day free trial on every paid plan. Optional orientation is a one-time $99 (free with yearly Crown or Empire).</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">Questions</div>
+    <h2>Frequently asked questions</h2>
+    <details><summary>Do I need to buy a scanner or printer?</summary><p>No. Your phone or iPad camera works as a free scanner. If you'd like a scanner or label printer, our Recommended gear page lists the ones we use and trust.</p></details>
+    <details><summary>Does it work on my phone?</summary><p>Yes. NovaScan works in the web browser on iPhone, Android, iPad and computers, with big, easy-to-read buttons. An iPhone app is on its way to the App Store.</p></details>
+    <details><summary>Can other sellers see my inventory or customers?</summary><p>Never. Every shop is private. Other sellers can't see your stock, customers or sales. The only time anyone sees your products is during your own live.</p></details>
+    <details><summary>How does the free trial work?</summary><p>Every paid plan starts with 7 days free, so you can try it on a real live before you pay.</p></details>
+    <details><summary>Can I change or cancel my plan?</summary><p>Yes. Message us any time and we'll move your plan up or down, or cancel it.</p></details>
+    <details><summary>What is orientation, and do I need it?</summary><p>Orientation is a live class where we set up your shop with you and practice going live. It's optional, but we highly recommend it. It's a one-time $99, free with a yearly Crown or Empire plan, and free for Dynamic Dazzle sellers with their private code.</p></details>
+    <details><summary>Who is Nova?</summary><p>Nova is our handbag mascot. She teaches the lessons in the app and cheers you on along the way.</p></details>
+    <details><summary>Who can I ask for help?</summary><p>Email <a href="mailto:support@dynamicdazzle.com">support@dynamicdazzle.com</a> or message the Dynamic Dazzle Facebook Page. You can also tap "Ask Nova" inside the app any time.</p></details>
+  </section>
+
+  <section>
+    <div class="eyebrow">Resources</div>
+    <h2>Helpful links</h2>
+    <div class="links">
+      <a href="https://logan-hills.github.io/basement-inventory/" target="_blank" rel="noopener"><b>Open NovaScan</b>Sign in, or create your free account.</a>
+      <a href="https://logan-hills.github.io/basement-inventory/#/plans" target="_blank" rel="noopener"><b>Compare plans</b>Every feature, plan by plan.</a>
+      <a href="https://logan-hills.github.io/basement-inventory/#/gear" target="_blank" rel="noopener"><b>Recommended gear</b>The scanners, printers and labels we use.</a>
+      <a href="https://logan-hills.github.io/basement-inventory/#/lessons" target="_blank" rel="noopener"><b>Dazzle University</b>Step-by-step lessons for every feature (sign in first).</a>
+      <a href="/nova-ambassadors"><b>Become a Nova Ambassador</b>Top sellers can apply for free monthly merch.</a>
+      <a href="https://logan-hills.github.io/basement-inventory/#/terms" target="_blank" rel="noopener"><b>Terms and privacy</b>How we keep your shop safe and private.</a>
+      <a href="mailto:support@dynamicdazzle.com"><b>Contact us</b>support@dynamicdazzle.com</a>
+      <a aria-disabled="true"><b>iPhone app <span class="soon">Coming soon</span></b>NovaScan on the App Store.</a>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var P = { bot:{month:14.99,quarter:40.47,year:143.90}, gem:{month:19.99,quarter:53.97,year:191.90},
+            crown:{month:24.99,quarter:67.47,year:239.90}, empire:{month:29.99,quarter:80.97,year:287.90} };
+  var PER = { month:'a month', quarter:'every 3 months', year:'a year' };
+  var root = document.getElementById('nsx');
+  var btns = root.querySelectorAll('.switch button');
+  function show(bill) {
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-bill') === bill ? 'true' : 'false'); });
+    root.querySelectorAll('[data-p]').forEach(function (el) {
+      var p = P[el.getAttribute('data-p')][bill];
+      el.textContent = '$' + p.toFixed(2);
+      var per = el.parentNode.querySelector('[data-per]');
+      if (per) per.textContent = bill === 'month' ? PER.month : PER[bill] + ' (about $' + (p / (bill === 'year' ? 12 : 3)).toFixed(2) + '/mo)';
+    });
+  }
+  btns.forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-bill')); }); });
+  root.querySelectorAll('a[href="#nsx-plans"]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); document.getElementById('nsx-plans').scrollIntoView({ behavior: 'smooth' }); });
+  });
+})();
+</script>
