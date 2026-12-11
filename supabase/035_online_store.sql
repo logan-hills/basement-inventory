@@ -106,6 +106,9 @@ revoke execute on function public.free_to_sell(uuid) from public, anon, authenti
 -- The sync (Edge Function, service role) reads and writes these.
 grant select, insert, update, delete on public.online_store_links, public.online_listings, public.online_orders to service_role;
 grant execute on function public.free_to_sell(uuid) to service_role;
+-- It also reads the shop's stock and adds website orders and customers (this project gives service_role nothing by default).
+grant select on public.shops, public.items, public.variants, public.units, public.item_photos to service_role;
+grant select, insert on public.orders, public.order_lines, public.customers to service_role;
 
 -- 6. Run the sync every 5 minutes. Run this part AFTER deploying the online-store-sync Edge Function
 --    (with "Verify JWT" OFF; it does nothing unless a link is enabled and returns no shop data).
