@@ -15,6 +15,10 @@ export type Plan = {
   checked?: Record<string, boolean>
   extra?: { phase: Phase; text: string }[]
   poster?: Partial<Poster>
+  /** Get ready steps the seller has finished (see lib/ready.ts). */
+  ready?: Partial<Record<'theme' | 'prices' | 'poster' | 'bot', boolean>>
+  /** Which bot she loaded last time: 'loyal', 'csv' or 'dazzle'. */
+  botKind?: 'loyal' | 'csv' | 'dazzle'
 }
 
 export async function savePlan(liveId: string, plan: Plan) {
@@ -61,7 +65,27 @@ export const PALETTES: { name: string; c: [string, string, string, string] }[] =
   { name: 'Holiday Red', c: ['#B3121E', '#4A0A0F', '#F4D06F', '#FFFFFF'] },
   { name: 'Cotton Candy', c: ['#FFC6E0', '#A5D8FF', '#7A2E8A', '#2B1440'] },
   { name: 'Heritage', c: ['#E8A200', '#0B6B3A', '#C8102E', '#FFFFFF'] },
+  { name: 'Candy Cane', c: ['#D42A3A', '#0F5C3A', '#FFFFFF', '#FFFFFF'] },
+  { name: 'Winter Frost', c: ['#E3EFF9', '#9DBCE0', '#1E3A66', '#14284A'] },
+  { name: 'Spooky Night', c: ['#2A0F3D', '#0D0612', '#FF8A1F', '#F5E9FF'] },
+  { name: 'Harvest Gold', c: ['#B8741A', '#4A2A0E', '#FFE3A3', '#FFF6E5'] },
+  { name: 'Red Velvet', c: ['#9E0B2B', '#3D0412', '#FFB3C1', '#FFF0F3'] },
+  { name: 'Pastel Garden', c: ['#FCE4EC', '#D8F0E3', '#7A4E8C', '#3A2445'] },
+  { name: 'Freedom', c: ['#1E7B3A', '#0B0B0B', '#E3262E', '#FFFFFF'] },
+  { name: 'Royal Purple', c: ['#4B1C7A', '#1E0A33', '#E7C25B', '#FFF8E7'] },
+  { name: 'Peach Bellini', c: ['#FFD3B5', '#FF9E80', '#8C2F39', '#3D1218'] },
+  { name: 'Mint Julep', c: ['#D5F3E7', '#8ED1B9', '#1F5F4A', '#123B2E'] },
+  { name: 'Neon Electric', c: ['#1A0F3E', '#07051A', '#FF3EA5', '#FFFFFF'] },
+  { name: 'Denim and Gold', c: ['#2E4A7A', '#142540', '#F0C66B', '#F7F3EA'] },
+  { name: 'Pink and Green', c: ['#F9C5D9', '#F29BB8', '#1F7A4D', '#173B28'] },
+  { name: 'Crimson and Cream', c: ['#9B1B30', '#5A0E1C', '#F5E6C8', '#FFF8EC'] },
+  { name: 'Sunset Groove', c: ['#FF8C42', '#C0306B', '#FFE066', '#FFFFFF'] },
+  { name: 'Leopard Latte', c: ['#E8C9A0', '#B98552', '#3B2312', '#2A180B'] },
+  { name: 'Electric Lime', c: ['#0B2B26', '#04120F', '#B7FF3C', '#FFFFFF'] },
+  { name: 'Mardi Gras', c: ['#4E1A7A', '#0F5E3A', '#F5C518', '#FFFFFF'] },
 ]
+/** Palette numbers by name, so theme looks read clearly. */
+const P = Object.fromEntries(PALETTES.map((p, i) => [p.name, i])) as Record<string, number>
 
 export const POSTER_SIZES = {
   portrait: { w: 1080, h: 1350, label: 'Facebook / Instagram post', short: 'Post 4:5' },
@@ -71,6 +95,15 @@ export const POSTER_SIZES = {
 }
 
 export type PosterTemplate = 'glow' | 'block' | 'regal' | 'couture' | 'deco' | 'noir' | 'marble' | 'editorial' | 'minimal'
+  | 'party' | 'lights' | 'weave' | 'garden' | 'retro' | 'tag' | 'neon' | 'leopard' | 'ribbon'
+/** Little decorations sprinkled around the edges of a poster. */
+export type Motif = 'none' | 'sparkles' | 'hearts' | 'stars' | 'snow' | 'confetti' | 'leaves' | 'flowers' | 'balloons' | 'bats' | 'fireworks' | 'crowns' | 'notes' | 'money' | 'gifts'
+export const MOTIFS: { id: Motif; name: string }[] = [
+  { id: 'none', name: 'None' }, { id: 'sparkles', name: 'Sparkles' }, { id: 'hearts', name: 'Hearts' }, { id: 'stars', name: 'Stars' },
+  { id: 'snow', name: 'Snowflakes' }, { id: 'confetti', name: 'Confetti' }, { id: 'leaves', name: 'Fall leaves' }, { id: 'flowers', name: 'Flowers' },
+  { id: 'balloons', name: 'Balloons' }, { id: 'bats', name: 'Bats' }, { id: 'fireworks', name: 'Fireworks' }, { id: 'crowns', name: 'Crowns' },
+  { id: 'notes', name: 'Music notes' }, { id: 'money', name: 'Dollar signs' }, { id: 'gifts', name: 'Gifts' },
+]
 export type PosterFont = 'auto' | 'didone' | 'royal' | 'elegant' | 'warm' | 'modern'
 
 /** The poster looks, in the order they show in the style gallery. */
@@ -84,6 +117,15 @@ export const POSTER_STYLES: { id: PosterTemplate; name: string; blurb: string; p
   { id: 'regal', name: 'Regal', blurb: 'A royal frame, everything centered', palette: 1 },
   { id: 'glow', name: 'Golden Glow', blurb: 'Warm glow and a big friendly headline', palette: 0 },
   { id: 'block', name: 'Bold', blurb: 'Loud, fun, made for deal nights', palette: 4 },
+  { id: 'tag', name: 'Price Tag', blurb: 'A giant hang tag, made for deal nights', palette: 4 },
+  { id: 'party', name: 'Party Pop', blurb: 'Confetti everywhere, for games and birthdays', palette: 16 },
+  { id: 'lights', name: 'Holiday Lights', blurb: 'A string of glowing bulbs and snow', palette: 18 },
+  { id: 'ribbon', name: 'Gift Wrap', blurb: 'A ribbon and bow, like a present', palette: 15 },
+  { id: 'garden', name: 'Garden Party', blurb: 'Soft flowers for spring, brunch and Mom', palette: 23 },
+  { id: 'weave', name: 'Heritage Weave', blurb: 'Bold woven bands on both sides', palette: 24 },
+  { id: 'retro', name: 'Retro Groove', blurb: '70s rainbow arcs, throwback fun', palette: 32 },
+  { id: 'neon', name: 'Neon Night', blurb: 'A glowing neon sign on a dark wall', palette: 28 },
+  { id: 'leopard', name: 'Wild Glam', blurb: 'Leopard print with a black card', palette: 33, luxe: true },
 ]
 
 export const POSTER_FONTS: { id: PosterFont; name: string; css: string }[] = [
@@ -113,6 +155,8 @@ export type Poster = {
   perks?: string[]
   /** Gold foil lettering on the headline. */
   foil?: boolean
+  /** Decorations around the edges: hearts, snowflakes, confetti… */
+  motif?: Motif
   /** Up to three photos (storage paths). `photo` is the older single-photo field. */
   photos?: string[]
   photo?: string | null
@@ -122,7 +166,8 @@ export type Poster = {
 export const posterPhotos = (p: Partial<Poster>) => (p.photos ?? (p.photo ? [p.photo] : [])).slice(0, 3)
 
 /** "Design it for me": pick a feeling, get a finished look. Tap again for the next one. */
-export const POSTER_FEELS: { name: string; blurb: string; looks: { template: PosterTemplate; palette: number; font: PosterFont; foil: boolean }[] }[] = [
+export type Look = { template: PosterTemplate; palette: number; font: PosterFont; foil: boolean; motif?: Motif }
+export const POSTER_FEELS: { name: string; blurb: string; looks: Look[] }[] = [
   { name: 'Luxe and gold', blurb: 'Black, gold foil, red-carpet', looks: [
     { template: 'noir', palette: 6, font: 'didone', foil: true }, { template: 'deco', palette: 11, font: 'royal', foil: true }, { template: 'noir', palette: 9, font: 'elegant', foil: true }, { template: 'couture', palette: 3, font: 'didone', foil: true }] },
   { name: 'Soft and pretty', blurb: 'Blush, pearl, a touch of script', looks: [
@@ -135,6 +180,20 @@ export const POSTER_FEELS: { name: string; blurb: string; looks: { template: Pos
     { template: 'block', palette: 4, font: 'modern', foil: false }, { template: 'block', palette: 15, font: 'modern', foil: false }, { template: 'glow', palette: 5, font: 'warm', foil: false }, { template: 'block', palette: 17, font: 'modern', foil: false }] },
   { name: 'Fun and bright', blurb: 'Glowing color, warm and friendly', looks: [
     { template: 'glow', palette: 0, font: 'warm', foil: false }, { template: 'glow', palette: 16, font: 'warm', foil: false }, { template: 'glow', palette: 13, font: 'warm', foil: false }, { template: 'editorial', palette: 5, font: 'warm', foil: false }] },
+  { name: 'Holiday magic', blurb: 'Lights, ribbons and snow', looks: [
+    { template: 'lights', palette: 18, font: 'warm', foil: false, motif: 'snow' }, { template: 'ribbon', palette: 15, font: 'elegant', foil: true, motif: 'none' }, { template: 'lights', palette: 6, font: 'royal', foil: true, motif: 'sparkles' }, { template: 'ribbon', palette: 19, font: 'didone', foil: false, motif: 'snow' }] },
+  { name: 'Party time', blurb: 'Confetti, balloons, big smiles', looks: [
+    { template: 'party', palette: 16, font: 'warm', foil: false, motif: 'balloons' }, { template: 'party', palette: 5, font: 'modern', foil: false, motif: 'none' }, { template: 'party', palette: 32, font: 'warm', foil: false, motif: 'confetti' }, { template: 'ribbon', palette: 5, font: 'warm', foil: false, motif: 'confetti' }] },
+  { name: 'Deal night', blurb: 'Price tags and loud prices', looks: [
+    { template: 'tag', palette: 4, font: 'modern', foil: false, motif: 'none' }, { template: 'tag', palette: 15, font: 'modern', foil: false, motif: 'money' }, { template: 'neon', palette: 28, font: 'modern', foil: false, motif: 'none' }, { template: 'tag', palette: 5, font: 'warm', foil: false, motif: 'stars' }] },
+  { name: 'Heritage pride', blurb: 'Woven bands and rich colors', looks: [
+    { template: 'weave', palette: 24, font: 'royal', foil: false, motif: 'none' }, { template: 'weave', palette: 17, font: 'warm', foil: false, motif: 'stars' }, { template: 'weave', palette: 25, font: 'royal', foil: true, motif: 'crowns' }, { template: 'regal', palette: 24, font: 'royal', foil: false, motif: 'stars' }] },
+  { name: 'Garden fresh', blurb: 'Flowers, pastels and brunch', looks: [
+    { template: 'garden', palette: 23, font: 'elegant', foil: false, motif: 'none' }, { template: 'garden', palette: 26, font: 'elegant', foil: false, motif: 'flowers' }, { template: 'garden', palette: 27, font: 'didone', foil: false, motif: 'none' }, { template: 'marble', palette: 23, font: 'elegant', foil: false, motif: 'flowers' }] },
+  { name: 'Retro and neon', blurb: 'Throwback grooves, glowing signs', looks: [
+    { template: 'retro', palette: 32, font: 'warm', foil: false, motif: 'notes' }, { template: 'neon', palette: 28, font: 'warm', foil: false, motif: 'stars' }, { template: 'retro', palette: 14, font: 'warm', foil: false, motif: 'none' }, { template: 'neon', palette: 34, font: 'modern', foil: false, motif: 'none' }] },
+  { name: 'Wild and bold', blurb: 'Leopard print and attitude', looks: [
+    { template: 'leopard', palette: 33, font: 'didone', foil: true, motif: 'none' }, { template: 'leopard', palette: 22, font: 'didone', foil: true, motif: 'sparkles' }, { template: 'leopard', palette: 3, font: 'elegant', foil: true, motif: 'none' }, { template: 'leopard', palette: 2, font: 'didone', foil: false, motif: 'hearts' }] },
 ]
 
 export const PERK_IDEAS = ['Free giveaway', 'New arrivals', 'Bundle deals', 'Mystery bags', 'Free shipping over $50', 'Steal of the Night', 'Door prizes', 'Name-brand finds']
@@ -179,6 +238,11 @@ function nthWeekday(y: number, m: number, weekday: number, n: number) {
   return md(y, m, 1 + ((weekday - first.getDay() + 7) % 7) + (n - 1) * 7)
 }
 const thanksgiving = (y: number) => nthWeekday(y, 11, 4, 4)
+/** The last given weekday of a month, e.g. the last Monday of May. */
+function lastWeekday(y: number, m: number, weekday: number) {
+  const last = md(y, m + 1, 0)
+  return md(y, m, last.getDate() - ((last.getDay() - weekday + 7) % 7))
+}
 const blackFriday = (y: number) => new Date(thanksgiving(y).getTime() + DAY)
 const smallBizSaturday = (y: number) => new Date(thanksgiving(y).getTime() + 2 * DAY)
 const cyberMonday = (y: number) => new Date(thanksgiving(y).getTime() + 4 * DAY)
@@ -190,6 +254,7 @@ function easter(y: number) {
   const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1
   return md(y, month, day)
 }
+const mardiGras = (y: number) => new Date(easter(y).getTime() - 47 * DAY)
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -278,6 +343,21 @@ export const IDEA_BANK: Idea[] = [
   { cat: C, fit: { days: [4] }, title: 'Throwback Thursday', vibe: '70s, 80s and 90s favorites', palette: 14, hooks: ['Old-school playlist', 'Guess the decade game', 'Vintage-look bundle'] },
   { cat: C, fit: { why: 'Style questions come up all year' }, title: 'Ask the Stylist', vibe: 'Bring your style questions', palette: 8, hooks: ['Viewers ask, you style a look on camera', 'Body-shape tips', 'Stylist\'s pick of the night'] },
   { cat: C, fit: { why: 'Lifting each other up fits any week' }, title: 'Sister Circle', vibe: 'Shop, laugh and lift each other up', palette: 9, hooks: ['Tag a sister to enter the giveaway', 'Share a win from this week', 'Sister bundle: two of a kind'] },
+  // More themes (Dec 2026): each one has a poster look made for it.
+  { cat: H, fit: { event: { name: 'Kwanzaa', on: y => md(y, 12, 26), before: 7, after: 6 } }, title: 'Kwanzaa Celebration', vibe: 'Unity, creativity and Black-owned pride', palette: 24, poster: 'weave', hooks: ['Share one of the seven principles each segment', 'Spotlight Black-owned makers in your stock', 'Gift a piece to a viewer who shares her goal'] },
+  { cat: H, fit: { season: { why: 'A snowy winter pick', ranges: y => [[md(y, 12, 1), md(y, 12, 31)], [md(y, 1, 1), md(y, 2, 20)]] } }, title: 'Winter Wonderland', vibe: 'Icy blues, silver and cozy sparkle', palette: 19, poster: 'lights', hooks: ['Coats, scarves and gloves first', 'Snowflake deal every 10 minutes', 'Hot cocoa bundle'] },
+  { cat: H, fit: { event: { name: "Galentine's Day", on: y => md(y, 2, 13), before: 7, after: 0 } }, title: "Galentine's Brunch", vibe: 'Besties, mimosas and pink everything', palette: 30, poster: 'garden', hooks: ['Tag your bestie to enter the giveaway', 'Matching bestie sets', 'Brunch-ready looks under $20'] },
+  { cat: H, fit: { event: { name: 'Mardi Gras', on: mardiGras, before: 10, after: 0 } }, title: 'Mardi Gras Masquerade', vibe: 'Purple, green and gold, laissez les bons temps rouler', palette: 35, poster: 'party', hooks: ['Bead toss: every 10th buyer gets beads', 'Mask try-ons', 'King cake prize hidden in one order'] },
+  { cat: H, fit: { event: { name: "St. Patrick's Day", on: y => md(y, 3, 17), before: 10, after: 0 } }, title: 'Lucky Finds', vibe: 'Green, gold and a little luck', palette: 1, poster: 'glow', hooks: ['Pot of gold mystery bag', 'Lucky number giveaway', 'Wear green for a shout-out'] },
+  { cat: H, fit: { season: { why: 'Teacher Appreciation Week comes in early May', ranges: y => [[md(y, 4, 25), md(y, 5, 12)]] } }, title: 'Teacher Appreciation', vibe: 'Gifts for the teachers who pour into our kids', palette: 29, poster: 'editorial', hooks: ['Teacher gift picks under $15', 'Shout out a favorite teacher', 'Free gift note in every order'] },
+  { cat: D, fit: { event: { name: 'Memorial Day', on: y => lastWeekday(y, 5, 1), before: 4, after: 0 } }, title: 'Memorial Day Weekend Sale', vibe: 'Kick off summer with big deals', palette: 15, poster: 'tag', hooks: ['Summer starter bundles', 'Red, white and blue deal of the hour', 'Free shipping all weekend'] },
+  { cat: D, fit: { event: { name: 'Labor Day', on: y => nthWeekday(y, 9, 1, 1), before: 4, after: 0 } }, title: 'Labor Day Sale', vibe: 'You worked hard, now save big', palette: 29, poster: 'tag', hooks: ['End of summer clearance', 'Back-to-work looks', 'Bundle three, save $5'] },
+  { cat: S, fit: { why: 'Animal print sells all year long' }, title: 'Leopard Print Party', vibe: 'Wild, bold and always in style', palette: 33, poster: 'leopard', hooks: ['Only animal prints tonight', 'Style one leopard piece three ways', 'Wildest outfit photo wins a prize'] },
+  { cat: D, fit: { days: [5, 6], why: 'A late-night weekend party' }, title: 'Neon Night', vibe: 'Glow-in-the-dark deals after dark', palette: 28, poster: 'neon', hooks: ['Lights low, ring light on', 'Glow deal every 10 minutes', 'Night owl prize at the end'] },
+  { cat: C, fit: { season: { why: 'A cozy cold-weather pick', ranges: y => [[md(y, 1, 1), md(y, 3, 15)], [md(y, 10, 15), md(y, 12, 31)]] } }, title: 'Pajama Party', vibe: 'Shop in your PJs, cozy and fun', palette: 12, poster: 'party', hooks: ['Wear your PJs on camera', 'Lounge sets and slippers first', 'Pillow-fort giveaway'] },
+  { cat: L, fit: { season: { why: 'A garden-party pick', ranges: y => [[md(y, 4, 1), md(y, 8, 31)]] } }, title: 'Tea Party Elegance', vibe: 'Hats, pearls and pinkies up', palette: 10, poster: 'garden', hooks: ['Hat-and-glove pairings', 'Pearls with everything', 'Tea-time flash deal'] },
+  { cat: C, fit: { days: [6, 0], why: 'Weekends are made for slowing down' }, title: 'Spa Day at Home', vibe: 'Pamper yourself, Queen', palette: 27, poster: 'marble', hooks: ['Robes, wraps and cozy sets', 'Self-care tip each segment', 'Pamper bundle giveaway'] },
+  { cat: S, fit: { why: 'Every shop has a soft spot for denim' }, title: 'Denim and Diamonds', vibe: 'Blue jeans, big sparkle', palette: 29, poster: 'noir', hooks: ['Jeans with one statement piece', 'Diamond-look jewelry spotlight', 'Denim jacket three ways'] },
 ]
 
 /** Whether a theme makes sense for a live on this date, why, and how strong a match it is. */
@@ -359,7 +439,7 @@ export const findIdea = (title: string | null) => (title ? IDEA_BANK.find(i => i
 export function ideaPreset(i: Idea) {
   return {
     title: i.title, theme: i.title,
-    plan: { vibe: i.vibe, ideas: i.hooks.map(h => `• ${h}`).join('\n'), poster: { palette: i.palette, headline: i.title, ...(i.poster ? { template: i.poster } : {}) } } as Plan,
+    plan: { vibe: i.vibe, ideas: i.hooks.map(h => `• ${h}`).join('\n'), poster: { ...themeLooks(i.title)[0], headline: i.title } } as Plan,
   }
 }
 
@@ -402,3 +482,154 @@ export const INSPIRATION = [
 ]
 
 export const inspirationOfTheDay = () => INSPIRATION[Math.floor(Date.now() / 864e5) % INSPIRATION.length]
+
+
+/* ---- Poster looks made for a theme ---- */
+
+/** Theme words, and the poster looks that suit them. First match wins the top spots; the rest fill in. */
+const THEME_RULES: { re: RegExp; looks: Look[] }[] = [
+  { re: /christmas|holiday|12 days|sweater|santa|jingle|merry|winter|snow|wonderland|cocoa/i, looks: [
+    { template: 'lights', palette: P['Candy Cane'], font: 'warm', foil: false, motif: 'snow' },
+    { template: 'ribbon', palette: P['Holiday Red'], font: 'elegant', foil: true, motif: 'none' },
+    { template: 'lights', palette: P['Winter Frost'], font: 'didone', foil: false, motif: 'snow' },
+    { template: 'noir', palette: P['Champagne Noir'], font: 'didone', foil: true, motif: 'snow' },
+    { template: 'ribbon', palette: P['Onyx Emerald'], font: 'royal', foil: true, motif: 'sparkles' },
+    { template: 'party', palette: P['Holiday Red'], font: 'warm', foil: false, motif: 'gifts' }] },
+  { re: /new year|nye|gatsby|gala|midnight|countdown|resolution|sparkle|glam|red carpet/i, looks: [
+    { template: 'deco', palette: P['Champagne Noir'], font: 'royal', foil: true, motif: 'fireworks' },
+    { template: 'noir', palette: P['Midnight Glam'], font: 'didone', foil: true, motif: 'sparkles' },
+    { template: 'neon', palette: P['Neon Electric'], font: 'warm', foil: false, motif: 'fireworks' },
+    { template: 'couture', palette: P['Burgundy Velvet'], font: 'didone', foil: true, motif: 'none' },
+    { template: 'party', palette: P['Midnight Glam'], font: 'didone', foil: true, motif: 'confetti' }] },
+  { re: /kwanzaa|juneteenth|black history|heritage|homecoming|hbcu|freedom|culture/i, looks: [
+    { template: 'weave', palette: P['Freedom'], font: 'royal', foil: false, motif: 'none' },
+    { template: 'weave', palette: P['Heritage'], font: 'warm', foil: false, motif: 'stars' },
+    { template: 'regal', palette: P['Royal Purple'], font: 'royal', foil: true, motif: 'crowns' },
+    { template: 'weave', palette: P['Onyx Emerald'], font: 'royal', foil: true, motif: 'none' },
+    { template: 'editorial', palette: P['Heritage'], font: 'didone', foil: false, motif: 'stars' }] },
+  { re: /valentine|galentine|love|bestie|sister|date night|romance|kiss/i, looks: [
+    { template: 'marble', palette: P['Blush Marble'], font: 'elegant', foil: true, motif: 'hearts' },
+    { template: 'neon', palette: P['Red Velvet'], font: 'warm', foil: false, motif: 'hearts' },
+    { template: 'garden', palette: P['Pink and Green'], font: 'elegant', foil: false, motif: 'hearts' },
+    { template: 'couture', palette: P['Red Velvet'], font: 'didone', foil: true, motif: 'none' },
+    { template: 'party', palette: P['Rose Gold'], font: 'warm', foil: false, motif: 'hearts' }] },
+  { re: /mardi gras|masquerade|carnival/i, looks: [
+    { template: 'party', palette: P['Mardi Gras'], font: 'royal', foil: true, motif: 'confetti' },
+    { template: 'deco', palette: P['Mardi Gras'], font: 'royal', foil: true, motif: 'sparkles' },
+    { template: 'neon', palette: P['Royal Purple'], font: 'warm', foil: false, motif: 'stars' }] },
+  { re: /easter|spring|mother|mom|garden|brunch|wedding|bridal|tea|flower|pastel|mimosa/i, looks: [
+    { template: 'garden', palette: P['Pastel Garden'], font: 'elegant', foil: false, motif: 'none' },
+    { template: 'garden', palette: P['Peach Bellini'], font: 'didone', foil: false, motif: 'flowers' },
+    { template: 'marble', palette: P['Blush Marble'], font: 'elegant', foil: true, motif: 'flowers' },
+    { template: 'garden', palette: P['Mint Julep'], font: 'elegant', foil: false, motif: 'none' },
+    { template: 'ribbon', palette: P['Rose Gold'], font: 'elegant', foil: false, motif: 'none' }] },
+  { re: /halloween|spooky|trick|treat|boo|haunt/i, looks: [
+    { template: 'neon', palette: P['Spooky Night'], font: 'warm', foil: false, motif: 'bats' },
+    { template: 'noir', palette: P['Spooky Night'], font: 'didone', foil: true, motif: 'bats' },
+    { template: 'party', palette: P['Pumpkin Spice'], font: 'warm', foil: false, motif: 'bats' },
+    { template: 'tag', palette: P['Spooky Night'], font: 'modern', foil: false, motif: 'none' }] },
+  { re: /fall|autumn|thanksgiving|friendsgiving|pumpkin|harvest|grateful|gratitude|cozy/i, looks: [
+    { template: 'garden', palette: P['Harvest Gold'], font: 'elegant', foil: false, motif: 'leaves' },
+    { template: 'glow', palette: P['Pumpkin Spice'], font: 'warm', foil: false, motif: 'leaves' },
+    { template: 'editorial', palette: P['Harvest Gold'], font: 'didone', foil: false, motif: 'none' },
+    { template: 'regal', palette: P['Burgundy Velvet'], font: 'royal', foil: true, motif: 'leaves' }] },
+  { re: /fourth|july|independence|memorial|labor day|patriot/i, looks: [
+    { template: 'party', palette: P['Holiday Red'], font: 'modern', foil: false, motif: 'fireworks' },
+    { template: 'tag', palette: P['Denim and Gold'], font: 'modern', foil: false, motif: 'stars' },
+    { template: 'retro', palette: P['Denim and Gold'], font: 'warm', foil: false, motif: 'stars' }] },
+  { re: /summer|beach|sun|reunion|cookout|vacation|girls trip|travel|pool/i, looks: [
+    { template: 'retro', palette: P['Sunset Groove'], font: 'warm', foil: false, motif: 'none' },
+    { template: 'glow', palette: P['Sunflower'], font: 'warm', foil: false, motif: 'stars' },
+    { template: 'editorial', palette: P['Ocean Pearl'], font: 'didone', foil: false, motif: 'none' },
+    { template: 'party', palette: P['Sunset Groove'], font: 'warm', foil: false, motif: 'confetti' }] },
+  { re: /throwback|retro|70s|80s|90s|vintage|decade|disco|groove|soul/i, looks: [
+    { template: 'retro', palette: P['Sunset Groove'], font: 'warm', foil: false, motif: 'notes' },
+    { template: 'neon', palette: P['Neon Electric'], font: 'warm', foil: false, motif: 'notes' },
+    { template: 'retro', palette: P['Pumpkin Spice'], font: 'warm', foil: false, motif: 'none' }] },
+  { re: /neon|night owl|after dark|glow/i, looks: [
+    { template: 'neon', palette: P['Neon Electric'], font: 'warm', foil: false, motif: 'none' },
+    { template: 'neon', palette: P['Electric Lime'], font: 'modern', foil: false, motif: 'stars' },
+    { template: 'neon', palette: P['Spooky Night'], font: 'warm', foil: false, motif: 'sparkles' }] },
+  { re: /leopard|animal|wild|cheetah|zebra/i, looks: [
+    { template: 'leopard', palette: P['Leopard Latte'], font: 'didone', foil: true, motif: 'none' },
+    { template: 'leopard', palette: P['Red Velvet'], font: 'didone', foil: true, motif: 'sparkles' },
+    { template: 'leopard', palette: P['Midnight Glam'], font: 'elegant', foil: true, motif: 'none' }] },
+  { re: /\$|dollar|deal|clearance|blowout|sale|steal|doorbuster|black friday|cyber|payday|price|dash|bargain|fill-a|everything/i, looks: [
+    { template: 'tag', palette: P['Sunflower'], font: 'modern', foil: false, motif: 'none' },
+    { template: 'block', palette: P['Holiday Red'], font: 'modern', foil: false, motif: 'money' },
+    { template: 'tag', palette: P['Berry Pop'], font: 'modern', foil: false, motif: 'money' },
+    { template: 'neon', palette: P['Electric Lime'], font: 'modern', foil: false, motif: 'none' },
+    { template: 'tag', palette: P['Midnight Glam'], font: 'didone', foil: true, motif: 'none' }] },
+  { re: /party|birthday|bash|bingo|game|wheel|spin|mystery|appreciation|pajama|celebrat|grand opening|fun/i, looks: [
+    { template: 'party', palette: P['Cotton Candy'], font: 'warm', foil: false, motif: 'balloons' },
+    { template: 'party', palette: P['Berry Pop'], font: 'modern', foil: false, motif: 'confetti' },
+    { template: 'ribbon', palette: P['Golden Hour'], font: 'warm', foil: false, motif: 'confetti' },
+    { template: 'glow', palette: P['Lavender Haze'], font: 'warm', foil: false, motif: 'balloons' }] },
+  { re: /queen|royal|crown|vip|velvet rope|church|hat|sunday best|first lady/i, looks: [
+    { template: 'regal', palette: P['Royal Purple'], font: 'royal', foil: true, motif: 'crowns' },
+    { template: 'deco', palette: P['Emerald Crown'], font: 'royal', foil: true, motif: 'none' },
+    { template: 'regal', palette: P['Burgundy Velvet'], font: 'royal', foil: true, motif: 'sparkles' }] },
+  { re: /school|teacher|grad|class|work|boss|9 to 5/i, looks: [
+    { template: 'editorial', palette: P['Denim and Gold'], font: 'didone', foil: false, motif: 'stars' },
+    { template: 'party', palette: P['Sapphire Night'], font: 'warm', foil: false, motif: 'stars' },
+    { template: 'minimal', palette: P['Ivory Pearl'], font: 'didone', foil: false, motif: 'none' }] },
+  { re: /self-care|spa|lounge|calm|relax|pamper/i, looks: [
+    { template: 'marble', palette: P['Lavender Haze'], font: 'elegant', foil: false, motif: 'sparkles' },
+    { template: 'minimal', palette: P['Mint Julep'], font: 'elegant', foil: false, motif: 'none' },
+    { template: 'garden', palette: P['Blush Marble'], font: 'elegant', foil: false, motif: 'flowers' }] },
+  { re: /pink|breast cancer|awareness/i, looks: [
+    { template: 'marble', palette: P['Rose Gold'], font: 'elegant', foil: true, motif: 'hearts' },
+    { template: 'garden', palette: P['Pink and Green'], font: 'elegant', foil: false, motif: 'none' }] },
+  { re: /designer|luxury|old money|gold|pearl|diamond|brand|jewel|boutique|fashion|couture|denim/i, looks: [
+    { template: 'noir', palette: P['Champagne Noir'], font: 'didone', foil: true, motif: 'sparkles' },
+    { template: 'couture', palette: P['Midnight Glam'], font: 'didone', foil: true, motif: 'none' },
+    { template: 'minimal', palette: P['Ivory Pearl'], font: 'didone', foil: false, motif: 'none' },
+    { template: 'deco', palette: P['Onyx Emerald'], font: 'royal', foil: true, motif: 'none' }] },
+]
+
+/** Looks for whatever month the live is in, when the theme's words don't say much. */
+function seasonLooks(date: Date): Look[] {
+  const m = date.getMonth() + 1
+  if (m === 12) return THEME_RULES[0].looks
+  if (m <= 2) return [{ template: 'lights', palette: P['Winter Frost'], font: 'didone', foil: false, motif: 'snow' }, { template: 'marble', palette: P['Blush Marble'], font: 'elegant', foil: true, motif: 'hearts' }]
+  if (m <= 5) return THEME_RULES.find(r => r.re.test('spring'))!.looks
+  if (m <= 8) return THEME_RULES.find(r => r.re.test('summer'))!.looks
+  return THEME_RULES.find(r => r.re.test('fall'))!.looks
+}
+
+/** Every-day looks that fill in the list, so there are always plenty to try. */
+const EVERYDAY_LOOKS: Look[] = [
+  { template: 'noir', palette: P['Champagne Noir'], font: 'didone', foil: true, motif: 'none' },
+  { template: 'glow', palette: P['Golden Hour'], font: 'warm', foil: false, motif: 'sparkles' },
+  { template: 'party', palette: P['Berry Pop'], font: 'warm', foil: false, motif: 'confetti' },
+  { template: 'editorial', palette: P['Ivory Pearl'], font: 'didone', foil: false, motif: 'none' },
+  { template: 'tag', palette: P['Sunflower'], font: 'modern', foil: false, motif: 'none' },
+  { template: 'leopard', palette: P['Leopard Latte'], font: 'didone', foil: true, motif: 'none' },
+  { template: 'neon', palette: P['Neon Electric'], font: 'warm', foil: false, motif: 'none' },
+  { template: 'retro', palette: P['Sunset Groove'], font: 'warm', foil: false, motif: 'none' },
+  { template: 'regal', palette: P['Emerald Crown'], font: 'royal', foil: true, motif: 'crowns' },
+  { template: 'garden', palette: P['Peach Bellini'], font: 'elegant', foil: false, motif: 'none' },
+  { template: 'weave', palette: P['Heritage'], font: 'warm', foil: false, motif: 'none' },
+  { template: 'marble', palette: P['Blush Marble'], font: 'elegant', foil: true, motif: 'none' },
+]
+
+/** Poster looks made for a theme, best first: the theme's own look, then looks that match its words,
+    then looks for the live's season, then every-day looks. No repeats. */
+export function themeLooks(theme: string, date?: Date): Look[] {
+  const idea = IDEA_BANK.find(i => i.title.toLowerCase() === theme.trim().toLowerCase())
+  const text = idea ? `${idea.title} ${idea.vibe}` : theme
+  const out: Look[] = []
+  const add = (l: Look) => { if (!out.some(o => o.template === l.template && o.palette === l.palette)) out.push(l) }
+  const matched = THEME_RULES.filter(r => r.re.test(text))
+  if (idea) {
+    const first = matched[0]?.looks.find(l => l.template === idea.poster) ?? matched[0]?.looks[0]
+    add({ template: idea.poster ?? first?.template ?? 'glow', palette: idea.palette, font: first?.font ?? 'auto', foil: first?.foil ?? false, motif: first?.motif ?? 'none' })
+  }
+  // Take turns between matching rules so a theme like "Holiday Glam" gets both holiday and glam looks near the top.
+  for (let n = 0; n < 6; n++) matched.forEach(r => { if (r.looks[n]) add(r.looks[n]) })
+  if (date) seasonLooks(date).forEach(add)
+  EVERYDAY_LOOKS.forEach(add)
+  return out
+}
+
+export const lookName = (l: Look) => `${POSTER_STYLES.find(s => s.id === l.template)?.name ?? ''} · ${PALETTES[l.palette]?.name ?? ''}`

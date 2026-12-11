@@ -7,39 +7,9 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
-import { downloadFile, toCsv } from '../lib/csv'
+import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
 import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
-import { localDay, localTimeTag } from '../lib/dates'
-import { isFree, showLive } from '../lib/liveNumbers'
-
-/** Header row of Loyal Shops' Live Assistant Pro inventory template (loyalshops.com/lapro/templates). */
-export const LOYAL_SHOPS_HEADERS = ['claim_number', 'claim_number_range_end', 'product_title', 'quantity', 'price', 'variant_option1_type', 'variant_option1', 'variant_option2_type', 'variant_option2', 'barcode', 'sku', 'Notes:'] as const
-
-function botValue(key: string, li: LiveItem): string | number | null {
-  const v = li.variant, it = v.item
-  const inStock = v.units.filter(u => u.status === 'in_stock')
-  const variation = v.label === 'One size' ? '' : v.label
-  switch (key) {
-    case 'live_number': return v.live_number
-    case 'name': return it.name
-    case 'variation': return variation
-    case 'title': return variation ? `${it.name} - ${variation}` : it.name
-    case 'price': return Number(li.sale_price ?? v.price ?? 0).toFixed(2)
-    case 'regular_price': return v.price != null ? Number(v.price).toFixed(2) : ''
-    case 'qty': return li.qty
-    case 'in_stock': return inStock.length
-    case 'cost': return v.cost != null ? Number(v.cost).toFixed(2) : ''
-    case 'brand': return it.brand
-    case 'category': return it.category
-    case 'tags': return (it.tags ?? []).join('; ')
-    case 'weight': return v.weight_lb
-    case 'bins': return [...new Set(inStock.map(u => u.location?.code).filter(Boolean))].join(' ')
-    case 'description': return it.description
-    case 'upc': return (v as any).upc ?? ''
-    case 'sku': return `${v.live_number}${variation ? '-' + variation.toUpperCase().replace(/[^A-Z0-9]+/g, '') : ''}`
-    default: return ''
-  }
-}
+import { showLive } from '../lib/liveNumbers'
 
 export default function LiveDetail() {
   const { id } = useParams()
@@ -81,32 +51,8 @@ export default function LiveDetail() {
     navigate('/calendar')
   }
 
-  const fileBase = () => live ? `${live.title.replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}-${localDay(live.starts_at)}-${localTimeTag(live.starts_at)}` : 'live'
-
-  /** Loyal Shops (Live Assistant Pro) inventory import, using their published template headers.
-      Each variation has its own Live #, so it goes in claim_number and the variant columns stay empty. */
-  function exportLoyalShops() {
-    const rows: (string | number | null)[][] = [[...LOYAL_SHOPS_HEADERS]]
-    // Every free item shares claim number 100, so they go in as ONE row: "Free item", $0, all of them counted.
-    // Buyers type "sold 100"; the seller picks which free piece each one gets from the replay.
-    const free = items.filter(li => isFree(li.variant.live_number))
-    if (free.length) rows.push([
-      '100', '', 'Free item', free.reduce((n, li) => n + li.qty, 0), '0.00', '', '', '', '', '', 'FREE',
-      `Free: ${free.map(li => botValue('title', li)).join('; ')}`,
-    ])
-    for (const li of items.filter(li => !isFree(li.variant.live_number))) rows.push([
-      String(Number(li.variant.live_number)), '', botValue('title', li), li.qty, botValue('price', li),
-      '', '', '', '', botValue('upc', li), botValue('sku', li), botValue('bins', li),
-    ])
-    downloadFile(`${fileBase()}-loyal-shops.csv`, toCsv(rows) + '\r\n')
-  }
-
-  function exportCsv() {
-    if (!live) return
-    const cols = settings.botColumns
-    const rows = [cols.map(c => c.header), ...items.map(li => cols.map(c => botValue(c.key, li)))]
-    downloadFile(`${fileBase()}.csv`, toCsv(rows) + '\r\n')
-  }
+  const exportLoyalShops = () => { if (live) downloadLoyalShops(live, items) }
+  const exportCsv = () => { if (live) downloadBotCsv(live, items, settings.botColumns) }
 
   if (live === undefined) return <p className="muted">Loading…</p>
   if (live === null) return <div className="empty card"><b>That live wasn't found</b><Link className="btn ghost" to="/calendar">Calendar</Link></div>
@@ -138,8 +84,9 @@ export default function LiveDetail() {
             ...(live.status === 'planned' ? [{ label: 'Cancel live', hint: 'Keeps it on the calendar, marked cancelled', icon: 'clock', onClick: () => setStatus('cancelled') }] : []),
             { label: 'Delete this live', hint: 'Removes it for good', icon: 'damaged', tone: 'danger' as const, onClick: del },
           ]} />
+          {live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
           <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>
-          <Link className="btn gold" to={`/lives/${live.id}/bot`}>Comment bot</Link>
+          <Link className="btn ghost" to={`/lives/${live.id}/bot`}>Comment bot</Link>
         </div>
       </div>
       {live.notes && <p className="card muted">{live.notes}</p>}

@@ -46,6 +46,7 @@ import { useIsHost } from './lib/meetings'
 import LessonPlayer from './pages/LessonPlayer'
 import Planner from './pages/Planner'
 import LivePlan from './pages/LivePlan'
+import LiveReady from './pages/LiveReady'
 import LiveBot from './pages/LiveBot'
 import SharedPage from './pages/SharedPage'
 import OnAir from './pages/OnAir'
@@ -243,6 +244,7 @@ function Shell() {
           <Route path="/privacy" element={<Legal which="privacy" />} />
           <Route path="/lives/:id" element={<LiveDetail />} />
           <Route path="/lives/:id/plan" element={<LivePlan />} />
+          <Route path="/lives/:id/ready" element={<LiveReady />} />
           <Route path="/lives/:id/bot" element={<LiveBot />} />
           <Route path="/planner" element={<Planner />} />
           <Route path="/planner/ideas" element={<Planner view="ideas" />} />

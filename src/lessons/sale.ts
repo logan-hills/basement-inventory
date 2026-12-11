@@ -33,12 +33,12 @@ const lesson: Lesson = {
       ] },
       tip: 'Fresh stock is what keeps buyers coming back. Moving old stock pays for it.' },
 
-    { chapter: 'The alert', kind: 'learn', title: 'The alert', text: 'When pieces pass your old-stock age (set in Settings), Home puts it on Your to-do list, and Get ready for live shows a Run a sale banner at the top.',
+    { chapter: 'The alert', kind: 'learn', title: 'The alert', text: 'When pieces pass your old-stock age (set in Settings), Home puts it on Your to-do list, Get ready shows a Run a sale on old stock button under your lives, and Pick items shows a Run a sale banner at the top.',
       screen: { title: 'Home · Your to-do list', rows: ['56 items sitting 60+ days', 'Run a sale to turn them back into cash'], buttons: ['56 items sitting 60+ days →'], highlight: '56 items sitting 60+ days →' } },
     { kind: 'learn', title: 'Oldest first', text: 'Run a sale opens Sale mode: oldest stock first. Tap Add all to put them in your cart, or pick the ones you want, then set your sale prices at checkout as live prices.' },
     { kind: 'howto', title: 'Run a sale in the app, start to finish', text: 'Here is the whole path, from the reminder on Home to a live full of marked-down pieces.',
       steps: [
-        { title: 'Open sale mode', detail: 'Tap the old-stock card on Home\'s to-do list, or go to Get ready for live and tap Run a sale on the banner. Sale mode shows only pieces past your old-stock age, oldest first.' },
+        { title: 'Open sale mode', detail: 'Tap the old-stock card on Home\'s to-do list, or go to Lives, Get ready and tap Run a sale on old stock under your lives (inside a live\'s Pick items it\'s the Run a sale banner). Sale mode shows only pieces past your old-stock age, oldest first.' },
         { title: 'Add the pieces', detail: 'Tap Add all to put every old piece in your cart at once, or add them one by one if you want to hold some back for a bundle.', example: 'Sale mode shows 56 pieces. She taps Add all 56, then removes 6 holiday sweaters she\'ll save for next December.' },
         { title: 'Open the cart', detail: 'Tap Cart at the top right. Each line shows the live number, how many are on the shelf and the regular price.' },
         { title: 'Type a live price on each line', detail: 'In the Live price box, type the sale price from your markdown ladder. Leave it empty to sell at the regular price. Check every price is above your floor.' },
