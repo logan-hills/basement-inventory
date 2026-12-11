@@ -5,6 +5,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { binCode, binName, createSimpleBins, isSimpleBin, loadBins, nextSimpleBinNumber, simpleBinCode, type Bin } from '../lib/locations'
 import Sheet from '../components/Sheet'
+import { isDue, countedWhen, loadLastAudits, type LastAudit } from '../lib/audit'
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
@@ -14,6 +15,7 @@ export default function Warehouse() {
   const navigate = useNavigate()
   const [bins, setBins] = useState<Bin[] | null>(null)
   const [counts, setCounts] = useState<Record<string, number>>({})
+  const [audits, setAudits] = useState<Record<string, LastAudit>>({})
   const [creating, setCreating] = useState(false)
   const [view, setView] = useState<'map' | 'list'>('map')
   const [q, setQ] = useState('')
@@ -46,10 +48,12 @@ export default function Warehouse() {
   }
 
   const load = useCallback(async () => {
-    const [b, u] = await Promise.all([
+    const [b, u, a] = await Promise.all([
       loadBins(),
       supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null),
+      loadLastAudits(),
     ])
+    setAudits(a)
     const c: Record<string, number> = {}
     for (const row of (u.data ?? []) as any[]) c[row.location_id] = (c[row.location_id] ?? 0) + 1
     setBins(b)
@@ -139,12 +143,14 @@ export default function Warehouse() {
 
   const shown = aisleBins.filter(b => !q || b.code.toLowerCase().includes(q.toLowerCase()) || b.name.toLowerCase().includes(q.toLowerCase()))
   const maxCount = Math.max(1, ...Object.values(counts))
+  const dueCount = (bins ?? []).filter(b => (counts[b.id] ?? 0) > 0 && isDue(audits[b.id])).length
 
   return (
     <div className="stack wide-gap">
       <div className="page-head">
         <div><h1>Warehouse</h1></div>
         <div className="row-gap">
+          {bins && bins.length > 0 && <Link className="btn outline-gold" to="/audit">Bin audit{dueCount ? ` · ${dueCount} due` : ''}</Link>}
           {bins && bins.length > 0 && <Link className="btn ghost" to="/bin-labels">Print bin labels</Link>}
           <button className="btn primary" onClick={openNewBin}>+ New bin</button>
         </div>
@@ -174,6 +180,7 @@ export default function Warehouse() {
                   <span className="bin-tile-code mono">{b.code}</span>
                   <b className="bin-tile-name">{b.name}</b>
                   <span className="muted small">{n ? `${n} piece${n === 1 ? '' : 's'}` : 'Empty'}</span>
+                  {n > 0 && <span className={isDue(audits[b.id]) ? 'bin-tile-due' : 'muted small'}>{isDue(audits[b.id]) ? (audits[b.id] ? 'Due for a count' : 'Never counted') : countedWhen(audits[b.id])}</span>}
                 </button>
               )
             })}

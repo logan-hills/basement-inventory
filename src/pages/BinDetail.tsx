@@ -7,6 +7,7 @@ import { isSimpleBin, moveUnit, renameBin, type Bin } from '../lib/locations'
 import Sheet from '../components/Sheet'
 import { money } from '../lib/data'
 import SwipeRow from '../components/SwipeRow'
+import { countedWhen, isDue, loadBinAudits, type LastAudit } from '../lib/audit'
 
 export default function BinDetail() {
   const { id } = useParams()
@@ -14,6 +15,7 @@ export default function BinDetail() {
   const toast = useToast()
   const [bin, setBin] = useState<Bin | null>(null)
   const [units, setUnits] = useState<any[] | null>(null)
+  const [audits, setAudits] = useState<LastAudit[]>([])
   const navigate = useNavigate()
   const [renaming, setRenaming] = useState(false)
   const [newName, setNewName] = useState('')
@@ -38,6 +40,7 @@ export default function BinDetail() {
     ])
     setBin(b.data as any)
     setUnits(u.data ?? [])
+    setAudits(await loadBinAudits(id!, 1))
   }, [id])
   useEffect(() => { load() }, [load])
 
@@ -63,8 +66,14 @@ export default function BinDetail() {
         <div className="row-gap">
           <Link className="btn ghost" to={`/bin-labels?ids=${bin.id}`}>Print bin label</Link>
           <Link className="btn outline-gold" to={`/scan?bin=${bin.code}`}>Put items here</Link>
+          {(units ?? []).length > 0 && <Link className="btn gold" to={`/audit/${bin.id}`}>Count this bin</Link>}
         </div>
       </div>
+      {(units ?? []).length > 0 && (
+        <p className={isDue(audits[0]) ? 'gold' : 'muted'}>
+          {countedWhen(audits[0])}{audits[0] && (audits[0].result.missing ?? 0) > 0 ? ` · ${audits[0].result.missing} missing that time` : ''}{isDue(audits[0]) ? '. Due for a count.' : ''}
+        </p>
+      )}
       <div className="stat-grid three">
         <div className="stat"><span>Units</span><b>{units?.length ?? '—'}</b></div>
         <div className="stat"><span>Different items</span><b>{kinds}</b></div>
