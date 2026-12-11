@@ -1,6 +1,8 @@
-/** Category drop-down fed by Settings. Keeps an old value visible even if it was removed from the list. */
+import { sortCategories } from '../lib/settings'
+
+/** Category drop-down fed by Settings, always A to Z. Keeps an old value visible even if it was removed from the list. */
 export function CategorySelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
-  const list = value && !options.includes(value) ? [value, ...options] : options
+  const list = sortCategories(value && !options.includes(value) ? [value, ...options] : options)
   return (
     <select value={value} onChange={e => onChange(e.target.value)}>
       <option value="">No category</option>

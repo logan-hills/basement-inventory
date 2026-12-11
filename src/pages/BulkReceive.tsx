@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { sortCategories } from '../lib/settings'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -136,7 +137,7 @@ export default function BulkReceive() {
       // New categories and tags from the file join the Settings lists.
       const newCats = [...new Set(groups.map(g => g.category).filter(c => c && !settings.categories.some(x => x.toLowerCase() === c.toLowerCase())))]
       const newTags = [...new Set(groups.flatMap(g => g.tags).filter(t => !settings.itemTags.some(x => x.toLowerCase() === t.toLowerCase())))]
-      if (newCats.length || newTags.length) updateSettings({ categories: [...settings.categories, ...newCats], itemTags: [...settings.itemTags, ...newTags] }).catch(() => {})
+      if (newCats.length || newTags.length) updateSettings({ categories: sortCategories([...settings.categories, ...newCats]), itemTags: [...settings.itemTags, ...newTags] }).catch(() => {})
       setRows(null)
     } catch (e: any) {
       setErr(`Stopped after ${itemIds.length} item(s): ${fieldError(String(e.message ?? e))}. Items already added are saved; remove them from the file before uploading again.`)

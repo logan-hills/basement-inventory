@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "A big delivery shouldn't eat your whole weekend. Bulk upload lets you bring in a haul all at once. Let's learn it so your next big order goes in smoothly.",
     signoff: "Use the template, check your rows before you import, and spread the lot's cost fairly. Your next haul will be on the shelves before dinner.",
   },
-  covers: ['src/pages/BulkReceive.tsx'], updated: '2026-12-09',
+  covers: ['src/pages/BulkReceive.tsx'], updated: '2026-12-11',
   slides: [
     { chapter: 'Spreadsheet in, tags out', kind: 'learn', title: 'When to use bulk upload', nova: 'Got a big box from your supplier? Let\'s do it in one go.',
       text: 'Fill in one row per variation in Excel or Google Sheets, save it as CSV, and upload it. Every item, variation and tag is made for you.',
@@ -77,7 +77,7 @@ const lesson: Lesson = {
         { title: 'Copy the columns across', detail: 'Their product name goes in Item name, their quantity in Quantity, and their unit price in Cost. Copy whole columns, not one cell at a time.' },
         { title: 'Set your selling prices', detail: 'Type your Price for each row. Many sellers use a simple rule such as three times the cost, rounded to a friendly number.', example: 'Cost $2.10, times 3 is $6.30, so she types 7. Cost $4.50, times 3 is $13.50, so she types 14.' },
         { title: 'Add sizes or colors in Variation', detail: 'If one product came in three colors, use three rows with the same Item name and a different Variation on each.' },
-        { title: 'Fill in Category and Bin code', detail: 'Category makes filtering easy later. Bin code saves you the put-away step, as long as the bin already exists.' },
+        { title: 'Fill in Category and Bin code', detail: 'Category makes filtering easy later. A category you haven\'t used before gets added to your list in Settings, in its ABC spot. Bin code saves you the put-away step, as long as the bin already exists.' },
         { title: 'Delete anything that didn\'t arrive', detail: 'Count the box against the list. Short-shipped lines come out of the sheet so your stock is true.' },
         { title: 'Save as CSV and upload', detail: 'Save a CSV copy, tap Choose your CSV file, and read the Check before importing table.' },
         { title: 'Import and print', detail: 'Tap Import and assign Live Numbers. When it finishes, tap Print to print every tag in one go, or print later from Inventory.' },
