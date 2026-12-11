@@ -61,6 +61,8 @@ import Profile from './pages/Profile'
 import FinishSignup from './pages/FinishSignup'
 import Legal from './pages/Legal'
 import Ambassadors from './pages/Ambassadors'
+import BlacqMembers from './pages/BlacqMembers'
+import { useIsPlatformOwner } from './lib/orientation'
 import Gear from './pages/Gear'
 import Receipt from './pages/Receipt'
 import OwnerOnly from './components/OwnerOnly'
@@ -90,7 +92,7 @@ const AREAS: Shortcut[] = [
   { to: '/settings', label: 'Settings', hint: 'Your shop and printers', icon: 'settings' },
 ]
 /** Seller-only extras. Team members (employees) don't see these in the menu. */
-const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/ambassadors'])
+const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/ambassadors', '/blacq'])
 const EXTRAS = [
   { to: '/profile', label: 'My profile', icon: 'users' },
   { to: '/consult', label: 'Time with the Queen', icon: 'sparkle' },
@@ -179,6 +181,7 @@ function StreamShell() {
 function Shell() {
   const { session, shop, loading, profile, isTeam } = useSession()
   const host = useIsHost()
+  const platformOwner = useIsPlatformOwner()
   const [menu, setMenu] = useState(false)
   const { pathname } = useLocation()
   const recovering = useRecovering()
@@ -229,6 +232,7 @@ function Shell() {
             <span className="nav-group">More for you</span>
             <div className="menu-links">
               {host && <NavLink to="/host" className="menu-link" onClick={() => setMenu(false)}><Icon name="live" size={18} />♛ Host desk</NavLink>}
+              {platformOwner && !isTeam && <NavLink to="/blacq" className="menu-link" onClick={() => setMenu(false)}><Icon name="users" size={18} />VIP Blacq members</NavLink>}
               {EXTRAS.filter(n => !(isTeam && OWNER_ONLY.has(n.to))).map(n => <NavLink key={n.to} to={n.to} end className="menu-link" onClick={() => setMenu(false)}><Icon name={n.icon} size={18} />{n.label}</NavLink>)}
             </div>
           </div>
@@ -278,6 +282,7 @@ function Shell() {
           <Route path="/host" element={<HostDesk />} />
           <Route path="/consult" element={isTeam ? <OwnerOnly what="Time with the Queen" /> : <Consult />} />
           <Route path="/ambassadors" element={isTeam ? <OwnerOnly what="Nova Ambassadors" /> : <Ambassadors />} />
+          <Route path="/blacq" element={isTeam ? <OwnerOnly what="VIP Blacq members" /> : <BlacqMembers />} />
           <Route path="/lessons/:id" element={isTeam ? <OwnerOnly what="Dazzle University" /> : <LessonPlayer />} />
           <Route path="/orders" element={<PlanGate need="toolkit"><Orders /></PlanGate>} />
           <Route path="/orders/upload" element={<PlanGate need="toolkit"><OrdersUpload /></PlanGate>} />
