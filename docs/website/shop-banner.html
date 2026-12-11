@@ -127,10 +127,14 @@
 /* One-tap "Add to cart" on every item in the shop grid (Logan 2026-12-11).
    GoDaddy's own Quick View only shows on mouse hover and is missing on phones, so shoppers had to open each listing.
    This adds a big gold button under each item that puts it straight in the real GoDaddy cart. */
+/* The code runs inside the top page itself (injected as a <script>), not inside this HTML box:
+   GoDaddy re-creates the box after the page loads, which would silently stop any watcher living here. */
 (function(){
-  var W; try{ W=window.top; W.document.body; }catch(e){ return; }
-  var D=W.document;
-  if(W.__ddGridAdd) return; W.__ddGridAdd=1;
+  var T; try{ T=window.top; T.document.body; }catch(e){ return; }
+  if(T.__ddGridAdd) return; T.__ddGridAdd=1;
+  var tag=T.document.createElement('script'); tag.textContent='('+main.toString()+')()'; T.document.head.appendChild(tag);
+  function main(){
+  var W=window, D=document;
   /* Shared cart helper (same code in shop-banner.html and home-finds.html). Adds through GoDaddy's own
      Add to Cart button so GoDaddy's real cart and checkout do the work.
      quickAdd: computers, via GoDaddy's Quick View pop-up. hiddenAdd: phones (no Quick View there),
@@ -147,6 +151,7 @@
       '.dd-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:2147483000;background:#111;color:#F6F1E4;border:2px solid #E2BE5A;'+
       'border-radius:22px;padding:14px 22px;font:600 18px/1.3 "Source Sans Pro",system-ui,sans-serif;box-shadow:0 14px 40px -14px #000;transition:.3s;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;max-width:92vw;text-align:center}'+
       '.dd-toast.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}.dd-toast a{color:#E2BE5A;font-weight:700;text-decoration:underline;cursor:pointer}'+
+      '[data-ux="CommerceCardPictureContainer"],[data-ux="CommerceCardPictureContainer"] img{border-radius:14px!important;overflow:hidden}'+
       '@media (prefers-reduced-motion:reduce){.dd-add,.dd-toast{transition:none}}';
     D.head.appendChild(css);
     function wait(test,ms){return new Promise(function(res){var t0=Date.now();(function loop(){var v;try{v=test()}catch(e){}if(v||Date.now()-t0>ms)return res(v);setTimeout(loop,150)})()})}
@@ -223,6 +228,8 @@
     });
   }
   decorate();
-  new W.MutationObserver(function(){clearTimeout(W.__ddAddT);W.__ddAddT=setTimeout(decorate,250)}).observe(D.body,{childList:true,subtree:true});
+  new MutationObserver(function(){clearTimeout(W.__ddAddT);W.__ddAddT=setTimeout(decorate,250)}).observe(D.body,{childList:true,subtree:true});
+  setInterval(decorate,2000);
+  }
 })();
 </script>

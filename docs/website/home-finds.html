@@ -135,6 +135,8 @@
 <script>
 (function(){
   var W; try{ W=window.top; W.document.body; }catch(e){ return; }
+  if(!W.ddCart){ var tag=W.document.createElement('script'); tag.textContent='('+engine.toString()+')()'; W.document.head.appendChild(tag); }
+  function engine(){ var W=window;
   /* Shared cart helper (same code in shop-banner.html and home-finds.html). Adds through GoDaddy's own
      Add to Cart button so GoDaddy's real cart and checkout do the work.
      quickAdd: computers, via GoDaddy's Quick View pop-up. hiddenAdd: phones (no Quick View there),
@@ -202,6 +204,7 @@
     }
         return {say:say,quickAdd:quickAdd,hiddenAdd:hiddenAdd};
   })(); }
+  }
   async function ddRun(btn,url,qv){
     if(btn.disabled)return;
     btn.disabled=true;btn.classList.remove('ok');btn.textContent='Adding…';
