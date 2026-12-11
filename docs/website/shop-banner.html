@@ -46,7 +46,10 @@
   @keyframes ddb-rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.95}100%{transform:translateY(-420px) scale(1.1);opacity:0}}
   @keyframes ddb-tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   @keyframes ddb-pulse{0%{box-shadow:0 0 0 0 rgba(224,73,58,.7)}70%{box-shadow:0 0 0 12px rgba(224,73,58,0)}100%{box-shadow:0 0 0 0 rgba(224,73,58,0)}}
-  @media (max-width:600px){.ddb .stage{padding:30px 14px 26px}.ddb .lead{font-size:19px}}
+  @media (max-width:600px){.ddb{padding:4px 8px 8px}.ddb .stage{padding:22px 12px 20px}.ddb .eyebrow{display:none}.ddb .crown{font-size:32px}.ddb .lead{font-size:18px;margin-bottom:16px}
+    .ddb .btn{min-height:52px;padding:0 22px;font-size:18px}.ddb .ticker{margin-top:12px}.ddb .ticker .row{font-size:16px;padding:10px 0}
+    .ddb .how{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.ddb .step{flex-direction:column;align-items:center;text-align:center;padding:12px 6px;gap:6px}
+    .ddb .step .ic{width:44px;height:44px;font-size:22px}.ddb .step b{font-size:15px;margin:0}.ddb .step p{display:none}.ddb .live{font-size:16px;margin-top:12px}}
   @media (prefers-reduced-motion:reduce){.ddb *,.ddb .stage::after{animation:none!important;transition:none!important}.ddb .step{opacity:1;transform:none}.ddb .spark{display:none}}
 </style>
 <div class="ddb">
