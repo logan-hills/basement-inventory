@@ -14,11 +14,11 @@ const APP = 'NovaScan'
 
 type Card = { plan: Plan; name: string; for: string; plus?: string; adds: string[]; star?: string }
 const CARDS: Card[] = [
-  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Reports on your lives', 'Free orientation classes'] },
+  { plan: 'stream', name: 'Basic', for: 'Go live on the shared Page', adds: ['Your seller profile', 'Book slots on the live calendar', 'Go On Air on the shared Page', 'Giveaways on your lives', 'Reports on your lives', 'All of Orientation: app lessons, live classes, coaching'] },
   { plan: 'bot', name: 'Bot Only', for: 'Just the comment bot and its report', plus: 'Everything in Basic, plus', adds: ['Comment bot reads "sold" claims', 'Buyers list with copy message', 'Sales report download', 'Bot claim and top buyer reports'] },
   { plan: 'gem', name: 'Gem', for: 'Bot plus your whole inventory', plus: 'Everything in Bot Only, plus', adds: ['Stock, Live Numbers, photos', 'Print tags and sale tags', 'Scan with camera or scanner', 'Warehouse bins and audits', 'Stock reports', '1 team member'] },
   { plan: 'crown', name: 'Crown', for: 'The full app toolkit', plus: 'Everything in Gem, plus', adds: ['Get ready for live, theme ideas', 'Orders, pick and pack, box labels', 'Shipping and tracking', 'Customers, sales and money reports', '2 team members'] },
-  { plan: 'empire', name: 'Empire', for: 'Everything, including business school', plus: 'Everything in Crown, plus', adds: ['Dazzle University business courses', 'Certificates and Resource desk', "Nova's daily course picks", '5 team members'], star: 'Best value' },
+  { plan: 'empire', name: 'Empire', for: 'Everything, including business school', plus: 'Everything in Crown, plus', adds: ['The Queen\'s business courses', 'Her tips on organizing, pricing and marketing', 'Course certificates to share', '5 team members'], star: 'Best value' },
 ]
 
 /** Rows of the side-by-side table: 1 = included, 0 = not, text = shown as is. Columns follow CARDS. */
@@ -33,8 +33,8 @@ const ROWS: [string, ...(0 | 1 | string)[]][] = [
   ['Orders, pick and pack, shipping', 0, 0, 0, 1, 1],
   ['Reports for the tools on your plan', 1, 1, 1, 1, 1],
   ['Customers, sales and money reports', 0, 0, 0, 1, 1],
-  ['App lessons for your tools', 1, 1, 1, 1, 1],
-  ['Business courses and certificates', 0, 0, 0, 0, 1],
+  ['Orientation: every app lesson, live classes, 1:1 coaching', 1, 1, 1, 1, 1],
+  ['The Queen\'s business courses and certificates', 0, 0, 0, 0, 1],
   ['Team members', '0', '0', '1', '2', '5'],
 ]
 
@@ -112,7 +112,7 @@ export default function Plans() {
           <div className="card"><h3>Try it free for {TRIAL_DAYS} days</h3><p>Run a real live with the bot before you pay a penny. Cancel any time.</p></div>
           <div className="card"><h3>Your sales stay yours</h3><p>One flat price. No percentage of your sales, no matter how big your lives get.</p></div>
           <div className="card"><h3>Founding sellers</h3><p>The first {FOUNDING_SPOTS} sellers who join on the website keep {Math.round(FOUNDING_OFF * 100)}% off for as long as they stay.</p></div>
-          <div className="card"><h3>Learn as you go</h3><p>Every plan comes with step-by-step app lessons for its tools, plus free live orientation classes on Mondays and Wednesdays.</p></div>
+          <div className="card"><h3>Learn as you go</h3><p>Every plan, Basic included, gets all of Orientation: every step-by-step app lesson, the live classes on Mondays and Wednesdays, and 1:1 coaching booking.</p></div>
           <div className="card"><h3>Getting started</h3><p>New sellers on a paid plan get a 2-hour orientation for a one-time ${ONBOARDING_FEE}, waived when you pay yearly for Crown or Empire.</p></div>
           <div className="card"><h3>Change plans any time</h3><p>Move up when your shop grows, or down in a slow season. Your stock and customers stay right where you left them.</p></div>
         </div>
