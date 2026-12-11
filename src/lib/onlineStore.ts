@@ -27,6 +27,22 @@ export async function setSellOnline(variantId: string, on: boolean) {
   if (error) throw error
 }
 
+/** Sales channels a variation can sell on (founder shop owner only): the public website and the VIP store. */
+export type Channel = 'web' | 'vip'
+export const CHANNELS: { k: Channel; col: 'sell_online' | 'sell_vip'; label: string; hint: string }[] = [
+  { k: 'web', col: 'sell_online', label: 'Website shop', hint: 'Anyone can buy it at dynamicdazzle.com' },
+  { k: 'vip', col: 'sell_vip', label: 'VIP store', hint: 'Only VIP Blacq members see it, behind their login' },
+]
+
+/** Turn one channel on or off for many variations at once. Returns how many changed. */
+export async function setChannelMany(variantIds: string[], ch: Channel, on: boolean) {
+  if (!variantIds.length) return 0
+  const col = ch === 'web' ? 'sell_online' : 'sell_vip'
+  const { error } = await supabase.from('variants').update({ [col]: on }).in('id', variantIds)
+  if (error) throw error
+  return variantIds.length
+}
+
 /** Switch many variations on or off at once (Stock page action bar). Returns how many changed. */
 export async function setSellOnlineMany(variantIds: string[], on: boolean) {
   if (!variantIds.length) return 0
