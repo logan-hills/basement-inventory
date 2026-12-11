@@ -1,0 +1,143 @@
+// Website shows feed: the public "Current shows" list on dynamicdazzle.com (see docs/website/live-shows.html).
+//
+// Answers GET with who is LIVE right now on the shared Dynamic Dazzle Facebook Page and who is up next on the
+// community calendar (the shared Page everyone books on), for the next 21 days.
+//
+// "Live right now" is checked two ways, so it is right even when a seller went live straight from Facebook:
+//   1. Facebook itself: GET /{page-id}/live_videos?broadcast_status=["LIVE"] with the Page token saved in Supabase.
+//   2. Our own slot timer: a slot that is 'live' and has a went_live_at time.
+//
+// PRIVACY: returns only what the public would see on the Facebook Page anyway: the seller's calendar display
+// name, the show title, start and end times, and the Facebook link. Never user ids, shop ids, stream keys,
+// photos, emails, phones, or anything from a seller's shop.
+//
+// Deploy with "Verify JWT" OFF (the website calls it with no sign-in). No secrets beyond the built-in ones.
+// Answers are cached for 20 seconds so a busy website never hammers Facebook or the database.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+function envKey(legacy: string, modern: string) {
+  const v = Deno.env.get(legacy)
+  if (v) return v
+  try { const o = JSON.parse(Deno.env.get(modern) ?? '{}'); return (o.default ?? Object.values(o)[0]) as string } catch { return '' }
+}
+const SERVICE_KEY = envKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS')
+const GRAPH = 'https://graph.facebook.com/v21.0'
+const DAYS_AHEAD = 21
+const CACHE_MS = 20_000
+
+const headers = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Content-Type': 'application/json',
+  'Cache-Control': 'public, max-age=20',
+}
+
+type Show = {
+  seller: string
+  title: string
+  starts_at: string | null
+  ends_at: string | null
+  state: 'live' | 'starting' | 'upcoming'
+  url: string
+}
+type FbLive = { id: string; title?: string; permalink_url?: string; video?: { id: string } }
+
+let cached: { at: number; body: string } | null = null
+
+const fbUrl = (permalink?: string) =>
+  !permalink ? '' : permalink.startsWith('http') ? permalink : `https://www.facebook.com${permalink.startsWith('/') ? '' : '/'}${permalink}`
+
+async function build() {
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
+  const now = Date.now()
+
+  // The community calendar: the shared Page everyone joins. Fall back to any connected Page.
+  const { data: stages } = await db.from('stages').select('id,name,fb_page_id,fb_page_name,open_to_all').order('created_at')
+  const list = (stages ?? []) as { id: string; name: string; fb_page_id: string | null; fb_page_name: string | null; open_to_all: boolean }[]
+  const stage = list.find(s => s.open_to_all && s.fb_page_id) ?? list.find(s => s.fb_page_id) ?? list.find(s => s.open_to_all)
+  if (!stage) return { page: null, live: [], upcoming: [], updated_at: new Date(now).toISOString() }
+
+  const pageUrl = stage.fb_page_id ? `https://www.facebook.com/${stage.fb_page_id}` : 'https://www.facebook.com/'
+  const pageName = stage.fb_page_name || stage.name
+
+  const { data: slotRows } = await db.from('live_slots')
+    .select('seller_name,title,starts_at,ends_at,status,fb_live_video_id,went_live_at')
+    .eq('stage_id', stage.id)
+    .in('status', ['booked', 'preparing', 'ready', 'live'])
+    .gt('ends_at', new Date(now).toISOString())
+    .lt('starts_at', new Date(now + DAYS_AHEAD * 86400000).toISOString())
+    .order('starts_at')
+    .limit(60)
+  const slots = (slotRows ?? []) as { seller_name: string; title: string; starts_at: string; ends_at: string; status: string; fb_live_video_id: string | null; went_live_at: string | null }[]
+
+  // What Facebook says is live on the Page right now.
+  let fbLives: FbLive[] | null = null
+  if (stage.fb_page_id) {
+    const { data: tok } = await db.from('stage_page_tokens').select('page_token').eq('stage_id', stage.id).maybeSingle()
+    if (tok?.page_token) {
+      try {
+        const q = new URLSearchParams({
+          broadcast_status: '["LIVE"]',
+          fields: 'id,title,permalink_url,video{id}',
+          limit: '5',
+          access_token: tok.page_token,
+        })
+        const res = await fetch(`${GRAPH}/${stage.fb_page_id}/live_videos?${q}`)
+        const json = await res.json().catch(() => ({}))
+        if (res.ok && !json.error) fbLives = (json.data ?? []) as FbLive[]
+      } catch { /* Facebook unreachable: fall back to our own slot times */ }
+    }
+  }
+
+  const live: Show[] = []
+  const upcoming: Show[] = []
+  const usedFb = new Set<string>()
+
+  for (const s of slots) {
+    const start = Date.parse(s.starts_at), end = Date.parse(s.ends_at)
+    const inWindow = start <= now && end > now
+    const fb = fbLives?.find(v => v.id === s.fb_live_video_id)
+    const show: Show = { seller: s.seller_name || 'A Dynamic Dazzle seller', title: s.title || 'Live sale', starts_at: s.starts_at, ends_at: s.ends_at, state: 'upcoming', url: pageUrl }
+    if (fb) {
+      usedFb.add(fb.id)
+      live.push({ ...show, state: 'live', url: fbUrl(fb.permalink_url) || pageUrl })
+    } else if (inWindow && s.status === 'live' && s.went_live_at && fbLives === null) {
+      live.push({ ...show, state: 'live' }) // could not ask Facebook; trust our timer
+    } else if (inWindow) {
+      // Their time has come but Facebook isn't showing the video yet (or they may go live straight from the Page).
+      upcoming.push({ ...show, state: 'starting' })
+    } else if (start > now) {
+      upcoming.push(show)
+    }
+  }
+
+  // Lives on the Page that were not booked through the calendar (e.g. the Queen going live from Facebook).
+  for (const v of fbLives ?? []) {
+    if (usedFb.has(v.id)) continue
+    const starting = upcoming.findIndex(u => u.state === 'starting')
+    if (starting >= 0) { // the booked seller probably went live straight from Facebook
+      const s = upcoming.splice(starting, 1)[0]
+      live.push({ ...s, state: 'live', url: fbUrl(v.permalink_url) || pageUrl })
+    } else {
+      live.push({ seller: pageName, title: v.title || 'Live now', starts_at: null, ends_at: null, state: 'live', url: fbUrl(v.permalink_url) || pageUrl })
+    }
+  }
+
+  return {
+    page: { name: pageName, url: pageUrl },
+    live,
+    upcoming: upcoming.slice(0, 30),
+    facebook_checked: fbLives !== null,
+    updated_at: new Date(now).toISOString(),
+  }
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers })
+  try {
+    if (!cached || Date.now() - cached.at > CACHE_MS) cached = { at: Date.now(), body: JSON.stringify(await build()) }
+    return new Response(cached.body, { headers })
+  } catch (e) {
+    return new Response(JSON.stringify({ error: 'Shows are unavailable right now', detail: (e as Error).message }), { status: 500, headers })
+  }
+})

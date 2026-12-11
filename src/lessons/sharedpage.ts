@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Our shared Page is a stage with thousands of people in the seats. I want every seller who goes live there to shine, follow the house rules and leave the room better than she found it.",
     signoff: "Read the guidelines every time, start on time, end on time, and thank the next seller on your way out. That's how we keep the Page strong for everyone.",
   },
-  covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx', 'src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts'],
+  covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx', 'src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'],
   updated: '2026-12-11',
   slides: [
     { chapter: 'Book your slot', kind: 'learn', title: 'One calendar, one seller at a time', text: 'Everyone shares one live calendar for the Facebook Page. Every live is one 1.5-hour slot, and it can start on the hour or the half hour, like 7:00 or 7:30. Once a time is taken, nobody else can book over it.', points: ['Your name shows next to the slots you book', 'Tap any name to see that seller\'s profile', 'Cancel early if plans change, so someone else can use the time'],
@@ -91,9 +91,12 @@ const lesson: Lesson = {
         { title: 'Let the stop happen', detail: 'The app ends your live at your stop time, even mid-sentence. Say goodbye a minute early so you end on a smile, not a cut-off.', example: 'Wave at 8:29. Live ends at 8:30.' },
       ],
       queen: "How you leave the stage matters as much as how you take it. Hand it to the next seller with a smile." },
+    { kind: 'learn', title: 'Your slot shows on the Dynamic Dazzle website', text: 'Shoppers can find you outside Facebook too. The Current Shows section on dynamicdazzle.com reads the shared calendar by itself. When you are live, it shows a red LIVE NOW card with your calendar name and show title, and a Join the live & shop button that opens your live on Facebook, so buyers land right in your comments. When nobody is live, it shows who is up next with a countdown, then the schedule for the next three weeks in Eastern time, each with a Remind me button that adds your show to the buyer\'s calendar. Only your calendar name, your slot title and your times are shown. Never your shop, your stock, your photo, your email or your phone.', points: ['Pick a slot title that sells, like Handbags & Holiday Glam, not just Live sale', 'Your calendar name is what buyers see, so keep it the name they know you by', 'Cancel a slot you cannot make, and it drops off the website within a minute', 'Tell buyers: dynamicdazzle.com always shows who is on and who is next'],
+      queen: "Your slot title is your shop window on the website. Make it say exactly what a buyer will find when they walk in." },
     { kind: 'recap', title: 'Key takeaways', points: [
       'Show #100 on the stream card and it reads Free item, so buyers know to type sold 100.',
       'One calendar, 1.5-hour slots starting on the hour or half hour, Eastern time.',
+      'Your booked slots show on dynamicdazzle.com: your calendar name, show title and times only, with a button that takes buyers to your live.',
       'Read and agree to the Vendor Live Selling Guidelines on every calendar visit. Breaking them can mean losing your account.',
       'Set up your streaming app ahead of time. Your Go Live key unlocks 5 minutes before your start for a private test.',
       'Paste the Server and Stream key into your app, turn on only that channel, and you go public at your start time.',
