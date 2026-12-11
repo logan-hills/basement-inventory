@@ -66,11 +66,18 @@
 
   /* portal: sign-in + member extras */
   .ddv .gate{max-width:620px;margin:10px auto 0;text-align:center}
-  .ddv .gate .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px;margin-top:18px;text-align:left;
+  .ddv .gate .panel,.ddv .gate .msg{max-width:620px}.ddv .gate .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px;margin-top:18px;text-align:left;
        background:radial-gradient(90% 120% at 50% 0%,rgba(226,190,90,.10),transparent 70%),#0d0d0d}
   .ddv label{display:block;font-weight:700;margin:0 0 8px;font-size:20px}
-  .ddv input[type=email]{width:100%;font:inherit;font-size:21px;color:var(--text);background:#0a0a0a;border:2px solid #3b3b3b;border-radius:14px;padding:14px 16px;min-height:58px}
-  .ddv input[type=email]:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(226,190,90,.25)}
+  .ddv label.gap{margin-top:18px}
+  .ddv .hint{font-weight:400;color:var(--muted);font-size:17px}
+  .ddv .pw{position:relative}
+  .ddv .pw input{padding-right:92px}
+  .ddv .eye{position:absolute;right:8px;top:50%;translate:0 -50%;background:none;border:2px solid #3b3b3b;color:var(--gold);border-radius:10px;font:inherit;font-size:17px;font-weight:700;padding:6px 12px;cursor:pointer;min-height:44px}
+  .ddv .links{text-align:center;margin:16px 0 0}
+  .ddv button.link{background:none;border:0;color:var(--gold);font:inherit;font-size:20px;cursor:pointer;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+  .ddv input[type=email],.ddv input[type=password],.ddv input[type=text]{width:100%;font:inherit;font-size:21px;color:var(--text);background:#0a0a0a;border:2px solid #3b3b3b;border-radius:14px;padding:14px 16px;min-height:58px}
+  .ddv input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(226,190,90,.25)}
   .ddv button.btn{border:0;cursor:pointer;font-family:inherit;width:100%;margin-top:14px}
   .ddv button.btn[disabled]{opacity:.6;cursor:wait}
   .ddv .note{color:var(--muted);font-size:18px;margin:16px 0 0}
@@ -96,19 +103,39 @@
 </style>
 <div class="ddv" id="ddv">
 
-  <!-- 1. Members sign in (no create account) -->
+  <!-- 1. Members sign in (invite only: there is no "Create account") -->
   <div class="gate" id="ddv-gate" hidden>
-    <div class="lock" aria-hidden="true">👑</div>
+    <div class="lock" aria-hidden="true">&#128081;</div>
     <div class="eyebrow">VIP Blacq Access</div>
-    <h2>Members sign in</h2>
-    <p class="lead">Welcome back to your private corner of The Basement. Type the email you applied with and we'll send you a sign-in link. No password needed.</p>
-    <form class="panel" id="ddv-form" novalidate>
-      <label for="ddv-email">Your email</label>
-      <input id="ddv-email" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com">
-      <button class="btn" type="submit" id="ddv-send">Email me my sign-in link</button>
-      <div class="msg" id="ddv-msg" role="status" aria-live="polite"></div>
-      <p class="note">Blacq Access is invite only. Not a member yet? <a href="https://dynamicdazzle.com/join-blacq-access" target="_top">Apply for the Blacq Membership</a></p>
+    <h2 id="ddv-title">Members sign in</h2>
+    <p class="lead" id="ddv-lead">Welcome back to your private corner of The Basement. Sign in with the email you applied with and your password.</p>
+
+    <form class="panel" id="ddv-signin" novalidate>
+      <label for="ddv-email">Email</label>
+      <input id="ddv-email" type="email" autocomplete="username" maxlength="200" placeholder="you@example.com">
+      <label for="ddv-pass" class="gap">Password</label>
+      <div class="pw"><input id="ddv-pass" type="password" autocomplete="current-password" maxlength="200"><button type="button" class="eye" data-for="ddv-pass">Show</button></div>
+      <button class="btn" type="submit" id="ddv-go">Sign in</button>
+      <p class="links"><button type="button" class="link" id="ddv-forgot">Reset password</button></p>
     </form>
+
+    <form class="panel" id="ddv-reset" novalidate hidden>
+      <label for="ddv-remail">Email</label>
+      <input id="ddv-remail" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com">
+      <button class="btn" type="submit" id="ddv-rsend">Email me a reset link</button>
+      <p class="links"><button type="button" class="link" id="ddv-back">Back to sign in</button></p>
+    </form>
+
+    <form class="panel" id="ddv-setpw" novalidate hidden>
+      <label for="ddv-new">New password <span class="hint">(at least 8 characters)</span></label>
+      <div class="pw"><input id="ddv-new" type="password" autocomplete="new-password" maxlength="200"><button type="button" class="eye" data-for="ddv-new">Show</button></div>
+      <label for="ddv-new2" class="gap">Type it again</label>
+      <div class="pw"><input id="ddv-new2" type="password" autocomplete="new-password" maxlength="200"><button type="button" class="eye" data-for="ddv-new2">Show</button></div>
+      <button class="btn" type="submit" id="ddv-save">Save my password and enter</button>
+    </form>
+
+    <div class="msg" id="ddv-msg" role="status" aria-live="polite"></div>
+    <p class="note">Blacq Access is invite only. Not a member yet? <a href="https://dynamicdazzle.com/join-blacq-access" target="_top">Apply for the Blacq Membership</a></p>
   </div>
 
   <!-- 2. The members lounge -->
@@ -250,27 +277,75 @@
     try { navigator.clipboard.writeText(code); $('ddv-copy').textContent = 'Copied!' } catch (e) { $('ddv-copy').textContent = code }
   });
   $('ddv-out').addEventListener('click', function () {
-    var s = get(); put(null); if (s) call({ action: 'sign_out', session: s }); show('gate'); say('You\'re signed out on this device.', true);
+    var s = get(); put(null); if (s) call({ action: 'sign_out', session: s }); show('gate'); form('signin'); say('You\'re signed out on this device.', true);
   });
-  $('ddv-form').addEventListener('submit', function (e) {
+  var EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/, key = null;
+  function form(which) {
+    ['signin', 'reset', 'setpw'].forEach(function (f) { $('ddv-' + f).hidden = f !== which });
+    var t = { signin: ['Members sign in', 'Welcome back to your private corner of The Basement. Sign in with the email you applied with and your password.'],
+              reset: ['Reset your password', 'Type the email you applied with. If you\'re a member, we\'ll email you a link to choose a new password.'] }[which];
+    if (t) { $('ddv-title').textContent = t[0]; $('ddv-lead').textContent = t[1] }
+    $('ddv-msg').className = 'msg'; fit();
+  }
+  function busy(id, on, label) { var b = $(id); b.disabled = on; b.textContent = label }
+  function enter(r) { put(r.session); key = null; load() }
+  Array.prototype.forEach.call(document.querySelectorAll('.ddv .eye'), function (b) {
+    b.addEventListener('click', function () { var i = $(b.getAttribute('data-for')), hide = i.type === 'text'; i.type = hide ? 'password' : 'text'; b.textContent = hide ? 'Show' : 'Hide' });
+  });
+  $('ddv-forgot').addEventListener('click', function () { $('ddv-remail').value = $('ddv-email').value; form('reset') });
+  $('ddv-back').addEventListener('click', function () { form('signin') });
+
+  $('ddv-signin').addEventListener('submit', function (e) {
     e.preventDefault();
-    var email = $('ddv-email').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say('Please type the email address you applied with.');
-    var b = $('ddv-send'); b.disabled = true; b.textContent = 'Sending…';
+    var email = $('ddv-email').value.trim(), pass = $('ddv-pass').value;
+    if (!EMAIL.test(email)) return say('Please type the email address you applied with.');
+    if (!pass) return say('Please type your password.');
+    busy('ddv-go', true, 'Signing in…');
+    call({ action: 'sign_in', email: email, password: pass }).then(function (r) {
+      busy('ddv-go', false, 'Sign in');
+      if (r && r.ok) { $('ddv-pass').value = ''; return enter(r) }
+      say((r && r.error) || 'Something went wrong. Please try again.');
+    });
+  });
+  $('ddv-reset').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('ddv-remail').value.trim();
+    if (!EMAIL.test(email)) return say('Please type the email address you applied with.');
+    busy('ddv-rsend', true, 'Sending…');
     call({ action: 'request_link', email: email }).then(function (r) {
-      b.disabled = false; b.textContent = 'Email me my sign-in link';
+      busy('ddv-rsend', false, 'Email me a reset link');
       say(r && r.ok ? r.message : (r && r.error) || 'Something went wrong. Please try again.', !!(r && r.ok));
     });
   });
+  $('ddv-setpw').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p1 = $('ddv-new').value, p2 = $('ddv-new2').value;
+    if (p1.length < 8) return say('Please use at least 8 characters for your password.');
+    if (p1 !== p2) return say('Those two passwords don\'t match. Please type them again.');
+    busy('ddv-save', true, 'Saving…');
+    call({ action: 'set_password', key: key, password: p1 }).then(function (r) {
+      busy('ddv-save', false, 'Save my password and enter');
+      if (r && r.ok) return enter(r);
+      if (r && r.expired) { form('reset'); }
+      say((r && r.error) || 'Something went wrong. Please try again.');
+    });
+  });
 
-  // Arriving from an email link: ?key=... on the page address.
-  var w = topWin(), key = null;
+  // Arriving from an invite or reset email: ?key=... on the page address.
+  var w = topWin();
   try { key = new URLSearchParams(w.location.search).get('key') } catch (e) {}
   if (key) {
     try { w.history.replaceState(null, '', w.location.pathname) } catch (e) {}
-    call({ action: 'redeem', key: key }).then(function (r) {
-      if (r && r.ok) { put(r.session); load() }
-      else { show('gate'); say((r && r.error) || 'That sign-in link didn\'t work. Type your email below and we\'ll send a fresh one.') }
+    call({ action: 'check_key', key: key }).then(function (r) {
+      show('gate');
+      if (r && r.ok) {
+        form('setpw');
+        $('ddv-title').textContent = r.firstTime ? 'Welcome, ' + r.first_name + '!' : 'Choose a new password';
+        $('ddv-lead').textContent = r.firstTime
+          ? 'You\'re in. Create your Blacq Access password, and use it with ' + r.email + ' every time you sign in.'
+          : 'Hi ' + r.first_name + '. Choose a new password for ' + r.email + '.';
+        fit();
+      } else { form(r && r.expired ? 'reset' : 'signin'); say((r && r.error) || 'That link didn\'t work. Tap Reset password and we\'ll send a fresh one.') }
     });
   } else load();
   window.addEventListener('resize', fit);

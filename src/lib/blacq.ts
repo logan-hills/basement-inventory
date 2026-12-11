@@ -13,15 +13,15 @@ export type BlacqApplication = {
   address1: string; address2: string | null; city: string; state: string; zip: string
   facebook_name: string | null; how_heard: string | null; texts_ok: boolean
   status: BlacqStatus; notes: string | null
-  invited_at?: string | null; last_sign_in_at?: string | null
+  invited_at?: string | null; last_sign_in_at?: string | null; password_set_at?: string | null
 }
 
 /* The members portal (supabase/038_blacq_portal.sql + functions/blacq-portal): the VIP Blacq Access page is our own
-   invite-only sign-in. Approved members get an emailed sign-in link; there is no "Create account". */
+   invite-only sign-in. Approved members create a password from their invite email, then sign in with email + password; there is no "Create account". */
 export type BlacqDeal = { title: string; detail: string; price: string; link: string; image: string }
 export type BlacqContent = { welcome: string; coupon_code: string | null; coupon_note: string; deals: BlacqDeal[]; updated_at?: string }
 
-/** Email an approved member their welcome invite with a one-time sign-in link (good for 7 days). */
+/** Email an approved member their welcome invite with a one-time Create my password link (good for 7 days). */
 export async function inviteBlacq(id: string): Promise<string | null> {
   const { data, error } = await supabase.functions.invoke('blacq-portal', { body: { action: 'invite', id } })
   if (error) return /not found|404|Failed to send/i.test(error.message) ? 'VIP invites switch on once the Blacq portal is set up in Supabase.' : error.message

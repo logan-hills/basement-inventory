@@ -39,7 +39,7 @@ function Review({ app, onClose, onSaved }: { app: BlacqApplication; onClose: () 
     const e1 = status !== app.status || (notes || '') !== (app.notes ?? '') ? await reviewBlacq(app.id, status, notes) : null
     const e2 = e1 ?? await inviteBlacq(app.id)
     setBusy(false)
-    if (e2) setErr(e2); else { setInvited(new Date().toISOString()); setNote(`Invite sent to ${app.email}. The sign-in button in it works for 7 days.`) }
+    if (e2) setErr(e2); else { setInvited(new Date().toISOString()); setNote(`Invite sent to ${app.email}. Its Create my password button works for 7 days.`) }
   }
   const day = (d?: string | null) => d ? new Date(d).toLocaleDateString() : null
   return (
@@ -59,8 +59,8 @@ function Review({ app, onClose, onSaved }: { app: BlacqApplication; onClose: () 
         {status === 'approved' && (
           <div className="card stack tight-gap">
             <span className="eyebrow">VIP Blacq Access sign-in</span>
-            <p style={{ margin: 0 }}>{invited ? `Invite sent ${day(invited)}.` : 'Not invited yet.'}{app.last_sign_in_at ? ` Last signed in ${day(app.last_sign_in_at)}.` : ''}</p>
-            <p className="muted small" style={{ margin: 0 }}>The invite emails a welcome with a sign-in button for the VIP Blacq Access page. There is no password and no "create account": members just type their email there for a fresh link.</p>
+            <p style={{ margin: 0 }}>{invited ? `Invite sent ${day(invited)}.` : 'Not invited yet.'}{app.password_set_at ? ' Password made.' : invited ? ' No password yet.' : ''}{app.last_sign_in_at ? ` Last signed in ${day(app.last_sign_in_at)}.` : ''}</p>
+            <p className="muted small" style={{ margin: 0 }}>The invite emails a welcome with a Create my password button. After that she signs in on the VIP Blacq Access page with her email and password (Reset password if she forgets). There is no "create account".</p>
             <button type="button" className="btn gold" disabled={busy} onClick={invite}><Icon name="sparkle" size={18} />{invited ? 'Send the invite again' : 'Send VIP invite'}</button>
             {note && <p className="ok-text" role="status" style={{ margin: 0 }}>{note}</p>}
           </div>
