@@ -66,6 +66,11 @@ export default function Settings() {
             <Icon name="chevron" size={20} className="action-chev" />
           </Link>
         ))}
+        <Link to="/profile#privacy" className="hub-row">
+          <span className="action-ico"><Icon name="users" size={22} /></span>
+          <span className="action-text"><b>Privacy, AI and my account</b><small>Keep my data out of AI reviews · delete my account</small></span>
+          <Icon name="chevron" size={20} className="action-chev" />
+        </Link>
       </div>
     </div>
   )

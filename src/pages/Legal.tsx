@@ -8,6 +8,14 @@ export default function Legal({ which }: { which: 'terms' | 'privacy' }) {
     <div className="legal stack">
       <span className="eyebrow">Dazzle Warehouse · updated {LEGAL_UPDATED}</span>
       <h1>{doc.title}</h1>
+      <section className="legal-summary card stack tight-gap" aria-labelledby="legal-short">
+        <h2 id="legal-short">The short version</h2>
+        <p className="muted small">Plain words first. The full {doc.title} below is what counts.</p>
+        <ul className="plain-points">
+          {doc.summary.map(x => <li key={x.b}><b>{x.b}</b> {x.t}</li>)}
+        </ul>
+      </section>
+      <h2>The full {doc.title}</h2>
       <p>{doc.intro}</p>
       {doc.sections.map(s => (
         <section key={s.h} className="stack tight-gap">

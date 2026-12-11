@@ -16,7 +16,7 @@ const lesson: Lesson = {
     signoff: "Keep your bio fresh, keep your phone number private, and keep your password to yourself. Now go introduce yourself with confidence.",
   },
   covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts'],
-  updated: '2026-11-25',
+  updated: '2026-12-11',
   slides: [
     { chapter: 'Your account', kind: 'learn', title: 'Two kinds of accounts', nova: "Let's get you looking good and feeling safe.",
       text: 'Just stream is free: book a 1.5-hour slot on the shared Page and go live. The full seller app adds inventory, labels, live prep, picking and shipping. You can switch in My profile. Joining someone else\'s shop as a team member? Pick Full seller app, then type the owner\'s invite code on the Name your shop screen.',
@@ -78,7 +78,7 @@ const lesson: Lesson = {
       points: ['Shown: other sellers in the app can see it', 'Hidden: only you and the app team'],
       screen: { title: 'My profile', rows: ['Name on the live calendar', 'Email  ·  Hidden', 'Phone  ·  Hidden'], buttons: ['Shown', 'Hidden', 'Save profile'], highlight: 'Hidden' } },
     { kind: 'tap', title: 'Hide your phone number', prompt: 'You want other sellers to see your bio, but not your phone. On the Phone line, tap…', screen: { title: 'My profile', rows: ['Bio  ·  Shown', 'Phone  ·  Shown'], buttons: ['Shown', 'Hidden', 'Remove photo'] }, answer: 'Hidden', hint: 'Each detail has its own Shown / Hidden switch.' },
-    { kind: 'learn', title: 'Your business stays yours', text: 'Inventory, prices, costs, customers and orders are never shown to other sellers, only to you and the staff you add to your shop. When you finish sign-up you tick one box to agree to the Terms of Use and Privacy Policy: you run your own giveaways, you\'re responsible for how you use the app, and your items and customers stay yours. When the Terms change in a big way, the app asks you once to agree again before you carry on.' },
+    { kind: 'learn', title: 'Your business stays yours', text: 'Inventory, prices, costs, customers and orders are never shown to other sellers, only to you and the staff you add to your shop. At sign-up you read a plain summary of how we use AI, then tick one box to agree to the Terms and Privacy Policy, or tap I don\'t agree. When the Terms change in a big way, the app asks again. The AI lesson covers your AI switch and deleting your account.' },
     { queen: "Never give out your home address for pickups. A public meeting spot or shipping keeps you and your family safe.", kind: 'learn', title: 'Keep your home safe', text: 'Selling online means a lot of strangers see your name and face. A few habits protect you and your family.',
       points: [
         'Don\'t show your house number, street sign or car plate on camera',

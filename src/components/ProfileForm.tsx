@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from './Avatar'
 import { useToast } from '../lib/toast'
+import { AiSummary } from './AccountChoices'
 import { saveProfile, uploadAvatar, TERMS_VERSION, type Profile } from '../lib/profile'
 
 type Mode = 'signup' | 'edit'
@@ -102,10 +103,11 @@ export default function ProfileForm({ userId, email: loginEmail, initial, mode, 
         </label>
       )}
 
+      {mode === 'signup' && <AiSummary title="Before you agree: how we use AI" />}
       {mode === 'signup' && (
         <label className="check-row">
           <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} />
-          <span>I am 18 or older and agree to the <Link to="/terms" target="_blank">Terms of Use</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link>, including that my calendar name is shown to other members, and that I run my own giveaways and am responsible for them and for how I use the App.</span>
+          <span>I am 18 or older and agree to the <Link to="/terms" target="_blank">Terms of Use</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link>, including that my calendar name is shown to other members, that I run my own giveaways and am responsible for them and for how I use the App, and that the App is built and updated with AI (Claude), which may review the system and the seller and customer data stored in it as described in section 9.</span>
         </label>
       )}
       <button className="btn primary big" disabled={busy || (mode === 'signup' && !agree)}>{busy ? 'Saving…' : mode === 'signup' ? 'Finish sign-up' : 'Save profile'}</button>
