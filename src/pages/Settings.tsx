@@ -8,6 +8,8 @@ import { useToast } from '../lib/toast'
 import { BOT_FIELDS, DEFAULT_SETTINGS, type Settings as S } from '../lib/settings'
 import { toCsv } from '../lib/csv'
 import TeamSettings from '../components/TeamSettings'
+import ClaimWords from '../components/ClaimWords'
+import { DEFAULT_BOT_RULES } from '../lib/livebot'
 import { teamLimit } from '../lib/team'
 import { PLAN_NAMES } from '../lib/plan'
 
@@ -18,6 +20,7 @@ const PAGES = [
   { k: 'lives', label: 'Live themes and hosts', icon: 'live' },
   { k: 'checklist', label: 'Live checklists', icon: 'sparkle' },
   { k: 'goals', label: 'Goals, alerts and defaults', icon: 'trend' },
+  { k: 'claims', label: 'Claim and pass words', icon: 'live' },
   { k: 'bot', label: 'Bot CSV columns', icon: 'download' },
 ] as const
 
@@ -40,6 +43,7 @@ export default function Settings() {
     if (error) toast(error.message, { kind: 'bad' }); else { toast('Shop name saved', { kind: 'ok' }); refreshShop() }
   }
 
+  const botRules = { ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }
   const cols = settings.botColumns
   const setCols = (next: S['botColumns']) => save({ botColumns: next })
   const moveCol = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= cols.length) return; const n = [...cols];[n[i], n[j]] = [n[j], n[i]]; setCols(n) }
@@ -53,6 +57,7 @@ export default function Settings() {
     lives: `${settings.liveThemes.length} themes · ${settings.hosts.length} host${settings.hosts.length === 1 ? '' : 's'}`,
     checklist: `${settings.checklist.before.length + settings.checklist.during.length + settings.checklist.after.length} steps for before, during and after`,
     goals: `$${settings.monthlyGoal.toLocaleString()} monthly goal · old stock after ${settings.oldStockDays} days`,
+    claims: `${(botRules.prefixes ?? []).map(w => w.toUpperCase()).join(', ') || 'No claim words'} · Pass 7384 gives it to the next in line`,
     bot: `${cols.length} column${cols.length === 1 ? '' : 's'} in the file you give your bot`,
   }
 
@@ -88,6 +93,7 @@ export default function Settings() {
       <Link to="/settings" className="back-link">‹ Settings</Link>
       <div className="page-head"><div><h1>{page.label}</h1><span className="muted">Changes save as you make them.</span></div></div>
       {page.k === 'team' && <TeamSettings />}
+      {page.k === 'claims' && <ClaimWords rules={botRules} onChange={r => save({ botRules: r })} />}
       {page.k === 'shop' && <div className="settings-one">
         <section className="card stack">
           <label>Shop name<input value={name} onChange={e => setName(e.target.value)} onBlur={saveName} /></label>

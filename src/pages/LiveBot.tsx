@@ -14,7 +14,7 @@ import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
 import { can, PLAN_NAMES } from '../lib/plan'
 import {
-  allocate, alreadyCounted, applyComment, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, parseComment, practiceComments,
+  allocate, alreadyCounted, applyComment, availability, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, movedUp, parseComment, passWords, practiceComments,
   type BotComment, type BotRules, type Claim, type Parsed,
 } from '../lib/livebot'
 
@@ -22,6 +22,38 @@ type Product = { variantId: string; liveNumber: string; name: string; label: str
 type FeedRow = { c: BotComment; parsed: Parsed; note: string }
 
 const CLAIM_SELECT = 'id,live_number,variant_id,buyer_fb_id,buyer_name,qty,state,commented_at,comment_text,comment_id,source,order_id'
+// Who passed and when (supabase/032). Before that update is run, the bot still works and passes save as cancelled.
+const PASS_SELECT = `${CLAIM_SELECT},passed_at,pass_text`
+
+async function loadClaims(liveId: string) {
+  const r = await supabase.from('live_claims').select(PASS_SELECT).eq('live_id', liveId).order('commented_at')
+  if (!r.error || !/passed_at|pass_text/.test(r.error.message)) return r
+  return supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', liveId).order('commented_at')
+}
+
+/** A buyer passed on a piece that's already on their order. Takes it off, if it isn't picked yet. False = check by hand. */
+async function releaseFromOrder(claim: Claim, won: number): Promise<boolean> {
+  if (!claim.order_id || won <= 0) return true
+  const { data: o } = await supabase.from('orders').select('id,status,total').eq('id', claim.order_id).maybeSingle()
+  if (!o || !['open', 'picking'].includes(o.status)) return false
+  const { data: lines } = await supabase.from('order_lines').select('id,qty,picked,price').eq('order_id', o.id).eq('live_number', claim.live_number).order('created_at', { ascending: false })
+  const free = ((lines ?? []) as { id: string; qty: number; picked: number; price: number | null }[]).filter(l => !l.picked)
+  if (free.reduce((n, l) => n + l.qty, 0) < won) return false // already in the box: the seller sorts it out
+  let left = won, total = Number(o.total ?? 0)
+  for (const l of free) {
+    if (!left) break
+    const take = Math.min(l.qty, left)
+    const { error } = take === l.qty
+      ? await supabase.from('order_lines').delete().eq('id', l.id)
+      : await supabase.from('order_lines').update({ qty: l.qty - take }).eq('id', l.id)
+    if (error) return false
+    left -= take; total -= take * Number(l.price ?? 0)
+  }
+  const { count } = await supabase.from('order_lines').select('id', { count: 'exact', head: true }).eq('order_id', o.id)
+  // Nothing left on the order: it's cancelled, so nobody packs an empty box.
+  await supabase.from('orders').update({ total: Math.max(0, Math.round(total * 100) / 100), ...(count ? {} : { status: 'cancelled' }) }).eq('id', o.id)
+  return true
+}
 
 export default function LiveBot() {
   const { id } = useParams()
@@ -88,7 +120,7 @@ export default function LiveBot() {
     // (they wait in line until the seller has a free piece for them).
     if (!map.has(FREE_LIVE)) map.set(FREE_LIVE, free)
     setProducts(map)
-    const { data: cs, error } = await supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', id!).order('commented_at')
+    const { data: cs, error } = await loadClaims(id!)
     if (error) setConnectErr(error.message.includes('live_claims') ? 'The bot’s database table isn’t set up yet (run supabase/008_live_bot.sql).' : error.message)
     setAllClaims((cs ?? []) as Claim[])
   }, [id])
@@ -101,7 +133,7 @@ export default function LiveBot() {
     const refresh = () => {
       if (t) clearTimeout(t)
       t = setTimeout(async () => {
-        const { data } = await supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', id).order('commented_at')
+        const { data } = await loadClaims(id)
         if (data) setAllClaims(data as Claim[])
       }, 400)
     }
@@ -127,13 +159,10 @@ export default function LiveBot() {
   }, [id])
 
   const known = useMemo(() => new Set(products.keys()), [products])
-  const available = useMemo(() => {
-    const m = new Map([...products.values()].map(p => [p.liveNumber, p.available]))
-    // No stock in the app (Bot Only): each Live # is one piece. The first comment wins, the rest wait in line
-    // as backups, like 1st / 2nd / 3rd in a sales sheet.
-    if (!inv) for (const c of claims) if (c.state === 'active' && !m.has(c.live_number)) m.set(c.live_number, 1)
-    return m
-  }, [products, claims, inv])
+  const base = useMemo(() => new Map([...products.values()].map(p => [p.liveNumber, p.available])), [products])
+  // No stock in the app (Bot Only): each Live # is one piece. The first comment wins, the rest wait in line
+  // as backups, like 1st / 2nd / 3rd in a sales sheet.
+  const available = useMemo(() => availability(base, claims, !inv), [base, claims, inv])
   const alloc = useMemo(() => allocate(claims, available), [claims, available])
 
   // ---- REGISTER: private sign-up in Messenger ---------------------------------------------------------------
@@ -150,10 +179,36 @@ export default function LiveBot() {
     return data?.status === 'already' ? 'Already messaged privately' : 'Sent a private message to sign them up 💌'
   }, [id, params])
 
+  // ---- Passes: "Pass 7384" hands the piece to the next person in line, during the live or after it ------------
+  const pass = useCallback(async (c: BotComment, ids: string[]): Promise<string> => {
+    const now = claimsRef.current
+    const before = allocate(now, availability(base, now, !inv))
+    const mine = now.filter(x => ids.includes(x.id))
+    // Already on an order: take it off (if it isn't picked yet). If it's already in the box, flag it for the seller.
+    const stuck = new Set<string>()
+    for (const x of mine) if (x.order_id && !(await releaseFromOrder(x, before.get(x.id)?.won ?? 0))) stuck.add(x.id)
+    const done = ids.filter(i => !stuck.has(i))
+    const mark = { passed_at: c.at, pass_text: c.text }
+    if (done.length) {
+      const r = await supabase.from('live_claims').update({ state: 'passed', ...mark }).in('id', done)
+      if (r.error) await supabase.from('live_claims').update({ state: 'cancelled' }).in('id', done) // before supabase/032
+    }
+    if (stuck.size) await supabase.from('live_claims').update(mark).in('id', [...stuck])
+    const next = now.map(x => done.includes(x.id) ? { ...x, state: 'passed' as const, ...mark } : stuck.has(x.id) ? { ...x, ...mark } : x)
+    setAllClaims(next)
+    const nums = new Set(mine.map(x => x.live_number))
+    const up = movedUp(before, allocate(next, availability(base, next, !inv)), nums)
+    const which = [...nums].map(n => `#${showLive(n)}`).join(', ')
+    if (stuck.size) return `Passed on ${which}, but it’s already picked or packed. Check by hand.`
+    const after = Date.parse(live?.starts_at ?? '') + (live?.duration_min || 90) * 60000 < Date.parse(c.at) ? ' (after the show)' : ''
+    if (up.length) return `Passed on ${which}${after}. Next in line gets it: ${up.map(a => a.claim.buyer_name).join(', ')}${kit && mine.some(x => x.order_id) ? '. Tap Make orders to add it to their order.' : ''}`
+    return `Passed on ${which}${after}. Nobody is waiting, so it’s open again.`
+  }, [base, inv, kit, live])
+
   // ---- Reading comments -------------------------------------------------------------------------------------
   /** Reads comments in order. Resolves with how many made new claims and how many were already counted. */
   const handleComments = useCallback((list: BotComment[], source: 'facebook' | 'practice', videoId: string | null) => {
-    const stats = { fresh: 0, counted: 0 }
+    const stats = { fresh: 0, counted: 0, passes: 0 }
     const run = queue.current.then(async () => {
       for (const c of list) {
         // Already saved as a claim (say, the bot read it during the live): never count it twice.
@@ -180,17 +235,21 @@ export default function LiveBot() {
           if (error?.code === '23505') stats.counted++
           if (!note) note = add.map(a => `#${showLive(a.live_number)}${a.qty > 1 ? ` ×${a.qty}` : ''}${known.has(a.live_number) || !inv ? '' : ' (not in inventory)'}`).join(', ')
         } else if (cancel.length) {
-          await supabase.from('live_claims').update({ state: 'cancelled' }).in('id', cancel)
-          setAllClaims(claimsRef.current.map(x => (cancel.includes(x.id) ? { ...x, state: 'cancelled' } : x)))
-          note = 'Dropped their claim, next in line moves up'
+          note = await pass(c, cancel)
+          stats.passes++
         } else if (parsed.kind === 'claim') note = 'Already claimed'
-        else if (parsed.kind === 'cancel') note = 'Nothing to drop'
+        else if (parsed.kind === 'cancel') {
+          const who = buyerKey({ buyer_fb_id: c.fromId, buyer_name: c.fromName })
+          const nums = new Set(parsed.items.map(i => i.liveNumber))
+          note = claimsRef.current.some(x => x.passed_at && buyerKey(x) === who && nums.has(x.live_number)) ? 'Pass already counted' : 'Pass, but they had no claim on that Live #'
+          if (note === 'Pass already counted') stats.counted++
+        }
         setFeed(f => [{ c, parsed, note }, ...f].slice(0, 300))
       }
     })
     queue.current = run
     return run.then(() => stats)
-  }, [rules, known, products, shop, id, registerShopper, inv, kit])
+  }, [rules, known, products, shop, id, registerShopper, inv, kit, pass])
 
   // The booked slot this live ran in. Opening the bot from the live's page (not On Air) still finds it,
   // so the replay's comments can be read after the live is over.
@@ -224,7 +283,7 @@ export default function LiveBot() {
 
   // ---- Replay shopping: buyers keep claiming in the comments after the live ends ------------------------------
   const [catching, setCatching] = useState(false)
-  const [caught, setCaught] = useState<{ fresh: number; counted: number; read: number; at: Date } | null>(null)
+  const [caught, setCaught] = useState<{ fresh: number; counted: number; passes: number; read: number; at: Date } | null>(null)
   async function checkReplay() {
     setConnectErr(''); setCatching(true)
     try {
@@ -238,10 +297,10 @@ export default function LiveBot() {
         if (!token) { setConnectErr('Facebook isn’t connected to the app yet, so the bot can’t read the replay. You can still upload your Loyal Shops sales sheet again.'); return }
         list = await readAllComments({ videoId: vid, token })
       }
-      const { fresh, counted } = await handleComments(list, 'facebook', vid)
-      setCaught({ fresh, counted, read: list.length, at: new Date() })
-      if (fresh) toast(`${fresh} new claim${fresh === 1 ? '' : 's'} from the replay`, { kind: 'ok' })
-      else toast('No new claims since last time', { kind: 'ok' })
+      const { fresh, counted, passes } = await handleComments(list, 'facebook', vid)
+      setCaught({ fresh, counted, passes, read: list.length, at: new Date() })
+      if (fresh || passes) toast([fresh && `${fresh} new claim${fresh === 1 ? '' : 's'}`, passes && `${passes} pass${passes === 1 ? '' : 'es'}`].filter(Boolean).join(' and ') + ' from the replay', { kind: 'ok' })
+      else toast('No new claims or passes since last time', { kind: 'ok' })
     } catch (e: any) {
       setConnectErr(`Couldn’t read the replay: ${e?.message ?? e}`)
     } finally { setCatching(false) }
@@ -368,21 +427,25 @@ export default function LiveBot() {
   }
 
   function downloadSales() {
-    const rows = [['Customer name', 'Facebook name', 'Facebook ID', 'Live #', 'Description', 'Qty', 'Price', 'Claimed at', 'Comment']]
-    for (const a of winners) {
-      const p = products.get(a.claim.live_number)
-      rows.push([a.claim.buyer_name, a.claim.buyer_name, a.claim.buyer_fb_id ?? '', a.claim.live_number, p ? `${p.name} ${p.label === 'One size' ? '' : p.label}`.trim() : '', String(a.won), p ? p.price.toFixed(2) : '', new Date(a.claim.commented_at).toLocaleTimeString(), a.claim.comment_text ?? ''])
-    }
+    // Winners first, then everyone waiting in line (Backup 1, 2, 3… in comment order), then who passed.
+    const rows = [['Status', 'Customer name', 'Facebook name', 'Facebook ID', 'Live #', 'Description', 'Qty', 'Price', 'Claimed at', 'Comment']]
+    const desc = (n: string) => { const p = products.get(n); return p ? `${p.name} ${p.label === 'One size' ? '' : p.label}`.trim() : '' }
+    const price = (n: string) => { const p = products.get(n); return p ? p.price.toFixed(2) : '' }
+    const row = (status: string, c: Claim, qty: number) => rows.push([status, c.buyer_name, c.buyer_name, c.buyer_fb_id ?? '', c.live_number, desc(c.live_number), String(qty), price(c.live_number), new Date(c.commented_at).toLocaleTimeString(), c.comment_text ?? ''])
+    for (const a of winners) row('Won', a.claim, a.won)
+    for (const b of board) b.waiting.forEach((a, i) => row(`Backup ${i + 1}`, a.claim, a.waiting))
+    for (const b of board) for (const c of b.passed) if (c.state === 'passed') row(`Passed: ${c.pass_text ?? ''}`.trim(), c, c.qty)
     downloadFile(`${(live?.title ?? 'live').replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}${live ? `-${localDay(live.starts_at)}-${localTimeTag(live.starts_at)}` : ''}-sales.csv`, toCsv(rows) + '\r\n')
   }
 
   // ---- Board: one card per Live # that got a claim, plus tonight's list --------------------------------------
   const board = useMemo(() => {
     const nums = new Set<string>([...products.values()].filter(p => p.onList).map(p => p.liveNumber))
-    for (const c of claims) if (c.state === 'active') nums.add(c.live_number)
+    for (const c of claims) if (c.state === 'active' || c.state === 'passed') nums.add(c.live_number)
     return [...nums].map(n => {
       const list = [...alloc.values()].filter(a => a.claim.live_number === n)
-      return { n, p: products.get(n), won: list.filter(a => a.won > 0), waiting: list.filter(a => a.waiting > 0) }
+      const passed = claims.filter(c => c.live_number === n && (c.state === 'passed' || (c.state === 'active' && c.passed_at)))
+      return { n, p: products.get(n), won: list.filter(a => a.won > 0), waiting: list.filter(a => a.waiting > 0), passed }
     }).sort((a, b) => (b.won.length + b.waiting.length) - (a.won.length + a.waiting.length) || a.n.localeCompare(b.n))
   }, [products, claims, alloc])
 
@@ -466,7 +529,7 @@ export default function LiveBot() {
       {liveOver && (
         <div className="card stack bot-connect replay-card">
           <b className="big-text">Shoppers still buying from the replay?</b>
-          <span className="muted">Lots of buyers watch the replay after the live and claim in the comments. The bot reads those comments too. Tap <b>Check replay comments</b> any time: it reads every comment again, adds only the <b>new</b> claims, and skips the ones it already counted, so nobody is charged twice.</span>
+          <span className="muted">Lots of buyers watch the replay after the live and claim in the comments. The bot reads those comments too. Tap <b>Check replay comments</b> any time: it reads every comment again, adds only the <b>new</b> claims, and skips the ones it already counted, so nobody is charged twice. <b>Passes after the show count too:</b> when someone writes Pass 7384 on the replay, it comes off their order (if it isn’t picked yet) and the next person in line gets it.</span>
           {!slotId && mode === 'idle' && <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />}
           <div className="row-gap">
             <button className="btn gold" disabled={catching} onClick={checkReplay}>{catching ? 'Reading the replay…' : 'Check replay comments'}</button>
@@ -475,9 +538,10 @@ export default function LiveBot() {
           {caught && (
             <div className="replay-result" role="status">
               <div className="stat"><span>New claims added</span><b className="gold">{caught.fresh}</b></div>
+              <div className="stat"><span>New passes</span><b>{caught.passes}</b></div>
               <div className="stat"><span>Already counted (skipped)</span><b>{caught.counted}</b></div>
               <div className="stat"><span>Comments read</span><b>{caught.read}</b></div>
-              <span className="muted small">Checked at {caught.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.{caught.fresh > 0 ? ' Tap Make orders below to add the new sales.' : ''}</span>
+              <span className="muted small">Checked at {caught.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.{caught.fresh + caught.passes > 0 ? ' Tap Make orders below to add the new sales.' : ''}</span>
             </div>
           )}
           {connectErr && <p className="danger-text">{connectErr}</p>}
@@ -487,7 +551,7 @@ export default function LiveBot() {
       {mode === 'idle' && !liveOver && (
         <div className="card stack bot-connect">
           <b className="big-text">Start the bot</b>
-          <span className="muted">Go live on the Page first, then paste the live’s link here. The bot reads every comment, and when someone writes <b>sold 4821</b> (or just <b>4821</b>), it gives them that item. If more people want it than you have, they wait in line and move up if someone drops out.</span>
+          <span className="muted">Go live on the Page first, then paste the live’s link here. The bot reads every comment, and when someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that item. If more people want it than you have, they wait in line in the order they commented. When someone writes <b>Pass 7384</b>, the next person in line gets it, even after the show. Only you and your team see who claimed: the bot never answers on the live.</span>
           <div className="row-gap">
             {slotId
               ? <span className="grow muted">Connected to your booked slot on the Page.</span>
@@ -536,7 +600,7 @@ export default function LiveBot() {
           )}
           {view === 'items' && board.length === 0 && <div className="empty card"><b>No items yet</b><span className="muted">Add items to this live, or start the bot and claims will show up here.</span></div>}
           {view === 'items' && <div className="bot-board">
-            {board.map(({ n, p, won, waiting }) => {
+            {board.map(({ n, p, won, waiting, passed }) => {
               const sold = won.reduce((s, a) => s + a.won, 0)
               const cap = p?.available ?? available.get(n) ?? 0
               return (
@@ -549,7 +613,7 @@ export default function LiveBot() {
                   {p && <span className="muted small">{p.label !== 'One size' ? `${p.label} · ` : ''}{money(p.price)}{p.onList ? '' : ' · not on tonight’s list'}</span>}
                   {won.map(a => (
                     <div key={a.claim.id} className="bot-buyer">
-                      <span className="grow">{a.claim.buyer_name}{a.won > 1 ? ` ×${a.won}` : ''}{a.claim.source !== 'facebook' && <span className="muted small"> · {a.claim.source === 'manual' ? 'by hand' : 'practice'}</span>}</span>
+                      <span className="grow">{a.claim.buyer_name}{a.won > 1 ? ` ×${a.won}` : ''}{a.claim.source !== 'facebook' && <span className="muted small"> · {a.claim.source === 'manual' ? 'by hand' : 'practice'}</span>}{a.claim.passed_at && <span className="warn-text small"> · passed after it was packed, check by hand</span>}</span>
                       {a.claim.order_id ? <span className="status-pill packed">Ordered</span> : <button className="icon-btn small" aria-label={`Take from ${a.claim.buyer_name}`} onClick={() => unclaim(a.claim)}>×</button>}
                     </div>
                   ))}
@@ -563,6 +627,9 @@ export default function LiveBot() {
                         </div>
                       ))}
                     </div>
+                  )}
+                  {passed.some(c => c.state === 'passed') && (
+                    <span className="muted small">Passed: {passed.filter(c => c.state === 'passed').map(c => `${c.buyer_name}${live && c.passed_at && Date.parse(c.passed_at) > Date.parse(live.starts_at) + (live.duration_min || 90) * 60000 ? ' (after the show)' : ''}`).join(', ')}</span>
                   )}
                 </div>
               )
@@ -629,23 +696,19 @@ const REG_STEP: Record<string, string> = {
 }
 
 function RulesSheet({ open, rules, onClose, onSave }: { open: boolean; rules: BotRules; onClose: () => void; onSave: (r: BotRules) => void }) {
-  const [claimWords, setClaimWords] = useState(rules.claimWords.join(', '))
-  const [cancelWords, setCancelWords] = useState(rules.cancelWords.join(', '))
-  const [plain, setPlain] = useState(rules.plainNumbers)
-  const [prefixes, setPrefixes] = useState((rules.prefixes ?? []).join(', ').toUpperCase())
   const [message, setMessage] = useState(rules.message ?? DEFAULT_BUYER_MESSAGE)
-  const split = (s: string) => s.split(',').map(w => w.trim().toLowerCase()).filter(Boolean)
+  const up = (l: string[] | undefined) => (l ?? []).map(w => w.toUpperCase()).join(', ') || 'none'
   return (
     <Sheet open={open} onClose={onClose} title="Bot settings">
       <div className="stack">
-        <label>Words that mean “I want it”<input value={claimWords} onChange={e => setClaimWords(e.target.value)} /></label>
-        <label>Your shop code in front of the Live # (like DD in “DD 4821”)<input value={prefixes} onChange={e => setPrefixes(e.target.value)} placeholder="DD" /></label>
-        <label>Words that mean “I changed my mind”<input value={cancelWords} onChange={e => setCancelWords(e.target.value)} /></label>
-        <label className="check-row"><input type="checkbox" checked={plain} onChange={e => setPlain(e.target.checked)} /> A comment that’s only a Live # (like “4821”) counts as a claim</label>
-        <span className="muted small">Separate words with commas. Quantities work too: “sold 4821 x2” or “Q2”.</span>
+        <div className="card stack tight-gap">
+          <b>Claim and pass words</b>
+          <span className="small">Claim words: <b>{up(rules.prefixes)}</b> (like {(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384) · Pass words: <b>{up(passWords(rules))}</b></span>
+          <Link className="btn outline-gold small self-start" to="/settings/claims" onClick={onClose}>Change them in Settings</Link>
+        </div>
         <label>Thank-you message for each buyer<textarea rows={6} value={message} onChange={e => setMessage(e.target.value)} /></label>
         <span className="muted small">These fill in for each buyer: {'{first}'} first name, {'{name}'} full name, {'{items}'} what they got, {'{count}'} how many pieces, {'{total}'} their total, {'{live}'} the live’s title.</span>
-        <button className="btn gold" onClick={() => onSave({ claimWords: split(claimWords), cancelWords: split(cancelWords), plainNumbers: plain, prefixes: split(prefixes), message: message.trim() || DEFAULT_BUYER_MESSAGE })}>Save</button>
+        <button className="btn gold" onClick={() => onSave({ ...rules, message: message.trim() || DEFAULT_BUYER_MESSAGE })}>Save</button>
       </div>
     </Sheet>
   )
