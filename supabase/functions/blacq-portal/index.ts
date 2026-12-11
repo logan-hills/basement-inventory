@@ -16,6 +16,9 @@
 //   { action: 'claim', session, id, qty, note } VIP store: hold a piece for the member (040 vip_claim) and email LaVerne
 //   { action: 'sign_out', session }
 //   { action: 'invite', id }                  platform owner only (Authorization: Bearer <their app session JWT>)
+//   { action: 'preview_link' }                platform owner only -> { url } that opens the lounge in preview mode
+//   { action: 'preview', key }                preview link -> { session } (12 hours; view only, claims are blocked)
+// Preview keys and sessions are HMAC-signed with the service key (no table needed): 'pv.' + expiry + '.' + signature.
 //
 // Deploy with Verify JWT OFF (the website calls it without a Supabase session). Secrets: RESEND_API_KEY.
 // VIP store (Logan, 2026-12-11): pieces switched to the "VIP store" sales channel in NovaScan (040 vip_store_items,
@@ -70,6 +73,21 @@ function passwordProblem(p: string) {
   if (p.length < 8) return 'Please use at least 8 characters for your password.'
   if (p.length > 200) return 'That password is too long.'
   return ''
+}
+
+async function hmac(text: string) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('blacq-preview:' + SERVICE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text)))
+  return btoa(String.fromCharCode(...sig)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+async function makePreview(kind: 'key' | 'ses', ms: number) {
+  const exp = String(Date.now() + ms)
+  return `pv.${kind}.${exp}.${await hmac(kind + exp)}`
+}
+async function checkPreview(t: unknown, kind: 'key' | 'ses') {
+  if (typeof t !== 'string' || !t.startsWith(`pv.${kind}.`) || t.length > 200) return false
+  const [, k, exp, sig] = t.split('.')
+  return Number(exp) > Date.now() && sameText(sig ?? '', await hmac(k + exp))
 }
 
 type App = { id: string; first_name: string; last_name: string; email: string; status: string }
@@ -219,6 +237,18 @@ Deno.serve(async req => {
       return json({ ok: true, ...(await startSession(a as App)) })
     }
 
+    if (action === 'preview') {
+      if (!(await checkPreview(body.key, 'key'))) return json({ ok: false, expired: true, error: 'That preview link has expired. Open a fresh one from the app: Menu > VIP Blacq members > Preview the members lounge.' })
+      return json({ ok: true, session: await makePreview('ses', 12 * 3600e3), first_name: 'Preview' })
+    }
+
+    if (action === 'content' && await checkPreview(body.session, 'ses')) {
+      const { data: c } = await db.from('blacq_content').select('welcome, coupon_code, coupon_note, deals, updated_at').eq('id', 1).maybeSingle()
+      return json({ ok: true, preview: true, first_name: 'Queen', last_name: 'Preview', content: c ?? {}, store: await vipStore() })
+    }
+    if (action === 'claim' && await checkPreview(body.session, 'ses'))
+      return json({ ok: false, error: 'Preview mode: this is what members see. Members tap Claim it here to hold a piece.' })
+
     if (action === 'content') {
       const a = await memberFor(body.session)
       if (!a) return json({ ok: false, signedOut: true })
@@ -262,6 +292,14 @@ Deno.serve(async req => {
     if (action === 'sign_out') {
       if (typeof body.session === 'string') await db.from('blacq_tokens').delete().eq('token_hash', await hash(body.session)).eq('kind', 'session')
       return json({ ok: true })
+    }
+
+    if (action === 'preview_link') {
+      const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+      const asUser = createClient(URL_, ANON_KEY, { global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false } })
+      const { data: owner } = await asUser.rpc('is_platform_owner')
+      if (owner !== true) return json({ ok: false, error: 'Only the platform owner can preview the members lounge.' }, 403)
+      return json({ ok: true, url: `${PORTAL}?preview=${encodeURIComponent(await makePreview('key', 10 * 60e3))}` })
     }
 
     if (action === 'invite') {

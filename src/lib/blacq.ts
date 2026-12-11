@@ -28,6 +28,13 @@ export async function inviteBlacq(id: string): Promise<string | null> {
   return data?.ok ? null : (data?.error ?? 'The invite could not be sent.')
 }
 
+/** Platform owner: a 10-minute link that opens the members lounge in preview mode (view only). */
+export async function blacqPreviewUrl(): Promise<{ url?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('blacq-portal', { body: { action: 'preview_link' } })
+  if (error) return { error: error.message }
+  return data?.ok ? { url: data.url as string } : { error: data?.error ?? 'Preview could not open.' }
+}
+
 export async function getBlacqContent(): Promise<{ content: BlacqContent | null; error?: string }> {
   const { data, error } = await supabase.rpc('get_blacq_content')
   if (error) return { content: null, error: /get_blacq_content/.test(error.message) ? 'This switches on once the Blacq portal update runs in Supabase.' : error.message }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
 import { useIsPlatformOwner } from '../lib/orientation'
-import { BLACQ_PAGE_URL, blacqAddress, blacqCsv, deleteBlacq, getBlacqContent, inviteBlacq, listBlacqApplications, reviewBlacq, setBlacqContent, type BlacqApplication, type BlacqContent, type BlacqDeal, type BlacqStatus } from '../lib/blacq'
+import { BLACQ_PAGE_URL, blacqAddress, blacqCsv, deleteBlacq, blacqPreviewUrl, getBlacqContent, inviteBlacq, listBlacqApplications, reviewBlacq, setBlacqContent, type BlacqApplication, type BlacqContent, type BlacqDeal, type BlacqStatus } from '../lib/blacq'
 
 /* VIP Blacq Access members. Shoppers apply on the website; only the platform owner (Logan) sees this page's list
    and approves, waitlists or declines each one. */
@@ -77,6 +77,24 @@ function Review({ app, onClose, onSaved }: { app: BlacqApplication; onClose: () 
   )
 }
 
+/** Opens the members lounge in preview mode (owner only). The tab opens first so phones don't block it. */
+function PreviewLounge() {
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function open() {
+    setBusy(true); setMsg('')
+    const w = window.open('', '_blank')
+    const r = await blacqPreviewUrl()
+    setBusy(false)
+    if (r.url) { if (w) w.location.href = r.url; else window.location.href = r.url }
+    else { w?.close(); setMsg(r.error ?? 'Preview could not open.') }
+  }
+  return (<>
+    <button type="button" className="btn gold" disabled={busy} onClick={open}><Icon name="sparkle" size={18} />{busy ? 'Opening…' : 'Preview the members lounge'}</button>
+    {msg && <p className="error" role="alert">{msg}</p>}
+  </>)
+}
+
 const EMPTY_DEAL: BlacqDeal = { title: '', detail: '', price: '', link: '', image: '' }
 
 /** What signed-in members see on the VIP Blacq Access page: welcome, this quarter's code, members-only deals. */
@@ -140,6 +158,7 @@ export default function BlacqMembers() {
         <div className="row-gap">
           <a className="btn glass" href={BLACQ_PAGE_URL} target="_blank" rel="noopener noreferrer"><Icon name="sparkle" size={18} />See the application page</a>
           <Link className="btn glass" to="/lessons/blacq">How to run the membership</Link>
+          {owner && <PreviewLounge />}
         </div>
       </div>
 
