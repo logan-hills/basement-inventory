@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I don't want anybody using our app without knowing what's under the hood. We build it with AI help, and I want you to hear that from me, in plain words, with your choices laid out. Read it, ask questions, and then decide what's right for your business.",
     signoff: "Now you know what we know. Being upfront is how we earn your trust, and it's how you'll earn your buyers' trust too. If anything ever feels unclear, ask us. That's what we're here for.",
   },
-  covers: ['src/components/AccountChoices.tsx', 'src/lib/account.ts', 'src/components/TermsUpdate.tsx', 'src/pages/Legal.tsx', 'src/lib/legal.ts', 'supabase/027_ai_choice_and_delete_account.sql'],
+  covers: ['src/components/AccountChoices.tsx', 'src/lib/account.ts', 'src/components/TermsUpdate.tsx', 'src/pages/Legal.tsx', 'src/lib/legal.ts', 'supabase/028_ai_choice_and_delete_account.sql'],
   updated: '2026-12-11',
   slides: [
     { chapter: 'Module 1: How this app is made', kind: 'learn', title: 'Built with AI, decided by people', nova: "Let's open the hood together. No tech words, I promise.",

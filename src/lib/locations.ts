@@ -83,6 +83,7 @@ export async function loadBins(): Promise<Bin[]> {
   const { data, error } = await supabase
     .from('locations')
     .select('id,code,name,aisle,section,level,bin_no')
+    .neq('kind', 'zone') // the shown-on-live box (SHOWN) is a spot, not a bin
     .order('aisle').order('section').order('level').order('bin_no')
   if (error) throw error
   const all = (data ?? []) as Bin[]
@@ -124,7 +125,7 @@ export async function matchBinLoose(shopId: string, scanned: string): Promise<Bi
   const raw = flat(scanned)
   const forms = [raw, raw.replace(/SS/g, '')]
   if (raw.length < 4) return null
-  const { data } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('shop_id', shopId)
+  const { data } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('shop_id', shopId).neq('kind', 'zone')
   let best: Bin | null = null
   for (const b of (data ?? []) as Bin[]) {
     const c = flat(b.code)

@@ -10,6 +10,7 @@ import { feedbackBad, feedbackOk } from '../lib/feedback'
 import FreeChooser from '../components/FreeChooser'
 import { chooseFreeItem, isOpenFreeLine, isOrderCode, lineRemaining, loadOrders, orderRemaining, orderUnits, type Order, type OrderLine } from '../lib/orders'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
+import { isShownCode } from '../lib/shown'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { isFree, showLive } from '../lib/liveNumbers'
@@ -89,7 +90,7 @@ export default function Pick() {
         map[u.variant_id] ??= {}
         map[u.variant_id][code] = (map[u.variant_id][code] ?? 0) + 1
       }
-      setStock(Object.fromEntries(Object.entries(map).map(([v, m]) => [v, Object.entries(m).map(([code, n]) => ({ code, n, name: names[code] as string | undefined })).sort((a, b) => a.code.localeCompare(b.code))])))
+      setStock(Object.fromEntries(Object.entries(map).map(([v, m]) => [v, Object.entries(m).map(([code, n]) => ({ code, n, name: names[code] as string | undefined })).sort((a, b) => Number(isShownCode(a.code)) - Number(isShownCode(b.code)) || a.code.localeCompare(b.code))])))
       const ph = await photoSel('path,sort')
       let { data: vs, error } = await supabase.from('variants').select(`id,upc, item:items(photos:item_photos(${ph}))`).in('id', variantIds)
       if (error) ({ data: vs } = await supabase.from('variants').select(`id, item:items(photos:item_photos(${ph}))`).in('id', variantIds) as any)
@@ -196,7 +197,8 @@ export default function Pick() {
     const need = needing(vid)
     if (!need.length) { feedbackBad(); setMsg({ kind: 'bad', text: 'Nobody in this pick needs that item.' }); return }
     const { data } = await supabase.from('units').select(UNIT_SELECT + ', location_id').eq('variant_id', vid).eq('status', 'in_stock').limit(50)
-    const list = ((data ?? []) as any[]).sort((a, b) => (a.location?.code ?? 'ZZZ').localeCompare(b.location?.code ?? 'ZZZ'))
+    // Pack from the shelf first; the sample in the shown box goes last (it's the one you put away if it doesn't sell).
+    const list = ((data ?? []) as any[]).sort((a, b) => Number(isShownCode(a.location?.code)) - Number(isShownCode(b.location?.code)) || (a.location?.code ?? 'ZZZ').localeCompare(b.location?.code ?? 'ZZZ'))
     if (!list.length) { feedbackBad(); setMsg({ kind: 'bad', text: 'None of these are in stock. Tap "Can\'t find it".' }); return }
     // Grab every piece this pick needs (or all there are), so 2 for one buyer go in together.
     const total = need.reduce((n, x) => n + lineRemaining(x.line), 0)
@@ -346,6 +348,9 @@ export default function Pick() {
 
       <div className="progress"><span style={{ width: `${pct}%` }} /></div>
       <p className="muted small">{totalUnits - left} of {totalUnits} items packed{left === 0 && totalUnits ? '. Every box is done.' : ''}</p>
+      {left === 0 && totalUnits > 0 && (
+        <div className="audit-allgood"><span aria-hidden>✓</span><div><b>Every box is packed</b><span>Last step: put the unsold samples from your shown box back in their bins.</span><Link className="btn glass self-start" to="/leftovers">Put away leftovers</Link></div></div>
+      )}
 
       {wrong && <div className="pick-stop" role="alert" onClick={() => setWrong(null)}><span aria-hidden="true">✋</span><b>{wrong}</b></div>}
 
@@ -402,8 +407,8 @@ export default function Pick() {
                   <span><small>Bin</small><b>{held?.fromBin ?? t.bins[0].code}</b></span>
                   {(() => { const nm = t.bins.find(b => b.code === (held?.fromBin ?? t.bins[0].code))?.name; return nm && <span className="pick-binname"><small>Look for</small><b>{nm}</b></span> })()}
                 </div>
-              ) : <p className="pick-nobin">{t.bins[0] ? `Location: ${t.bins[0].code}` : 'Not in a bin yet. Check the "No bin" pile.'}</p>}
-              {t.bins.length > 1 && <span className="muted small">Also in: {t.bins.slice(1).map(b => b.code).join(', ')}</span>}
+              ) : <p className="pick-nobin">{t.bins[0] ? (isShownCode(held?.fromBin ?? t.bins[0].code) ? 'In your shown box (the sample from the live)' : `Location: ${t.bins[0].code}`) : 'Not in a bin yet. Check the "No bin" pile.'}</p>}
+              {t.bins.length > 1 && <span className="muted small">Also in: {t.bins.slice(1).map(b => isShownCode(b.code) ? `your shown box (${b.n})` : b.code).join(', ')}</span>}
               {t.line.price != null && <span className="pick-price">{Number(t.line.price) === 0 ? 'Free' : `${money(t.line.price)} each`}</span>}
               {x.upc && <div className="pick-upc"><UpcBars value={x.upc} /><span>UPC {x.upc}</span></div>}
               <div className="pick-buyers">
@@ -472,7 +477,7 @@ export default function Pick() {
               <div className="hit-text grow">
                 <b>{t.line.variant ? `${t.line.variant.item.name} · ${t.line.variant.label}` : t.line.description}</b>
                 <span className="muted small">
-                  {t.bins.length ? t.bins.map(b => `${b.code}${b.n > 1 ? ` (${b.n})` : ''}`).join(', ') : <span className="danger-text">none in stock</span>}
+                  {t.bins.length ? t.bins.map(b => `${isShownCode(b.code) ? 'shown box' : b.code}${b.n > 1 ? ` (${b.n})` : ''}`).join(', ') : <span className="danger-text">none in stock</span>}
                   {t.line.price != null ? ` · ${money(t.line.price)}` : ''}
                   {' · for '}{t.orders.map(o => o.customer?.name ?? o.code).join(', ')}
                 </span>

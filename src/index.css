@@ -4065,3 +4065,30 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .btn.danger { background: #b3402e; color: #fff; border-color: #b3402e; }
 .btn.danger:disabled { opacity: .5; }
 .gate-actions .row-wrap { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
+
+/* Show one, keep the rest shelved: pull samples + put away leftovers */
+.shown-page { max-width: 900px; }
+.shown-steps { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.shown-steps .hit-text b { font-size: 1.15rem; }
+.shown-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; flex-wrap: wrap; }
+.shown-row .hit-text { min-width: 0; flex: 1 1 220px; }
+.shown-row .hit-text b { font-size: 1.1rem; overflow-wrap: anywhere; }
+.shown-row.done { border-color: #1F5A3C; opacity: .82; }
+.shown-row.as-button { width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; flex-wrap: nowrap; }
+.shown-row.as-button:hover, .shown-row.as-button.on { border-color: var(--gold); }
+.shown-home { display: flex; flex-direction: column; gap: 8px; padding: 20px 22px; border-radius: var(--radius); background: linear-gradient(150deg, #FBEFDC, #F4DDB4); color: #1B1210; max-width: 720px; animation: pop-in .25s var(--ease); }
+.shown-home.wrong { background: linear-gradient(135deg, #D2473B, #8E1E1A); color: #fff; }
+.shown-kicker { font-size: 1.02rem; font-weight: 700; color: #6B5530; overflow-wrap: anywhere; }
+.shown-home.wrong .shown-kicker { color: #FFE1DC; }
+.shown-goes { font-size: .9rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #6B5530; }
+.shown-big { font-family: Fraunces, Georgia, serif; font-size: clamp(2.6rem, 9vw, 4.4rem); line-height: 1; overflow-wrap: anywhere; }
+.shown-name { font-size: 1.4rem; font-weight: 700; overflow-wrap: anywhere; }
+.shown-why { font-size: 1.1rem; line-height: 1.45; }
+.shown-home .btn.ghost { color: inherit; border-color: rgba(0, 0, 0, .25); }
+.shown-home.wrong .btn.ghost { border-color: rgba(255, 255, 255, .5); }
+.shown-choose select { min-height: 52px; font-size: 1.05rem; width: 100%; max-width: 420px; }
+@media (max-width: 560px) {
+  .shown-home { padding: 16px; }
+  .shown-home .row-gap .btn, .shown-steps .row-gap .btn, .shown-row > .btn { width: 100%; }
+  .shown-steps .row-gap { width: 100%; }
+}
