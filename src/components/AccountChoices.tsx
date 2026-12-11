@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteMyAccount, setAiReviewOptOut } from '../lib/account'
-import { AI_SUMMARY } from '../lib/legal'
+import { AI_SUMMARY, CONTENT_SUMMARY } from '../lib/legal'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 
@@ -11,6 +11,18 @@ export function AiSummary({ title = 'How we use AI, in plain words' }: { title?:
       <h3>{title}</h3>
       <ul className="plain-points">
         {AI_SUMMARY.map(x => <li key={x.b}><b>{x.b}</b> {x.t}</li>)}
+      </ul>
+    </div>
+  )
+}
+
+/** Nova and our materials stay in the App, in plain words. Shown on sign-up and the Terms update screen. */
+export function ContentSummary({ title = 'Nova and our materials stay with us' }: { title?: string }) {
+  return (
+    <div className="ai-box">
+      <h3>{title}</h3>
+      <ul className="plain-points">
+        {CONTENT_SUMMARY.map(x => <li key={x.b}><b>{x.b}</b> {x.t}</li>)}
       </ul>
     </div>
   )

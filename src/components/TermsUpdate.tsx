@@ -4,7 +4,7 @@ import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import { LEGAL_UPDATED } from '../lib/legal'
-import { AiSummary, DeclinePanel } from './AccountChoices'
+import { AiSummary, ContentSummary, DeclinePanel } from './AccountChoices'
 
 /**
  * Shown once to existing members when the Terms change in an important way. They must agree
@@ -35,17 +35,18 @@ export default function TermsUpdate() {
           <span className="eyebrow">Terms of Use update · {LEGAL_UPDATED}</span>
           <h2 id="terms-update-title">Please review our updated Terms</h2>
           <div className="gate-intro">
-            <p>We want you to know exactly how this app is made and how your data is handled, especially where AI is involved. Read the short version, open the full Terms if you like, then choose.</p>
+            <p>We added a promise that keeps Nova and our private materials safe. Read the short version, open the full Terms if you like, then choose.</p>
           </div>
-          <AiSummary title="What's new: how we use AI" />
+          <ContentSummary title="What's new: Nova and our materials stay with us" />
+          <AiSummary title="Still true: how we use AI" />
           <p className="muted small">Everything else you agreed to before still stands: your shop stays private, you run your own sales and giveaways, and the app belongs to LaVerne Quarles, Dynamic Dazzle Bargain Basement.</p>
-          <p className="small" style={{ textAlign: 'center' }}>Read the full <a href="#/terms" target="_blank" rel="noreferrer">Terms of Use</a> (section 9 is about AI) and <a href="#/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
+          <p className="small" style={{ textAlign: 'center' }}>Read the full <a href="#/terms" target="_blank" rel="noreferrer">Terms of Use</a> (section 9 is about AI, section 10 about Nova and our materials) and <a href="#/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
         </div>
         <div className="gate-actions">
           {decline && session ? <DeclinePanel userId={session.user.id} onBack={() => setDecline(false)} /> : <>
             <label className="check-row">
               <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} />
-              <span>I have read and agree to the updated Terms of Use and Privacy Policy, including that the App is built and updated with AI (Claude), which may review the system and the seller and customer data stored in it as described in section 9.</span>
+              <span>I have read and agree to the updated Terms of Use and Privacy Policy, including that the App is built and updated with AI (Claude), which may review the system and the seller and customer data stored in it as described in section 9, and that I will not republish, distribute, post, sell or share the App's private materials, especially Nova, the lessons and courses, the Queen's content, templates and designs, as described in section 10.</span>
             </label>
             <div className="row-wrap">
               <button className="btn gold big" disabled={!agree || busy} onClick={accept}>{busy ? 'Saving…' : 'I agree'}</button>
