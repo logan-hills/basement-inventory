@@ -57,6 +57,12 @@
   .nsx .price { font-family:Cinzel,Georgia,serif; font-size:32px; font-weight:700; color:var(--gold); white-space:nowrap; }
   .nsx .per { font-size:16px; color:var(--muted); min-height:2.6em; }
   .nsx .plan ul { margin:6px 0 0; padding-left:20px; font-size:17px; }
+  .nsx .plan .get { margin-top:auto; padding-top:0; display:flex; align-items:center; justify-content:center; min-height:52px; border-radius:14px; background:var(--gold); color:#1B1405; font-weight:700; font-size:18px; text-decoration:none; }
+  .nsx .plan ul { margin-bottom:14px; }
+  .nsx .plan .get:hover { background:var(--gold-hi); }
+  .nsx .plan .get.line { background:none; border:2px solid var(--gold); color:var(--gold); }
+  .nsx .stan { margin:22px auto 0; max-width:760px; background:var(--card); border:2px solid var(--gold); border-radius:18px; padding:20px 22px; text-align:center; font-size:18px; }
+  .nsx .stan p { margin:0 0 10px; }
   .nsx .plan li { margin:4px 0; }
   .nsx .plan li.plus { list-style:none; margin-left:-20px; font-weight:700; color:var(--emerald-hi); }
 
@@ -193,7 +199,6 @@
     <p>Each plan includes everything in the plans before it.</p>
     <div class="switch" role="group" aria-label="How often you pay">
       <button type="button" data-bill="month" aria-pressed="true">Monthly</button>
-      <button type="button" data-bill="quarter" aria-pressed="false">Every 3 months <span class="save">save 10%</span></button>
       <button type="button" data-bill="year" aria-pressed="false">Yearly <span class="save">save 20%</span></button>
     </div>
     <div class="plans">
@@ -202,18 +207,21 @@
         <div class="price">Free</div>
         <div class="per">always</div>
         <ul><li>Your seller profile</li><li>Book lives on the shared Dynamic Dazzle calendar</li><li>Orientation lessons</li><li>Free giveaways tool</li></ul>
+        <a class="get line" href="https://logan-hills.github.io/basement-inventory/" target="_blank" rel="noopener">Start free</a>
       </div>
       <div class="plan rv">
         <div class="pname">Bot Only</div>
         <div class="price" data-p="bot">$14.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Basic, plus:</li><li>The live comment bot</li><li>Your bot sales report</li></ul>
+        <a class="get" data-stan="bot-only" href="https://stan.store/Thebasement/p/novascan-bot-only-monthly" target="_blank" rel="noopener">Get Bot Only</a>
       </div>
       <div class="plan rv">
         <div class="pname">Gem</div>
         <div class="price" data-p="gem">$19.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Bot Only, plus:</li><li>Full inventory system</li><li>Live #s, tags and scanning</li><li>Bins and put-away</li></ul>
+        <a class="get" data-stan="gem" href="https://stan.store/Thebasement/p/novascan-gem-monthly" target="_blank" rel="noopener">Get Gem</a>
       </div>
       <div class="plan star rv">
         <span class="badge">Recommended</span>
@@ -221,15 +229,22 @@
         <div class="price" data-p="crown">$24.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Gem, plus:</li><li>Get ready for live</li><li>Orders, pick and pack</li><li>Customers and sales reports</li></ul>
+        <a class="get" data-stan="crown" href="https://stan.store/Thebasement/p/novascan-crown-monthly" target="_blank" rel="noopener">Get Crown</a>
       </div>
       <div class="plan rv">
         <div class="pname">Empire</div>
         <div class="price" data-p="empire">$29.99</div>
         <div class="per" data-per>a month</div>
         <ul><li class="plus">Everything in Crown, plus:</li><li>The Queen's business courses in Dazzle University</li></ul>
+        <a class="get" data-stan="empire" href="https://stan.store/Thebasement/p/novascan-empire-monthly" target="_blank" rel="noopener">Get Empire</a>
       </div>
     </div>
-    <p class="note">7-day free trial on every paid plan. Optional orientation is a one-time $99 (free with yearly Crown or Empire).</p>
+    <div class="stan rv">
+      <p><b>For NovaScan sellers only.</b> Plans are paid on our secure store. <b>Pay with the same email you use in NovaScan</b>, and your plan turns on by itself within about 15 minutes.</p>
+      <p>Shopping with us? You don't need a plan. Keep shopping our Facebook lives and this website as usual.</p>
+      <a class="btn gold" href="https://stan.store/Thebasement" target="_blank" rel="noopener">Visit our store</a>
+    </div>
+    <p class="note">Optional orientation is a one-time $99 (free with yearly Crown or Empire).</p>
   </section>
 
   <section>
@@ -263,6 +278,7 @@
 
 <script>
 (function () {
+  var STAN = 'https://stan.store/Thebasement/p/novascan-';
   var P = { bot:{month:14.99,quarter:40.47,year:143.90}, gem:{month:19.99,quarter:53.97,year:191.90},
             crown:{month:24.99,quarter:67.47,year:239.90}, empire:{month:29.99,quarter:80.97,year:287.90} };
   var PER = { month:'a month', quarter:'every 3 months', year:'a year' };
@@ -270,6 +286,7 @@
   var btns = root.querySelectorAll('.switch button');
   function show(bill) {
     btns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-bill') === bill ? 'true' : 'false'); });
+    root.querySelectorAll('[data-stan]').forEach(function (a) { a.href = STAN + a.getAttribute('data-stan') + (bill === 'year' ? '-yearly' : '-monthly'); });
     root.querySelectorAll('[data-p]').forEach(function (el) {
       var p = P[el.getAttribute('data-p')][bill];
       el.textContent = '$' + p.toFixed(2);
