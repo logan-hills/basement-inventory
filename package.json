@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "ios": "npm run build && cap sync ios",
+    "android": "npm run build && cap sync android",
     "lessons:check": "node scripts/lessons-check.mjs"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "read-excel-file": "^9.3.25"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.1",
     "@capacitor/cli": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
     "@types/node": "^24.19.2",
