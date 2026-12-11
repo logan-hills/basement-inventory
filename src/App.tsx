@@ -128,6 +128,7 @@ const STREAM_NAV = [
   { to: '/', label: 'Live calendar', end: true, icon: 'calendar' },
   { to: '/giveaways', label: 'Giveaways', icon: 'gift' },
   { to: '/profile', label: 'My profile', icon: 'users' },
+  { to: '/reports', label: 'My reports', icon: 'reports' },
   { to: '/plans', label: 'Plans', icon: 'sparkle' },
 ]
 
@@ -153,6 +154,8 @@ function StreamShell() {
           <Route path="/giveaways" element={<Giveaways />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/plans" element={<Plans />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/reports/:view" element={<Reports />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
           <Route path="*" element={<SharedPage />} />
@@ -262,8 +265,8 @@ function Shell() {
           <Route path="/planner/ideas" element={<PlanGate need="toolkit"><Planner view="ideas" /></PlanGate>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/:section" element={<Settings />} />
-          <Route path="/reports" element={<PlanGate need="toolkit"><Reports /></PlanGate>} />
-          <Route path="/reports/:view" element={<PlanGate need="toolkit"><Reports /></PlanGate>} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/reports/:view" element={<Reports />} />
           <Route path="/lessons" element={isTeam ? <OwnerOnly what="Dazzle University" /> : <Lessons />} />
           <Route path="/host" element={<HostDesk />} />
           <Route path="/consult" element={isTeam ? <OwnerOnly what="Time with the Queen" /> : <Consult />} />
