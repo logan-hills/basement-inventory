@@ -15,6 +15,7 @@ import Sheet from '../components/Sheet'
 import { DAILY_TIPS, tipIndexFor, type DailyTip } from '../lessons/tips'
 import { lessonById } from '../lessons'
 import { JoinNowBanner } from '../components/JoinNow'
+import { AmbassadorBanner } from './Ambassadors'
 import { localDay, localMonth } from '../lib/dates'
 
 /** Nova's 5-minute tip in a pop-up: tiny steps to tick off, and the course that goes deeper. */
@@ -182,6 +183,7 @@ export default function Home() {
           {!isTeam && <Link to="/lessons" className="btn ghost small nova-strip-link"><Icon name="lessons" size={16} />Dazzle University</Link>}
         </div>
       </section>
+      {!isTeam && <AmbassadorBanner />}
       <FiveMinuteTip key={tip} tip={DAILY_TIPS[tip]} open={tipOpen} onClose={() => setTipOpen(false)} showCourse={hasCourses(shop?.plan) && !isTeam} />
 
       <div className="top-grid">

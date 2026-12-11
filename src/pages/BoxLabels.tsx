@@ -5,7 +5,7 @@ import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import CrispQr from '../components/CrispQr'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
-import { addressLines, loadOrders, orderUnits, type Order } from '../lib/orders'
+import { addressLines, boxCodeOf, loadOpenBoxes, loadOrders, orderUnits, type OpenBox, type Order } from '../lib/orders'
 import { nameParts } from '../lib/customers'
 import { useSession } from '../lib/session'
 
@@ -14,13 +14,15 @@ import { useSession } from '../lib/session'
  * tells the app which box an item went into. On the small 2 × 1 roll it's just the QR, the customer's name (big)
  * and the order ID. Bigger labels add the shop, the live date and the shipping address.
  */
-function BoxTag({ o, shop, w, h, dpi, safe }: { o: Order; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
+function BoxTag({ o, box, shop, w, h, dpi, safe }: { o: Order; box?: OpenBox; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
   const small = h <= 1.25
   const pad = safe ? (small ? 0.12 : 0.2) : (small ? 0.05 : 0.15)
   const iw = w - pad * 2, ih = h - pad * 2
   const { first, last } = nameParts(o.customer)
-  const items = orderUnits(o)
-  const live = o.live_date ? new Date(o.live_date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
+  // Her box covers every live she bought from until it ships, so the label counts all of it.
+  const items = box?.units ?? orderUnits(o)
+  const day = box?.liveDate ?? o.live_date
+  const live = box && box.lives > 1 ? `${box.lives} lives` : day ? new Date(day + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
   if (small) {
     const qrIn = Math.min(ih, iw * 0.42)
     const textW = iw - qrIn - 0.06
@@ -45,7 +47,7 @@ function BoxTag({ o, shop, w, h, dpi, safe }: { o: Order; shop: string; w: numbe
   const qrIn = Math.min(iw * 0.55, ih * 0.38, 2.2)
   return (
     <div className="boxtag big" style={{ padding: `${pad}in` }}>
-      <div className="boxtag-head"><span>{shop}</span><span>{live ? `Live ${live}` : ''}</span></div>
+      <div className="boxtag-head"><span>{shop}</span><span>{live ? (box && box.lives > 1 ? live : `Live ${live}`) : ''}</span></div>
       <b className="boxtag-name" style={{ fontSize: `${Math.min(30, (iw * 72) / Math.max(8, (o.customer?.name ?? '').length * 0.6))}pt` }}>{o.customer?.name ?? 'No name'}</b>
       <div className="boxtag-mid">
         <CrispQr value={o.code} maxIn={qrIn} dpi={dpi} quiet={2} maxDots={16} />
@@ -84,18 +86,39 @@ export default function BoxLabels() {
   useEffect(() => { try { localStorage.setItem('dymoNoTurn', noTurn ? '1' : '0') } catch { /* ignore */ } }, [noTurn])
   // Labels print in the same order as your Pick and pack list.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadOrders({ ids }).then(list => setOrders([...list].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)))) }, [params])
+  useEffect(() => {
+    loadOrders({ ids }).then(async list => {
+      setBoxes(await loadOpenBoxes(list.map(o => o.customer?.id)))
+      setOrders([...list].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)))
+    })
+  }, [params])
+  // One label per customer until her box ships. A buyer who already has a label from an earlier live keeps it.
+  const [boxes, setBoxes] = useState<Map<string, OpenBox>>(new Map())
+  const [reprint, setReprint] = useState(false)
 
   const f: LabelFormat = FORMATS[format]
   const dymo = f.group === 'dymo'
   const turned = !!f.turn && !(dymo && noTurn)
   const printed = printedPage(f, turned)
   const per = f.cols * f.rows
-  const list = orders ?? []
-  const pages: Order[][] = []
+  const all = orders ?? []
+  const seen = new Set<string>()
+  const labels: { o: Order; box?: OpenBox; existing: boolean }[] = []
+  for (const o of all) {
+    const code = boxCodeOf(o, boxes)
+    if (seen.has(code)) continue
+    seen.add(code)
+    const box = o.customer ? boxes.get(o.customer.id) : undefined
+    // Her box was started by an order you didn't pick here (an earlier live): that label is already on her box.
+    const existing = !!box && box.code === code && !ids.includes(box.orderId)
+    labels.push({ o: { ...o, code }, box: box?.code === code ? box : undefined, existing })
+  }
+  const already = labels.filter(l => l.existing)
+  const list = labels.filter(l => reprint || !l.existing)
+  const pages: (typeof list)[] = []
   for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per))
-  const noName = list.filter(o => !o.customer).length
-  const labelFor = (o: Order): ReactNode => <BoxTag o={o} shop={shop?.name ?? ''} w={f.label.w} h={f.label.h} dpi={dymo ? 300 : 203} safe={f.group === 'thermal'} />
+  const noName = list.filter(l => !l.o.customer).length
+  const labelFor = ({ o, box }: (typeof list)[number]): ReactNode => <BoxTag o={o} box={box} shop={shop?.name ?? ''} w={f.label.w} h={f.label.h} dpi={dymo ? 300 : 203} safe={f.group === 'thermal'} />
 
   return (
     <div className="labels-page stack">
@@ -109,6 +132,12 @@ export default function BoxLabels() {
             <h2 className="preview-title">1. Pick your label</h2>
             <LabelSizePicker formats={FORMATS} value={format} onChange={setFormat} />
             <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}, one per customer.`} Stick one on each customer's box or bin before you pick. When you pick, scan the item, then scan this label: the app checks it's the right customer.</p>
+            {already.length > 0 && (
+              <div className="ok-box stack">
+                <span><b>{already.length} customer{already.length === 1 ? ' already has' : 's already have'} a box label</b> from an earlier live that hasn't shipped: {already.map(l => `${l.o.customer?.name ?? 'Customer'} (${l.o.code})`).join(', ')}. Their new items go in that same box, so no new label. A new label only comes after you mark the box shipped.</span>
+                <label className="check-line"><input type="checkbox" checked={reprint} onChange={e => setReprint(e.target.checked)} />Label lost or torn? Reprint {already.length === 1 ? 'it' : 'them'} too</label>
+              </div>
+            )}
             {noName > 0 && <p className="warn-box">{noName} order{noName === 1 ? ' has' : 's have'} no customer name yet. Open the order and tap Add customer so the label shows a name.</p>}
           </section>
         </div>
@@ -117,12 +146,12 @@ export default function BoxLabels() {
           <LabelPreview f={f} turned={turned} pages={pages.length} labels={list.length}>
             {pages.map((p, pi) => (
               <LabelSheet key={pi} f={f} turned={turned}>
-                {p.map(o => <div key={o.id} className="slot">{labelFor(o)}</div>)}
+                {p.map(l => <div key={l.o.id} className="slot">{labelFor(l)}</div>)}
               </LabelSheet>
             ))}
           </LabelPreview>
         ) : (
-          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : 'No orders chosen'}</b><span className="muted">Go to <Link to="/orders">Pick and pack</Link>, tick the orders, then tap Print box labels.</span></section>
+          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : all.length ? 'No new labels needed' : 'No orders chosen'}</b>{all.length ? <span className="muted">Everyone here already has a box label on an unshipped box. Lost one? Tick Label lost or torn.</span> : <span className="muted">Go to <Link to="/orders">Pick and pack</Link>, tick the orders, then tap Print box labels.</span>}</section>
         )}
 
         <section className="card stack no-print">

@@ -8,7 +8,7 @@ import { bestPhoto, findUnit, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } 
 import JsBarcode from 'jsbarcode'
 import { feedbackBad, feedbackOk } from '../lib/feedback'
 import FreeChooser from '../components/FreeChooser'
-import { chooseFreeItem, isOpenFreeLine, isOrderCode, lineRemaining, loadOrders, orderRemaining, orderUnits, type Order, type OrderLine } from '../lib/orders'
+import { boxCodeOf, chooseFreeItem, isOpenFreeLine, isOrderCode, lineRemaining, loadOpenBoxes, loadOrders, orderRemaining, orderUnits, type OpenBox, type Order, type OrderLine } from '../lib/orders'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { isShownCode } from '../lib/shown'
 import { useSession } from '../lib/session'
@@ -70,15 +70,27 @@ export default function Pick() {
   // In one-at-a-time mode, only the current customer's box is in play.
   const pending = useMemo(() => (orders ?? []).filter(o => orderRemaining(o) > 0), [orders])
   const current = oneMode ? (orders ?? []).find(o => o.id === oneId) ?? pending[0] ?? null : null
-  const active = useMemo(() => (oneMode ? (current ? [current] : []) : orders), [oneMode, current, orders])
+  // Her box is every open order of hers in this pick (she may have bought on two lives).
+  const sameBox = (a: Order, b: Order) => a.id === b.id || (!!a.customer && a.customer.id === b.customer?.id)
+  const active = useMemo(() => (oneMode ? (current ? (orders ?? []).filter(o => sameBox(o, current)) : []) : orders), [oneMode, current, orders])
+  const boxLeft = (o: Order) => (orders ?? []).filter(x => sameBox(x, o)).reduce((n, x) => n + orderRemaining(x), 0)
+  const boxUnits = (o: Order) => (orders ?? []).filter(x => sameBox(x, o)).reduce((n, x) => n + orderUnits(x), 0)
   const ordersRef = useRef<Order[] | null>(null)
   ordersRef.current = active
+  // One box label per customer until it ships: a buyer from Friday AND Sunday keeps Friday's label (DD-…).
+  const [boxes, setBoxes] = useState<Map<string, OpenBox>>(new Map())
+  const boxesRef = useRef(boxes)
+  boxesRef.current = boxes
+  const boxOf = (o: Order) => boxCodeOf(o, boxesRef.current)
+  /** Orders that go in the box with this label: its own order, or any open order of the same customer. */
+  const inBox = (list: Order[] | null, code: string) => (list ?? []).filter(o => o.code === code || boxOf(o) === code)
 
   const load = useCallback(async () => {
     const list = ids ? await loadOrders({ ids }) : await loadOrders({ status: ['open', 'picking'] })
     // Boxes show in the same order as your Pick and pack list (and your printed labels).
     const active = list.filter(o => o.status !== 'cancelled' && o.status !== 'shipped').sort((a, b) => (ids ? ids.indexOf(a.id) - ids.indexOf(b.id) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
     setOrders(active)
+    loadOpenBoxes(active.map(o => o.customer?.id)).then(setBoxes)
     const variantIds = [...new Set(active.flatMap(o => o.lines.filter(l => l.variant_id && lineRemaining(l) > 0).map(l => l.variant_id!)))]
     if (variantIds.length) {
       const { data } = await supabase.from('units').select('variant_id, location:locations(code,name)').eq('status', 'in_stock').in('variant_id', variantIds)
@@ -237,18 +249,22 @@ export default function Pick() {
     const h = heldRef.current
     if (!h) {
       // One customer at a time: scanning a box with empty hands switches to that customer.
-      const other = oneMode ? (orders ?? []).find(o => o.code === code) : undefined
+      const mine = oneMode ? inBox(orders, code) : []
+      const other = mine.find(o => orderRemaining(o) > 0) ?? mine[0]
       if (other) { feedbackOk(); setOneId(other.id); setFocus(0); setMsg({ kind: 'ok', text: `Now picking for ${other.customer?.name ?? other.code}. Go to the bin shown.` }); return }
       feedbackBad(); setMsg({ kind: 'bad', text: 'Scan an item first, then its box.' }); return
     }
-    const order = (ordersRef.current ?? []).find(o => o.code === code)
+    // Her box can hold orders from more than one live: the label scans for all of them.
+    const cands = inBox(ordersRef.current, code)
+    let order: Order | undefined, match: OrderLine | undefined
+    for (const o of cands) { const l = o.lines.find(x => x.variant_id === h.unit.variant.id && lineRemaining(x) > 0); if (l) { order = o; match = l; break } }
     // An order already finished for this item (its customer already has hers) is a wrong box too.
-    const match = order?.lines.find(l => l.variant_id === h.unit.variant.id && lineRemaining(l) > 0)
-    const freeSpot = !match && isFree(h.unit.variant.live_number) ? order?.lines.find(isOpenFreeLine) : undefined
-    if (order && freeSpot) return packFree(h, order, freeSpot)
+    if (!match && isFree(h.unit.variant.live_number)) {
+      for (const o of cands) { const f = o.lines.find(isOpenFreeLine); if (f) return packFree(h, o, f) }
+    }
     if (!order || !match) {
-      const right = needing(h.unit.variant.id).map(n => `${n.order.customer?.name ?? 'Customer'} (${n.order.code})`)
-      const other = (orders ?? []).find(o => o.code === code)
+      const right = needing(h.unit.variant.id).map(n => `${n.order.customer?.name ?? 'Customer'} (${boxOf(n.order)})`)
+      const other = inBox(orders, code)[0]
       const whose = other ? `That box is ${other.customer?.name ?? other.code}'s. ` : ''
       stop(`Wrong box! Don't put it in. ${whose}#${showLive(h.unit.variant.live_number)} goes to ${[...new Set(right)].join(' or ') || 'nobody in this pick'}.`)
       return
@@ -281,6 +297,12 @@ export default function Pick() {
     const n = packed.length
     await supabase.from('order_lines').update({ picked: line.picked + n }).eq('id', line.id)
     const finished = orderRemaining(order) - n === 0
+    // Her box is only complete when every live she bought from is in it.
+    const moreHere = (orders ?? []).some(x => x.id !== order.id && x.customer && x.customer.id === order.customer?.id && orderRemaining(x) > 0)
+    // Her box may also hold an order from another live that isn't in this pick list.
+    const box = order.customer ? boxesRef.current.get(order.customer.id) : undefined
+    const elsewhere = !!box && box.orderIds.some(id => !(orders ?? []).some(x => x.id === id))
+    const boxDone = finished && !moreHere && !elsewhere
     await supabase.from('orders').update({ status: finished ? 'packed' : 'picking', updated_at: new Date().toISOString() }).eq('id', order.id)
     feedbackOk()
     setHand(left)
@@ -290,9 +312,9 @@ export default function Pick() {
     if (left.length) setMsg({ kind: 'ok', text: `${what} in ${who}'s box. ${left.length} more in your hand: scan the next box.` })
     else if (finished) {
       setDone(d => [...d, order.code])
-      setMsg({ kind: 'ok', text: `${what} in. ${who}'s box is complete! Tape it up.` })
+      setMsg({ kind: 'ok', text: boxDone ? `${what} in. ${who}'s box is complete! Tape it up.` : moreHere ? `${what} in ${who}'s box. She has more from another live: scan the next item.` : `${what} in. ${who}'s box also holds her order from another live (${boxOf(order)}). Tape it once that's packed too.` })
     } else setMsg({ kind: 'ok', text: `${what} in ${who}'s box. Scan the next item.` })
-    toast(`${n > 1 ? `${n} × ${live}` : packed[0].unit.tag_code} → ${order.code}`, {
+    toast(`${n > 1 ? `${n} × ${live}` : packed[0].unit.tag_code} → ${boxOf(order)}`, {
       undo: async () => {
         for (const h of packed) {
           await supabase.from('units').update({ status: 'in_stock', order_id: null, order_line_id: null, location_id: h.fromBinId }).eq('id', h.unit.id)
@@ -358,19 +380,19 @@ export default function Pick() {
         <section className="card stack one-at-a-time" aria-label="Customer you're picking for">
           <span className="eyebrow">One customer at a time · tap a name or scan their box to switch</span>
           <div className="cust-strip">
-            {orders.map(o => {
-              const r = orderRemaining(o)
+            {orders.filter((o, i) => orders.findIndex(x => sameBox(x, o)) === i).map(o => {
+              const r = boxLeft(o), u = boxUnits(o)
               return (
-                <button key={o.id} className={`cust-chip ${current?.id === o.id ? 'on' : ''} ${r === 0 ? 'done' : ''}`} disabled={!!held} onClick={() => { setOneId(o.id); setFocus(0) }}>
-                  <b>{o.customer?.name ?? o.code}</b><small>{r === 0 ? 'Done ✓' : `${orderUnits(o) - r} of ${orderUnits(o)}`}</small>
+                <button key={o.id} className={`cust-chip ${current && sameBox(o, current) ? 'on' : ''} ${r === 0 ? 'done' : ''}`} disabled={!!held} onClick={() => { setOneId((orders.find(x => sameBox(x, o) && orderRemaining(x) > 0) ?? o).id); setFocus(0) }}>
+                  <b>{o.customer?.name ?? o.code}</b><small>{r === 0 ? 'Done ✓' : `${u - r} of ${u}`}</small>
                 </button>
               )
             })}
           </div>
-          {current && orderRemaining(current) === 0 && (
+          {current && boxLeft(current) === 0 && (
             <div className="one-done">
               <b>✓ {current.customer?.name ?? current.code}'s box is complete. Tape it up!</b>
-              <Link className="link-btn self-start" to={`/box-audit/${current.code}`}>Nervous? Audit this box before you tape it (optional)</Link>
+              <Link className="link-btn self-start" to={`/box-audit/${boxOf(current)}`}>Nervous? Audit this box before you tape it (optional)</Link>
               {pending[0]
                 ? <button className="btn gold big" onClick={() => { setOneId(pending[0].id); setFocus(0); setMsg({ kind: 'info', text: `Now picking for ${pending[0].customer?.name ?? pending[0].code}.` }) }}>Next customer: {pending[0].customer?.name ?? pending[0].code}</button>
                 : <span className="ok-text">Every box is done.</span>}
@@ -509,8 +531,8 @@ export default function Pick() {
             const r = orderRemaining(o)
             return (
               <Link key={o.id} to={`/order/${o.code}`} className={`box-row ${r === 0 ? 'complete' : ''} ${done.includes(o.code) ? 'pop' : ''}`}>
-                <span className="mono gold">{o.code}</span>
-                <span className="grow">{o.customer?.name ?? '—'}</span>
+                <span className="mono gold">{boxOf(o)}</span>
+                <span className="grow">{o.customer?.name ?? '—'}{boxOf(o) !== o.code && <small className="muted"> · same box, {o.live_date ? `live ${new Date(o.live_date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : o.code}</small>}</span>
                 <span className={r === 0 ? 'ok-text' : 'muted'}>{r === 0 ? 'Done ✓' : `${orderUnits(o) - r}/${orderUnits(o)}`}</span>
               </Link>
             )

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import FreeChooser from '../components/FreeChooser'
-import { addressLines, isOpenFreeLine, lineRemaining, unchooseFreeItem, loadOrderByCode, orderRemaining, STATUS_LABEL, type Order, type OrderLine } from '../lib/orders'
+import { addressLines, boxCodeOf, loadOpenBoxes, type OpenBox, isOpenFreeLine, lineRemaining, unchooseFreeItem, loadOrderByCode, orderRemaining, STATUS_LABEL, type Order, type OrderLine } from '../lib/orders'
 import { money } from '../lib/data'
 import { isFree, showLive } from '../lib/liveNumbers'
 import CustomerEditor from '../components/CustomerEditor'
@@ -17,10 +17,12 @@ export default function OrderDetail() {
   const [tracking, setTracking] = useState('')
   const [choosing, setChoosing] = useState<OrderLine | null>(null)
   const [editCust, setEditCust] = useState(false)
+  const [boxes, setBoxes] = useState<Map<string, OpenBox>>(new Map())
 
   const load = useCallback(async () => {
     const o = await loadOrderByCode(code!)
     setOrder(o)
+    if (o?.customer) loadOpenBoxes([o.customer.id]).then(setBoxes)
     setTracking(o?.tracking ?? '')
     if (o) {
       const { data } = await supabase.from('units').select('id,tag_code,order_line_id,status').eq('order_id', o.id).order('tag_code')
@@ -59,15 +61,17 @@ export default function OrderDetail() {
 
   const left = orderRemaining(order)
   const c = order.customer
+  // She keeps one box label until it ships: a later live's order goes in the box she already has.
+  const boxCode = boxCodeOf(order, boxes)
 
   return (
     <div className="stack wide-gap">
       <Link to="/orders" className="back-link">‹ Orders</Link>
       <div className="page-head">
-        <div><span className="eyebrow">Order · {order.live_date ? `Live ${new Date(order.live_date + 'T12:00').toLocaleDateString()}` : 'Live sale'}{order.external_ref ? ` · Bot #${order.external_ref}` : ''}</span><h1 className="mono">{order.code}</h1></div>
+        <div><span className="eyebrow">Order · {order.live_date ? `Live ${new Date(order.live_date + 'T12:00').toLocaleDateString()}` : 'Live sale'}{order.external_ref ? ` · Bot #${order.external_ref}` : ''}</span><h1 className="mono">{order.code}</h1>{boxCode !== order.code && <p className="ok-text small">Goes in {c?.name ?? 'her'}'s open box <Link className="mono" to={`/order/${boxCode}`}>{boxCode}</Link> from an earlier live. Same box label, no new one.</p>}</div>
         <div className="row-gap">
           <span className={`status-pill ${order.status}`}>{STATUS_LABEL[order.status]}</span>
-          <Link className="btn ghost" to={`/box-labels?ids=${order.id}`}>Print box label</Link>
+          <Link className="btn ghost" to={`/box-labels?ids=${order.id}`}>{boxCode !== order.code ? 'Reprint box label' : 'Print box label'}</Link>
           <Link className="btn ghost" to={`/order/${order.code}/receipt`}>Print receipt</Link>
           {left > 0 && order.status !== 'cancelled' && <Link className="btn gold" to={`/pick?orders=${order.id}`}>Pick this order</Link>}
           {order.status !== 'shipped' && order.status !== 'cancelled' && order.lines.some(l => l.picked > 0) && <Link className="btn outline-gold" to={`/box-audit/${order.code}`}>Audit this box</Link>}

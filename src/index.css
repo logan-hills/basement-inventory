@@ -4153,3 +4153,6 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 /* Sell online switch on each variation (founder shop's website sync) */
 .online-switch { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line, rgba(226,190,90,.35)); border-radius: 14px; cursor: pointer; }
 .online-switch input[type="checkbox"] { width: 26px; height: 26px; min-height: 0; flex: none; margin-top: 2px; accent-color: var(--emerald, #0E7A47); }
+/* Nova Ambassadors: tappable rows (Home banner, applicant pool) */
+.quick.amb-row { flex-direction: row; align-items: center; gap: 14px; text-align: left; font: inherit; width: 100%; min-height: 0; cursor: pointer; }
+.quick.amb-row > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
