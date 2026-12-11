@@ -56,7 +56,7 @@ export default function Customers() {
     <div className="stack wide-gap">
       <div className="page-head">
         <div><h1>Customers</h1></div>
-        <div className="row-gap"><button className="btn gold" onClick={() => { setOpen(null); setEditing('new') }}>+ Add customer</button><button className="btn ghost" disabled={!shown.length} onClick={exportCsv}>Download CSV</button></div>
+        <div className="row-gap"><button className="btn gold" onClick={() => { setOpen(null); setEditing('new') }}>+ Add customer</button><Link className="btn outline-gold" to="/customers/import">Upload customers</Link><button className="btn ghost" disabled={!shown.length} onClick={exportCsv}>Download CSV</button></div>
       </div>
       <div className="filter-bar">
         <input type="search" className="search grow" placeholder="Search name, Facebook name, email or phone" value={q} onChange={e => setQ(e.target.value)} />
@@ -66,7 +66,7 @@ export default function Customers() {
         </select>
       </div>
       {!rows ? <div className="skeleton-list"><div /><div /><div /></div> : shown.length === 0 ? (
-        <div className="empty card"><b>{rows.length ? 'No customers match' : 'No customers yet'}</b><span className="muted">Customers are added automatically when you upload a live's sales. You can also add one by hand.</span><div className="row-gap"><Link to="/orders/upload" className="btn primary">Upload live sales</Link><button className="btn gold" onClick={() => setEditing('new')}>+ Add customer</button></div></div>
+        <div className="empty card"><b>{rows.length ? 'No customers match' : 'No customers yet'}</b><span className="muted">Customers are added automatically when you upload a live's sales. You can also add one by hand.</span><div className="row-gap"><Link to="/orders/upload" className="btn primary">Upload live sales</Link><button className="btn gold" onClick={() => setEditing('new')}>+ Add customer</button><Link className="btn outline-gold" to="/customers/import">Upload customers</Link></div></div>
       ) : (
         <div className="table-box">
           <table className="data-table clickable">

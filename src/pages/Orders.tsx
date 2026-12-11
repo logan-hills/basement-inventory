@@ -3,7 +3,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loadOrders, orderPicked, orderRemaining, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
 import { money } from '../lib/data'
-import { customerMissing } from '../lib/customers'
+import { customerMissing, nameParts } from '../lib/customers'
+
+const SORTS = {
+  name: { label: 'Customer A–Z', by: (a: Order, b: Order) => (a.customer?.name ?? '~').localeCompare(b.customer?.name ?? '~', undefined, { sensitivity: 'base' }) },
+  last: { label: 'Last name A–Z', by: (a: Order, b: Order) => { const x = nameParts(a.customer), y = nameParts(b.customer); return (x.last || x.first || '~').localeCompare(y.last || y.first || '~', undefined, { sensitivity: 'base' }) || x.first.localeCompare(y.first) } },
+  newest: { label: 'Newest first', by: (a: Order, b: Order) => b.created_at.localeCompare(a.created_at) },
+  oldest: { label: 'Oldest first', by: (a: Order, b: Order) => a.created_at.localeCompare(b.created_at) },
+  most: { label: 'Most items first', by: (a: Order, b: Order) => orderUnits(b) - orderUnits(a) },
+  code: { label: 'Order ID', by: (a: Order, b: Order) => a.code.localeCompare(b.code) },
+} as const
+type SortKey = keyof typeof SORTS
 
 const TABS = [
   { key: 'todo', label: 'To pick', status: ['open', 'picking'] },
@@ -18,6 +28,9 @@ export default function Orders() {
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [q, setQ] = useState('')
+  // How the list is sorted. Picking and box labels follow the same order, so labels come out in the order you see.
+  const [sort, setSort] = useState<SortKey>(() => { try { const v = localStorage.getItem('ordersSort') as SortKey; return v && v in SORTS ? v : 'name' } catch { return 'name' } })
+  useEffect(() => { try { localStorage.setItem('ordersSort', sort) } catch { /* ignore */ } }, [sort])
 
   useEffect(() => {
     setOrders(null); setSel(new Set())
@@ -28,12 +41,13 @@ export default function Orders() {
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()
     return (orders ?? []).filter(o => !s || o.code.toLowerCase().includes(s) || (o.customer?.name ?? '').toLowerCase().includes(s) ||
-      (o.customer?.handle ?? '').toLowerCase().includes(s) || (o.external_ref ?? '').toLowerCase().includes(s))
-  }, [orders, q])
+      (o.customer?.handle ?? '').toLowerCase().includes(s) || (o.external_ref ?? '').toLowerCase().includes(s)).sort(SORTS[sort].by)
+  }, [orders, q, sort])
 
   const allSel = shown.length > 0 && shown.every(o => sel.has(o.id))
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const ids = [...sel]
+  // Ticked orders, in the order they show on screen.
+  const ids = shown.filter(o => sel.has(o.id)).map(o => o.id).concat([...sel].filter(id => !shown.some(o => o.id === id)))
   const chosen = (orders ?? []).filter(o => sel.has(o.id))
   const missingCount = chosen.filter(o => !o.customer || customerMissing(o.customer).length).length
 
@@ -53,6 +67,9 @@ export default function Orders() {
           {TABS.map(t => <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>{t.label}</button>)}
         </div>
         <input type="search" className="search grow" placeholder="Search order ID, customer or bot order #" value={q} onChange={e => setQ(e.target.value)} />
+        <select value={sort} onChange={e => setSort(e.target.value as SortKey)} aria-label="Sort orders">
+          {(Object.keys(SORTS) as SortKey[]).map(k => <option key={k} value={k}>{SORTS[k].label}</option>)}
+        </select>
       </div>
 
       {sel.size > 0 && (
@@ -79,6 +96,7 @@ export default function Orders() {
             <div className="row-gap">
               <button className="btn gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}`)}>Pick all {shown.length} together</button>
               {shown.length > 1 && <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}&one=1`)}>One customer at a time</button>}
+              <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${shown.map(o => o.id).join(',')}`)}>Print all {shown.length} box labels</button>
               <span className="muted small">or tick just the orders you want</span>
             </div>
           )}
