@@ -123,11 +123,11 @@
       var qty=0,max=null,busy=false;
       stock(url).then(function(m){max=m;show()});
       function show(){
-        btn.hidden=qty>0;step.hidden=qty<1;
+        btn.hidden=qty>0;step.hidden=qty<1;step.classList.toggle('busy',busy);
         if(qty>0){
           out.textContent=qty+' in cart';
           less.textContent=qty===1?'🗑':'−';less.className='less'+(qty===1?' bin':'');less.setAttribute('aria-label',qty===1?'Take it out of your cart':'One less');
-          more.disabled=busy||(max!=null&&qty>=max);less.disabled=busy;step.classList.toggle('busy',busy);
+          more.disabled=busy||(max!=null&&qty>=max);less.disabled=busy;
           note.textContent=max!=null&&qty>=max?(max===1?'Only 1 available':'That’s all '+max+' we have'):'';
         }else note.textContent='';
       }
@@ -144,7 +144,7 @@
       }
       async function change(d){
         if(busy)return;var want=qty+d;if(max!=null&&want>max)return show();
-        busy=true;show();out.textContent='Updating…';
+        busy=true;show();out.textContent=want>0?want+' in cart':'Taking out…';
         var got=-1;try{got=await setCart(name,want)}catch(e){}
         busy=false;
         if(got<0){ if(d>0){qty=0;show();return add()} qty=Math.max(0,want);show();return }
