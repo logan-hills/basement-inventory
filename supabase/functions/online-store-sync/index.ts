@@ -193,7 +193,7 @@ async function availableOnline(link: Link, skuId: string) {
   return Number(d.inventoryCount?.quantity ?? 0)
 }
 
-async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
+async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limit = 0) {
   const { data: free } = await db.rpc('free_to_sell', { p_shop: link.shop_id })
   const freeBy = new Map((free ?? []).map((r: any) => [r.variant_id, Number(r.free)]))
   const { data: vars } = await db.from('variants')
@@ -205,6 +205,9 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any) {
   for (const v of (vars ?? []) as any[]) {
     const have = listing.get(v.id) as any
     if (!v.sell_online && !have?.sku_id) continue
+    // Made on GoDaddy before but no SKU id saved: never make it again (that would double-list it).
+    if (!have?.sku_id && have?.sku_group_id) { report.errors.push(`Live # ${v.live_number}: listed on GoDaddy but its SKU id is missing`); continue }
+    if (limit && !have?.sku_id && report.created >= limit) continue
     const want = v.sell_online ? (freeBy.get(v.id) ?? 0) : 0
     const price = Number(v.price ?? 0)
     try {
@@ -258,6 +261,8 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const body = await req.json().catch(() => ({}))
   const dryRun = !!body.dryRun
+  // Test run: list at most this many new pieces (1 to 3), even while the sync is off. Does not pull orders.
+  const testLimit = Math.min(3, Math.max(0, Math.floor(Number(body.testLimit) || 0)))
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
   if (!PAT) return json({ ok: false, error: 'GODADDY_PAT secret is not set yet' })
 
@@ -302,6 +307,11 @@ Deno.serve(async req => {
 
   const results: any[] = []
   for (const link of (links ?? []) as Link[]) {
+    if (testLimit && !dryRun) {
+      const report = { created: 0, stockMoves: 0, skippedNoPrice: 0, errors: [] as string[], dryRun, testLimit }
+      try { await ensureIds(db, link); await pushStock(db, link, false, report, testLimit) } catch (e) { report.errors.push(String((e as Error).message ?? e).slice(0, 500)) }
+      results.push(report); continue
+    }
     if (!link.enabled && !dryRun) continue
     if (!dryRun && link.last_run_at && Date.now() - new Date(link.last_run_at).getTime() < 60_000) { results.push({ skipped: 'ran under a minute ago' }); continue }
     const report = { emailsSent: 0, ordersNew: 0, ordersAdded: 0, ordersUnmatchedLines: 0, created: 0, stockMoves: 0, skippedNoPrice: 0, errors: [] as string[], dryRun }
