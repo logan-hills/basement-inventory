@@ -1,0 +1,77 @@
+<!-- Animated hero for the Nova Ambassadors page on dynamicdazzle.com (GoDaddy HTML section ABOVE the application form section).
+     Does not touch the form. Deadline matches the program: applications close January 31, 2027 (end of day, Eastern). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .dda{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald:#1A9461;--emerald-hi:#22B074;--card:#111;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       background:#000;color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;max-width:1100px;margin:0 auto;padding:8px 14px 6px;box-sizing:border-box}
+  .dda *{box-sizing:border-box}
+  .dda .stage{position:relative;overflow:hidden;text-align:center;border:1px solid var(--line);border-radius:24px;padding:34px 18px 30px;
+       background:radial-gradient(70% 120% at 50% 0%,rgba(26,148,97,.26),transparent 65%),radial-gradient(60% 80% at 50% 120%,rgba(226,190,90,.16),transparent 70%),#0A0A0A}
+  .dda .eyebrow{letter-spacing:5px;font-weight:700;color:var(--emerald-hi);font-size:15px;text-transform:uppercase}
+  .dda h1{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(30px,5.4vw,54px);line-height:1.1;margin:8px 0 10px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold) 30%,#FFF3C8 48%,var(--gold) 62%,var(--gold-lo));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dda-shine 6s linear infinite}
+  .dda .lead{max-width:680px;margin:0 auto 20px;font-size:21px}
+  .dda .seats{display:flex;justify-content:center;gap:clamp(8px,2vw,18px);margin:6px 0 8px}
+  .dda .seat{width:clamp(48px,9vw,72px);height:clamp(48px,9vw,72px);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,4.4vw,34px);
+       border:2px solid var(--gold);background:radial-gradient(circle at 30% 30%,#2a2414,#0d0d0d);box-shadow:0 0 0 0 rgba(226,190,90,.5);opacity:0;transform:scale(.6)}
+  .dda .seat.in{opacity:1;transform:none;transition:opacity .5s,transform .5s cubic-bezier(.2,.9,.3,1.4)}
+  .dda .seat.glow{animation:dda-pulse 2.4s ease-out infinite}
+  .dda .seatcap{color:var(--muted);font-size:17px;margin-bottom:20px}
+  .dda .clock{display:inline-grid;grid-template-columns:repeat(4,minmax(70px,1fr));gap:10px;margin:0 auto 18px}
+  .dda .unit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px}
+  .dda .num{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(26px,4.4vw,38px);color:var(--gold);line-height:1.1;display:block}
+  .dda .lab{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .dda .closes{color:var(--muted);font-size:17px;margin:0 0 18px}
+  .dda .btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:16px;font-weight:700;font-size:20px;text-decoration:none;background:var(--gold);color:#1B1405;border:0;cursor:pointer;font-family:inherit;transition:transform .2s,background .2s}
+  .dda .btn:hover{background:var(--gold-hi);transform:translateY(-2px)}
+  .dda .ticker{margin:16px 0 0;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#0D0D0D;white-space:nowrap}
+  .dda .ticker .row{display:inline-flex;gap:46px;padding:12px 0;animation:dda-tick 36s linear infinite;font-weight:600;color:var(--muted);font-size:18px}
+  .dda .ticker .row span::before{content:"✦";color:var(--gold);margin-right:12px}
+  @keyframes dda-shine{to{background-position:-220% 0}}
+  @keyframes dda-tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes dda-pulse{0%{box-shadow:0 0 0 0 rgba(226,190,90,.55)}70%{box-shadow:0 0 0 14px rgba(226,190,90,0)}100%{box-shadow:0 0 0 0 rgba(226,190,90,0)}}
+  @media (max-width:600px){.dda{padding:4px 8px}.dda .stage{padding:24px 12px 22px}.dda .lead{font-size:18px}.dda .clock{grid-template-columns:repeat(4,1fr);gap:6px;width:100%}.dda .unit{padding:8px 4px}.dda .lab{font-size:12px;letter-spacing:1px}}
+  @media (prefers-reduced-motion:reduce){.dda *{animation:none!important;transition:none!important}.dda .seat{opacity:1;transform:none}}
+</style>
+<div class="dda">
+  <div class="stage">
+    <div class="eyebrow">Nova Ambassadors</div>
+    <h1>Five seats at the table</h1>
+    <p class="lead">We're picking 5 of our top sellers to rep Dynamic Dazzle: The Basement on their lives and stories, with free merch every month.</p>
+    <div class="seats" aria-hidden="true"><span class="seat">👑</span><span class="seat">👑</span><span class="seat">👑</span><span class="seat">👑</span><span class="seat">👑</span></div>
+    <div class="seatcap">5 spots. Could one be yours?</div>
+    <div class="clock" id="dda-clock" aria-live="off">
+      <div class="unit"><span class="num" id="dda-d">--</span><span class="lab">Days</span></div>
+      <div class="unit"><span class="num" id="dda-h">--</span><span class="lab">Hours</span></div>
+      <div class="unit"><span class="num" id="dda-m">--</span><span class="lab">Min</span></div>
+      <div class="unit"><span class="num" id="dda-s">--</span><span class="lab">Sec</span></div>
+    </div>
+    <p class="closes" id="dda-closes">until applications close on January 31, 2027</p>
+    <button class="btn" type="button" id="dda-go">Apply now ↓</button>
+  </div>
+  <div class="ticker" aria-hidden="true"><div class="row" id="dda-row">
+    <span>Free merch every month</span><span>Show it on your lives and stories</span><span>Tag Dynamic Dazzle</span><span>Grow together with a family of sellers</span><span>Takes about 10 minutes to apply</span>
+  </div></div>
+</div>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var row=document.getElementById('dda-row'); row.innerHTML+=row.innerHTML;
+  var seats=[].slice.call(document.querySelectorAll('.dda .seat'));
+  seats.forEach(function(s,k){ setTimeout(function(){ s.classList.add('in'); if(!reduce) setTimeout(function(){ s.classList.add('glow'); s.style.animationDelay=(k*.35)+'s'; },500); }, reduce?0:300+k*220); });
+  var end=new Date('2027-02-01T04:59:59Z').getTime(); // Jan 31, 2027 11:59:59 PM Eastern
+  function pad(n){ return (n<10?'0':'')+n; }
+  function tick(){ var t=Math.max(0,end-Date.now()), s=Math.floor(t/1000);
+    document.getElementById('dda-d').textContent=Math.floor(s/86400);
+    document.getElementById('dda-h').textContent=pad(Math.floor(s%86400/3600));
+    document.getElementById('dda-m').textContent=pad(Math.floor(s%3600/60));
+    document.getElementById('dda-s').textContent=pad(s%60);
+    if(t===0){ document.getElementById('dda-closes').textContent='Applications are closed. Thank you to everyone who applied!'; var b=document.getElementById('dda-go'); b.style.display='none'; } }
+  tick(); setInterval(tick,1000);
+  document.getElementById('dda-go').addEventListener('click',function(){
+    try{ var w=window.top, fe=window.frameElement; if(fe){ w.scrollTo({top: fe.getBoundingClientRect().bottom + w.scrollY - 90, behavior: reduce?'auto':'smooth'}); } }catch(e){}
+  });
+})();
+</script>
