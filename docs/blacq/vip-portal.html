@@ -1,0 +1,278 @@
+<!-- VIP Blacq Access members portal for dynamicdazzle.com (GoDaddy Website Builder > VIP Blacq Access page > HTML section).
+     The page itself is PUBLIC on GoDaddy; this section is the lock. Invite-only: approved members (from the Blacq
+     application, reviewed in the NovaScan app) type their email and get a one-time sign-in link from hello@dynamicdazzle.com.
+     There is no "Create account" anywhere. Members content comes from the blacq-portal Edge Function only after sign-in.
+     Design: the members lounge from docs/website/vip-lounge.html (website restyle). Dynamic Dazzle branding only. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;background:#000}
+  .ddv{--gold:#E2BE5A;--gold-hi:#F6DC8C;--gold-lo:#A9852E;--emerald:#1A9461;--emerald-hi:#22B074;--card:#111;--line:#3A3220;--text:#F6F1E4;--muted:#D3C9B2;
+       background:#000;color:var(--text);font-family:'Source Sans 3','Source Sans Pro',system-ui,sans-serif;font-size:20px;line-height:1.5;max-width:1100px;margin:0 auto;padding:10px 14px 28px;box-sizing:border-box}
+  .ddv *{box-sizing:border-box}
+  .ddv .top{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+  .ddv .eyebrow{letter-spacing:5px;font-weight:700;color:var(--emerald-hi);font-size:15px;text-transform:uppercase}
+  .ddv h2{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(30px,4.6vw,48px);line-height:1.1;margin:6px 0 12px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold) 30%,#FFF3C8 48%,var(--gold) 62%,var(--gold-lo));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ddv-shine 6s linear infinite}
+  .ddv h3{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:28px;margin:0 0 6px;text-align:center}
+  .ddv .lead{font-size:21px;margin:0 0 18px}
+  .ddv .btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 28px;border-radius:16px;font-weight:700;font-size:20px;text-decoration:none;background:var(--gold);color:#1B1405;transition:transform .2s,background .2s}
+  .ddv .btn:hover{background:var(--gold-hi);transform:translateY(-2px)}
+
+  /* the members card */
+  .ddv .stage{perspective:1100px;display:flex;justify-content:center}
+  .ddv .mcard{position:relative;width:min(440px,100%);aspect-ratio:1.586;border-radius:24px;padding:24px 26px;color:var(--gold);
+       background:radial-gradient(120% 90% at 0% 0%,#2a2414 0%,#0b0b0b 55%),#0b0b0b;border:1.5px solid rgba(226,190,90,.65);
+       box-shadow:0 30px 70px -25px rgba(226,190,90,.55),inset 0 0 0 1px rgba(255,255,255,.04);transform-style:preserve-3d;transition:transform .2s ease-out;animation:ddv-float 6s ease-in-out infinite;overflow:hidden}
+  .ddv .mcard::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,243,200,.22) 48%,transparent 60%);background-size:260% 100%;animation:ddv-sweep 5s ease-in-out infinite;pointer-events:none}
+  .ddv .mcard .row{display:flex;justify-content:space-between;align-items:flex-start}
+  .ddv .mcard .brand{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:2px;font-size:15px;color:var(--muted)}
+  .ddv .mcard .crown{font-size:30px}
+  .ddv .mcard .name{position:absolute;left:26px;bottom:58px;font-family:Cinzel,Georgia,serif;font-weight:900;font-size:clamp(26px,4vw,36px);letter-spacing:4px;
+       background:linear-gradient(100deg,var(--gold-lo),var(--gold),#FFF3C8,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ddv .mcard .sub{position:absolute;left:26px;bottom:26px;font-size:15px;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+  .ddv .mcard .chip{width:50px;height:38px;border-radius:8px;margin-top:14px;background:linear-gradient(135deg,#f6dc8c,#a9852e);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+
+  .ddv section{margin-top:40px}
+  .ddv .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+  .ddv .perk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;transition:transform .25s,border-color .25s;opacity:0;translate:0 18px}
+  .ddv .perk.in{opacity:1;translate:0 0;transition:opacity .6s,translate .6s,transform .25s,border-color .25s}
+  .ddv .perk:hover{transform:translateY(-4px);border-color:var(--gold)}
+  .ddv .perk .ic{font-size:32px}
+  .ddv .perk b{display:block;font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:21px;margin:4px 0}
+  .ddv .perk p{margin:0;color:var(--muted);font-size:18px}
+
+  .ddv .hint{text-align:center;color:var(--muted);font-size:17px;margin:0 0 14px}
+  .ddv .coupons{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .ddv .flip{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;perspective:900px;min-height:200px;text-align:center}
+  .ddv .flip .in{position:relative;display:block;width:100%;height:100%;min-height:200px;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+  .ddv .flip[aria-pressed=true] .in{transform:rotateY(180deg)}
+  .ddv .face{position:absolute;inset:0;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .ddv .front{background:repeating-linear-gradient(45deg,#121212 0 12px,#161616 12px 24px);border:2px dashed var(--gold)}
+  .ddv .front .big{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:40px;color:var(--gold);line-height:1}
+  .ddv .front .sm{margin-top:8px;color:var(--muted);font-size:17px}
+  .ddv .back{transform:rotateY(180deg);background:linear-gradient(160deg,#1d1a10,#0d0d0d);border:2px solid var(--gold);font-size:18px}
+  .ddv .back b{color:var(--gold);font-family:Cinzel,Georgia,serif;font-size:20px;display:block;margin-bottom:6px}
+  .ddv .fine{text-align:center;color:var(--muted);font-size:16px;margin-top:14px}
+
+  .ddv .cta{margin-top:40px;text-align:center;border:1px solid var(--line);border-radius:22px;padding:30px 18px;background:radial-gradient(70% 120% at 50% 0%,rgba(26,148,97,.22),transparent 70%),#0a0a0a}
+  .ddv .cta p{margin:0 auto 18px;max-width:640px}
+
+  @keyframes ddv-shine{to{background-position:-220% 0}}
+  @keyframes ddv-sweep{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+  @keyframes ddv-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+  @media (max-width:760px){.ddv .top{grid-template-columns:1fr;text-align:center}.ddv{padding:6px 8px 20px}}
+  @media (prefers-reduced-motion:reduce){.ddv *,.ddv *::after{animation:none!important;transition:none!important}.ddv .perk{opacity:1;translate:none}}
+
+  /* portal: sign-in + member extras */
+  .ddv .gate{max-width:620px;margin:10px auto 0;text-align:center}
+  .ddv .gate .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 22px;margin-top:18px;text-align:left;
+       background:radial-gradient(90% 120% at 50% 0%,rgba(226,190,90,.10),transparent 70%),#0d0d0d}
+  .ddv label{display:block;font-weight:700;margin:0 0 8px;font-size:20px}
+  .ddv input[type=email]{width:100%;font:inherit;font-size:21px;color:var(--text);background:#0a0a0a;border:2px solid #3b3b3b;border-radius:14px;padding:14px 16px;min-height:58px}
+  .ddv input[type=email]:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(226,190,90,.25)}
+  .ddv button.btn{border:0;cursor:pointer;font-family:inherit;width:100%;margin-top:14px}
+  .ddv button.btn[disabled]{opacity:.6;cursor:wait}
+  .ddv .note{color:var(--muted);font-size:18px;margin:16px 0 0}
+  .ddv .note a{color:var(--gold);font-weight:700}
+  .ddv .msg{border-radius:14px;padding:14px 16px;margin-top:14px;font-size:19px;display:none}
+  .ddv .msg.ok{display:block;background:rgba(26,148,97,.18);border:2px solid var(--emerald)}
+  .ddv .msg.err{display:block;background:rgba(200,60,60,.15);border:2px solid #C84B4B}
+  .ddv .lock{font-size:40px}
+  .ddv .codebox{margin:18px auto 0;max-width:520px;text-align:center;border:2px dashed var(--gold);border-radius:18px;padding:16px;background:#0d0d0d}
+  .ddv .codebox .code{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:34px;letter-spacing:4px;color:var(--gold)}
+  .ddv .codebox button{margin-top:10px;background:none;border:2px solid var(--gold);color:var(--gold);border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+  .ddv .deals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+  .ddv .deal{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;color:inherit;text-decoration:none;transition:transform .25s,border-color .25s}
+  .ddv a.deal:hover{transform:translateY(-4px);border-color:var(--gold)}
+  .ddv .deal img{width:100%;aspect-ratio:1;object-fit:cover;background:#151515}
+  .ddv .deal div{padding:14px 16px 18px}
+  .ddv .deal b{display:block;font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:20px}
+  .ddv .deal .pr{color:var(--emerald-hi);font-weight:700;font-size:20px;margin:4px 0}
+  .ddv .deal p{margin:0;color:var(--muted);font-size:18px}
+  .ddv .out{text-align:center;margin-top:26px}
+  .ddv .out button{background:none;border:0;color:var(--muted);font:inherit;font-size:17px;text-decoration:underline;cursor:pointer;min-height:44px}
+  .ddv [hidden]{display:none!important}
+</style>
+<div class="ddv" id="ddv">
+
+  <!-- 1. Members sign in (no create account) -->
+  <div class="gate" id="ddv-gate" hidden>
+    <div class="lock" aria-hidden="true">👑</div>
+    <div class="eyebrow">VIP Blacq Access</div>
+    <h2>Members sign in</h2>
+    <p class="lead">Welcome back to your private corner of The Basement. Type the email you applied with and we'll send you a sign-in link. No password needed.</p>
+    <form class="panel" id="ddv-form" novalidate>
+      <label for="ddv-email">Your email</label>
+      <input id="ddv-email" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com">
+      <button class="btn" type="submit" id="ddv-send">Email me my sign-in link</button>
+      <div class="msg" id="ddv-msg" role="status" aria-live="polite"></div>
+      <p class="note">Blacq Access is invite only. Not a member yet? <a href="https://dynamicdazzle.com/join-blacq-access" target="_top">Apply for the Blacq Membership</a></p>
+    </form>
+  </div>
+
+  <!-- 2. The members lounge -->
+  <div id="ddv-lounge" hidden>
+    <div class="top">
+      <div>
+        <div class="eyebrow">Members lounge</div>
+        <h2 id="ddv-hello">Welcome to Blacq Access</h2>
+        <p class="lead" id="ddv-welcome"></p>
+        <a class="btn" href="https://dynamicdazzle.com/shop" target="_top">Shop the newest arrivals</a>
+      </div>
+      <div class="stage"><div class="mcard" id="ddv-card" aria-label="Blacq Access membership card">
+        <div class="row"><span class="brand">DYNAMIC DAZZLE<br>THE BASEMENT</span><span class="crown">👑</span></div>
+        <div class="chip" aria-hidden="true"></div>
+        <div class="name">BLACQ ACCESS</div>
+        <div class="sub" id="ddv-cardname">Luxury Pass · Member</div>
+      </div></div>
+    </div>
+
+    <section id="ddv-deals-wrap" hidden>
+      <h3>Members-only deals</h3>
+      <p class="hint">Just for you. The public doesn't see these.</p>
+      <div class="deals" id="ddv-deals"></div>
+    </section>
+
+    <section>
+      <h3>Your member perks</h3>
+      <div class="perks">
+        <div class="perk"><div class="ic">⏰</div><b>First access</b><p>See the season's hottest arrivals before they're released to the public.</p></div>
+        <div class="perk"><div class="ic">💎</div><b>Emerging brands</b><p>Be first to discover new names and exclusive releases from around the world.</p></div>
+        <div class="perk"><div class="ic">🧪</div><b>Product testing</b><p>Get picked to try select products and share what you think.</p></div>
+        <div class="perk"><div class="ic">🎟️</div><b>Quarterly coupons</b><p>A members-only coupon every quarter. Tap the cards below to see them.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Quarterly VIP coupons</h3>
+      <p class="hint">Tap a card to flip it</p>
+      <div class="coupons">
+        <button class="flip" type="button" aria-pressed="false"><span class="in">
+          <span class="face front"><span class="big">$25 OFF</span><span class="sm">when you spend $100</span></span>
+          <span class="face back"><b>Big haul?</b>Spend $100 or more and take $25 off your order.</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="in">
+          <span class="face front"><span class="big">$15 OFF</span><span class="sm">when you spend $50</span></span>
+          <span class="face back"><b>Treat yourself</b>Spend $50 or more and take $15 off your order.</span></span></button>
+        <button class="flip" type="button" aria-pressed="false"><span class="in">
+          <span class="face front"><span class="big">50% OFF</span><span class="sm">one item</span></span>
+          <span class="face back"><b>Half off</b>Take 50% off one item. It's automatically your lowest-priced item.</span></span></button>
+      </div>
+      <div class="codebox" id="ddv-codebox" hidden>
+        <div class="eyebrow">Your code this quarter</div>
+        <div class="code" id="ddv-code"></div>
+        <button type="button" id="ddv-copy">Copy code</button>
+      </div>
+      <p class="fine" id="ddv-note">Excludes purses, makeup, electronics, appliances and other select items.</p>
+    </section>
+
+    <div class="cta">
+      <h3>Thank you for shopping with us</h3>
+      <p>Blacq Access is our thank-you to the shoppers who keep The Basement dazzling. Keep an eye on our lives for members-first drops.</p>
+      <a class="btn" href="https://www.facebook.com/DynamicDazzleLQ" target="_blank" rel="noopener">Catch us live</a>
+    </div>
+    <div class="out"><button type="button" id="ddv-out">Sign out on this device</button></div>
+  </div>
+
+  <div class="gate" id="ddv-wait"><p class="lead">Opening Blacq Access…</p></div>
+</div>
+<script>
+(function () {
+  var FN = 'https://wmtqtprbgogeyjpaoauv.supabase.co/functions/v1/blacq-portal', KEY = 'sb_publishable_e8dTlUxdzfIgw-041mNyBg_WrrW60L4';
+  var STORE = 'dd_blacq_session';
+  var $ = function (id) { return document.getElementById(id) };
+  function fit() { try { if (window.frameElement) window.frameElement.style.height = document.documentElement.scrollHeight + 'px' } catch (e) {} }
+  function call(body) {
+    return fetch(FN, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json() }).catch(function () { return { ok: false, error: 'We couldn\'t reach Blacq Access. Please check your connection and try again.' } });
+  }
+  function get() { try { return localStorage.getItem(STORE) } catch (e) { return null } }
+  function put(v) { try { v ? localStorage.setItem(STORE, v) : localStorage.removeItem(STORE) } catch (e) {} }
+  function topWin() { try { return window.top.location.href ? window.top : window } catch (e) { return window } }
+  function say(text, ok) { var m = $('ddv-msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = text; fit() }
+  function show(which) { $('ddv-wait').hidden = true; $('ddv-gate').hidden = which !== 'gate'; $('ddv-lounge').hidden = which !== 'lounge'; fit() }
+
+  var started = false;
+  function startLounge() {
+    if (started) return; started = true;
+
+
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  [].forEach.call(document.querySelectorAll('.ddv .flip'),function(b){ b.addEventListener('click',function(){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')==='true'?'false':'true'); }); });
+  var perks=[].slice.call(document.querySelectorAll('.ddv .perk'));
+  function showPerks(){ perks.forEach(function(p,k){ setTimeout(function(){p.classList.add('in')},k*150); }); }
+  if('IntersectionObserver' in window && !reduce){ var io=new IntersectionObserver(function(es){ if(es.some(function(e){return e.isIntersecting})){showPerks();io.disconnect();} },{threshold:.15}); io.observe(perks[0]); setTimeout(showPerks,5000); } else showPerks();
+  var card=document.getElementById('ddv-card');
+  if(!reduce && matchMedia('(hover: hover)').matches){
+    card.addEventListener('mousemove',function(e){ var r=card.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+      card.style.transform='rotateY('+(x*18)+'deg) rotateX('+(-y*14)+'deg)'; });
+    card.addEventListener('mouseleave',function(){ card.style.transform=''; });
+  }
+  // gentle auto-flip of the first coupon once, so people see the cards move
+  if(!reduce){ var f=document.querySelector('.ddv .flip'); setTimeout(function(){ f.setAttribute('aria-pressed','true'); setTimeout(function(){ f.setAttribute('aria-pressed','false'); },1800); },2500); }
+
+  }
+
+  function lounge(r) {
+    var c = r.content || {};
+    $('ddv-hello').textContent = 'Welcome, ' + (r.first_name || 'member');
+    $('ddv-welcome').textContent = c.welcome || "You're one of our top shoppers, and this is your private corner of The Basement.";
+    $('ddv-cardname').textContent = ((r.first_name || '') + ' ' + (r.last_name || '')).trim().toUpperCase() || 'Luxury Pass · Member';
+    if (c.coupon_note) $('ddv-note').textContent = c.coupon_note;
+    if (c.coupon_code) { $('ddv-codebox').hidden = false; $('ddv-code').textContent = c.coupon_code }
+    var deals = Array.isArray(c.deals) ? c.deals : [], box = $('ddv-deals'); box.innerHTML = '';
+    deals.forEach(function (d) {
+      var el = document.createElement(d.link ? 'a' : 'div'); el.className = 'deal';
+      if (d.link) { el.href = d.link; el.target = '_top' }
+      if (d.image) { var im = document.createElement('img'); im.src = d.image; im.alt = d.title || ''; im.loading = 'lazy'; im.onload = fit; el.appendChild(im) }
+      var t = document.createElement('div'), b = document.createElement('b'); b.textContent = d.title || ''; t.appendChild(b);
+      if (d.price) { var p = document.createElement('div'); p.className = 'pr'; p.textContent = d.price; t.appendChild(p) }
+      if (d.detail) { var q = document.createElement('p'); q.textContent = d.detail; t.appendChild(q) }
+      el.appendChild(t); box.appendChild(el);
+    });
+    $('ddv-deals-wrap').hidden = !deals.length;
+    show('lounge'); startLounge(); setTimeout(fit, 400);
+  }
+
+  function load() {
+    var s = get();
+    if (!s) return show('gate');
+    call({ action: 'content', session: s }).then(function (r) {
+      if (r && r.ok) return lounge(r);
+      if (r && r.signedOut) put(null);
+      show('gate');
+      if (r && !r.ok && !r.signedOut && r.error) say(r.error);
+    });
+  }
+
+  $('ddv-copy').addEventListener('click', function () {
+    var code = $('ddv-code').textContent;
+    try { navigator.clipboard.writeText(code); $('ddv-copy').textContent = 'Copied!' } catch (e) { $('ddv-copy').textContent = code }
+  });
+  $('ddv-out').addEventListener('click', function () {
+    var s = get(); put(null); if (s) call({ action: 'sign_out', session: s }); show('gate'); say('You\'re signed out on this device.', true);
+  });
+  $('ddv-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('ddv-email').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say('Please type the email address you applied with.');
+    var b = $('ddv-send'); b.disabled = true; b.textContent = 'Sending…';
+    call({ action: 'request_link', email: email }).then(function (r) {
+      b.disabled = false; b.textContent = 'Email me my sign-in link';
+      say(r && r.ok ? r.message : (r && r.error) || 'Something went wrong. Please try again.', !!(r && r.ok));
+    });
+  });
+
+  // Arriving from an email link: ?key=... on the page address.
+  var w = topWin(), key = null;
+  try { key = new URLSearchParams(w.location.search).get('key') } catch (e) {}
+  if (key) {
+    try { w.history.replaceState(null, '', w.location.pathname) } catch (e) {}
+    call({ action: 'redeem', key: key }).then(function (r) {
+      if (r && r.ok) { put(r.session); load() }
+      else { show('gate'); say((r && r.error) || 'That sign-in link didn\'t work. Type your email below and we\'ll send a fresh one.') }
+    });
+  } else load();
+  window.addEventListener('resize', fit);
+})();
+</script>
