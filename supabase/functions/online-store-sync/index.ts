@@ -255,7 +255,9 @@ Deno.serve(async req => {
   if (linkErr) return json({ ok: false, error: `Could not read the store link: ${linkErr.message}` })
   if (body.inspect) {
     const first = (links ?? [])[0] as Link | undefined
-    return json(first ? { ok: true, schema: await inspect(first.store_id) } : { ok: false, error: 'No store linked' })
+    // keyKind says which kind of database key the function got (never the key itself), for setup checks.
+    const keyKind = SERVICE_KEY.startsWith('sb_secret_') ? 'secret' : (() => { try { return JSON.parse(atob(SERVICE_KEY.split('.')[1])).role } catch { return SERVICE_KEY ? 'unknown' : 'missing' } })()
+    return json(first ? { ok: true, schema: await inspect(first.store_id) } : { ok: false, error: 'No store linked', keyKind })
   }
 
   const results: any[] = []
