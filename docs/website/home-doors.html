@@ -80,3 +80,41 @@
   });
 })();
 </script>
+
+<script>
+/* Blacq Access invite: replaces GoDaddy's site-wide popup (which came back on every page and after every publish).
+   Shows on the Home page only, once per visitor (remembered in this browser), 3 seconds after landing. */
+(function(){
+  var KEY='ddBlacqInviteSeen';
+  try{ var w=window.top, d=w.document; if(w.localStorage.getItem(KEY)) return; }catch(e){ return; }
+  setTimeout(function(){
+    try{ w.localStorage.setItem(KEY, String(Date.now())); }catch(e){}
+    var reduce=w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var css=d.createElement('style'); css.textContent=
+      '.ddbq-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity .35s}'+
+      '.ddbq-ov.on{opacity:1}'+
+      '.ddbq{position:relative;width:min(460px,100%);max-height:92vh;overflow:auto;background:#0B0B0B;color:#F6F1E4;border:2px solid #E2BE5A;border-radius:22px;box-shadow:0 30px 80px -20px rgba(226,190,90,.55);font-family:"Source Sans 3","Source Sans Pro",system-ui,sans-serif;font-size:19px;line-height:1.5;transform:translateY(24px) scale(.96);transition:transform .4s cubic-bezier(.2,.9,.3,1.2)}'+
+      '.ddbq-ov.on .ddbq{transform:none}'+
+      '.ddbq img{display:block;width:100%;height:190px;object-fit:cover;border-radius:20px 20px 0 0}'+
+      '.ddbq .in{padding:20px 22px 24px;text-align:center}'+
+      '.ddbq h2{font-family:Cinzel,Georgia,serif;color:#E2BE5A;font-size:28px;margin:0 0 8px;line-height:1.15}'+
+      '.ddbq p{margin:0 0 18px;color:#D3C9B2}'+
+      '.ddbq a.go{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;background:#E2BE5A;color:#1B1405;font-weight:700;font-size:19px;text-decoration:none}'+
+      '.ddbq a.go:hover{background:#F6DC8C}'+
+      '.ddbq .later{margin-top:10px;background:none;border:0;color:#D3C9B2;font:inherit;font-size:17px;text-decoration:underline;cursor:pointer;min-height:44px}'+
+      '.ddbq .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:24px;cursor:pointer;line-height:44px}';
+    d.head.appendChild(css);
+    var ov=d.createElement('div'); ov.className='ddbq-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','Basement Blacq Access');
+    ov.innerHTML='<div class="ddbq"><button class="x" aria-label="Close">×</button>'+
+      '<img alt="" src="https://img1.wsimg.com/isteam/ip/43d79e61-c47e-4a6e-9565-6374b4fc146d/Create%20picture%20of%20luxurious%20goods%20for%20purchase.jpg/:/rs=w:920">'+
+      '<div class="in"><h2>Basement Blacq Access</h2><p>Designed for our top shoppers, this membership unlocks custom pricing and private offers. Members see deals before anyone else, and some deals only ever live here.</p>'+
+      '<a class="go" href="/join-blacq-access">Apply for the Blacq Membership</a><button class="later">Maybe later</button></div></div>';
+    function close(){ ov.classList.remove('on'); setTimeout(function(){ ov.remove(); }, 350); d.removeEventListener('keydown',esc); }
+    function esc(e){ if(e.key==='Escape') close(); }
+    ov.addEventListener('click',function(e){ if(e.target===ov||e.target.classList.contains('x')||e.target.classList.contains('later')) close(); });
+    d.addEventListener('keydown',esc);
+    d.body.appendChild(ov);
+    if(reduce) ov.classList.add('on'); else w.requestAnimationFrame(function(){ w.requestAnimationFrame(function(){ ov.classList.add('on'); }); });
+  }, 3000);
+})();
+</script>
