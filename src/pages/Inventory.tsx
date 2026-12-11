@@ -176,7 +176,11 @@ export default function Inventory() {
     const head = ['Item name', 'Variation', 'Live #', 'In stock', 'Price', 'Sale price', 'Cost', 'Brand', 'Category', 'Condition', 'Department', 'Color', 'Material', 'Season', 'Supplier', 'Bought on', 'Weight (lb)', 'Bin code', 'Tags', 'SKU', 'UPC', 'Days in stock', 'Notes']
     const body = list.map(r => [r.item.name, r.label, r.live_number, r.inStock, r.price, r.sale_price, r.cost, r.item.brand, r.item.category, r.item.condition, r.item.department, r.item.color, r.item.material, r.item.season, r.item.supplier, r.item.purchased_on, r.weight_lb, r.bins.join(' '), r.item.tags.join('; '), r.sku, r.upc, r.ageDays, r.item.description])
     downloadFile(`inventory-${localDay()}.csv`, toCsv([head, ...body]) + '\r\n')
+    // A finished action clears the ticks, so the next job starts fresh.
+    if (picked.length) setSel(new Set())
   }
+  /** After a bulk action on the ticked rows succeeds: untick everything and reload. */
+  const doneWithSelection = () => { setSel(new Set()); load() }
 
   const ids = [...sel].join(',')
   const price = (r: StockRow) => r.sale_price != null && r.price != null && r.sale_price < r.price
@@ -381,8 +385,8 @@ export default function Inventory() {
           </div>
         </div>
       </Sheet>
-      <DamageQtySheet lines={damage} onClose={() => setDamage(null)} onChanged={() => { setSel(new Set()); load() }} />
-      <BulkEditSheet rows={edit} onClose={() => setEdit(null)} onChanged={load} />
+      <DamageQtySheet lines={damage} onClose={() => setDamage(null)} onChanged={doneWithSelection} />
+      <BulkEditSheet rows={edit} onClose={() => setEdit(null)} onChanged={doneWithSelection} />
       <StockQuickView row={quick} photo={quick?.item.photo ? urls[quick.item.photo] : undefined} onClose={() => setQuickId(null)} onChanged={load}
         onDamage={r => { setQuickId(null); setDamage([{ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }]) }} />
       <Sheet open={scanning} onClose={() => setScanning(false)} title="Scan a tag or bin">
