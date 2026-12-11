@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1BF"/><stop offset=".35" stop-color="#FFD36E"/><stop offset=".7" stop-color="#E0A23A"/><stop offset="1" stop-color="#FFE29A"/></linearGradient><linearGradient id="beamglow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A59" stop-opacity="0"/><stop offset=".5" stop-color="#FF7A59" stop-opacity=".45"/><stop offset="1" stop-color="#FF7A59" stop-opacity="0"/></linearGradient>
+<radialGradient id="bg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#3A2A12"/><stop offset=".6" stop-color="#140E0B"/><stop offset="1" stop-color="#050404"/></radialGradient>
+<linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3BD17E"/><stop offset=".45" stop-color="#16A355"/><stop offset="1" stop-color="#0A6B34"/></linearGradient>
+<linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0B5E2E"/><stop offset="1" stop-color="#0E7A3C"/></linearGradient>
+<linearGradient id="lens" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#050505"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<circle cx="512" cy="540" r="380" fill="#FFD36E" opacity=".08"/>
+<!-- handle -->
+<path d="M400,330 C400,170 624,170 624,330" fill="none" stroke="url(#g)" stroke-width="40" stroke-linecap="round"/>
+<!-- bag -->
+<path d="M250,300 L774,300 L812,860 Q814,890 784,890 L240,890 Q210,890 212,860 Z" fill="url(#bag)"/>
+<path d="M250,300 L774,300 L780,380 L244,380Z" fill="#000" opacity=".12"/>
+<path d="M300,330 L360,330 L330,850 L272,850Z" fill="#fff" opacity=".13"/>
+<circle cx="400" cy="335" r="20" fill="#0A4F27" stroke="url(#g)" stroke-width="12"/><circle cx="624" cy="335" r="20" fill="#0A4F27" stroke="url(#g)" stroke-width="12"/>
+<!-- face: wink + open eye -->
+<path d="M352,505 Q402,470 452,505" fill="none" stroke="#06270F" stroke-width="20" stroke-linecap="round"/>
+<ellipse cx="625" cy="480" rx="58" ry="66" fill="#fff"/><circle cx="615" cy="492" r="38" fill="#3a1806"/><circle cx="615" cy="492" r="20" fill="#000"/><circle cx="602" cy="476" r="11" fill="#fff"/>
+<path d="M560,420 Q620,388 690,424" fill="none" stroke="#06270F" stroke-width="14" stroke-linecap="round"/>
+<path d="M676,428 l26,-22 M660,414 l18,-28" stroke="#06270F" stroke-width="10" stroke-linecap="round"/>
+<!-- cat-eye shades low -->
+<g transform="rotate(-8 512 580)">
+<path d="M300,560 Q300,540 330,538 L470,538 Q492,540 488,566 Q478,628 400,632 Q322,630 306,596 Z" fill="url(#lens)" stroke="url(#g)" stroke-width="12"/>
+<path d="M548,538 L700,538 Q736,536 740,516 L752,512 Q748,560 720,600 Q690,632 626,632 Q550,628 538,566 Q536,540 548,538Z" fill="url(#lens)" stroke="url(#g)" stroke-width="12"/>
+<path d="M488,556 Q518,540 548,556" fill="none" stroke="url(#g)" stroke-width="12"/>
+<path d="M300,560 L282,538" stroke="url(#g)" stroke-width="12" stroke-linecap="round"/>
+<path d="M330,560 L360,560" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".4"/><path d="M572,560 L604,560" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".4"/>
+</g>
+<!-- smile -->
+<path d="M430,690 Q520,690 610,670 Q598,770 520,772 Q446,770 430,690Z" fill="#7A0E22"/>
+<path d="M440,694 Q520,694 604,676 L600,700 Q520,716 444,712Z" fill="#fff"/>
+<path d="M470,745 Q520,722 572,745 Q540,770 500,766Z" fill="#FF6B8B"/>
+<!-- bow -->
+<g transform="translate(262 318) rotate(-18)">
+<path d="M0,0 C-70,-90 -160,-40 -130,30 C-110,70 -40,40 0,0Z" fill="url(#g)" stroke="#9C6A15" stroke-width="6"/>
+<path d="M0,0 C70,-90 160,-40 130,30 C110,70 40,40 0,0Z" fill="url(#g)" stroke="#9C6A15" stroke-width="6"/>
+<path d="M-8,10 L-50,120 L-20,105 L0,135 L6,18Z" fill="url(#g)" stroke="#9C6A15" stroke-width="5"/>
+<path d="M8,10 L50,115 L22,104 L10,130 L-2,18Z" fill="#E0A23A" stroke="#9C6A15" stroke-width="5"/>
+<circle r="26" fill="url(#g)" stroke="#9C6A15" stroke-width="6"/>
+<path d="M-34,-30 L-40,-78 L-18,-56 L0,-88 L18,-56 L40,-78 L34,-30Z" fill="url(#g)" stroke="#9C6A15" stroke-width="5" stroke-linejoin="round"/>
+</g>
+<!-- scan beam across the bag -->
+<g><rect x="150" y="772" width="724" height="80" fill="url(#beamglow)"/><rect x="150" y="807" width="724" height="10" rx="5" fill="#FF7A59"/></g>
+<g fill="none" stroke="url(#g)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+<path d="M70,210V88Q70,70 88,70H210"/><path d="M814,70H936Q954,70 954,88V210"/>
+<path d="M70,814V936Q70,954 88,954H210"/><path d="M814,954H936Q954,954 954,936V814"/></g>
+<path transform="translate(860 200)" opacity="1" fill="#FFE29A" d="M0,-30C3.5999999999999996,-3.5999999999999996 3.5999999999999996,-3.5999999999999996 30,0C3.5999999999999996,3.5999999999999996 3.5999999999999996,3.5999999999999996 0,30C-3.5999999999999996,3.5999999999999996 -3.5999999999999996,3.5999999999999996 -30,0C-3.5999999999999996,-3.5999999999999996 -3.5999999999999996,-3.5999999999999996 0,-30Z"/><path transform="translate(170 700)" opacity="0.85" fill="#FFE29A" d="M0,-20C2.4,-2.4 2.4,-2.4 20,0C2.4,2.4 2.4,2.4 0,20C-2.4,2.4 -2.4,2.4 -20,0C-2.4,-2.4 -2.4,-2.4 0,-20Z"/>
+</svg>
