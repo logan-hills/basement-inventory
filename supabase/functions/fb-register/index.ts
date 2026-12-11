@@ -47,6 +47,9 @@ Deno.serve(async req => {
     if (!live) return reply({ error: 'Live not found' }, 404)
     const { data: member } = await asUser.rpc('is_shop_member', { p_shop: live.shop_id })
     if (!member) return reply({ error: 'Only this shop can register its shoppers' }, 403)
+    // REGISTER fills in the shop's Customers list, which comes with Crown and up (supabase/031_plan_locks.sql).
+    const { data: allowed } = await asUser.rpc('shop_can', { p_shop: live.shop_id, p_feature: 'toolkit' })
+    if (allowed === false) return reply({ error: 'REGISTER sign-ups come with the Crown plan and up' }, 403)
 
     // Which Page: the booked slot's shared Page, or a Page this person hosts (their own lives on it).
     let stageId: string | null = null

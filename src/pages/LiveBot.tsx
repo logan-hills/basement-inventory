@@ -12,6 +12,7 @@ import { getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComm
 import { localDay, localTimeTag } from '../lib/dates'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
+import { can, PLAN_NAMES } from '../lib/plan'
 import {
   allocate, alreadyCounted, applyComment, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, parseComment, practiceComments,
   type BotComment, type BotRules, type Claim, type Parsed,
@@ -48,6 +49,10 @@ export default function LiveBot() {
   const stopRef = useRef<(() => void) | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const foundSlotRef = useRef<string | null>(null)
+
+  // Bot Only shops keep no stock in the app, and orders come with Crown.
+  const inv = can(shop?.plan, 'inventory')
+  const kit = can(shop?.plan, 'toolkit')
 
   const setAllClaims = (list: Claim[]) => { claimsRef.current = list; setClaims(list) }
 
@@ -122,7 +127,13 @@ export default function LiveBot() {
   }, [id])
 
   const known = useMemo(() => new Set(products.keys()), [products])
-  const available = useMemo(() => new Map([...products.values()].map(p => [p.liveNumber, p.available])), [products])
+  const available = useMemo(() => {
+    const m = new Map([...products.values()].map(p => [p.liveNumber, p.available]))
+    // No stock in the app (Bot Only): each Live # is one piece. The first comment wins, the rest wait in line
+    // as backups, like 1st / 2nd / 3rd in a sales sheet.
+    if (!inv) for (const c of claims) if (c.state === 'active' && !m.has(c.live_number)) m.set(c.live_number, 1)
+    return m
+  }, [products, claims, inv])
   const alloc = useMemo(() => allocate(claims, available), [claims, available])
 
   // ---- REGISTER: private sign-up in Messenger ---------------------------------------------------------------
@@ -150,7 +161,7 @@ export default function LiveBot() {
         // REGISTER: the Page messages them privately in Messenger. Nobody watching sees it.
         if (/\bregister\b/i.test(c.text)) {
           let note = 'Practice: on a real live they get a private message asking for name, email and phone'
-          if (source === 'facebook') note = await registerShopper(c.id)
+          if (source === 'facebook') note = kit ? await registerShopper(c.id) : `Wants to sign up. REGISTER sign-ups come with ${PLAN_NAMES.crown}.`
           setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
           continue
         }
@@ -167,7 +178,7 @@ export default function LiveBot() {
           if (error && error.code !== '23505') note = `Not saved: ${error.message}`
           else if (data) { setAllClaims([...claimsRef.current, ...(data as Claim[])]); feedbackOk(); stats.fresh += data.length }
           if (error?.code === '23505') stats.counted++
-          if (!note) note = add.map(a => `#${showLive(a.live_number)}${a.qty > 1 ? ` ×${a.qty}` : ''}${known.has(a.live_number) ? '' : ' (not in inventory)'}`).join(', ')
+          if (!note) note = add.map(a => `#${showLive(a.live_number)}${a.qty > 1 ? ` ×${a.qty}` : ''}${known.has(a.live_number) || !inv ? '' : ' (not in inventory)'}`).join(', ')
         } else if (cancel.length) {
           await supabase.from('live_claims').update({ state: 'cancelled' }).in('id', cancel)
           setAllClaims(claimsRef.current.map(x => (cancel.includes(x.id) ? { ...x, state: 'cancelled' } : x)))
@@ -179,7 +190,7 @@ export default function LiveBot() {
     })
     queue.current = run
     return run.then(() => stats)
-  }, [rules, known, products, shop, id, registerShopper])
+  }, [rules, known, products, shop, id, registerShopper, inv, kit])
 
   // The booked slot this live ran in. Opening the bot from the live's page (not On Air) still finds it,
   // so the replay's comments can be read after the live is over.
@@ -294,6 +305,7 @@ export default function LiveBot() {
   const salesTotal = winners.reduce((s, a) => s + a.won * (products.get(a.claim.live_number)?.price ?? 0), 0)
 
   async function createOrders() {
+    if (!kit) return
     if (!shop || !live || !toOrder.length) return
     setBusy(true)
     const ids: string[] = []
@@ -526,14 +538,14 @@ export default function LiveBot() {
           {view === 'items' && <div className="bot-board">
             {board.map(({ n, p, won, waiting }) => {
               const sold = won.reduce((s, a) => s + a.won, 0)
-              const cap = p?.available ?? 0
+              const cap = p?.available ?? available.get(n) ?? 0
               return (
-                <div key={n} className={`card bot-item ${!p ? 'unknown' : sold >= cap && cap > 0 ? 'soldout' : ''}`}>
+                <div key={n} className={`card bot-item ${!p && inv ? 'unknown' : !p ? '' : sold >= cap && cap > 0 ? 'soldout' : ''}`}>
                   <div className="row-between">
                     <span className="live-num small-live">#{showLive(n)}</span>
-                    <span className={`bot-count ${sold >= cap && cap > 0 ? 'full' : ''}`}>{p ? `${sold} of ${cap}` : 'Not in inventory'}</span>
+                    <span className={`bot-count ${sold >= cap && cap > 0 ? 'full' : ''}`}>{p ? `${sold} of ${cap}` : inv ? 'Not in inventory' : won.length ? 'Claimed' : 'Open'}</span>
                   </div>
-                  <b>{p ? p.name : 'Unknown Live #'}</b>
+                  <b>{p ? p.name : inv ? 'Unknown Live #' : `Live #${showLive(n)}`}</b>
                   {p && <span className="muted small">{p.label !== 'One size' ? `${p.label} · ` : ''}{money(p.price)}{p.onList ? '' : ' · not on tonight’s list'}</span>}
                   {won.map(a => (
                     <div key={a.claim.id} className="bot-buyer">
@@ -594,12 +606,12 @@ export default function LiveBot() {
         <div className="row-between">
           <div className="stack tight-gap">
             <b className="big-text">Done selling?</b>
-            <span className="muted">{toOrder.length ? `Make orders for ${buyersToOrder.size} buyer${buyersToOrder.size === 1 ? '' : 's'}. They go straight to Pick and pack. Add addresses in Customers before shipping.` : winners.length ? 'Every claim is already in an order.' : 'Orders appear here once people claim items.'}</span>
-            {notOnFile.length > 0 && <span className="small warn-text">{notOnFile.length} claim{notOnFile.length === 1 ? '' : 's'} skipped, number not on file: {notOnFile.map(a => `#${showLive(a.claim.live_number)} (${a.claim.buyer_name})`).join(', ')}. Add the item to your stock if it's real, and the claim joins the next orders.</span>}
+            <span className="muted">{!kit ? (winners.length ? `Download your sales sheet: every winning claim, in the order people commented. Orders and Pick and pack come with ${PLAN_NAMES.crown}.` : 'Your sales sheet fills in once people claim items.') : toOrder.length ? `Make orders for ${buyersToOrder.size} buyer${buyersToOrder.size === 1 ? '' : 's'}. They go straight to Pick and pack. Add addresses in Customers before shipping.` : winners.length ? 'Every claim is already in an order.' : 'Orders appear here once people claim items.'}</span>
+            {kit && notOnFile.length > 0 && <span className="small warn-text">{notOnFile.length} claim{notOnFile.length === 1 ? '' : 's'} skipped, number not on file: {notOnFile.map(a => `#${showLive(a.claim.live_number)} (${a.claim.buyer_name})`).join(', ')}. Add the item to your stock if it's real, and the claim joins the next orders.</span>}
           </div>
           <div className="row-gap">
             <button className="btn ghost" disabled={!winners.length} onClick={downloadSales}>Download sales sheet</button>
-            <button className="btn primary" disabled={busy || !toOrder.length} onClick={createOrders}>{busy ? 'Making orders…' : `Make ${buyersToOrder.size} order${buyersToOrder.size === 1 ? '' : 's'}`}</button>
+            {kit && <button className="btn primary" disabled={busy || !toOrder.length} onClick={createOrders}>{busy ? 'Making orders…' : `Make ${buyersToOrder.size} order${buyersToOrder.size === 1 ? '' : 's'}`}</button>}
           </div>
         </div>
         {practiceCount > 0 && <button className="link-btn self-start" onClick={clearPractice}>Remove {practiceCount} practice claim{practiceCount === 1 ? '' : 's'}</button>}

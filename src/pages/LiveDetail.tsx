@@ -11,6 +11,7 @@ import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
 import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
+import { can } from '../lib/plan'
 
 export default function LiveDetail() {
   const { id } = useParams()
@@ -20,6 +21,9 @@ export default function LiveDetail() {
   const [live, setLive] = useState<Live | null | undefined>(undefined)
   const [items, setItems] = useState<LiveItem[]>([])
   const [editing, setEditing] = useState(false)
+  // Bot Only shops have no stock: they see the live and the bot, not the item list, stock or Get ready tools.
+  const inv = can(shop?.plan, 'inventory')
+  const kit = can(shop?.plan, 'toolkit')
 
   const load = useCallback(async () => {
     const r = await loadLive(id!).catch(() => null)
@@ -85,13 +89,21 @@ export default function LiveDetail() {
             ...(live.status === 'planned' ? [{ label: 'Cancel live', hint: 'Keeps it on the calendar, marked cancelled', icon: 'clock', onClick: () => setStatus('cancelled') }] : []),
             { label: 'Delete this live', hint: 'Removes it for good', icon: 'damaged', tone: 'danger' as const, onClick: del },
           ]} />
-          {live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
-          <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>
+          {kit && live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
+          {kit && <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>}
           <Link className="btn ghost" to={`/lives/${live.id}/bot`}>Comment bot</Link>
         </div>
       </div>
       {live.notes && <p className="card muted">{live.notes}</p>}
 
+      {!inv && (
+        <div className="card stack">
+          <b>Your bot report is in Comment bot</b>
+          <span className="muted">Start the bot when you go live. It lists every claim in the order people commented, and you can download the sales sheet when you're done.</span>
+          <Link className="btn gold self-start" to={`/lives/${live.id}/bot`}>Open the comment bot</Link>
+        </div>
+      )}
+      {inv && <>
       <div className="stat-row">
         <div className="stat"><span>Items planned</span><b>{units}</b></div>
         <div className="stat"><span>Projected sales</span><b className="gold">{money(total)}</b></div>
@@ -133,6 +145,7 @@ export default function LiveDetail() {
           )
         })}
       </div>
+      </>}
 
       <LiveForm open={editing} live={live} onClose={() => setEditing(false)} onSaved={() => load()} />
     </div>
