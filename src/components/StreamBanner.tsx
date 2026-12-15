@@ -97,7 +97,6 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
   const pulledCount = catalog.filter(p => p.pulled).length
   // Show the pulled samples first when there are any: those are the pieces on the table tonight.
   const shownPieces = only === 'pulled' && pulledCount ? catalog.filter(p => p.pulled) : catalog
-  const pickedPiece = catalog.find(p => p.live_number === picked) ?? null
 
   const nextUp = useMemo(() => {
     if (!shownPieces.length) return null
@@ -154,22 +153,39 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
       <div className="row-between">
         <div className="stack tight-gap">
           <span className="eyebrow">On your live</span>
-          <h2>Sell an item</h2>
+          <h2>Sell an item ✨</h2>
         </div>
         {current && <button className="btn ghost small" onClick={hide}>Hide banner</button>}
       </div>
 
-      {current ? (
-        <div className="sb-preview" aria-live="polite">
-          <span className="eyebrow">Selling now · shoppers see this</span>
-          <BannerCard f={current} />
+      <div className="sell-top">
+        <div className={`sell-now ${current ? 'on' : ''}`} aria-live="polite">
+          <span className="eyebrow">{current ? '🔴 Selling now · shoppers see this' : 'Selling now'}</span>
+          {current ? <BannerCard f={current} /> : (
+            <div className="sell-empty">
+              <span className="sell-empty-icon" aria-hidden>🛍️</span>
+              <b>Nothing up for sale yet</b>
+              <span className="muted small">Tap a piece below, or type its Live #. Its banner pops up on your live.</span>
+            </div>
+          )}
         </div>
-      ) : <p className="muted">Nothing is up for sale yet. Pick a piece below and tap <b>Sell this item</b>.</p>}
+        <form className="sell-type" onSubmit={(e: FormEvent) => { e.preventDefault(); show(num).then(ok => { if (ok) input.current?.focus() }) }}>
+          <label className="sb-label" htmlFor="sb-num">Type a Live #</label>
+          <input id="sb-num" ref={input} className="num-input sell-type-num" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off"
+            value={num} onChange={e => setNum(e.target.value.replace(/\D/g, ''))} placeholder="4821" enterKeyHint="go" />
+          <button className="btn gold big" disabled={!num || busy}>{busy ? 'Putting it up…' : 'Sell it'}</button>
+          <div className="sell-quick">
+            {nextUp && <button type="button" className="btn outline-gold small" disabled={busy} onClick={() => show(nextUp.live_number)}>Next ▶ #{showNum(nextUp.live_number)}</button>}
+            <button type="button" className="btn ghost small" disabled={busy} onClick={() => show('100')}>🎁 Free #100</button>
+            <button type="button" className={`btn small ${listening ? 'primary' : 'ghost'}`} onClick={toggleMic} aria-pressed={listening}>{listening ? '🎙 Listening…' : '🎙 Say it'}</button>
+          </div>
+        </form>
+      </div>
 
       {catalog.length > 0 && (
         <div className="stack tight-gap sb-catalog">
           <div className="row-between">
-            <b>Tonight’s pieces</b>
+            <b className="big-text">Tonight’s pieces</b>
             {pulledCount > 0 && pulledCount < catalog.length && (
               <div className="seg-mini">
                 <button type="button" className={only === 'pulled' ? 'on' : ''} onClick={() => setOnly('pulled')}>Pulled ({pulledCount})</button>
@@ -181,44 +197,32 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
             {shownPieces.map(p => {
               const n = claimed?.get(p.live_number) ?? 0
               const on = current?.live_number === p.live_number
+              const sel = picked === p.live_number
+              const detail = p.label && p.label !== 'One size' && p.label !== 'Default' ? p.label : ''
               return (
-                <button key={p.live_number} type="button" aria-pressed={picked === p.live_number}
-                  className={`catalog-card ${picked === p.live_number ? 'picked' : ''} ${on ? 'selling' : ''}`}
-                  onClick={() => setPicked(picked === p.live_number ? null : p.live_number)}>
-                  {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span className="catalog-blank" aria-hidden>👜</span>}
-                  <span className="catalog-num">#{showNum(p.live_number)}</span>
-                  <span className="catalog-name">{p.name}</span>
-                  <span className="muted small">{[p.label && p.label !== 'One size' && p.label !== 'Default' ? p.label : '', p.price != null ? money(Number(p.price)) : ''].filter(Boolean).join(' · ')}</span>
-                  <span className="catalog-tags">
-                    {on && <span className="status-pill packed">Selling now</span>}
-                    {n > 0 && <span className="status-pill">{n} claimed</span>}
-                    {p.pulled && !on && n === 0 && <span className="muted small">Pulled ✓</span>}
-                  </span>
-                </button>
+                <div key={p.live_number} className={`catalog-card ${sel ? 'picked' : ''} ${on ? 'selling' : ''}`}>
+                  <button type="button" className="catalog-pick" aria-pressed={sel} onClick={() => setPicked(sel ? null : p.live_number)}
+                    aria-label={`Live # ${showNum(p.live_number)}, ${p.name}${p.price != null ? `, ${money(Number(p.price))}` : ''}`}>
+                    <span className="catalog-photo">
+                      {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span className="catalog-blank" aria-hidden>👜</span>}
+                      <span className="catalog-num">#{showNum(p.live_number)}</span>
+                      {on && <span className="catalog-flag live">● Selling now</span>}
+                      {!on && n > 0 && <span className="catalog-flag">🎉 {n} claimed</span>}
+                      {!on && n === 0 && p.pulled && <span className="catalog-flag soft">Pulled ✓</span>}
+                    </span>
+                    <span className="catalog-info">
+                      <span className="catalog-name">{p.name}</span>
+                      {detail && <span className="muted small">{detail}</span>}
+                      {p.price != null && <span className="catalog-price">{Number(p.price) === 0 ? 'FREE' : money(Number(p.price))}</span>}
+                    </span>
+                  </button>
+                  {sel && <button type="button" className="btn primary catalog-sell" disabled={busy} onClick={() => sell(p)}>{busy ? 'Putting it up…' : on ? 'Show it again' : 'Sell this item'}</button>}
+                </div>
               )
             })}
           </div>
-          {pickedPiece && (
-            <div className="sb-sell" role="region" aria-label="Selected piece">
-              <span className="grow"><b>#{showNum(pickedPiece.live_number)}</b> {pickedPiece.name}</span>
-              <button type="button" className="btn primary" disabled={busy} onClick={() => sell(pickedPiece)}>{busy ? 'Putting it up…' : 'Sell this item'}</button>
-            </div>
-          )}
         </div>
       )}
-
-      <span className="muted small">{catalog.length ? 'Or type any Live # and press Enter.' : 'Type the Live # and press Enter to put it up for sale.'}</span>
-      <form className="sb-entry" onSubmit={(e: FormEvent) => { e.preventDefault(); show(num).then(ok => { if (ok) input.current?.focus() }) }}>
-        <label className="sb-label" htmlFor="sb-num">Next Live #</label>
-        <input id="sb-num" ref={input} className="num-input sb-num" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off"
-          value={num} onChange={e => setNum(e.target.value.replace(/\D/g, ''))} placeholder="4821" enterKeyHint="go" />
-        <button className="btn gold sb-go" disabled={!num || busy}>{busy ? 'Showing…' : 'Enter: show it'}</button>
-      </form>
-      <div className="row-gap">
-        {nextUp && <button type="button" className="btn outline-gold" disabled={busy} onClick={() => show(nextUp.live_number)}>Next item ▶ #{showNum(nextUp.live_number)}</button>}
-        <button type="button" className="btn ghost" disabled={busy} onClick={() => show('100')}>🎁 Free item (#100)</button>
-        <button type="button" className={`btn ${listening ? 'primary' : 'ghost'}`} onClick={toggleMic} aria-pressed={listening}>{listening ? '🎙 Listening… tap to stop' : '🎙 Say the number'}</button>
-      </div>
       {listening && heard && <span className="muted small">Heard: “{heard}”</span>}
 
       <div className="sb-rules">

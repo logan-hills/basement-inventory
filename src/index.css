@@ -1193,16 +1193,35 @@ button.idea-chip:hover { border-color: var(--gold); color: var(--text); }
 .bot-stats .stat { padding: 10px 12px; }
 @media (max-width: 640px) { .bot-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bot-more > summary { cursor: pointer; color: var(--gold); font-weight: 600; }
-.sb-catalog .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.catalog-card { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border-radius: 14px; border: 2px solid var(--border); background: var(--raised, var(--surface)); color: var(--text); font: inherit; cursor: pointer; transition: border-color .15s, transform .12s var(--ease); }
-.catalog-card:hover { border-color: rgba(255, 211, 110, .6); }
-.catalog-card.picked { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 211, 110, .2); transform: translateY(-2px); }
-.catalog-card.selling { border-color: var(--emerald-hi); }
-.catalog-card img, .catalog-blank { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface); display: grid; place-items: center; font-size: 1.8rem; }
-.catalog-num { font-family: Fraunces, Georgia, serif; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-.catalog-name { font-weight: 600; line-height: 1.2; }
-.catalog-tags { display: flex; flex-wrap: wrap; gap: 4px; min-height: 1.2em; }
-.sb-sell { position: sticky; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--gold); background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.sell-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 14px; align-items: stretch; }
+@media (max-width: 720px) { .sell-top { grid-template-columns: 1fr; } }
+.sell-now { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; border: 2px dashed var(--border-strong); background: var(--surface); }
+.sell-now.on { border: 2px solid #F0584A; background: linear-gradient(135deg, rgba(240, 88, 74, .10), rgba(255, 211, 110, .08)), var(--surface); animation: sell-pop .45s var(--ease); }
+.sell-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 18px 8px; }
+.sell-empty-icon { font-size: 2.4rem; animation: sell-bob 2.4s ease-in-out infinite; }
+.sell-type { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; border: 1px solid rgba(255, 211, 110, .5); background: linear-gradient(160deg, rgba(255, 211, 110, .10), transparent 70%), var(--surface); }
+.sell-type-num { font-family: Fraunces, Georgia, serif; font-size: 2.6rem; font-weight: 700; text-align: center; letter-spacing: 6px; color: var(--gold); padding: 10px; }
+.sell-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-catalog .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+@media (max-width: 480px) { .sb-catalog .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.catalog-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 20px; border: 2px solid var(--border); background: var(--raised, var(--surface)); transition: border-color .15s, transform .15s var(--ease), box-shadow .15s; }
+.catalog-card:hover { border-color: rgba(255, 211, 110, .6); transform: translateY(-2px); }
+.catalog-card.picked { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255, 211, 110, .22), 0 10px 26px rgba(0, 0, 0, .35); transform: translateY(-3px) scale(1.02); }
+.catalog-card.selling { border-color: #F0584A; box-shadow: 0 0 0 3px rgba(240, 88, 74, .25); }
+.catalog-pick { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.catalog-photo { position: relative; display: block; border-radius: 14px; overflow: hidden; }
+.catalog-photo img, .catalog-blank { width: 100%; aspect-ratio: 1; object-fit: cover; display: grid; place-items: center; background: var(--surface); font-size: 3rem; }
+.catalog-num { position: absolute; left: 8px; top: 8px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 12, 6, .82); color: var(--gold); font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.catalog-flag { position: absolute; left: 8px; bottom: 8px; padding: 3px 10px; border-radius: 999px; background: var(--emerald, #1A9461); color: #fff; font-size: .8rem; font-weight: 700; }
+.catalog-flag.live { background: #F0584A; animation: bot-pulse 1.6s infinite; }
+.catalog-flag.soft { background: rgba(20, 12, 6, .75); color: var(--text); font-weight: 600; }
+.catalog-info { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+.catalog-name { font-weight: 700; font-size: 1.02rem; line-height: 1.2; }
+.catalog-price { font-family: Fraunces, Georgia, serif; font-size: 1.5rem; font-weight: 700; color: var(--gold); }
+.catalog-sell { width: 100%; min-height: 48px; font-size: 1.05rem; animation: sell-pop .3s var(--ease); }
+@keyframes sell-pop { from { transform: scale(.96); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes sell-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .sell-empty-icon, .catalog-flag.live, .sell-now.on, .catalog-sell { animation: none; } }
 @media (max-width: 900px) {
   .bot-layout { grid-template-columns: 1fr; }
   .bot-feed { max-height: 40vh; }
