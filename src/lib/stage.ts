@@ -71,7 +71,10 @@ export function pokeTimer() {
 }
 
 export function friendlySlotError(msg: string) {
-  if (msg.includes('live_slots_90_min')) return 'Shared Page lives are 1.5 hours. Please pick a 1.5-hour slot.'
+  if (msg.includes('live_slots_90_min')) return 'Shared Page lives are 1.5 hours until a quick database update (supabase/046_mini_shows.sql) turns on shorter mini shows.'
+  if (msg.includes('live_slots_length')) return 'Shared Page lives are 30 minutes to 1.5 hours.'
+  if (msg.includes('live_slots_past')) return 'That time has already passed. Pick a time from now on.'
+  if (msg.includes('live_slots_minute')) return 'Pick a time in whole minutes.'
   if (msg.includes('live_slots_half_hour') || msg.includes('live_slots_check')) return 'Slots start on the hour or the half hour, like 7:00 or 7:30.'
   if (msg.includes('live_slots_no_overlap')) return 'Someone already has that time. Pick a time that does not overlap.'
   if (msg.includes('stage') && (msg.includes('does not exist') || msg.includes('schema cache'))) return 'Shared Page needs a quick database update first (supabase/010_shared_page_slots.sql).'
@@ -109,4 +112,77 @@ export function chime(times = 2) {
     }
     navigator.vibrate?.([200, 100, 200])
   } catch { /* sound is a bonus */ }
+}
+
+// ---- Booking lives from the seller's own calendar -------------------------------------------------------------
+// A seller on a shared Page schedules a live on their calendar, and the app books the same time on the shared
+// calendar too. Only open times can be picked, every repeat gets its own slot, and the two stay in step.
+
+/** Every shared Page live is one 1.5-hour slot, starting on the hour or the half hour. */
+export const SHARED_SLOT_MIN = 90
+const SHARED_SLOT_MS = SHARED_SLOT_MIN * 60000
+
+/** The shared Page this seller books on (the first one they belong to), or null if they're on none. */
+export async function myBookingStage(): Promise<Stage | null> {
+  const mine = await loadMyStages().catch(() => [])
+  return mine[0]?.stage ?? null
+}
+
+/** The shortest live on the shared Page: a 30-minute mini show. */
+export const MINI_SHOW_MIN = 30
+
+/** The slot already booked over a time (`minutes` long, from `start`), if any. `ignore` skips our own slot. */
+export function clashAt(slots: Slot[], start: Date, minutes = SHARED_SLOT_MIN, ignore?: string | null): Slot | undefined {
+  const a = start.getTime(), b = a + minutes * 60000
+  return slots.find(s => s.id !== ignore && s.status !== 'cancelled' && Date.parse(s.starts_at) < b && Date.parse(s.ends_at) > a)
+}
+
+/** Book one slot on the shared calendar for a live. Returns an error message, or null when it's booked. */
+export async function bookSlotForLive(stageId: string, liveId: string | null, title: string, start: Date, minutes = SHARED_SLOT_MIN): Promise<{ id?: string; error?: string }> {
+  const { data, error } = await supabase.from('live_slots').insert({
+    stage_id: stageId, title, live_id: liveId,
+    starts_at: start.toISOString(), ends_at: new Date(start.getTime() + minutes * 60000).toISOString(),
+  }).select('id').single()
+  return error ? { error: friendlySlotError(error.message) } : { id: (data as any)?.id }
+}
+
+/**
+ * Going live right now (an impromptu mini show): how long the shared Page is open from this minute,
+ * up to 1.5 hours, and who is next. Open for less than 30 minutes = no room for a show.
+ */
+export async function openNow(stageId: string): Promise<{ start: Date; minutes: number; next: Slot | null; onNow: Slot | null }> {
+  const start = new Date(); start.setSeconds(0, 0)
+  const slots = await loadSlots(stageId, new Date(start.getTime() - 3 * 3600000), new Date(start.getTime() + SHARED_SLOT_MS))
+  const live = slots.filter(s => !['cancelled', 'ended', 'missed'].includes(s.status))
+  const onNow = live.find(s => Date.parse(s.starts_at) <= start.getTime() + 60000 && Date.parse(s.ends_at) > start.getTime()) ?? null
+  const next = live.filter(s => Date.parse(s.starts_at) > start.getTime()).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0] ?? null
+  const until = Math.min(start.getTime() + SHARED_SLOT_MS, next ? Date.parse(next.starts_at) : Infinity)
+  const minutes = onNow ? 0 : Math.max(0, Math.floor((until - start.getTime()) / 60000))
+  return { start, minutes, next, onNow }
+}
+
+/** Books a mini show starting this minute. Returns the slot id, or an error message. */
+export async function goLiveNow(stageId: string, liveId: string | null, title: string, minutes: number): Promise<{ id?: string; error?: string }> {
+  const { start, minutes: open } = await openNow(stageId)
+  if (open < MINI_SHOW_MIN) return { error: 'Someone else is on the Page right now, or starts in less than 30 minutes.' }
+  const r = await bookSlotForLive(stageId, liveId, title, start, Math.min(minutes, open))
+  if (r.error && /hour or the half hour|half_hour|1\.5 hours until/.test(r.error)) return { error: 'Going live right now needs a quick database update first (supabase/046_mini_shows.sql).' }
+  return r
+}
+
+/** The live's slots that haven't started yet (booked, getting a key, or in preview). */
+export async function upcomingSlotsFor(liveId: string): Promise<Slot[]> {
+  const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', liveId)
+    .in('status', ['booked', 'preparing', 'ready']).order('starts_at')
+  return (data ?? []) as Slot[]
+}
+
+/** Frees the live's shared-calendar times that haven't started, so someone else can book them. */
+export async function cancelSlotsFor(liveId: string): Promise<number> {
+  let n = 0
+  for (const s of await upcomingSlotsFor(liveId)) {
+    const { error } = await supabase.rpc('cancel_slot', { p_slot: s.id })
+    if (!error) n++
+  }
+  return n
 }

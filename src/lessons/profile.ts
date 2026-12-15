@@ -16,10 +16,10 @@ const lesson: Lesson = {
     signoff: "Keep your bio fresh, keep your phone number private, and keep your password to yourself. Now go introduce yourself with confidence.",
   },
   covers: ['src/pages/Profile.tsx', 'src/components/ProfileForm.tsx', 'src/pages/FinishSignup.tsx', 'src/pages/Login.tsx', 'src/pages/NewPassword.tsx', 'src/lib/recovery.ts', 'src/components/PhoneForReset.tsx', 'src/lib/profile.ts', 'src/lib/legal.ts', 'supabase/027_privacy_recheck.sql', 'src/components/IdentityPicker.tsx', 'src/lib/identity.ts', 'supabase/036_greeting_identity.sql'],
-  updated: '2026-12-11',
+  updated: '2026-12-15',
   slides: [
     { chapter: 'Your account', kind: 'learn', title: 'Two kinds of accounts', nova: "Let's get you looking good and feeling safe.",
-      text: 'Just stream is free (the Basic plan): book a 1.5-hour slot on the shared Page and go live. The full seller app gives you your own shop, and your shop\'s plan decides which tools open: Bot Only adds the comment bot, Gem adds tags, bins and scanning, Crown adds live prep, orders, pick and pack and customers. A new shop starts on Basic, and the Plans and prices page shows the rest. You can switch account type in My profile. Joining someone else\'s shop as a team member? Pick Full seller app, then type the owner\'s invite code on the Name your shop screen.',
+      text: 'Just stream is free (the Basic plan): book a time on the shared Page and go live. The full seller app gives you your own shop, and your shop\'s plan decides which tools open: Bot Only adds the comment bot, Gem adds tags, bins and scanning, Crown adds live prep, orders, pick and pack and customers. A new shop starts on Basic, and the Plans and prices page shows the rest. You can switch account type in My profile. Joining someone else\'s shop as a team member? Pick Full seller app, then type the owner\'s invite code on the Name your shop screen.',
       table: { head: ['', 'Just stream (free)', 'Full seller app'], rows: [
         ['Book hours on the shared Page', 'Yes', 'Yes'],
         ['Go Live key, comments, on-stream card', 'Yes', 'Yes'],

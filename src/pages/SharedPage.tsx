@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import Avatar from '../components/Avatar'
 import GuidelinesGate from '../components/GuidelinesGate'
+import GoLiveNow from '../components/GoLiveNow'
 import { useSession } from '../lib/session'
 import { loadPublicProfiles, type PublicProfile } from '../lib/profile'
 import { supabase } from '../lib/supabase'
@@ -20,7 +21,6 @@ const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0);
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 /** Every shared Page live is one 1.5-hour slot. Slots can start on the hour or the half hour. */
 export const SLOT_MIN = 90
-const SLOT_MS = SLOT_MIN * 60000
 const STARTS = Array.from({ length: 48 }, (_, i) => i * 30)
 const startText = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 const startAt = (date: string, m: number) => new Date(`${date}T${pad(Math.floor(m / 60))}:${pad(m % 60)}`)
@@ -199,12 +199,13 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
   const [startMin, setStartMin] = useState(19 * 60)
   const [title, setTitle] = useState('')
   const [liveId, setLiveId] = useState('')
+  const [len, setLen] = useState(SLOT_MIN)
   const [lives, setLives] = useState<Live[]>([])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setDate(dateStr(day ?? new Date())); setStartMin(19 * 60); setTitle(''); setLiveId('')
+    setDate(dateStr(day ?? new Date())); setStartMin(19 * 60); setTitle(''); setLiveId(''); setLen(SLOT_MIN)
     loadLives(startOfDay(new Date())).then(async l => {
       let list = l.filter(x => x.status === 'planned')
       // A live show that started before today still counts when it's the one we came from.
@@ -218,8 +219,9 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
 
   const taken = useMemo(() => slots.filter(s => date && dateStr(new Date(s.starts_at)) === date), [slots, date])
   const start = date ? startAt(date, startMin) : null
-  const end = start ? new Date(start.getTime() + SLOT_MS) : null
-  const startTaken = (m: number) => { const a = startAt(date, m).getTime(); return taken.some(s => Date.parse(s.starts_at) < a + SLOT_MS && Date.parse(s.ends_at) > a) || a < Date.now() }
+  const lenMs = len * 60000
+  const end = start ? new Date(start.getTime() + lenMs) : null
+  const startTaken = (m: number) => { const a = startAt(date, m).getTime(); return taken.some(s => Date.parse(s.starts_at) < a + lenMs && Date.parse(s.ends_at) > a) || a < Date.now() }
   const clash = start && end ? taken.find(s => new Date(s.starts_at) < end && new Date(s.ends_at) > start) : undefined
 
   function pickLive(id: string) {
@@ -238,7 +240,7 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
     t.setMinutes(t.getMinutes() < 30 ? 30 : 60)
     for (let i = 0; i < 48; i++, t.setMinutes(t.getMinutes() + 30)) {
       const a = t.getTime()
-      if (!slots.some(x => Date.parse(x.starts_at) < a + SLOT_MS && Date.parse(x.ends_at) > a)) return new Date(a)
+      if (!slots.some(x => Date.parse(x.starts_at) < a + lenMs && Date.parse(x.ends_at) > a)) return new Date(a)
     }
     return t
   }
@@ -262,7 +264,7 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Book your 1.5-hour live">
+    <Sheet open={open} onClose={onClose} title="Book your live">
       <form className="stack" onSubmit={save}>
         {lives.length > 0 && (
           <label>Use one of my planned lives (optional)
@@ -281,7 +283,14 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
             </select>
           </label>
         </div>
-        <p className="muted small">Every live slot is 1.5 hours.</p>
+        <label>Length
+          <select value={len} onChange={e => setLen(parseInt(e.target.value, 10))}>
+            <option value={30}>30 min (mini show)</option>
+            <option value={60}>1 hr</option>
+            <option value={90}>1 hr 30 min</option>
+          </select>
+        </label>
+        <p className="muted small">Lives are 30 minutes to 1.5 hours. Nobody can book over another seller.</p>
         {taken.length > 0 && (
           <div className="stack tight-gap">
             <span className="muted small">Already taken that day:</span>
@@ -368,7 +377,7 @@ export default function SharedPage() {
         <div>
           <span className="eyebrow">Sell · Shared Page</span>
           <h1>{stage.name}</h1>
-          <p className="muted small">{stage.fb_page_id ? <>Goes live on <b>{stage.fb_page_name}</b></> : <span className="danger-text">Facebook Page not connected yet</span>} · 1.5-hour slots, one seller at a time · hard start and stop · times in your time zone</p>
+          <p className="muted small">{stage.fb_page_id ? <>Goes live on <b>{stage.fb_page_name}</b></> : <span className="danger-text">Facebook Page not connected yet</span>} · lives of 30 minutes to 1.5 hours, one seller at a time · hard start and stop · times in your time zone</p>
         </div>
         <div className="row-gap">
           {mine.length > 1 && <select value={pick} onChange={e => setPick(parseInt(e.target.value, 10))}>{mine.map((m, i) => <option key={m.stage.id} value={i}>{m.stage.name}</option>)}</select>}
@@ -376,6 +385,10 @@ export default function SharedPage() {
         </div>
       </div>
       {err && <p className="danger-text">{err}</p>}
+      <div className="card stack tight-gap go-now-card">
+        <b>Go live now</b>
+        <GoLiveNow stageId={stage.id} title="Mini show" />
+      </div>
 
       {myNext && (
         <Link to={`/on-air/${myNext.id}`} className="card next-slot">

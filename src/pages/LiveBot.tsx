@@ -569,7 +569,7 @@ export default function LiveBot() {
             {mode !== 'idle' && <button className="btn ghost small" onClick={stop}>{mode === 'practice' ? 'Stop practice' : 'Turn bot off'}</button>}
           </div>
           {mode === 'idle' && <>
-            <button className="btn primary activate" disabled={!onAir && !manualToken.trim()} onClick={startFacebook}>Activate bot</button>
+            <button className="btn primary activate" disabled={!onAir && !manualToken.trim()} onClick={startFacebook}>{onAir ? '🤖 Activate bot' : '🤖 Activate bot (once you’re live)'}</button>
             <span className="muted small">
               {onAir
                 ? <>The bot reads every comment on your live. When someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that piece. Everyone after waits in line, and <b>Pass 7384</b> hands it to the next person. Only you and your team see who claimed.</>
@@ -589,10 +589,10 @@ export default function LiveBot() {
           </>}
           {connectErr && <p className="danger-text">{connectErr}</p>}
           <div className="bot-stats">
-            <div className="stat"><span>Comments read</span><b>{feed.length}</b></div>
-            <div className="stat"><span>Items claimed</span><b>{winners.reduce((s, a) => s + a.won, 0)}</b></div>
-            <div className="stat"><span>Buyers</span><b>{new Set(winners.map(a => buyerKey(a.claim))).size}</b></div>
-            <div className="stat"><span>Sales so far</span><b className="gold">{money(salesTotal)}</b></div>
+            <div className="stat"><span>💬 Comments</span><b>{feed.length}</b></div>
+            <div className="stat"><span>🛍️ Claimed</span><b>{winners.reduce((s, a) => s + a.won, 0)}</b></div>
+            <div className="stat"><span>👑 Buyers</span><b>{new Set(winners.map(a => buyerKey(a.claim))).size}</b></div>
+            <div className="stat"><span>💰 Sales so far</span><b className="gold">{money(salesTotal)}</b></div>
           </div>
         </div>
       )}

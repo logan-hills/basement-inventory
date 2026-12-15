@@ -12,7 +12,8 @@ import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../l
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
 import { can } from '../lib/plan'
-import { fmtDay, fmtTime, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
+import { cancelSlotsFor, fmtDay, fmtTime, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
+import GoLiveNow from '../components/GoLiveNow'
 
 export default function LiveDetail() {
   const { id } = useParams()
@@ -55,12 +56,15 @@ export default function LiveDetail() {
   async function setStatus(status: string) {
     if (!live) return
     await supabase.from('lives').update({ status }).eq('id', live.id)
-    toast(status === 'done' ? 'Marked as done' : status === 'cancelled' ? 'Live cancelled' : 'Back to planned', { kind: 'ok' })
+    // A cancelled show frees its time on the shared calendar, so another seller can book it.
+    const freed = status === 'cancelled' ? await cancelSlotsFor(live.id) : 0
+    toast(status === 'done' ? 'Marked as done' : status === 'cancelled' ? `Live cancelled${freed ? ' and its shared calendar time freed' : ''}` : 'Back to planned', { kind: 'ok' })
     load()
   }
   async function del() {
     if (!live) return
     if (!window.confirm(`Delete "${live.title}" and its item list? This can't be undone.`)) return
+    await cancelSlotsFor(live.id)
     await supabase.from('lives').delete().eq('id', live.id)
     navigate('/calendar')
   }
@@ -113,8 +117,9 @@ export default function LiveDetail() {
           </> : <>
             <span className="eyebrow">Go live</span>
             <b className="big-text">Book your time on the Page to go live</b>
-            <span className="muted">This show isn’t booked on the shared Page yet. Book a 1.5-hour slot and you get your own Go Live key on the On Air screen at your start time.</span>
+            <span className="muted">This show isn’t booked on the shared Page yet. Book a time (30 minutes to 1.5 hours) and you get your own Go Live key on the On Air screen at your start time, or go live now if the Page is open.</span>
             <Link className="btn primary self-start" to={`/shared-page?book=${live.id}`}><Icon name="live" size={18} />Book my time and go live</Link>
+            <GoLiveNow liveId={live.id} title={live.title} />
           </>}
         </section>
       )}
