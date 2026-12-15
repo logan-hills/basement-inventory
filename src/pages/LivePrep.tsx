@@ -238,13 +238,16 @@ function PickItems() {
                   </div>
                   <span className="small"><b className="shelf-count">{r.inStock} on shelf</b></span>
                   {n ? (
-                    <div className="stepper">
+                    <div className="stepper qty-type">
                       <button onClick={() => cart.set(r.id, { qty: n - 1 })} aria-label="One less">−</button>
-                      <b>{n} of {r.inStock} in cart</b>
+                      <label className="qty-type-mid">
+                        <TypedQty value={n} max={r.inStock} label={`How many of #${r.live_number} in the cart`} onChange={q => cart.set(r.id, { qty: q })} />
+                        <span className="muted small">of {r.inStock} in cart</span>
+                      </label>
                       <button onClick={() => cart.set(r.id, { qty: Math.min(r.inStock, n + 1) })} disabled={n >= r.inStock} aria-label="One more">+</button>
                     </div>
                   ) : (
-                    <button className="btn outline-gold" onClick={() => { cart.add(cartLine(r), r.inStock, r.inStock); tap() }}>Add all {r.inStock} to cart</button>
+                    <AddQty max={r.inStock} live={r.live_number} onAdd={q => { cart.add(cartLine(r), q, r.inStock); tap() }} />
                   )}
                 </div>
               </div>
@@ -264,7 +267,7 @@ function PickItems() {
             <div key={l.variantId} className="cart-line">
               <span className="live-num small-live">#{l.live}</span>
               <div className="hit-text grow"><b>{l.name}</b><span className="muted small">{l.label !== 'One size' ? `${l.label} · ` : ''}<b className="shelf-count">{l.inStock ?? '?'} on shelf</b> · regular {money(l.price)}</span></div>
-              <label className="mini-field">Qty<input inputMode="numeric" value={l.qty} onChange={e => cart.set(l.variantId, { qty: parseInt(e.target.value.replace(/\D/g, '') || '0', 10) })} /></label>
+              <label className="mini-field">Qty<TypedQty value={l.qty} max={l.inStock ?? 99999} label={`How many of #${l.live}`} onChange={q => cart.set(l.variantId, { qty: q })} /></label>
               <label className="mini-field">Live price<input inputMode="decimal" defaultValue={l.salePrice ?? ''} placeholder={l.price != null ? Number(l.price).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); cart.set(l.variantId, { salePrice: v === '' || Number.isNaN(Number(v)) ? null : Number(v) }) }} /></label>
               <button className="icon-btn" aria-label="Remove" onClick={() => cart.remove(l.variantId)}>×</button>
             </div>
@@ -290,5 +293,35 @@ function PickItems() {
         </div>
       </Sheet>
     </div>
+  )
+}
+
+/** A quantity box you can type into (24, not 24 taps on +). Saves when you leave the box or press Enter. */
+function TypedQty({ value, max, label, onChange }: { value: number; max: number; label: string; onChange: (q: number) => void }) {
+  const [text, setText] = useState(String(value))
+  const [was, setWas] = useState(value)
+  if (was !== value) { setWas(value); setText(String(value)) }
+  const commit = () => {
+    const q = Math.min(max, Math.max(0, parseInt(text || '0', 10) || 0))
+    setText(String(q || value))
+    if (q !== value) onChange(q)
+  }
+  return (
+    <input className="qty-type-num" inputMode="numeric" pattern="[0-9]*" aria-label={label} value={text}
+      onFocus={e => e.target.select()} onChange={e => setText(e.target.value.replace(/\D/g, '').slice(0, 5))}
+      onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+  )
+}
+
+/** Before it's in the cart: type how many (it starts at all of them), then Add to cart. */
+function AddQty({ max, live, onAdd }: { max: number; live: string; onAdd: (q: number) => void }) {
+  const [text, setText] = useState(String(max))
+  const q = Math.min(max, Math.max(0, parseInt(text || '0', 10) || 0))
+  return (
+    <form className="add-qty" onSubmit={e => { e.preventDefault(); if (q > 0) onAdd(q) }}>
+      <input className="qty-type-num" inputMode="numeric" pattern="[0-9]*" aria-label={`How many of #${live} to add`} value={text}
+        onFocus={e => e.target.select()} onChange={e => setText(e.target.value.replace(/\D/g, '').slice(0, 5))} />
+      <button className="btn outline-gold" disabled={q < 1}>{q >= max ? `Add all ${max}` : `Add ${q || 0}`} to cart</button>
+    </form>
   )
 }
