@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-15',
   slides: [
     { chapter: 'Module 1: Seven easy steps', kind: 'learn', title: 'Getting ready is seven steps', nova: 'One step at a time{, Queen}. The app keeps your place.',
       text: 'Tap Lives, then Get ready. First the app asks one question: which live are you getting ready for? Each upcoming live shows as a big card with its date, how many steps are done and what\'s next. Tap Start (or Keep going) and you land on that live\'s seven steps. Each step is one card with one big button. Finished steps get a green tick, and the next one glows gold with a Next up tag.',

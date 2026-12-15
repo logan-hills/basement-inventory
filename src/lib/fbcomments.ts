@@ -25,7 +25,26 @@ export async function getPageToken(): Promise<string | null> {
   }
 }
 
-type RawComment = { id: string; message?: string; created_time?: string; from?: { id?: string; name?: string } }
+/**
+ * The live that's on the connected Page right now, if any (hosts only: the server only hands the Page
+ * connection to a host). Null when the Page isn't connected or nobody is live on it.
+ */
+export async function findPageLive(): Promise<{ videoId: string; title: string; token: string } | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke('facebook-page-token', { body: {} })
+    const token = (data as any)?.access_token as string | undefined
+    const pageId = (data as any)?.page_id as string | undefined
+    if (error || !token || !pageId) return null
+    const url = `https://graph.facebook.com/${pageId}/live_videos?broadcast_status=${encodeURIComponent('["LIVE"]')}&fields=id,title,status&limit=1&access_token=${encodeURIComponent(token)}`
+    const j = await (await fetch(url)).json()
+    const v = (j?.data ?? [])[0]
+    return v?.id ? { videoId: String(v.id), title: v.title ?? 'Live on the Page', token } : null
+  } catch {
+    return null
+  }
+}
+
+type RawComment ={ id: string; message?: string; created_time?: string; from?: { id?: string; name?: string } }
 
 const toComment = (c: RawComment): BotComment | null =>
   c?.id && c.message ? { id: c.id, text: c.message, fromId: c.from?.id ?? null, fromName: c.from?.name ?? 'Facebook user', at: c.created_time ? new Date(c.created_time).toISOString() : new Date().toISOString() } : null

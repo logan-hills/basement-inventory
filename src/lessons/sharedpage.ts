@@ -2,9 +2,9 @@ import type { Lesson } from './types'
 
 const lesson: Lesson = {
   id: 'sharedpage', title: 'Go live on the shared Page', track: 'Sell', icon: 'clock',
-  why: 'Book your 1.5-hour slot on the big shared Page, get your own stream key, and go live to thousands of followers without anyone sharing a password.',
+  why: 'Book your time on the big shared Page (30 minutes to 1.5 hours), get your own stream key, and go live to thousands of followers without anyone sharing a password.',
   outcomes: [
-    'Book a 1.5-hour slot and follow the Vendor Live Selling Guidelines with confidence',
+    'Book a slot or go live on the spot, and follow the Vendor Live Selling Guidelines with confidence',
     'Set up your phone or computer to stream with your private Go Live key',
     'Run a 5-minute test so your live starts on time, every time',
     'Show products on your stream and read claims as they come in',
@@ -15,12 +15,12 @@ const lesson: Lesson = {
     welcome: "Our shared Page is a stage with thousands of people in the seats. I want every seller who goes live there to shine, follow the house rules and leave the room better than she found it.",
     signoff: "Read the guidelines every time, start on time, end on time, and thank the next seller on your way out. That's how we keep the Page strong for everyone.",
   },
-  covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx', 'src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'],
-  updated: '2026-12-11',
+  covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/pages/LiveDetail.tsx', 'src/components/GoLiveNow.tsx', 'src/components/LiveForm.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx', 'src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'],
+  updated: '2026-12-15',
   slides: [
-    { chapter: 'Book your slot', kind: 'learn', title: 'One calendar, one seller at a time', text: 'Everyone shares one live calendar for the Facebook Page. Every live is one 1.5-hour slot, and it can start on the hour or the half hour, like 7:00 or 7:30. Once a time is taken, nobody else can book over it.', points: ['Your name shows next to the slots you book', 'Tap any name to see that seller\'s profile', 'Cancel early if plans change, so someone else can use the time'],
+    { chapter: 'Book your slot', kind: 'learn', title: 'One calendar, one seller at a time', text: 'Everyone shares one live calendar for the Facebook Page. A booked live is 30 minutes, 1 hour or 1.5 hours, and starts on the hour or the half hour, like 7:00 or 7:30. Once a time is taken, nobody else can book over it. That is the only hard rule: if nobody is on and at least 30 minutes are open, tap Go live now for a mini show on the spot. Scheduling a live on your own calendar books it here too, repeats included.', points: ['Your name shows next to the slots you book', 'Tap any name to see that seller\'s profile', 'Cancel early if plans change, so someone else can use the time'],
       visual: { type: 'flow', caption: 'Your night on the shared Page, from booking to goodbye.', steps: [
-        { label: 'Book', note: '1.5-hour slot' },
+        { label: 'Book', note: '30 min to 1.5 hours' },
         { label: 'Agree', note: 'Guidelines, every visit' },
         { label: 'Set up', note: 'Streaming app, earlier that day' },
         { label: 'Test', note: 'Key unlocks 5 min early' },
@@ -79,8 +79,9 @@ const lesson: Lesson = {
         { value: 'Signal', label: 'close to the router, nobody downloading' },
       ] },
       example: "Gloria's first stream froze every few minutes. She moved her table from the back bedroom to the living room, six feet from the router, and asked her grandson to pause his game during her slot. Her next live ran clean the whole 90 minutes." },
+    { chapter: 'Go live', kind: 'learn', title: 'Go live from your show', text: 'Every live show you plan has a Go live card at the top of its page (Calendar, then the show). If the show is booked on the shared Page, the card shows your time and a Go live button that opens On Air with your Go Live key. If it is not booked yet, tap Book my time and go live: booking opens with your show already picked, at its time or the next open half hour if the show has already started. Once you book, the app takes you straight to On Air.', points: ['Booked show: Go live opens On Air', 'Not booked yet: Book my time and go live', 'On Air also has Activate bot, so the comment bot is one tap away'] },
     { chapter: 'Go live', kind: 'learn', title: 'Your Go Live key unlocks on time', text: 'Nobody gets the Page login. 5 minutes before your start time, on the night you booked, your private Go Live key appears on the On Air screen for a hidden test. You go public at exactly your start time. Paste it into Prism or Larix on your phone, or OBS or Streamlabs on a computer, and start streaming. It only works for your hour.', tip: 'Set up your streaming app earlier in the day so at start time you just paste and go.' },
-    { kind: 'order', title: 'Going live, step by step', prompt: 'Put these in order.', steps: ['Book your 1.5-hour slot', 'Set up your streaming app ahead of time', '5 minutes before, open On Air and copy your key', 'Paste the key and start a private test stream', 'Go public automatically at your start time', 'Wrap up when the 5-minute warning chimes'] },
+    { kind: 'order', title: 'Going live, step by step', prompt: 'Put these in order.', steps: ['Book your slot', 'Set up your streaming app ahead of time', '5 minutes before, open On Air and copy your key', 'Paste the key and start a private test stream', 'Go public automatically at your start time', 'Wrap up when the 5-minute warning chimes'] },
     { queen: "End on time even when sales are hot. The next seller is counting on her slot, just like you count on yours.", kind: 'learn', title: 'Hard start, hard stop', text: 'The app puts you live at your start time and ends the live on Facebook at your stop time, even mid-sentence. A chime and a gold banner give you a 5-minute warning, and the countdown shows on every screen of the app.' },
     { kind: 'howto', title: 'Wrap up strong in your last 5 minutes', text: 'When the chime plays and the gold banner says to wrap it up, you have five minutes. Use them on purpose and buyers leave happy, ready for your next live.',
       steps: [
@@ -95,7 +96,7 @@ const lesson: Lesson = {
       queen: "Your slot title is your shop window on the website. Make it say exactly what a buyer will find when they walk in." },
     { kind: 'recap', title: 'Key takeaways', points: [
       'Show #100 on the stream card and it reads Free item, so buyers know to type sold 100.',
-      'One calendar, 1.5-hour slots starting on the hour or half hour, Eastern time.',
+      'One calendar, lives of 30 minutes to 1.5 hours starting on the hour or half hour. Go live now works whenever 30 minutes are open.',
       'Your booked slots show on dynamicdazzle.com: your calendar name, show title and times only, with a button that takes buyers to your live.',
       'Read and agree to the Vendor Live Selling Guidelines on every calendar visit. Breaking them can mean losing your account.',
       'Set up your streaming app ahead of time. Your Go Live key unlocks 5 minutes before your start for a private test.',
@@ -115,19 +116,19 @@ const lesson: Lesson = {
     { kind: 'scenario', title: 'The stream drops', situation: 'Twenty minutes into your slot, your Wi-Fi hiccups and your stream stops.',
       options: [
         { text: 'Panic and give up on the rest of your slot', feedback: 'Your viewers are probably still on the Page waiting. You still have time.' },
-        { text: 'Stay calm, restart the stream in your app with the same key, and when you\'re back say "We\'re back, family! Where were we?" Then repeat the last Live Number.', best: true, feedback: 'Your key works for your whole 1.5 hours. A calm comeback keeps the room, and repeating the number keeps the claims clean.' },
+        { text: 'Stay calm, restart the stream in your app with the same key, and when you\'re back say "We\'re back, family! Where were we?" Then repeat the last Live Number.', best: true, feedback: 'Your key works for your whole slot. A calm comeback keeps the room, and repeating the number keeps the claims clean.' },
         { text: 'Ask the next seller if you can borrow some of her time', feedback: 'Her slot is hers, and stop times are hard. Make the most of what\'s left of yours.' },
       ] },
     { chapter: 'Sell on stream', kind: 'learn', title: 'Show products on your stream', text: 'Like the big live apps, you can put a product banner on the bottom of your video: the photo (the variation\'s own photo when it has one, so viewers see the exact scent or color), the name, a big Live #, the price, and the words to type to claim it, like Comment SOLD 4821 to claim. Free items show a green FREE banner with Live # 100. Set it up once: open Set up the banners in your streaming app on the On Air screen, copy your Overlay link, and paste it into Prism (Widget, then Web) or OBS (Browser source). The same link shows your room rules banner at the top and pops up your giveaway wheel, lucky number, countdown and mystery boxes from the Giveaways screen.', points: ['Type the Live # in the Next Live # box and press Enter (or tap Enter: show it)', 'Tap Next item to show the next piece on your planned list', 'Tap Free item (#100) for a freebie', 'Or tap Say the number and just say it out loud', 'Hide banner takes it off the screen', 'Your banner is private: other sellers on the calendar never see what you queued up, only your viewers do once it\'s on your stream'], tip: 'Your phone is the camera, so open On Air on a second device (tablet, laptop or spare phone) to pick numbers and read comments.' },
     {
       kind: 'tap', title: 'Put a product on stream', prompt: 'You typed 4821 and want it on your video now. What do you tap?',
-      screen: { title: 'Show a product on the stream', rows: ['Next Live #: 4821', 'Nothing on the stream yet'], buttons: ['Enter: show it', 'Next item ▶', '🎙 Say the number', 'Hide banner'] },
+      screen: { title: 'Sell an item', rows: ['Next Live #: 4821', 'Nothing is up for sale yet'], buttons: ['Sell this item', 'Enter: show it', 'Next item ▶', '🎙 Say the number'] },
       answer: 'Enter: show it', hint: 'The gold button right next to the number (or the Enter key) puts the banner on your stream.',
     },
     { kind: 'learn', title: 'Read comments as they come in', text: 'Facebook comments show on the On Air screen in real time while you are live. Comments that look like claims (sold, a 4-digit Live Number, or DD words) light up in gold so you never miss a buyer. The Loyal Shops bot keeps reading claims from the Page like always.' },
     { kind: 'reflect', title: 'Your streaming setup', prompt: 'Which app will you stream with, what\'s your camera and light setup, and what device will you use for On Air and comments?', placeholder: 'I\'ll stream with…', example: 'Prism on my iPhone on a stand with my ring light. My old iPad runs On Air for the product card and comments.' },
     { chapter: 'Rules check', kind: 'quiz', q: 'Where do you paste your Overlay link so the product banner shows on your live?', options: ['In a Facebook comment', 'In your streaming app, as a Web widget or Browser source', 'In your stream key box'], answer: 1, why: 'The Overlay link goes in Prism as a Web widget (or OBS as a Browser source). Keep it private, and tap Make a new link if it ever gets shared.' },
-    { kind: 'quiz', q: 'You book a slot that starts at 7:00 PM. When does the app end your live?', options: ['8:00 PM', '8:30 PM', '9:00 PM'], answer: 1, why: 'Every shared Page slot is 1.5 hours, so a 7:00 start ends at 8:30. Your 5-minute warning chimes at 8:25.' },
+    { kind: 'quiz', q: 'You book a 1.5-hour slot that starts at 7:00 PM. When does the app end your live?', options: ['8:00 PM', '8:30 PM', '9:00 PM'], answer: 1, why: 'A 1.5-hour slot that starts at 7:00 ends at 8:30. Your 5-minute warning chimes at 8:25.' },
     { kind: 'quiz', q: 'The 5-minute warning just chimed. What do you do?', options: ['Keep selling, the next seller can wait', 'Do your last call, thank buyers, and say goodbye', 'Restart the stream to get more time'], answer: 1, why: 'Stop time is hard. The live ends on its own, so finish strong and leave the stage for the next seller.' },
     { kind: 'quiz', q: 'Your slot starts at 7:00. It is 7:11 and you are not streaming yet. What happens?', options: ['Nothing, you still have the whole slot', 'The live is canceled automatically and the slot is lost'], answer: 1, why: 'More than 10 minutes late = live canceled. Log in 5 to 10 minutes early.' },
     { kind: 'quiz', q: 'A friend asks for your stream key so they can go live in your slot. Okay?', options: ['Yes, it is just a code', 'No, keys are only for the seller who booked'], answer: 1, why: 'Keys are personal and tied to your booking. Sharing one breaks the Terms of Use.' },

@@ -12,15 +12,19 @@ import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../l
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
 import { can } from '../lib/plan'
+import { cancelSlotsFor, fmtDay, fmtTime, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
+import GoLiveNow from '../components/GoLiveNow'
 
 export default function LiveDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { shop, settings } = useSession()
+  const { shop, settings, isTeam } = useSession()
   const toast = useToast()
   const [live, setLive] = useState<Live | null | undefined>(undefined)
   const [items, setItems] = useState<LiveItem[]>([])
   const [editing, setEditing] = useState(false)
+  // Going live happens on a booked Shared Page slot. This is the slot for this show, if one is booked.
+  const [slot, setSlot] = useState<Slot | null | undefined>(undefined)
   // Bot Only shops have no stock: they see the live and the bot, not the item list, stock or Get ready tools.
   const inv = can(shop?.plan, 'inventory')
   const kit = can(shop?.plan, 'toolkit')
@@ -30,6 +34,12 @@ export default function LiveDetail() {
     setLive(r?.live ?? null); setItems(r?.items ?? [])
   }, [id])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!id) return
+    supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', id).neq('status', 'cancelled').gt('ends_at', new Date().toISOString())
+      .order('starts_at').limit(1)
+      .then(({ data }) => setSlot(((data as any)?.[0] as Slot) ?? null), () => setSlot(null))
+  }, [id])
 
   async function setItem(li: LiveItem, patch: Partial<Pick<LiveItem, 'qty' | 'sale_price'>>) {
     setItems(list => list.map(x => (x.id === li.id ? { ...x, ...patch } : x)))
@@ -46,12 +56,15 @@ export default function LiveDetail() {
   async function setStatus(status: string) {
     if (!live) return
     await supabase.from('lives').update({ status }).eq('id', live.id)
-    toast(status === 'done' ? 'Marked as done' : status === 'cancelled' ? 'Live cancelled' : 'Back to planned', { kind: 'ok' })
+    // A cancelled show frees its time on the shared calendar, so another seller can book it.
+    const freed = status === 'cancelled' ? await cancelSlotsFor(live.id) : 0
+    toast(status === 'done' ? 'Marked as done' : status === 'cancelled' ? `Live cancelled${freed ? ' and its shared calendar time freed' : ''}` : 'Back to planned', { kind: 'ok' })
     load()
   }
   async function del() {
     if (!live) return
     if (!window.confirm(`Delete "${live.title}" and its item list? This can't be undone.`)) return
+    await cancelSlotsFor(live.id)
     await supabase.from('lives').delete().eq('id', live.id)
     navigate('/calendar')
   }
@@ -91,9 +104,25 @@ export default function LiveDetail() {
           ]} />
           {kit && live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
           {kit && <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>}
-          <Link className="btn ghost" to={`/lives/${live.id}/bot`}>Comment bot</Link>
+          <Link className="btn ghost" to={`/lives/${live.id}/bot${slot ? `?slot=${slot.id}` : ''}`}>Comment bot</Link>
         </div>
       </div>
+      {live.status === 'planned' && !isTeam && slot !== undefined && (
+        <section className={`card stack go-live-card ${slot && ['live', 'ready'].includes(slot.status) ? 'on' : ''}`} aria-label="Go live">
+          {slot ? <>
+            <span className="eyebrow">Go live · {STATUS_LABEL[slot.status] ?? slot.status}</span>
+            <b className="big-text">{fmtDay(slot.starts_at)}, {fmtTime(slot.starts_at)} to {fmtTime(slot.ends_at)}</b>
+            <span className="muted">Open On Air for your Go Live key. It unlocks a few minutes before your start time, and the comment bot turns on once you’re live.</span>
+            <Link className="btn primary self-start" to={`/on-air/${slot.id}`}><Icon name="live" size={18} />Go live</Link>
+          </> : <>
+            <span className="eyebrow">Go live</span>
+            <b className="big-text">Book your time on the Page to go live</b>
+            <span className="muted">This show isn’t booked on the shared Page yet. Book a 1.5-hour slot and you get your own Go Live key on the On Air screen at your start time.</span>
+            <Link className="btn primary self-start" to={`/shared-page?book=${live.id}`}><Icon name="live" size={18} />Book my time and go live</Link>
+            <GoLiveNow liveId={live.id} title={live.title} />
+          </>}
+        </section>
+      )}
       {live.notes && <p className="card muted">{live.notes}</p>}
 
       {!inv && (
