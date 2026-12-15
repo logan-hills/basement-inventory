@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import Avatar from '../components/Avatar'
 import GuidelinesGate from '../components/GuidelinesGate'
@@ -189,7 +189,11 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
   )
 }
 
-function BookSheet({ open, onClose, stage, day, slots, onSaved }: { open: boolean; onClose: () => void; stage: Stage; day: Date | null; slots: Slot[]; onSaved: () => void }) {
+function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooked }: {
+  open: boolean; onClose: () => void; stage: Stage; day: Date | null; slots: Slot[]; onSaved: () => void
+  /** Opened from a live show's Go live button: that live is picked, at its time or the next open time. */
+  forLive?: string | null; onBooked?: (slotId: string) => void
+}) {
   const toast = useToast()
   const [date, setDate] = useState('')
   const [startMin, setStartMin] = useState(19 * 60)
@@ -201,8 +205,16 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved }: { open: boolea
   useEffect(() => {
     if (!open) return
     setDate(dateStr(day ?? new Date())); setStartMin(19 * 60); setTitle(''); setLiveId('')
-    loadLives(startOfDay(new Date())).then(l => setLives(l.filter(x => x.status === 'planned'))).catch(() => setLives([]))
-  }, [open, day])
+    loadLives(startOfDay(new Date())).then(async l => {
+      let list = l.filter(x => x.status === 'planned')
+      // A live show that started before today still counts when it's the one we came from.
+      if (forLive && !list.some(x => x.id === forLive)) {
+        const { data } = await supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status').eq('id', forLive).maybeSingle()
+        if (data) list = [data as Live, ...list]
+      }
+      setLives(list)
+    }).catch(() => setLives([]))
+  }, [open, day, forLive])
 
   const taken = useMemo(() => slots.filter(s => date && dateStr(new Date(s.starts_at)) === date), [slots, date])
   const start = date ? startAt(date, startMin) : null
@@ -214,21 +226,39 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved }: { open: boolea
     setLiveId(id)
     const l = lives.find(x => x.id === id)
     if (l) {
-      const s = new Date(l.starts_at)
+      let s = new Date(l.starts_at)
+      // The show is already under way (or its time has passed): offer the next open half hour instead.
+      if (s.getTime() < Date.now()) s = nextOpenStart()
       setDate(dateStr(s)); setStartMin(s.getHours() * 60 + (s.getMinutes() >= 30 ? 30 : 0)); setTitle(l.title)
     }
   }
+  /** The next half hour from now that nobody has booked (looks a day ahead). */
+  function nextOpenStart() {
+    const t = new Date(); t.setSeconds(0, 0)
+    t.setMinutes(t.getMinutes() < 30 ? 30 : 60)
+    for (let i = 0; i < 48; i++, t.setMinutes(t.getMinutes() + 30)) {
+      const a = t.getTime()
+      if (!slots.some(x => Date.parse(x.starts_at) < a + SLOT_MS && Date.parse(x.ends_at) > a)) return new Date(a)
+    }
+    return t
+  }
+  // Came from a live show's Go live button: pick it as soon as the list is in.
+  useEffect(() => {
+    if (open && forLive && lives.some(x => x.id === forLive) && liveId !== forLive) pickLive(forLive)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, forLive, lives])
 
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!start || !end) return
     if (start.getTime() < Date.now()) return toast('Pick a time in the future', { kind: 'bad' })
     setBusy(true)
-    const { error } = await supabase.from('live_slots').insert({ stage_id: stage.id, title: title.trim() || 'Live sale', starts_at: start.toISOString(), ends_at: end.toISOString(), live_id: liveId || null })
+    const { data: made, error } = await supabase.from('live_slots').insert({ stage_id: stage.id, title: title.trim() || 'Live sale', starts_at: start.toISOString(), ends_at: end.toISOString(), live_id: liveId || null }).select('id').single()
     setBusy(false)
     if (error) return toast(friendlySlotError(error.message), { kind: 'bad' })
     toast(`Booked ${fmtDay(start)}, ${fmtTime(start)} to ${fmtTime(end)}`, { kind: 'ok' })
     onSaved(); onClose()
+    if (made?.id) onBooked?.(made.id)
   }
 
   return (
@@ -276,7 +306,10 @@ export default function SharedPage() {
   const [members, setMembers] = useState<StageMember[]>([])
   const [weekStart, setWeekStart] = useState(() => startOfDay(new Date()))
   const [slots, setSlots] = useState<Slot[]>([])
-  const [book, setBook] = useState<{ day: Date | null } | null>(null)
+  const [book, setBook] = useState<{ day: Date | null; liveId?: string } | null>(null)
+  // Go live from a live show: /shared-page?book=<live id> opens booking with that show picked.
+  const [params, setParams] = useSearchParams()
+  const bookFor = params.get('book')
   const [err, setErr] = useState('')
   const [people, setPeople] = useState<Record<string, PublicProfile>>({})
   const [viewing, setViewing] = useState<PublicProfile | null>(null)
@@ -289,6 +322,11 @@ export default function SharedPage() {
     try { setErr(''); await supabase.rpc('join_open_stages').then(() => null, () => null); setMine(await loadMyStages()) } catch (e: any) { setErr(friendlySlotError(e.message)); setMine([]) }
   }, [])
   useEffect(() => { loadStages() }, [loadStages])
+  useEffect(() => {
+    if (!stage || !bookFor) return
+    setBook({ day: null, liveId: bookFor })
+    setParams(p => { p.delete('book'); return p }, { replace: true })
+  }, [stage, bookFor, setParams])
 
   const refresh = useCallback(async () => {
     if (!stage) return
@@ -415,7 +453,8 @@ export default function SharedPage() {
         )}
       </Sheet>
 
-      <BookSheet open={!!book} onClose={() => setBook(null)} stage={stage} day={book?.day ?? null} slots={slots} onSaved={refresh} />
+      <BookSheet open={!!book} onClose={() => setBook(null)} stage={stage} day={book?.day ?? null} slots={slots} onSaved={refresh}
+        forLive={book?.liveId ?? null} onBooked={id => { if (book?.liveId) navigate(`/on-air/${id}`) }} />
     </div>
   )
 }

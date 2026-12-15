@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import StreamSetup from '../components/StreamSetup'
 import LiveControl from '../components/LiveControl'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
+import { useToast } from '../lib/toast'
+import { can } from '../lib/plan'
 import {
   loadSlot, loadSlotKey, loadMyStages, pokeTimer, chime, fmtCountdown, fmtTime, fmtDay, SLOT_FIELDS,
   type Slot, type Stage,
@@ -12,7 +14,10 @@ import {
 /** The seller's screen for one slot: stream key, countdown, wrap-up warning, hard stop. */
 export default function OnAir() {
   const { id = '' } = useParams()
-  const { session } = useSession()
+  const { session, shop } = useSession()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [linking, setLinking] = useState(false)
   const [slot, setSlot] = useState<Slot | null | undefined>(undefined)
   const [stage, setStage] = useState<Stage | null>(null)
   const [key, setKey] = useState<string | null>(null)
@@ -71,6 +76,28 @@ export default function OnAir() {
     if (left <= 60000 && !lastMin.current) { lastMin.current = true; chime(3) }
   }, [onAir, left, warnMs])
 
+  /** Activate bot: opens the comment bot for this slot. A slot booked without one of your lives gets one first. */
+  async function openBot() {
+    if (!slot || !shop) return
+    if (slot.live_id) { navigate(`/lives/${slot.live_id}/bot?slot=${slot.id}`); return }
+    setLinking(true)
+    try {
+      const { data: l, error } = await supabase.from('lives').insert({
+        shop_id: shop.id, title: slot.title, starts_at: slot.starts_at,
+        duration_min: Math.round((Date.parse(slot.ends_at) - Date.parse(slot.starts_at)) / 60000),
+      }).select('id').single()
+      if (error) throw error
+      const { error: linkErr } = await supabase.rpc('link_slot_live', { p_slot: slot.id, p_live: l.id })
+      if (linkErr) {
+        await supabase.from('lives').delete().eq('id', l.id)
+        throw new Error(/link_slot_live|schema cache|function/i.test(linkErr.message) ? 'The bot needs a quick database update first (supabase/045_link_slot_live.sql).' : linkErr.message)
+      }
+      navigate(`/lives/${l.id}/bot?slot=${slot.id}`)
+    } catch (e: any) {
+      toast(e?.message ?? String(e), { kind: 'bad' })
+    } finally { setLinking(false) }
+  }
+
   if (slot === undefined) return <div className="center-page"><p className="muted">Loading…</p></div>
   if (slot === null) return <div className="stack"><h1>Slot not found</h1><Link to="/shared-page">Back to Shared Page lives</Link></div>
 
@@ -103,6 +130,9 @@ export default function OnAir() {
         <p className="onair-sub">{sub}</p>
         {wrap && <div className="onair-wrap" role="alert">⏰ {Math.ceil(left / 60000)} minute{Math.ceil(left / 60000) === 1 ? '' : 's'} left · hard stop at {fmtTime(end)}</div>}
         {slot.last_error && !after && <p className="onair-error">{slot.last_error}</p>}
+        {!slot.last_error && !after && slot.status !== 'cancelled' && keyOpen && !key && now > start - prepMs + 90000 && (
+          <p className="onair-error">Your Go Live key is taking longer than it should. Keep this screen open: it checks again every few seconds. If it still hasn’t shown up in a couple of minutes, ask a host to check that the Page is connected.</p>
+        )}
         {next && !after && <p className="muted small">Up next: {next.seller_name} at {fmtTime(next.starts_at)}</p>}
       </div>
 
@@ -124,7 +154,14 @@ export default function OnAir() {
         <LiveControl slotId={slot.id} liveId={slot.live_id ?? null} active={keyOpen && !!slot.fb_live_video_id} />
       )}
 
-      {slot.live_id && slot.fb_live_video_id && (
+      {slot.user_id === session?.user.id && !after && slot.status !== 'cancelled' && can(shop?.plan, 'bot') && (
+        <div className="card stack bot-connect">
+          <b className="big-text">Your comment bot</b>
+          <span className="muted">{phase === 'live' || phase === 'wrap' ? 'You’re live. Activate the bot and it reads every comment on this live and gives each claim to the first person in line.' : 'The bot is linked to this slot. It turns on once you’re live. You can practice with it any time before then.'}</span>
+          <button className="btn gold self-start" disabled={linking} onClick={openBot}>{linking ? 'Opening…' : phase === 'live' || phase === 'wrap' ? 'Activate bot' : 'Open the bot'}</button>
+        </div>
+      )}
+      {slot.live_id && slot.fb_live_video_id && after && (
         <Link className="btn outline-gold" to={`/lives/${slot.live_id}/bot?slot=${slot.id}`}>Open live comments and claims</Link>
       )}
     </div>
