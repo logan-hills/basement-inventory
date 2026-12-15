@@ -90,9 +90,9 @@ const lesson: Lesson = {
         { text: 'Everything in the basement, and decide as you go', feedback: 'You\'ll spend the live hunting instead of selling, and the bot won\'t know what\'s for sale.' },
       ] },
 
-    { chapter: 'Module 4: Cart and prices', kind: 'learn', title: 'Add to cart takes it all', text: 'Add to cart adds the whole quantity on your shelf, so you can say "I have 6 of these" on live. Sizes, scents and colors sit side by side as their own cards, each with its own photo when you have added one.',
-      screen: { title: 'Gold hoop set · Small', rows: ['6 on shelf', '$12'], buttons: ['Add to cart'], highlight: 'Add to cart' } },
-    { kind: 'quiz', q: 'You have 4 Small and 2 Medium. You tap Add to cart on Small. How many go in?', options: ['4', '1', '6'], answer: 0, why: 'It adds everything on your shelf for that one variation.' },
+    { chapter: 'Module 4: Cart and prices', kind: 'learn', title: 'Type how many, then add', text: 'Each card has a number box that starts at the whole quantity on your shelf, so Add all 6 to cart puts every one in and you can say "I have 6 of these" on live. Want fewer? Tap the box, type the number, like 24 of your 190 free items, and tap Add 24 to cart. Once it is in the cart, tap the number between − and + to type a new amount any time. Sizes, scents and colors sit side by side as their own cards, each with its own photo when you have added one.',
+      screen: { title: 'Gold hoop set · Small', rows: ['6 on shelf', '$12', 'How many: 6'], buttons: ['Add all 6 to cart'], highlight: 'Add all 6 to cart' } },
+    { kind: 'quiz', q: 'You have 190 free items and want 24 for tonight. What do you do?', options: ['Type 24 in the number box, then tap Add 24 to cart', 'Tap + 24 times', 'Add all 190 and remove the rest'], answer: 0, why: 'The number box takes any amount up to what is on your shelf.' },
     { kind: 'script', title: 'Selling a piece you have lots of', text: 'Most in stock pieces can sell again and again in one live. Say it like this.',
       lines: [
         '"Okay, these gold hoops? I have SIX of them. Six! Live Number 4821, $8 tonight."',
@@ -113,7 +113,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Your lineup, priced, in four moves', text: 'Steps 2 and 3 together, with what to look at as you go.',
       steps: [
         { title: 'Pick a goal, then sort', detail: 'New arrivals? Newest first. Big money night? Best profit margin. Clearing out? Oldest first, or Run a sale.' },
-        { title: 'Shop by category', detail: 'Tap a category tile, then Add to cart on each piece. Add to cart takes every one on your shelf for that size or color.', example: 'Jewelry: 6 gold hoop sets, 4 pearl strands, 10 stretch bracelets. Bags: 8 crossbodies, 2 croc totes.' },
+        { title: 'Shop by category', detail: 'Tap a category tile, then add each piece. The number box starts at every one on your shelf for that size or color; type a smaller number to take fewer.', example: 'Jewelry: 6 gold hoop sets, 4 pearl strands, 10 stretch bracelets. Bags: 8 crossbodies, 2 croc totes.' },
         { title: 'Count your tiers, then add to the live', detail: 'Open the cart and look down the prices. Door-openers, core, a few showstoppers, a bundle or two? Fill any gaps, then tap Add these to my live.' },
         { title: 'Check prices', detail: 'Back on the steps, tap Check prices. Type live prices only for tonight\'s deals, fix anything in red, then Prices look good.' },
       ] },
@@ -137,7 +137,7 @@ const lesson: Lesson = {
         'Add a few freebies to the list too. They all go out as #100, and buyers claim them with sold 100.',
         'Pick tonight\'s goal first, then sort to match it: newest, best profit margin or oldest.',
         'Build a lineup for every wallet: about 30% door-openers, 50% core, 15% showstoppers, 5% bundles.',
-        'Add to cart takes every one on the shelf. Live prices go in the cart, and each one must still pay you.',
+        'Type how many in the number box (it starts at all of them). Live prices go in the cart, and each one must still pay you.',
         'Check out to the live, then download the list for your bot under More.',
         'Pull the night before and lay the table out in run-of-show order.',
       ] },
