@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Consistency is the quiet secret of the sellers who last. When your buyers know when you'll be live, they plan their evening around you. Let's set a schedule you can keep.",
     signoff: "Pick your nights, repeat them, and tell people when you're taking a week off. A schedule you keep builds trust faster than anything you say.",
   },
-  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/pages/LiveDetail.tsx', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'], updated: '2026-12-11',
+  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/pages/LiveDetail.tsx', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'], updated: '2026-12-15',
   slides: [
     { chapter: 'Pick your times', queen: "Choose a schedule you can keep on your hardest week, not your best one.", kind: 'learn', title: 'Same time, every week', nova: 'Consistency is a superpower. Let\'s set your show times.',
       text: 'TV shows have time slots for a reason: people build their week around them. When buyers know "Tuesday 7, she\'s on," they stop needing a reminder. That habit is worth more than any single post.' },
@@ -57,6 +57,7 @@ const lesson: Lesson = {
         { title: 'Tap Schedule and check Coming up', detail: 'Your lives appear on the calendar and in the Coming up list. Do the same again for your second weekly show.' },
       ],
       queen: "Schedule the whole season at once. When it's already on the calendar, you're far less likely to skip it on a tired night." },
+    { kind: 'learn', title: 'Go live from the show', text: 'Open any planned show and the Go live card sits at the top. Booked on the shared Page? Go live opens On Air with your Go Live key. Not booked yet? Book my time and go live opens booking with the show already picked.' },
     { kind: 'learn', title: 'Repeat every week', text: 'For your regular show, set Repeat every week to 4, 8, 13 (3 months), 26 (6 months), 52 (a year) or 104 weeks. Each one is its own live, so you can still change a theme or cancel one week without touching the rest.' },
     { kind: 'quiz', q: 'You go live every Tuesday. Fastest way to add the next 3 months?', options: ['Set Repeat every week to 13 weeks', 'Add each one by hand'], answer: 0, why: 'Repeat every week fills the calendar for you, and each live can still be changed on its own.' },
     { kind: 'learn', title: 'How long should a live be?', text: 'Longer isn\'t always better. Viewers drop off as the night goes on, and so does your energy.',

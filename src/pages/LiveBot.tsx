@@ -9,7 +9,8 @@ import { money } from '../lib/data'
 import { downloadFile, toCsv } from '../lib/csv'
 import { feedbackOk, tap } from '../lib/feedback'
 import { loadLive, liveWhen, type Live } from '../lib/lives'
-import { getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from '../lib/fbcomments'
+import { findPageLive, getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from '../lib/fbcomments'
+import { fmtTime, loadSlot, SLOT_FIELDS, type Slot } from '../lib/stage'
 import { localDay, localTimeTag } from '../lib/dates'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
@@ -252,34 +253,84 @@ export default function LiveBot() {
     return run.then(() => stats)
   }, [rules, known, products, shop, id, registerShopper, inv, kit, pass])
 
-  // The booked slot this live ran in. Opening the bot from the live's page (not On Air) still finds it,
-  // so the replay's comments can be read after the live is over.
-  const [foundSlot, setFoundSlot] = useState<string | null>(null)
+  // The bot is linked to the Page by itself: it finds the booked Shared Page slot this live runs in (the one
+  // from On Air, or the newest slot linked to this live) and keeps checking whether that slot is on air.
+  // Opening the bot after the live still finds the slot, so the replay's comments can be read.
+  const [slot, setSlot] = useState<Slot | null>(null)
   useEffect(() => {
-    if (params.get('slot') || !id) return
-    supabase.from('live_slots').select('id').eq('live_id', id).not('fb_live_video_id', 'is', null).order('starts_at', { ascending: false }).limit(1)
-      .then(({ data }) => setFoundSlot((data as any)?.[0]?.id ?? null), () => {})
+    if (!id) return
+    let alive = true
+    const wanted = params.get('slot')
+    async function find() {
+      let s: Slot | null = null
+      if (wanted) s = await loadSlot(wanted).catch(() => null)
+      else {
+        const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', id!).neq('status', 'cancelled').order('starts_at', { ascending: false }).limit(1)
+        s = ((data as any)?.[0] as Slot) ?? null
+      }
+      if (alive) setSlot(s)
+    }
+    find()
+    const t = setInterval(find, 10000)
+    return () => { alive = false; clearInterval(t) }
   }, [id, params])
-  const slotId = params.get('slot') ?? foundSlot
-  useEffect(() => { foundSlotRef.current = foundSlot }, [foundSlot])
+  const slotId = slot?.id ?? null
+  useEffect(() => { foundSlotRef.current = slotId }, [slotId])
   const [replayEnded, setReplayEnded] = useState(false)
 
+  // A host can also be live on the Page without a booked slot: then the bot finds the Page's current live.
+  const [pageLive, setPageLive] = useState<{ videoId: string; title: string; token: string } | null>(null)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t) }, [])
+  const slotOnAir = !!slot && slot.status === 'live' && !!slot.fb_live_video_id && Date.parse(slot.ends_at) > now
+  const slotPreview = !!slot && slot.status === 'ready'
+  useEffect(() => {
+    if (slotOnAir || mode !== 'idle') return
+    let alive = true
+    const look = () => findPageLive().then(l => { if (alive) setPageLive(l) })
+    look()
+    const t = setInterval(look, 20000)
+    return () => { alive = false; clearInterval(t) }
+  }, [slotOnAir, mode])
+  const onAir = slotOnAir || !!pageLive
+
+  /** Activate bot: only while you're live on the Page. Practice and preview work any time. */
   async function startFacebook() {
     setConnectErr('')
-    if (slotId && !manualToken.trim()) {
+    // Testing with a Page token from Facebook's developer tools: any live video, by its link.
+    if (manualToken.trim()) {
+      const vid = parseVideoId(videoInput)
+      if (!vid) { setConnectErr('Paste the link to the live video (or its number) from Facebook.'); return }
+      stopRef.current?.()
+      setMode('facebook')
+      stopRef.current = listenToComments(vid, manualToken.trim(), cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
+      return
+    }
+    if (slotId && (slotOnAir || liveOver)) {
       // A booked slot on the shared Page: the app's server reads the comments for us.
       stopRef.current?.()
       setMode('facebook')
       stopRef.current = listenToSlot(slotId, (cs, vid) => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }), setReplayEnded)
       return
     }
-    const vid = parseVideoId(videoInput)
-    if (!vid) { setConnectErr('Paste the link to the live video (or its number) from Facebook.'); return }
-    const token = manualToken.trim() || await getPageToken()
-    if (!token) { setConnectErr('Facebook isn’t connected to the app yet. You can still try the bot with a practice live below.'); return }
-    stopRef.current?.()
-    setMode('facebook')
-    stopRef.current = listenToComments(vid, token, cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
+    if (pageLive) {
+      const vid = pageLive.videoId
+      stopRef.current?.()
+      setMode('facebook')
+      stopRef.current = listenToComments(vid, pageLive.token, cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
+      return
+    }
+    if (liveOver && parseVideoId(videoInput)) {
+      // After the show, without a booked slot: a host can still watch the replay by its link.
+      const vid = parseVideoId(videoInput)!
+      const token = await getPageToken()
+      if (!token) { setConnectErr('Facebook isn’t connected to the app yet, so the bot can’t read the replay.'); return }
+      stopRef.current?.()
+      setMode('facebook')
+      stopRef.current = listenToComments(vid, token, cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
+      return
+    }
+    setConnectErr('Go live first. The bot turns on once your live is on the Page.')
   }
 
   // ---- Replay shopping: buyers keep claiming in the comments after the live ends ------------------------------
@@ -488,6 +539,14 @@ export default function LiveBot() {
   const practiceCount = claims.filter(c => c.source === 'practice' && !c.order_id).length
   const shown = filter === 'claims' ? feed.filter(f => f.parsed.kind !== 'none') : feed
 
+  const claimedByNum = new Map<string, number>()
+  for (const a of winners) claimedByNum.set(a.claim.live_number, (claimedByNum.get(a.claim.live_number) ?? 0) + a.won)
+  const airText = slotOnAir ? `You’re live on the Page · ends ${fmtTime(slot!.ends_at)}`
+    : pageLive ? `Live on the Page now: ${pageLive.title}`
+    : slotPreview ? `Private preview. You go public at ${fmtTime(slot!.starts_at)}`
+    : slot && Date.parse(slot.starts_at) > now ? `Booked for ${fmtTime(slot.starts_at)}. Not live yet`
+    : 'Not live yet'
+
   return (
     <div className="stack wide-gap">
       <Link to={`/lives/${live.id}`} className="back-link">‹ {live.title}</Link>
@@ -498,19 +557,47 @@ export default function LiveBot() {
           <span className={`bot-status ${mode}`}><span className="bot-dot" />{statusText}</span>
         </div>
         <div className="row-gap">
+          {slot && !liveOver && <Link className="btn ghost" to={`/on-air/${slot.id}`}>On Air</Link>}
           <button className="btn ghost" onClick={() => setRulesOpen(true)}>Bot settings</button>
-          {mode !== 'idle' && <button className="btn ghost" onClick={stop}>Stop</button>}
         </div>
       </div>
 
-      <div className="stat-row">
-        <div className="stat"><span>Comments read</span><b>{feed.length}</b></div>
-        <div className="stat"><span>Items claimed</span><b>{winners.reduce((s, a) => s + a.won, 0)}</b></div>
-        <div className="stat"><span>Buyers</span><b>{new Set(winners.map(a => buyerKey(a.claim))).size}</b></div>
-        <div className="stat"><span>Sales so far</span><b className="gold">{money(salesTotal)}</b></div>
-      </div>
+      {!liveOver && (
+        <div className={`card bot-go ${onAir ? 'on-air' : ''}`}>
+          <div className="row-between">
+            <span className={`bot-air ${onAir ? '' : 'off'}`}><span className="bot-dot" />{airText}</span>
+            {mode !== 'idle' && <button className="btn ghost small" onClick={stop}>{mode === 'practice' ? 'Stop practice' : 'Turn bot off'}</button>}
+          </div>
+          {mode === 'idle' && <>
+            <button className="btn primary activate" disabled={!onAir && !manualToken.trim()} onClick={startFacebook}>Activate bot</button>
+            <span className="muted small">
+              {onAir
+                ? <>The bot reads every comment on your live. When someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that piece. Everyone after waits in line, and <b>Pass 7384</b> hands it to the next person. Only you and your team see who claimed.</>
+                : slot
+                  ? <>The bot is linked to your booked slot and turns on once you’re live. {slotPreview ? 'Your preview is private, so there are no comments to read yet.' : <>Get your Go Live key on <Link to={`/on-air/${slot.id}`}>On Air</Link>.</>}</>
+                  : <>The bot works while you’re live on the Page. <Link to={`/shared-page?book=${live.id}`}>Book your time on the Page</Link> to get your Go Live key.</>}
+            </span>
+            <div className="row-gap">
+              <button className="btn outline-gold" onClick={startPractice}>Practice with pretend buyers</button>
+              <span className="muted small self-start">Works any time, live or not. Practice claims are marked so you can clear them.</span>
+            </div>
+            <details className="muted small">
+              <summary>Testing with a Page token from Facebook’s developer tools</summary>
+              <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />
+              <input type="password" autoComplete="off" placeholder="Page access token (kept only until you close this page)" value={manualToken} onChange={e => setManualToken(e.target.value)} />
+            </details>
+          </>}
+          {connectErr && <p className="danger-text">{connectErr}</p>}
+          <div className="bot-stats">
+            <div className="stat"><span>Comments read</span><b>{feed.length}</b></div>
+            <div className="stat"><span>Items claimed</span><b>{winners.reduce((s, a) => s + a.won, 0)}</b></div>
+            <div className="stat"><span>Buyers</span><b>{new Set(winners.map(a => buyerKey(a.claim))).size}</b></div>
+            <div className="stat"><span>Sales so far</span><b className="gold">{money(salesTotal)}</b></div>
+          </div>
+        </div>
+      )}
 
-      {!liveOver && <StreamBanner liveId={live.id} />}
+      {!liveOver && <StreamBanner liveId={live.id} claimed={claimedByNum} />}
 
       {regs.length > 0 && (
         <div className="card stack">
@@ -536,6 +623,7 @@ export default function LiveBot() {
           <div className="row-gap">
             <button className="btn gold" disabled={catching} onClick={checkReplay}>{catching ? 'Reading the replay…' : 'Check replay comments'}</button>
             {mode === 'idle' && <button className="btn outline-gold" onClick={startFacebook}>Keep watching the replay</button>}
+            {mode !== 'idle' && <button className="btn ghost" onClick={stop}>Stop watching</button>}
           </div>
           {caught && (
             <div className="replay-result" role="status">
@@ -547,28 +635,6 @@ export default function LiveBot() {
             </div>
           )}
           {connectErr && <p className="danger-text">{connectErr}</p>}
-        </div>
-      )}
-
-      {mode === 'idle' && !liveOver && (
-        <div className="card stack bot-connect">
-          <b className="big-text">Start the bot</b>
-          <span className="muted">Go live on the Page first, then paste the live’s link here. The bot reads every comment, and when someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that item. If more people want it than you have, they wait in line in the order they commented. When someone writes <b>Pass 7384</b>, the next person in line gets it, even after the show. Only you and your team see who claimed: the bot never answers on the live.</span>
-          <div className="row-gap">
-            {slotId
-              ? <span className="grow muted">Connected to your booked slot on the Page.</span>
-              : <input className="grow" placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />}
-            <button className="btn gold" onClick={startFacebook}>Start listening</button>
-          </div>
-          {connectErr && <p className="danger-text">{connectErr}</p>}
-          <details className="muted small">
-            <summary>Testing with a Page token from Facebook’s developer tools</summary>
-            <input type="password" autoComplete="off" placeholder="Page access token (kept only until you close this page)" value={manualToken} onChange={e => setManualToken(e.target.value)} />
-          </details>
-          <div className="row-gap">
-            <button className="btn outline-gold" onClick={startPractice}>Try a practice live</button>
-            <span className="muted small self-start">Pretend buyers comment on tonight’s items so you can see how it works.</span>
-          </div>
         </div>
       )}
 
@@ -638,8 +704,8 @@ export default function LiveBot() {
             })}
           </div>}
 
-          <div className="card stack">
-            <b>Add a claim by hand</b>
+          <details className="card stack bot-more">
+            <summary>Add a claim by hand</summary>
             <span className="muted small">For a sale the bot missed, or someone who bought another way.</span>
             <div className="row-gap">
               <input className="grow" placeholder="Buyer’s Facebook name" value={manual.name} onChange={e => setManual({ ...manual, name: e.target.value })} />
@@ -647,7 +713,7 @@ export default function LiveBot() {
               <input style={{ width: 70 }} inputMode="numeric" placeholder="Qty" value={manual.qty} onChange={e => setManual({ ...manual, qty: e.target.value })} />
               <button className="btn ghost" onClick={addManual}>Add</button>
             </div>
-          </div>
+          </details>
         </section>
 
         <aside className="stack">
