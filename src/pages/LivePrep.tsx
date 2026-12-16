@@ -102,6 +102,14 @@ function PickItems() {
   useEffect(() => {
     loadStock().then(async list => {
       setRows(list)
+      // Damaged, missing or sold since it went in the cart: only what's still on the shelf can go to a live.
+      const byId = new Map(list.map(r => [r.id, r.inStock]))
+      let dropped = 0
+      for (const l of cart.lines) {
+        const left = byId.get(l.variantId) ?? 0
+        if (l.qty > left) { dropped += l.qty - left; cart.set(l.variantId, { qty: left, inStock: left }) }
+      }
+      if (dropped) toast(`Took ${dropped} piece${dropped === 1 ? '' : 's'} out of your cart: damaged, missing or sold since you added ${dropped === 1 ? 'it' : 'them'}`, { kind: 'ok' })
       setUrls(await photoUrls([...new Set(list.map(r => r.item.photo).filter(Boolean) as string[])]))
     }).catch(e => { setErr(e.message); setRows([]) })
     const now = new Date(); now.setHours(0, 0, 0, 0)

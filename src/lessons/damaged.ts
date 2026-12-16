@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Broken pieces happen in every shop. What matters is that you take them out of stock fast and learn why they broke. That's how you protect your buyers and your profit.",
     signoff: "Damage it out, note the reason, and fix the cause. Then ask your supplier for credit. Every piece you save is profit you keep.",
   },
-  covers: ['src/pages/Damaged.tsx', 'src/components/DamageSheet.tsx', 'src/components/DamageQtySheet.tsx', 'src/pages/Inventory.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Damaged.tsx', 'src/lib/lives.ts', 'src/components/DamageSheet.tsx', 'src/components/DamageQtySheet.tsx', 'src/pages/Inventory.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-16',
   slides: [
     { chapter: 'Why it matters', kind: 'learn', title: 'The piece you can\'t ship', nova: 'Nobody likes this part, but it saves you from a bad night.',
       text: 'If a broken piece stays "in stock," it shows up in Get ready for live, someone claims it, and you find out at the packing table. Now you\'re messaging a buyer to cancel, and she\'s disappointed. Damaging it out the moment you spot it prevents all of that.' },
@@ -128,7 +128,7 @@ const lesson: Lesson = {
     ], tip: 'Send it within a few days of delivery. Most suppliers have a short window for damage claims.' },
     { kind: 'recap', title: 'Key takeaways', points: [
       'A tiny flaw but still pretty? Make it a freebie (#100) instead of damaging it out.',
-      'Damage a piece out the moment you find a problem, so nobody can claim it.',
+      'Damage a piece out the moment you find a problem, so nobody can claim it. It also comes off your cart and any upcoming live it was planned for.',
       'Do one, several, or many items at once with a quantity for each.',
       'Always pick a reason. Reasons show you where money is leaking.',
       'Check your shrink rate monthly; many small sellers aim for about 2% or less.',

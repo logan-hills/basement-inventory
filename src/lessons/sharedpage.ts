@@ -16,7 +16,7 @@ const lesson: Lesson = {
     signoff: "Read the guidelines every time, start on time, end on time, and thank the next seller on your way out. That's how we keep the Page strong for everyone.",
   },
   covers: ['src/components/GuidelinesGate.tsx', 'src/lib/guidelines.ts', 'src/pages/SharedPage.tsx', 'src/pages/OnAir.tsx', 'src/components/StreamSetup.tsx', 'src/components/OnAirBar.tsx', 'src/pages/LiveDetail.tsx', 'src/components/GoLiveNow.tsx', 'src/components/LiveForm.tsx', 'src/lib/stage.ts', 'src/components/LiveControl.tsx', 'src/pages/Overlay.tsx', 'src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'],
-  updated: '2026-12-15',
+  updated: '2026-12-16',
   slides: [
     { chapter: 'Book your slot', kind: 'learn', title: 'One calendar, one seller at a time', text: 'Everyone shares one live calendar for the Facebook Page. A booked live is 30 minutes, 1 hour or 1.5 hours, and starts on the hour or the half hour, like 7:00 or 7:30. Once a time is taken, nobody else can book over it. That is the only hard rule: if nobody is on and at least 30 minutes are open, tap Go live now for a mini show on the spot. Scheduling a live on your own calendar books it here too, repeats included.', points: ['Your name shows next to the slots you book', 'Tap any name to see that seller\'s profile', 'Cancel early if plans change, so someone else can use the time'],
       visual: { type: 'flow', caption: 'Your night on the shared Page, from booking to goodbye.', steps: [
