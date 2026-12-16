@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import StreamSetup from '../components/StreamSetup'
+import GoLiveStudio, { useStudio } from '../components/GoLiveStudio'
+import { endLive, studioReady } from '../lib/studio'
 import LiveControl from '../components/LiveControl'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -26,6 +28,10 @@ export default function OnAir() {
   const warned = useRef(false)
   const lastMin = useRef(false)
   const poked = useRef<Set<string>>(new Set())
+  const studio = useStudio()
+  // Is going live from inside the app switched on? (If not, the streaming-app way shows instead.)
+  const [inApp, setInApp] = useState<boolean | null>(null)
+  useEffect(() => { if (id) studioReady(id).then(r => setInApp(r.ready)) }, [id])
 
   // Clock.
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
@@ -76,6 +82,12 @@ export default function OnAir() {
     if (left <= 60000 && !lastMin.current) { lastMin.current = true; chime(3) }
   }, [onAir, left, warnMs])
 
+  // The live is over: turn the camera off and stop sending.
+  const isOver = !!slot && (now >= end || ['ended', 'missed', 'cancelled'].includes(slot.status))
+  useEffect(() => {
+    if (isOver && studio.slotId === id && studio.step !== 'off') endLive()
+  }, [isOver, studio.slotId, studio.step, id])
+
   /** Activate bot: opens the comment bot for this slot. A slot booked without one of your lives gets one first. */
   async function openBot() {
     if (!slot || !shop) return
@@ -109,9 +121,9 @@ export default function OnAir() {
   let phase: string, big: string, sub: string
   if (slot.status === 'cancelled') { phase = 'off'; big = 'Cancelled'; sub = 'This slot was cancelled.' }
   else if (after) { phase = 'off'; big = 'Time is up'; sub = slot.went_live_at ? `Your live ended at ${fmtTime(slot.ends_at)}. Great show!` : slot.status === 'missed' && slot.last_error ? slot.last_error : 'This slot is over.' }
-  else if (before) { phase = keyOpen ? 'ready' : 'wait'; big = fmtCountdown(start - now); sub = keyOpen ? `Your Go Live key is ready. Start streaming now for a private test. Nobody sees you until ${fmtTime(start)} exactly.` : `until your live. Your Go Live key unlocks at exactly ${fmtTime(start - prepMs)}.` }
+  else if (before) { phase = keyOpen ? 'ready' : 'wait'; big = fmtCountdown(start - now); sub = keyOpen ? `Go live is open. Start now for a private test. Nobody sees you until ${fmtTime(start)} exactly.` : `until your live. Your Go Live key unlocks at exactly ${fmtTime(start - prepMs)}.` }
   else if (slot.status === 'live' && slot.went_live_at) { phase = wrap ? 'wrap' : 'live'; big = fmtCountdown(left); sub = wrap ? 'Wrap it up! Last call, thank your buyers, and say goodbye.' : `left. Hard stop at ${fmtTime(end)}.` }
-  else { phase = 'waiting'; big = fmtCountdown(left); sub = `It's your time! Paste your key into your streaming app and start. You go live the moment your video arrives. Not streaming by ${fmtTime(start + (stage?.late_cancel_min ?? 10) * 60000)} = live canceled.` }
+  else { phase = 'waiting'; big = fmtCountdown(left); sub = `It's your time! ${inApp === false ? 'Paste your key into your streaming app and start.' : 'Tap Go live on Facebook below.'} You go live the moment your video arrives. Not streaming by ${fmtTime(start + (stage?.late_cancel_min ?? 10) * 60000)} = live canceled.` }
 
   return (
     <div className={`stack wide-gap onair phase-${phase}`}>
@@ -136,13 +148,23 @@ export default function OnAir() {
         {next && !after && <p className="muted small">Up next: {next.seller_name} at {fmtTime(next.starts_at)}</p>}
       </div>
 
-      {!after && slot.status !== 'cancelled' && keyOpen && (
+      {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && inApp !== false && (
+        <div className="card stack onair-go">
+          <h2>{keyOpen ? 'Go live now' : 'Get ready to go live'}</h2>
+          <GoLiveStudio slotId={slot.id} open={keyOpen && !!key} publicAt={slot.starts_at} endsAt={slot.ends_at} streaming={slot.status === 'live' && !!slot.went_live_at} />
+          <details className="other-app">
+            <summary>Use a different streaming app instead (Prism, OBS)</summary>
+            <StreamSetup url={keyOpen ? key : null} />
+          </details>
+        </div>
+      )}
+      {!after && slot.status !== 'cancelled' && (inApp === false || slot.user_id !== session?.user.id) && keyOpen && (
         <div className="card stack onair-go">
           <h2>Go live now</h2>
           <StreamSetup url={key} />
         </div>
       )}
-      {!after && slot.status !== 'cancelled' && !keyOpen && (
+      {!after && slot.status !== 'cancelled' && (inApp === false || slot.user_id !== session?.user.id) && !keyOpen && (
         <div className="card stack">
           <h2>Get your streaming app ready</h2>
           <p className="muted">Your Go Live key unlocks 5 minutes before your start time, only on the night you booked, for a private test. You go public at your exact start time. Set up your app now so you just paste and go.</p>

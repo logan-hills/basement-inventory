@@ -90,7 +90,7 @@ const lesson: Lesson = {
     { chapter: 'During the live', kind: 'howto', title: 'Activate the bot on a real live', text: 'The bot is linked to the Page for you, so there is nothing to paste. It only works while you are live. Do these in order, before your first Live Number.',
       steps: [
         { title: 'Go live from your show', detail: 'Calendar, tonight\'s live, then Go live. No slot yet? Tap Book my time and go live.' },
-        { title: 'Start streaming', detail: 'Paste your key into your streaming app. The bot screen turns red once your video arrives.' },
+        { title: 'Start streaming', detail: 'On On Air, tap Go live on Facebook (or start your streaming app). The bot screen turns red once your video arrives.' },
         { title: 'Tap Activate bot', detail: 'On On Air or the Comment bot screen. It stays grey until you are live.' },
         { title: 'Teach claiming, then sell', detail: 'Say your 20-second claiming script, then pick your first piece in Tonight\'s pieces and tap Sell this item.' },
       ],

@@ -30,6 +30,17 @@ type Slot = {
   stage: { name: string; fb_page_id: string | null; prep_min: number; late_cancel_min: number } | null
 }
 
+// Seller went live from inside NovaScan (live-studio): stop sending video when the slot ends.
+async function stopStudio(slotId: string) {
+  const url = Deno.env.get('LIVEKIT_URL'), key = Deno.env.get('LIVEKIT_API_KEY'), secret = Deno.env.get('LIVEKIT_API_SECRET')
+  if (!url || !key || !secret) return
+  try {
+    const { EgressClient } = await import('npm:livekit-server-sdk@2')
+    const eg = new EgressClient(url.replace(/^wss:/, 'https:'), key, secret)
+    for (const e of await eg.listEgress({ roomName: `slot-${slotId}`, active: true })) await eg.stopEgress(e.egressId).catch(() => null)
+  } catch { /* best effort */ }
+}
+
 async function graph(path: string, params: Record<string, string>, method = 'POST') {
   const res = await fetch(`${GRAPH}/${path}`, { method, body: new URLSearchParams(params) })
   const json = await res.json().catch(() => ({}))
@@ -83,6 +94,7 @@ Deno.serve(async req => {
       }
       await set(s.id, { status: s.went_live_at ? 'ended' : 'missed', ended_at: new Date().toISOString(), last_error: null })
       await db.from('live_slot_keys').delete().eq('slot_id', s.id)
+      await stopStudio(s.id)
       log.push(`stopped ${s.id}`)
     } catch (e) {
       await set(s.id, { status: from, last_error: `Could not end the live: ${(e as Error).message}` })
@@ -95,7 +107,7 @@ Deno.serve(async req => {
 
     if (s.status === 'cancelled') {
       if (s.fb_live_video_id && token) await graph(`${s.fb_live_video_id}?access_token=${encodeURIComponent(token)}`, {}, 'DELETE').catch(() => null)
-      if (s.fb_live_video_id) await set(s.id, { fb_live_video_id: null })
+      if (s.fb_live_video_id) { await set(s.id, { fb_live_video_id: null }); await stopStudio(s.id) }
       await db.from('live_slot_keys').delete().eq('slot_id', s.id)
       continue
     }
@@ -118,6 +130,7 @@ Deno.serve(async req => {
       if (s.fb_live_video_id && token) await graph(`${s.fb_live_video_id}?access_token=${encodeURIComponent(token)}`, {}, 'DELETE').catch(() => null)
       await set(s.id, { ended_at: new Date().toISOString(), last_error: `Live canceled: not streaming ${s.stage?.late_cancel_min ?? 10} minutes after the start time.` })
       await db.from('live_slot_keys').delete().eq('slot_id', s.id)
+      await stopStudio(s.id)
       log.push(`late ${s.id}`)
       continue
     }

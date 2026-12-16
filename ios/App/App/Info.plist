@@ -5,7 +5,9 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera scans item, bin and box barcodes and takes item photos.</string>
+	<string>The camera scans item, bin and box barcodes, takes item photos, and shows you on your Facebook Live when you tap Go live.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The microphone lets your buyers hear you when you go live on Facebook from NovaScan.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick item photos from your library.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
