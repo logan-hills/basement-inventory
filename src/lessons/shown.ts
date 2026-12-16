@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Here's a habit that changes everything: you don't need the whole shelf on your table to sell it. Show one beautiful piece, keep the rest put away, and your basement stays calm before, during and after the live.",
     signoff: "One sample per number, a shown box that empties every night, and every leftover scanned back home. Do that and you'll never dig through a mountain of product again. Organized is how we grow.",
   },
-  covers: ['src/pages/ShownPieces.tsx', 'src/lib/shown.ts', 'src/lib/ready.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-15',
+  covers: ['src/pages/ShownPieces.tsx', 'src/lib/shown.ts', 'src/lib/ready.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-16',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Why only one', kind: 'learn', title: 'You sell the number, not the pile', nova: 'One on camera, the rest on the shelf. That\'s the whole secret.',

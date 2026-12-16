@@ -33,7 +33,34 @@ export async function loadLive(id: string) {
   const { data: items } = await supabase.from('live_items')
     .select('id,live_id,variant_id,qty,sale_price,sort, variant:variants(id,label,live_number,price,cost,weight_lb,upc, item:items(*), units(status, location:locations(code)))')
     .eq('live_id', id).order('sort').order('created_at')
-  return { live: data as Live, items: (items ?? []) as any as LiveItem[] }
+  const live = data as Live
+  const { items: kept, trimmed } = await trimRemoved(live, (items ?? []) as any as LiveItem[])
+  return { live, items: kept, trimmed }
+}
+
+/**
+ * Damaged, lost or missing pieces never go on a live. Before a planned live starts, any piece on its list that
+ * has since been taken out of stock (Damaged, Missing…) comes off the list, so the seller can't show it and the bot
+ * can't sell it. Only lists that count more pieces than are left on the shelf AND have removed pieces are touched,
+ * so Bot Only shops (no tags in the app) and lives already under way are left alone.
+ */
+async function trimRemoved(live: Live, items: LiveItem[]): Promise<{ items: LiveItem[]; trimmed: { live: string; name: string; removed: number }[] }> {
+  if (live.status !== 'planned' || Date.parse(live.starts_at) <= Date.now()) return { items, trimmed: [] }
+  const trimmed: { live: string; name: string; removed: number }[] = []
+  const out: LiveItem[] = []
+  for (const li of items) {
+    const units = li.variant?.units ?? []
+    const left = units.filter(u => u.status === 'in_stock').length
+    const removed = units.some(u => u.status === 'removed')
+    if (!removed || li.qty <= left) { out.push(li); continue }
+    const r = left > 0
+      ? await supabase.from('live_items').update({ qty: left }).eq('id', li.id)
+      : await supabase.from('live_items').delete().eq('id', li.id)
+    if (r.error) { out.push(li); continue }
+    trimmed.push({ live: li.variant.live_number, name: li.variant.item?.name ?? 'Item', removed: li.qty - left })
+    if (left > 0) out.push({ ...li, qty: left })
+  }
+  return { items: out, trimmed }
 }
 
 /** What the live brings in if everything on its list sells. */

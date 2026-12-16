@@ -32,6 +32,7 @@ export default function LiveDetail() {
   const load = useCallback(async () => {
     const r = await loadLive(id!).catch(() => null)
     setLive(r?.live ?? null); setItems(r?.items ?? [])
+    if (r?.trimmed.length) toast(`Took ${r.trimmed.reduce((n, t) => n + t.removed, 0)} damaged or missing piece${r.trimmed.reduce((n, t) => n + t.removed, 0) === 1 ? '' : 's'} off this live: ${r.trimmed.map(t => `#${showLive(t.live)}`).join(', ')}`, { kind: 'ok' })
   }, [id])
   useEffect(() => { load() }, [load])
   useEffect(() => {
