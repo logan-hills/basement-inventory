@@ -43,7 +43,8 @@ async function stopStudio(slotId: string) {
 }
 
 async function graph(path: string, params: Record<string, string>, method = 'POST') {
-  const res = await fetch(`${GRAPH}/${path}`, { method, body: new URLSearchParams(params) })
+  // GET and HEAD can't carry a body: fetch throws, which silently broke every status check (went_live_at never set).
+  const res = await fetch(`${GRAPH}/${path}`, method === 'GET' || method === 'HEAD' ? { method } : { method, body: new URLSearchParams(params) })
   const json = await res.json().catch(() => ({}))
   if (!res.ok || json.error) throw new Error(json.error?.error_user_msg || json.error?.message || `Facebook error ${res.status}`)
   return json
