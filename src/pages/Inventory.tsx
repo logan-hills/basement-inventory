@@ -16,6 +16,7 @@ import BulkEditSheet from '../components/BulkEditSheet'
 import MoreActions from '../components/ActionSheet'
 import Icon from '../components/Icon'
 import StockQuickView from '../components/StockQuickView'
+import MoveToBinSheet from '../components/MoveToBinSheet'
 import CameraScanner from '../components/CameraScanner'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { localDay } from '../lib/dates'
@@ -93,6 +94,10 @@ export default function Inventory() {
   const [quickId, setQuickId] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const [openOne, setOpenOne] = useState(false)
+  const [moving, setMoving] = useState<StockRow[] | null>(null)
+  // Coming from a bin's page ("Fill this bin from Stock"): the bin is ready and waiting in Move to bin.
+  const fillBin = new URLSearchParams(location.search).get('fill')
+  const fillCode = new URLSearchParams(location.search).get('code')
 
   useEffect(() => save('invStock', stockView), [stockView])
   useEffect(() => save('invSort', sort), [sort])
@@ -255,6 +260,13 @@ export default function Inventory() {
         </div>
       )}
 
+      {fillBin && (
+        <div className="card fill-bin-note">
+          <span><Icon name="box" size={20} /> <b>Filling {fillCode ?? 'your bin'}.</b> Tick the pieces that go in it (use <b>Select all</b> or a filter like <i>Not in a bin</i>), then tap <b>Move to bin</b>.</span>
+          <Link className="link-btn" to="/inventory">Stop</Link>
+        </div>
+      )}
+
       {!anyFilter && (tidy.bin > 0 || tidy.price > 0) && (
         <div className="tidy-line">
           <span className="tidy-label"><Icon name="sparkle" size={18} />Tidy up</span>
@@ -348,7 +360,8 @@ export default function Inventory() {
         <div className="action-bar floating inv-actions">
           <span><b className="gold">{sel.size}</b> selected{sel.size < shown.length && !allShownOn ? <> · <button className="link-btn" onClick={() => selectShown(true)}>Select all {shown.length}</button></> : null}</span>
           <div className="row-gap">
-            <Link className="btn gold" to={`/labels?variants=${ids}`}><Icon name="print" size={18} />Print tags</Link>
+            <button className={`btn ${fillBin ? 'gold' : 'outline-gold'}`} onClick={() => setMoving(picked)}><Icon name="box" size={18} />Move to bin</button>
+            <Link className={`btn ${fillBin ? 'outline-gold' : 'gold'}`} to={`/labels?variants=${ids}`}><Icon name="print" size={18} />Print tags</Link>
             <button className="btn outline-gold" onClick={() => setEdit(picked)}>Edit</button>
             <MoreActions title={`${sel.size} selected`} items={[
               { label: 'Print yellow sale tags', hint: 'Tags that show the sale price', icon: 'tag', tone: 'sale', to: `/labels?variants=${ids}&style=sale` },
@@ -437,6 +450,8 @@ export default function Inventory() {
         </div>
       </Sheet>
       <DamageQtySheet lines={damage} onClose={() => setDamage(null)} onChanged={doneWithSelection} />
+      <MoveToBinSheet rows={moving} presetBin={fillBin} onClose={() => setMoving(null)}
+        onDone={() => { setMoving(null); doneWithSelection() }} />
       <BulkEditSheet rows={edit} onClose={() => setEdit(null)} onChanged={doneWithSelection} />
       <StockQuickView row={quick} photo={quick?.item.photo ? urls[quick.item.photo] : undefined} onClose={() => setQuickId(null)} onChanged={load}
         onDamage={r => { setQuickId(null); setDamage([{ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }]) }} />

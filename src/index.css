@@ -4240,6 +4240,12 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .pc-actions { display: grid; gap: 10px; }
 @media (min-width: 700px) { .pc-actions { grid-template-columns: 1fr 1fr; } }
 
+/* Move to a bin (bulk put-away from Stock) */
+.move-bin-list { max-height: 300px; }
+.move-bin-list .bin-tile { min-height: 60px; }
+.fill-bin-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-color: var(--gold); background: linear-gradient(160deg, rgba(255, 211, 110, .12), var(--surface)); }
+.fill-bin-note svg { vertical-align: -4px; color: var(--gold); }
+
 /* Adding a new variation to an item already in stock (item page). */
 .add-variation-card { border-style: dashed; border-color: var(--border-strong); }
 .variant-card.just-added { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 211, 110, .18); scroll-margin-top: 90px; }
