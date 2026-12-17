@@ -169,7 +169,7 @@ export function listenToSlot(
       onStatus('error', e?.message ?? String(e))
     }
     // During the live: every 3 seconds. After it ends, replay shoppers comment slowly, so every 30 seconds.
-    if (!stopped) timer = setTimeout(tick, failures ? Math.min(30000, 3000 * 2 ** failures) : ended ? 30000 : 3000)
+    if (!stopped) timer = setTimeout(tick, failures ? Math.min(30000, 3000 * 2 ** failures) : ended ? 30000 : 2000)
   }
   tick()
   return () => { stopped = true; if (timer) clearTimeout(timer) }
