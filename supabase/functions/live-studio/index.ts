@@ -107,7 +107,11 @@ Deno.serve(async req => {
     const active = async () => (await egress.listEgress({ roomName: room, active: true }).catch(() => [])) ?? []
     const over = Date.parse(slot.ends_at) <= Date.now() || ['ended', 'missed', 'cancelled', 'ending'].includes(slot.status)
 
-    if (action === 'status') return reply({ ready: true, sending: (await active()).length > 0 })
+    if (action === 'status') {
+      // null = couldn't ask LiveKit right now (never report "stopped" on a hiccup).
+      try { return reply({ ready: true, sending: ((await egress.listEgress({ roomName: room, active: true })) ?? []).length > 0 }) }
+      catch { return reply({ ready: true, sending: null }) }
+    }
 
     if (action === 'stop') {
       for (const e of await active()) await egress.stopEgress(e.egressId).catch(() => null)
