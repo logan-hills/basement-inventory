@@ -162,9 +162,7 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
           </label>
           <div className="stack tight-gap"><span className="muted small">Go Live key</span><b>{stage.prep_min ? `${stage.prep_min} min before the start (hidden test)` : 'At the exact start time'}</b></div>
         </div>
-        <label>Late rule
-          <select value={late} onChange={e => setLate(e.target.value)}>{[5, 10, 15, 20, 30].map(n => <option key={n} value={n}>Cancel the live if not streaming {n} minutes after the start</option>)}</select>
-        </label>
+        <p className="muted small">Sellers can go live any time during their booked time, even if they start late. Their slot ends at its stop time.</p>
         <label>Seller guidelines (shown every time the calendar opens)
           <textarea rows={4} value={rules} onChange={e => setRules(e.target.value)} placeholder="Leave empty to use the Dynamic Dazzle Bargain Basement Vendor Live Selling Guidelines" />
         </label>

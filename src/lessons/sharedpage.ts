@@ -28,7 +28,7 @@ const lesson: Lesson = {
         { label: 'Wrap', note: '5-minute warning, hard stop' },
       ] },
       example: 'Bee Boutique has Thursday 5:30 to 7 PM. You book Thursday 7:00 to 8:30 PM. Her live ends on its own at 7:00, and yours goes public at 7:00 sharp, so buyers who stayed on the Page roll right into your show.' },
-    { queen: "Those guidelines protect every seller on the Page, including you. Take them seriously, every visit.", kind: 'learn', title: 'The house rules, every time', text: 'Each time you open the live calendar, the Vendor Live Selling Guidelines pop up. Read to the end and tap I have read and agree. The app saves the date and time you agreed.', points: ['Log in 5 to 10 minutes early', 'More than 10 minutes late means the live is canceled automatically', 'No music, TV or designer names on your live'], tip: 'Breaking the guidelines can get your account revoked with no refund, so give them a real read.' },
+    { queen: "Those guidelines protect every seller on the Page, including you. Take them seriously, every visit.", kind: 'learn', title: 'The house rules, every time', text: 'Each time you open the live calendar, the Vendor Live Selling Guidelines pop up. Read to the end and tap I have read and agree. The app saves the date and time you agreed.', points: ['Log in 5 to 10 minutes early', 'Running late or having tech trouble? You can still go live any time during your slot', 'No music, TV or designer names on your live'], tip: 'Breaking the guidelines can get your account revoked with no refund, so give them a real read.' },
     {
       kind: 'tap', title: 'Book your slot', prompt: 'You want Thursday at 7 PM. What do you tap?',
       screen: { title: 'Shared Page lives', rows: ['Thu · 5:30 to 7 PM Bee Boutique', 'Thu · 7 PM wide open'], buttons: ['+ Book your slot', 'Host tools', 'All slots'] },
@@ -45,7 +45,7 @@ const lesson: Lesson = {
         ['State your rules at the start and end', 'Buyers know how invoicing, payment and shipping work'],
         ['No ghosting customers', 'One seller\'s bad service hurts trust in everyone\'s lives'],
       ] },
-      visual: { type: 'compare', style: 'dodont', left: { title: 'Do', items: ['Flyer in 24 hours ahead', 'Log in 5 to 10 minutes early', 'Quiet room, no music or TV', 'Say your rules at the start and end'] }, right: { title: "Don't", items: ['Start more than 10 minutes late', 'Use designer names or "inspired"', 'Run over your stop time', 'Leave buyers without answers'] } } },
+      visual: { type: 'compare', style: 'dodont', left: { title: 'Do', items: ['Flyer in 24 hours ahead', 'Log in 5 to 10 minutes early', 'Quiet room, no music or TV', 'Say your rules at the start and end'] }, right: { title: "Don't", items: ['Start late without telling anyone', 'Use designer names or "inspired"', 'Run over your stop time', 'Leave buyers without answers'] } } },
     { kind: 'scenario', title: 'Same-day live', situation: 'It\'s 2 PM and you just got a great haul. You\'d love to go live on the Page tonight at 8.',
       options: [
         { text: 'Book 8 PM and go live without telling anyone', feedback: 'Same-day lives need a check first, and the Page needs your flyer to promote you.' },
@@ -76,7 +76,7 @@ const lesson: Lesson = {
       'Read and agree to the Vendor Live Selling Guidelines on every calendar visit. Breaking them can mean losing your account.',
       'Go live right inside NovaScan: Turn on my camera, then Go live on Facebook. Nothing to copy or paste.',
       'Test live any time before your slot; the Go live button unlocks at your exact start time.',
-      'More than 10 minutes late cancels the live. The stop time is hard, with a 5-minute warning.',
+      'You can go live any time during your slot, even late. The stop time is hard, with a 5-minute warning.',
       'Prefer Prism or OBS? Use a different streaming app instead has your key and the steps. Banners show on your video either way.',
       'Never share your key. It is tied to you and your booking.',
     ] },
@@ -106,7 +106,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'It is your start time. What is the easiest way to go live on the shared Page?', options: ['Go live on Facebook first, then paste the link into NovaScan', 'Open On Air, tap Turn on my camera, then Go live on Facebook', 'Download a streaming app and copy the stream key'], answer: 1, why: 'Your camera is built into On Air. One tap sends it to your slot on the Page, with nothing to paste. Streaming apps are optional.' },
     { kind: 'quiz', q: 'You book a 1.5-hour slot that starts at 7:00 PM. When does the app end your live?', options: ['8:00 PM', '8:30 PM', '9:00 PM'], answer: 1, why: 'A 1.5-hour slot that starts at 7:00 ends at 8:30. Your 5-minute warning chimes at 8:25.' },
     { kind: 'quiz', q: 'The 5-minute warning just chimed. What do you do?', options: ['Keep selling, the next seller can wait', 'Do your last call, thank buyers, and say goodbye', 'Restart the stream to get more time'], answer: 1, why: 'Stop time is hard. The live ends on its own, so finish strong and leave the stage for the next seller.' },
-    { kind: 'quiz', q: 'Your slot starts at 7:00. It is 7:11 and you are not streaming yet. What happens?', options: ['Nothing, you still have the whole slot', 'The live is canceled automatically and the slot is lost'], answer: 1, why: 'More than 10 minutes late = live canceled. Log in 5 to 10 minutes early.' },
+    { kind: 'quiz', q: 'Your slot starts at 7:00. It is 7:11 and you are not streaming yet. What happens?', options: ['You can still go live: the rest of your slot is yours', 'The live is canceled automatically and the slot is lost'], answer: 0, why: 'Tech trouble happens. You can go live any time during your slot; it still ends at the stop time, so log in 5 to 10 minutes early to get the most out of it.' },
     { kind: 'quiz', q: 'A friend asks for your stream key so they can go live in your slot. Okay?', options: ['Yes, it is just a code', 'No, keys are only for the seller who booked'], answer: 1, why: 'Keys are personal and tied to your booking. Sharing one breaks the Terms of Use.' },
   ],
 }
