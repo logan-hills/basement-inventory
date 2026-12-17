@@ -198,3 +198,14 @@ export async function cancelSlotsFor(liveId: string): Promise<number> {
   }
   return n
 }
+
+/** Add minutes to a live that hasn't ended (no maximum), as long as nobody else has that time booked (supabase/050). */
+export async function extendSlot(slotId: string, minutes = 30): Promise<string> {
+  const { data, error } = await supabase.rpc('extend_slot', { p_slot: slotId, p_minutes: minutes })
+  if (error) {
+    const m = error.message || ''
+    if (/extend_slot|function .* does not exist|schema cache/i.test(m) && !/extend_(clash|over|not_yours|missing|minutes)/.test(m)) throw new Error('Extending needs one quick update on the server first (supabase/050_extend_live.sql).')
+    throw new Error(m.replace(/^extend_\w+:\s*/, '').replace(/^./, c => c.toUpperCase()))
+  }
+  return data as string
+}
