@@ -15,11 +15,12 @@ import { isFree, showLive } from '../lib/liveNumbers'
 import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
 import { ideasForDate, liveDayLabel, savePlan, stepKey, swatch, themeLooks, type Idea, type Plan } from '../lib/planner'
 import { READY_STEPS, readyState, type ReadyKey } from '../lib/ready'
+import { livePrice, shelfPrice } from '../lib/stock'
 
 const FEE = 0.03
 /** What one piece pays the seller at tonight's price, after its cost and about 3% in fees. */
 const pays = (li: LiveItem) => {
-  const price = Number(li.sale_price ?? li.variant.price ?? 0)
+  const price = livePrice(li, li.variant)
   return li.variant.cost == null ? null : price - price * FEE - Number(li.variant.cost)
 }
 
@@ -64,7 +65,7 @@ export default function LiveReady() {
 
   const start = new Date(live.starts_at)
   const units = items.reduce((s, i) => s + i.qty, 0)
-  const total = items.reduce((s, i) => s + i.qty * Number(i.sale_price ?? i.variant.price ?? 0), 0)
+  const total = items.reduce((s, i) => s + i.qty * livePrice(i, i.variant), 0)
   const st = readyState(plan, units, settings.checklist)
   const allDone = st.count === st.total
   const thin = items.filter(li => !isFree(li.variant.live_number) && (pays(li) ?? 99) < 1)
@@ -224,7 +225,7 @@ export default function LiveReady() {
 
       <Sheet open={open === 'prices'} onClose={() => setOpen(null)} title="Check your prices">
         <div className="stack">
-          <p className="muted">Type a live price only for pieces on sale tonight. Leave it empty to use the regular price. Each line shows what it pays you after cost and about 3% in fees.</p>
+          <p className="muted">Type a live price only for pieces on sale tonight. Leave it empty to use the regular price (or its discount, if the piece has one). Each line shows what it pays you after cost and about 3% in fees.</p>
           {items.map(li => {
             const p = pays(li), free = isFree(li.variant.live_number)
             return (
@@ -232,9 +233,9 @@ export default function LiveReady() {
                 <span className="live-num small-live">#{showLive(li.variant.live_number)}</span>
                 <div className="grow hit-text">
                   <b>{li.variant.item.name}{li.variant.label !== 'One size' ? ` · ${li.variant.label}` : ''}</b>
-                  <span className="small">{free ? <b className="ok-text">Free item</b> : <>Regular {money(li.variant.price)} · {li.qty} to sell · {p == null ? <span className="muted">add a cost to see profit</span> : <b className={p < 1 ? 'danger-text' : 'ok-text'}>pays you {money(p)} each</b>}</>}</span>
+                  <span className="small">{free ? <b className="ok-text">Free item</b> : <>Regular {money(li.variant.price)}{shelfPrice(li.variant) < Number(li.variant.price ?? 0) ? <> · <b className="sale-text">on sale {money(shelfPrice(li.variant))}</b></> : null} · {li.qty} to sell · {p == null ? <span className="muted">add a cost to see profit</span> : <b className={p < 1 ? 'danger-text' : 'ok-text'}>pays you {money(p)} each</b>}</>}</span>
                 </div>
-                {!free && <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? Number(li.variant.price).toFixed(2) : ''} onBlur={e => setPrice(li, e.target.value)} /></label>}
+                {!free && <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? shelfPrice(li.variant).toFixed(2) : ''} onBlur={e => setPrice(li, e.target.value)} /></label>}
               </div>
             )
           })}

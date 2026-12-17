@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 
 /** The live-prep cart: variations picked for an upcoming live. Kept on this device until checkout. */
-export type CartLine = { variantId: string; qty: number; salePrice: number | null; name: string; label: string; live: string; price: number | null; cost: number | null; inStock?: number }
+export type CartLine = { variantId: string; qty: number; salePrice: number | null; name: string; label: string; live: string; price: number | null; cost: number | null; inStock?: number
+  /** The piece's own sale price from its discount, used when no live price is typed. */
+  discounted?: number | null }
 
 const KEY = 'liveCart'
 const EVT = 'livecart-change'
@@ -24,7 +26,7 @@ export function useCart() {
   return {
     lines,
     count: lines.reduce((s, l) => s + l.qty, 0),
-    total: lines.reduce((s, l) => s + l.qty * Number(l.salePrice ?? l.price ?? 0), 0),
+    total: lines.reduce((s, l) => s + l.qty * Number(l.salePrice ?? l.discounted ?? l.price ?? 0), 0),
     add(line: Omit<CartLine, 'qty' | 'salePrice'>, qty = 1, max = Infinity) {
       const cur = read()
       const ex = cur.find(l => l.variantId === line.variantId)

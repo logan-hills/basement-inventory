@@ -1,3 +1,4 @@
+import { livePrice, shelfPrice } from '../lib/stock'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
@@ -95,7 +96,7 @@ export default function LiveBot() {
     setLive(r?.live ?? null)
     if (!r) return
     // Every Live # the shop has. Tonight's list sets how many are for sale; anything else uses what's on the shelf.
-    const { data: vs } = await supabase.from('variants').select('id,live_number,label,price, item:items(name), units(status)')
+    const { data: vs } = await supabase.from('variants').select('id,live_number,label,price,sale_price, item:items(name), units(status)')
     const map = new Map<string, Product>()
     // Free items all share #100. They pool into one "Free item" spot: "sold 100" holds one for the buyer,
     // and the seller picks which free piece they get after watching the replay.
@@ -107,7 +108,7 @@ export default function LiveBot() {
         continue
       }
       map.set(v.live_number, {
-        variantId: v.id, liveNumber: v.live_number, name: v.item?.name ?? 'Item', label: v.label, price: Number(v.price ?? 0),
+        variantId: v.id, liveNumber: v.live_number, name: v.item?.name ?? 'Item', label: v.label, price: shelfPrice(v),
         available: (v.units ?? []).filter((u: any) => u.status === 'in_stock').length, onList: false,
       })
     }
@@ -116,7 +117,7 @@ export default function LiveBot() {
     for (const li of r.items) {
       if (li.variant.live_number === FREE_LIVE) continue
       const p = map.get(li.variant.live_number)
-      if (p) Object.assign(p, { available: li.qty, onList: true, price: Number(li.sale_price ?? li.variant.price ?? 0) })
+      if (p) Object.assign(p, { available: li.qty, onList: true, price: livePrice(li, li.variant) })
     }
     // "sold 100" always counts as a free-item claim, even before any free pieces are in stock
     // (they wait in line until the seller has a free piece for them).

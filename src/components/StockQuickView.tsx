@@ -7,7 +7,7 @@ import { loadBins, loadSiblings, moveUnitsTogether, type Bin, binLabel } from '.
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
-import type { StockRow } from '../lib/stock'
+import { discountText, type StockRow } from '../lib/stock'
 import { isFree, makeFree, showLive } from '../lib/liveNumbers'
 
 /** The everyday jobs for one Live #, in one pop-up: how many, where it lives, print tags.
@@ -108,7 +108,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
           <div className="qv-facts">
             <span className="qv-live">#{showLive(r.live_number)}</span>
             {r.label !== 'One size' && <b>{r.label}</b>}
-            <span className="qv-price">{isFree(r.live_number) ? <span className="free-badge">🎁 FREE</span> : r.price == null ? <span className="muted">No price yet</span> : onSale ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b></> : money(r.price)}</span>
+            <span className="qv-price">{isFree(r.live_number) ? <span className="free-badge">🎁 FREE</span> : r.price == null ? <span className="muted">No price yet</span> : onSale ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b> <span className="off-chip">{discountText(r)}</span></> : money(r.price)}</span>
           </div>
         </div>
 

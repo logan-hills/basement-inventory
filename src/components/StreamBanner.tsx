@@ -1,3 +1,4 @@
+import { shelfPrice } from '../lib/stock'
 import { Capacitor } from '@capacitor/core'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { SITE_URL } from '../lib/site'
@@ -24,7 +25,7 @@ type Piece = { live_number: string; name: string; label: string; price: number |
 /** Tonight's list as a catalog, in planned order, with photos and which samples are pulled (Pull samples). */
 async function loadCatalog(shopId: string, liveId: string, withStock: boolean): Promise<Piece[]> {
   const { data } = await supabase.from('live_items')
-    .select(`sort,sale_price, variant:variants(id,live_number,label,price, item:items(name, photos:item_photos(${await photoSel('path,sort')})))`)
+    .select(`sort,sale_price, variant:variants(id,live_number,label,price,sale_price, item:items(name, photos:item_photos(${await photoSel('path,sort')})))`)
     .eq('live_id', liveId).order('sort').order('created_at')
   const rows = ((data ?? []) as any[]).filter(r => r.variant?.live_number)
   // Pulled samples: pieces moved into the shown box for this live that are still there (or already sold).
@@ -49,7 +50,7 @@ async function loadCatalog(shopId: string, liveId: string, withStock: boolean): 
   }
   return rows.map((r, i) => ({
     live_number: r.variant.live_number, name: r.variant.item?.name ?? 'Item', label: r.variant.label ?? '',
-    price: r.sale_price ?? r.variant.price ?? null, photo: paths[i] ? signed.get(paths[i]!) ?? null : null, pulled: pulled.has(r.variant.id),
+    price: r.sale_price ?? (r.variant.price == null ? null : shelfPrice(r.variant)), photo: paths[i] ? signed.get(paths[i]!) ?? null : null, pulled: pulled.has(r.variant.id),
   }))
 }
 

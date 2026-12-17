@@ -3,6 +3,7 @@
 import { supabase } from './supabase'
 import { bestPhoto, photoSel } from './data'
 import { FREE_LIVE, isFree, showLive } from './liveNumbers'
+import { shelfPrice } from './stock'
 
 export type Featured = {
   live_number: string
@@ -51,7 +52,7 @@ export async function lookupFeatured(shopId: string, liveNumber: string, claimWo
   // Free items all share #100 (the seller picks which piece each buyer gets from the replay), so the banner just says Free item.
   if (isFree(liveNumber)) return { live_number: FREE_LIVE, name: 'Free item', price: 0, free: true, claim }
   const { data } = await supabase.from('variants')
-    .select(`id,live_number,label,price, item:items(id,name, photos:item_photos(${await photoSel('path,sort')}))`)
+    .select(`id,live_number,label,price,sale_price, item:items(id,name, photos:item_photos(${await photoSel('path,sort')}))`)
     .eq('shop_id', shopId).eq('live_number', liveNumber).limit(1)
   const v: any = data?.[0]
   if (!v) return null
@@ -59,7 +60,7 @@ export async function lookupFeatured(shopId: string, liveNumber: string, claimWo
   let photo: string | null = null
   if (path) photo = (await supabase.storage.from('item-photos').createSignedUrl(path, 60 * 60 * 12)).data?.signedUrl ?? null
   const free = Number(v.price) === 0
-  return { live_number: v.live_number, name: v.item?.name, label: v.label, price: free ? 0 : v.price, photo, claim, free }
+  return { live_number: v.live_number, name: v.item?.name, label: v.label, price: free ? 0 : v.price == null ? null : shelfPrice(v), photo, claim, free }
 }
 
 /** Puts a product on the stream (or takes it off, with null). */
