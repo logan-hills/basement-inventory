@@ -277,7 +277,33 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
             <span>{rules.on ? 'Showing' : 'Hidden'}</span>
           </label>
         </div>
-        {rules.on && !editRules && <RulesCard r={rules} />}
+        {rules.on && (
+          <div className="stack tight-gap">
+            <div className="seg-mini" role="group" aria-label="How the rules show">
+              <button type="button" className={(rules.style ?? 'note') === 'note' ? 'on' : ''} onClick={() => saveRules({ ...rules, style: 'note' })}>📝 Note in the corner</button>
+              <button type="button" className={(rules.style ?? 'note') === 'banner' ? 'on' : ''} onClick={() => saveRules({ ...rules, style: 'banner' })}>Full banner</button>
+            </div>
+            {(rules.style ?? 'note') === 'note' && (
+              <>
+                <div className="row-gap">
+                  <div className="seg-mini" role="group" aria-label="Which corner">
+                    <button type="button" className={rules.corner === 'left' ? 'on' : ''} onClick={() => saveRules({ ...rules, corner: 'left' })}>↖ Left</button>
+                    <button type="button" className={rules.corner !== 'left' ? 'on' : ''} onClick={() => saveRules({ ...rules, corner: 'right' })}>Right ↗</button>
+                  </div>
+                  <button type="button" className="btn gold small" onClick={() => { saveRules({ ...rules, openAt: new Date().toISOString() }); toast('The rules note is open on your live for 20 seconds', { kind: 'ok' }) }}>📝 Pop open for shoppers</button>
+                </div>
+                <label className="check-row">
+                  <input type="checkbox" checked={rules.auto !== false} onChange={e => saveRules({ ...rules, auto: e.target.checked })} />
+                  <span>Also open it by itself every 4 minutes, for 20 seconds</span>
+                </label>
+                <span className="muted small">Shoppers can't tap things on a Facebook video, so the note opens for them: when you tap Pop open, and on its own if you leave that box ticked. Closed, it says "New? Comment REGISTER", and the bot messages anyone who does.</span>
+              </>
+            )}
+            {!editRules && ((rules.style ?? 'note') === 'note'
+              ? <div className={`rules-note-preview ${rules.corner === 'left' ? '' : 'right'}`}><RulesNote r={rules} open /></div>
+              : <RulesCard r={rules} />)}
+          </div>
+        )}
         {!editRules && <button type="button" className="link-btn self-start" onClick={() => setEditRules(true)}>Change the words</button>}
         {editRules && <RulesEditor rules={rules} onCancel={() => setEditRules(false)} onSave={r => { saveRules(r); setEditRules(false); toast('Room rules saved', { kind: 'ok' }) }} />}
       </div>
@@ -336,6 +362,22 @@ export function BannerCard({ f, onStream = false }: { f: Featured; onStream?: bo
         <b className="overlay-num">{showNum(f.live_number)}</b>
         {price && <span className="overlay-price">{price}</span>}
       </div>
+    </div>
+  )
+}
+
+/** The room rules as a 📝 note in a top corner of the live: closed it's a small tab, open it shows every rule. */
+export function RulesNote({ r, open }: { r: RoomRules; open: boolean }) {
+  return (
+    <div className={`overlay-note ${r.corner === 'left' ? 'left' : 'right'} ${open ? 'open' : ''}`}>
+      {open ? (
+        <div className="overlay-note-body">
+          <b>📝 {r.title}</b>
+          <ol>{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ol>
+        </div>
+      ) : (
+        <div className="overlay-note-tab"><span className="overlay-note-icon">📝</span><span>Room rules<small>New? Comment REGISTER</small></span></div>
+      )}
     </div>
   )
 }

@@ -16,10 +16,28 @@ export type Featured = {
   at?: string
 }
 
-export type RoomRules = { on: boolean; title: string; lines: string[]; at?: string }
+/**
+ * The room rules on the live. `style` note = a small 📝 note in a top corner that opens up to show the rules
+ * (when the seller taps Pop open, and on its own every few minutes if `auto`); banner = the full rules across the top.
+ */
+export type RoomRules = {
+  on: boolean; title: string; lines: string[]; at?: string
+  style?: 'note' | 'banner'; corner?: 'left' | 'right'; auto?: boolean; openAt?: string | null
+}
+
+/** How long the note stays open, and how often it opens by itself. */
+export const NOTE_OPEN_MS = 20000
+export const NOTE_EVERY_MS = 4 * 60000
+
+/** Is the rules note open right now? */
+export function noteOpen(r: RoomRules, now = Date.now()) {
+  if (r.openAt && now - Date.parse(r.openAt) < NOTE_OPEN_MS && now >= Date.parse(r.openAt) - 5000) return true
+  return r.auto !== false && now % NOTE_EVERY_MS < NOTE_OPEN_MS
+}
 
 export const DEFAULT_ROOM_RULES: RoomRules = {
   on: false,
+  style: 'note', corner: 'right', auto: true,
   title: 'Welcome! How to shop with us 👑',
   lines: [
     'New here? Comment REGISTER and we will message you privately to set up your account.',
@@ -69,7 +87,7 @@ export async function setStreamCard(shopId: string, f: Featured | null) {
 }
 
 export async function setRoomRules(shopId: string, r: RoomRules) {
-  const { error } = await supabase.rpc('set_room_rules', { p_shop: shopId, p_rules: { on: r.on, title: r.title, lines: r.lines } })
+  const { error } = await supabase.rpc('set_room_rules', { p_shop: shopId, p_rules: { on: r.on, title: r.title, lines: r.lines, style: r.style ?? 'note', corner: r.corner ?? 'right', auto: r.auto !== false, openAt: r.openAt ?? null } })
   if (error) throw new Error(/set_room_rules|schema cache|function/i.test(error.message) ? 'The room rules banner needs a quick database update first (supabase/024).' : error.message)
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import StreamBanner from './StreamBanner'
+import { addLiveComments } from '../lib/liveComments'
 
 type Comment = { id: string; message: string; created_time: string; from?: { id: string; name: string } }
 
@@ -26,6 +27,7 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
       setCommentNote('')
       const fresh = ((data?.comments ?? []) as Comment[])
       if (fresh.length) {
+        addLiveComments(fresh.map(c => ({ id: c.id, name: c.from?.name ?? 'Viewer', text: c.message, at: c.created_time, claim: isClaim(c.message) })))
         setComments(prev => {
           const seen = new Set(prev.map(c => c.id))
           return [...fresh.filter(c => !seen.has(c.id)).reverse(), ...prev].slice(0, 200)
