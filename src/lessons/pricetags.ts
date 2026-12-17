@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Your price tag talks before you do. When the price is right, the markdown is on time and the color tells the story, your buyers trust you and your helpers never have to ask. Let's set up your whole tag system today.",
     signoff: "White sells, yellow clears, green thanks your people. Keep your colors straight, keep your floor in mind, and never be shy about what your pieces are worth.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/components/BulkEditSheet.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Labels.tsx', 'src/components/BulkEditSheet.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-17',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Price it right', kind: 'learn', title: 'Three numbers behind every tag', nova: "Every tag has a little story behind it. Let's learn to read it.",
