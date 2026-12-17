@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../lib/toast'
-import { fmtTime, goLiveNow, myBookingStage, openNow, MINI_SHOW_MIN, type Slot, type Stage } from '../lib/stage'
+import { fmtTime, goLiveNow, myBookingStage, openNow, watchSlots, MINI_SHOW_MIN, type Slot, type Stage } from '../lib/stage'
 
 const LENGTHS = [30, 45, 60, 75, 90]
 const lengthText = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`)
@@ -25,7 +25,9 @@ export default function GoLiveNow({ liveId = null, title, stageId }: { liveId?: 
     const check = () => openNow(stage.id).then(o => { if (alive) setOpen(o) }, () => null)
     check()
     const t = setInterval(check, 30000)
-    return () => { alive = false; clearInterval(t) }
+    // A cancelled or deleted live frees its time this second, so check again right away.
+    const stop = watchSlots(stage.id, check)
+    return () => { alive = false; clearInterval(t); stop() }
   }, [stage])
 
   if (!stage || !open) return null

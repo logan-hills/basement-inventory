@@ -5,7 +5,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import type { Live } from '../lib/lives'
 import {
-  bookSlotForLive, cancelSlotsFor, clashAt, fmtDay, fmtTime, loadSlots, myBookingStage, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
+  bookSlotForLive, cancelSlotsFor, clashAt, fmtDay, fmtTime, loadSlots, myBookingStage, watchSlots, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
   type Slot, type Stage,
 } from '../lib/stage'
 
@@ -95,8 +95,11 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
     let alive = true
     const from = new Date(dates[0]); from.setHours(0, 0, 0, 0)
     const to = new Date(dates[dates.length - 1].getTime() + 2 * 86400000)
-    loadSlots(stage.id, from, to).then(s => { if (alive) setBooked(s) }, () => { if (alive) setBooked([]) })
-    return () => { alive = false }
+    const load = () => loadSlots(stage.id, from, to).then(s => { if (alive) setBooked(s) }, () => { if (alive) setBooked([]) })
+    load()
+    // Someone cancels or deletes a live: their time shows as open here the moment it happens.
+    const stop = watchSlots(stage.id, load)
+    return () => { alive = false; stop() }
   }, [stage, dates])
 
   const mine = new Set(mySlots.map(s => s.id))
