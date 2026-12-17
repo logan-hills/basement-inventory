@@ -423,7 +423,7 @@ button { font: inherit; cursor: pointer; }
 .order-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .order-line:last-of-type { border-bottom: 0; }
 .order-line.active { background: rgba(255, 211, 110, .08); border-radius: 10px; padding-inline: 8px; box-shadow: inset 3px 0 0 var(--gold); }
-.small-live { font-size: 1.05rem; min-width: 4.2ch; }
+.small-live { font-size: 1.05rem; min-width: 4.2ch; font-family: Inter, system-ui, sans-serif; font-weight: 900; letter-spacing: .5px; }
 .total-row { padding-top: 10px; border-top: 1px solid var(--border-strong); }
 .pick-step { border: 1px solid var(--border-strong); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); transition: border-color .2s, background .2s; }
 .pick-step.box { border-color: var(--gold); background: linear-gradient(135deg, rgba(255, 211, 110, .1), var(--surface)); }
@@ -561,7 +561,8 @@ button { font: inherit; cursor: pointer; }
 .shop-card.in-cart { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .shop-photo { position: relative; aspect-ratio: 1; background: var(--raised); display: grid; place-items: center; }
 .shop-photo img { width: 100%; height: 100%; object-fit: cover; }
-.shop-live { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 8px; background: rgba(11, 11, 12, .85); color: var(--gold); font-family: Fraunces, Georgia, serif; font-weight: 700; }
+.shop-live { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(11, 11, 12, .85); border: 1px solid rgba(255, 211, 110, .5); color: var(--gold); font-family: Inter, system-ui, sans-serif; font-weight: 900; font-size: 1rem; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.shop-live small { font-size: .62rem; font-weight: 800; letter-spacing: 1px; opacity: .85; }
 .shop-age { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 8px; background: rgba(240, 138, 126, .9); color: #200; font-size: .75rem; font-weight: 700; }
 .shop-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .shop-body > .btn, .shop-body > .stepper { margin-top: auto; }
@@ -575,11 +576,17 @@ button { font: inherit; cursor: pointer; }
 .stepper { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--gold); border-radius: 10px; overflow: hidden; }
 .stepper button { width: 44px; height: 42px; border: 0; background: var(--raised); color: var(--gold); font-size: 1.3rem; }
 .stepper button:disabled { opacity: .3; }
-.stepper.qty-type .qty-type-mid { display: flex; align-items: baseline; justify-content: center; gap: 6px; flex: 1; min-width: 0; margin: 0; }
+.qty-box { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.qty-note { font-size: .8rem; font-weight: 700; color: var(--gold); text-align: center; }
+.stepper.qty-type button { flex: none; width: 40px; }
+.stepper.qty-type .qty-type-num { flex: 1; min-width: 0; width: auto; border-radius: 0; }
 .qty-type-num { width: 64px; min-height: 40px; padding: 4px 6px; text-align: center; font-size: 1.15rem; font-weight: 800; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
 .stepper.qty-type .qty-type-num { border-color: transparent; background: rgba(255, 211, 110, .08); }
-.add-qty { display: flex; gap: 8px; align-items: stretch; margin-top: auto; }
-.add-qty .btn { flex: 1; }
+.add-qty { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.add-qty-row { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-size: .85rem; font-weight: 600; color: var(--text); }
+.add-qty-row span { flex: 1; white-space: nowrap; }
+.add-qty-row .qty-type-num { flex: none; width: 62px; }
+.add-qty .btn { width: 100%; }
 .cart-fab { position: fixed; right: 20px; bottom: calc(24px + var(--safe-b)); z-index: 30; padding: 14px 22px; border-radius: 999px; border: 0; background: var(--gold); color: #2A1A0C; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); animation: pop-in .25s var(--ease); }
 @media (max-width: 860px) { .cart-fab { bottom: calc(92px + var(--safe-b)); } }
 .cart-line { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
@@ -1689,12 +1696,18 @@ html.overlay-mode, html.overlay-mode body, html.overlay-mode #root { background:
 .overlay-card.free { border-color: #22B074; }
 /* Phone-shaped (tall) lives: photo and Live # side by side, the name and claim words underneath. */
 @media (orientation: portrait) {
-  html.overlay-mode .overlay-card { --u: 1.4vw; flex-wrap: wrap; justify-content: space-between; }
-  html.overlay-mode .overlay-rules { --u: 1.2vw; }
-  html.overlay-mode .overlay-info { order: 3; flex-basis: 100%; }
-  html.overlay-mode .overlay-photo { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
-  html.overlay-mode .overlay-side { flex: 1; }
+  html.overlay-mode .overlay-root { padding: 4vh 4vw 6vh; }
+  html.overlay-mode .overlay-card { --u: 1.05vw; width: 92vw; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.2) calc(var(--u) * 2.6); }
+  html.overlay-mode .overlay-rules { --u: 1.05vw; width: 92vw; }
+  html.overlay-mode .overlay-photo { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+  html.overlay-mode .overlay-name { font-size: calc(var(--u) * 4); }
+  html.overlay-mode .overlay-claim { font-size: calc(var(--u) * 2.9); }
+  html.overlay-mode .overlay-num { font-size: calc(var(--u) * 8); }
+  html.overlay-mode .overlay-price { font-size: calc(var(--u) * 4.6); }
 }
+/* In-app lives: keep the banner clear of Facebook's own buttons and comments at the bottom of the video. */
+html.studio-mode .overlay-root { padding-bottom: 9vh; }
+@media (orientation: portrait) { html.studio-mode .overlay-root { padding-bottom: 16vh; } }
 @keyframes overlay-in { from { transform: translateY(120%); opacity: 0 } to { transform: none; opacity: 1 } }
 .overlay-photo { width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: calc(var(--u) * 1.8); object-fit: cover; flex: none; background: #2a1d12; border: calc(var(--u) * .3) solid rgba(255,211,110,.6); }
 .overlay-photo.blank { display: grid; place-items: center; font-size: calc(var(--u) * 8); }
