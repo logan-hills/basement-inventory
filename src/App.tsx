@@ -55,6 +55,7 @@ import { PullSamples, PutAwayLeftovers } from './pages/ShownPieces'
 import SharedPage from './pages/SharedPage'
 import OnAir from './pages/OnAir'
 import Overlay from './pages/Overlay'
+import RulesPage from './pages/RulesPage'
 import Giveaways from './pages/Giveaways'
 import OnAirBar from './components/OnAirBar'
 import SubNav, { sectionOf } from './components/SubNav'
@@ -191,6 +192,8 @@ function Shell() {
   const top = topArea(pathname)
   // The on-stream product card for Prism / OBS: public, no sign-in, nothing else on the page.
   if (pathname.startsWith('/overlay/')) return <Routes><Route path="/overlay/:token/:part?" element={<Overlay />} /></Routes>
+  // Room rules page shoppers open from the live's description: public, no sign-in.
+  if (pathname.startsWith('/rules/')) return <Routes><Route path="/rules/:token" element={<RulesPage />} /></Routes>
   if (pathname === '/terms' || pathname === '/privacy') {
     if (!session || !shop) return <main className="content solo"><Legal which={pathname === '/terms' ? 'terms' : 'privacy'} /><BrandFooter /></main>
   }

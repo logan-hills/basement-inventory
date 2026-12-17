@@ -69,10 +69,11 @@ async function freshKeyIfClosed(admin: ReturnType<typeof createClient>, slot: { 
   const stage = st as { name?: string; fb_page_id?: string } | null
   if (!stage?.fb_page_id) return null
   const atStart = Date.now() >= Date.parse(slot.starts_at)
+  const rulesToken = await overlayToken(admin, slot.user_id).catch(() => null)
   const live = await graph(`${stage.fb_page_id}/live_videos`, {
     status: atStart ? 'LIVE_NOW' : 'UNPUBLISHED',
     title: `${slot.title} with ${slot.seller_name}`.slice(0, 250),
-    description: `${slot.title} · ${slot.seller_name} is live on ${stage.name ?? 'the Page'}!`,
+    description: `${slot.title} · ${slot.seller_name} is live on ${stage.name ?? 'the Page'}!${rulesToken ? `\n\n📝 Room rules (tap to read): ${SITE_URL}/#/rules/${rulesToken}\nNew here? Comment REGISTER. Comment RULES and we'll message you the rules.` : ''}`,
     access_token: token,
   })
   let streamUrl: string = live.secure_stream_url || live.stream_url
