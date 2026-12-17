@@ -91,6 +91,7 @@ const lesson: Lesson = {
         ['NovaScan isn\'t allowed to use your camera or microphone', 'You tapped Don\'t Allow once', 'iPhone: Settings, NovaScan, turn on Camera and Microphone. Android: Settings, Apps, NovaScan, Permissions. Computer: click the camera icon in the address bar'],
         ['Go live opens at your start time', 'It is more than 5 minutes before your slot', 'Use the time to check your look. The button opens by itself'],
         ['Your connection dropped', 'Wi-Fi hiccup, a call, or the app left the screen', 'Tap Go live on Facebook again'],
+        ['Your video stopped reaching Facebook', 'Facebook closed the live after your video paused. The app makes a fresh one for you', 'Tap Go live on Facebook again'],
         ['Going live from the app isn\'t switched on yet', 'The in-app camera is being set up', 'Use a different streaming app instead, under the camera'],
         ['This browser can\'t use a camera', 'An old or unusual browser', 'Use the NovaScan app, or Chrome, Safari or Edge'],
       ] },

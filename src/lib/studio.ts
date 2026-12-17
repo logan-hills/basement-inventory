@@ -26,6 +26,7 @@ let room: Room | null = null
 let audio: LocalAudioTrack | null = null
 let wake: { release: () => Promise<void> } | null = null
 let stopTimer: ReturnType<typeof setTimeout> | null = null
+let watch: ReturnType<typeof setInterval> | null = null
 let state: StudioState = { step: 'off', slotId: null, shape: defaultShape(), facing: 'user', micOn: true, error: '', video: null }
 const subs = new Set<(s: StudioState) => void>()
 
@@ -115,6 +116,7 @@ export async function goLive(slotId: string, endsAt?: string) {
   set({ step: 'connecting', error: '' })
   try {
     const { url, token } = await call(slotId, 'join')
+    await room?.disconnect().catch(() => null)
     room = new Room({ adaptiveStream: false, dynacast: false })
     room.on(RoomEvent.Disconnected, () => { if (state.step === 'sending') set({ step: 'error', error: 'Your connection dropped. Tap Go live on Facebook to keep going.' }) })
     await room.connect(url, token)
@@ -126,8 +128,9 @@ export async function goLive(slotId: string, endsAt?: string) {
     await call(slotId, 'start', { shape: state.shape })
     keepAwake()
     if (stopTimer) clearTimeout(stopTimer)
-    if (endsAt) stopTimer = setTimeout(() => { if (state.slotId === slotId) endLive() }, Math.max(0, Date.parse(endsAt) - Date.now()) + 2000)
+    if (endsAt) setStudioEnd(slotId, endsAt)
     set({ step: 'sending' })
+    watchSending(slotId)
   } catch (e: any) {
     await room?.disconnect().catch(() => null); room = null
     set({ step: 'error', error: e?.message ?? String(e) })
@@ -138,6 +141,7 @@ export async function goLive(slotId: string, endsAt?: string) {
 export async function endLive() {
   const slotId = state.slotId
   if (stopTimer) { clearTimeout(stopTimer); stopTimer = null }
+  if (watch) { clearInterval(watch); watch = null }
   if (slotId) await call(slotId, 'stop').catch(() => null)
   await room?.disconnect().catch(() => null); room = null
   state.video?.stop(); audio?.stop(); audio = null
@@ -148,4 +152,27 @@ export async function endLive() {
 /** Keep the phone screen from going to sleep during the live (where the browser allows it). */
 async function keepAwake() {
   try { wake = await (navigator as any).wakeLock?.request('screen') } catch { /* not supported */ }
+}
+
+/** The slot's stop time moved (Extend 30 minutes): keep sending until the new end. */
+export function setStudioEnd(slotId: string, endsAt: string) {
+  if (stopTimer) clearTimeout(stopTimer)
+  stopTimer = setTimeout(() => { if (state.slotId === slotId) endLive() }, Math.max(0, Date.parse(endsAt) - Date.now()) + 2000)
+}
+
+/** While live, check every 15 seconds that the video is really still reaching Facebook. Never show "live" when it isn't. */
+function watchSending(slotId: string) {
+  if (watch) clearInterval(watch)
+  let misses = 0
+  watch = setInterval(async () => {
+    if (state.step !== 'sending' || state.slotId !== slotId) { if (watch) clearInterval(watch); watch = null; return }
+    const r = await call(slotId, 'status').catch(() => null)
+    if (!r) return
+    misses = r.sending ? 0 : misses + 1
+    if (misses >= 2) {
+      if (watch) clearInterval(watch); watch = null
+      await room?.disconnect().catch(() => null); room = null
+      set({ step: 'error', error: 'Your video stopped reaching Facebook. Tap Go live on Facebook to get back on.' })
+    }
+  }, 15000)
 }
