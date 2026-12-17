@@ -34,7 +34,8 @@ export default function UpdateBar() {
   return (
     <div className="update-bar no-print" role="status">
       <span>A newer version of the app is ready.</span>
-      <button className="btn gold" onClick={() => window.location.reload()}>Update now</button>
+      {/* A plain reload can get the old page back from the web cache, so load a fresh copy by its own address. */}
+      <button className="btn gold" onClick={() => { window.location.replace(`${window.location.pathname}?v=${Date.now()}${window.location.hash}`) }}>Update now</button>
     </div>
   )
 }

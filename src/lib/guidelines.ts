@@ -32,7 +32,7 @@ export const DAZZLE_GUIDELINES: Guidelines = {
     },
     {
       h: 'Live Day Expectations ⏰',
-      items: ['✔ Log in 5–10 minutes early', '✔ Test your bot before starting', '❌ More than 10 minutes late = live canceled'],
+      items: ['✔ Log in 5–10 minutes early', '✔ Test your bot before starting', '✔ Running late or having tech trouble? You can still go live any time during your slot'],
     },
     {
       h: 'During Your Live 🎥',

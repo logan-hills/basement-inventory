@@ -5,7 +5,7 @@
 //   booked    -> (start time)          create the Facebook live, store its stream key               -> live
 //                (or prep_min early)   create a hidden preview instead                               -> ready -> live at start
 //   live      -> (video arrives)       record went_live_at
-//   any       -> (start + late_cancel_min, no video yet) delete the live                         -> missed
+//   (late rule removed: a seller can start any time before the stop time)
 //   ready/live-> (stop time)          end the live on Facebook                                      -> ended / missed
 //   cancelled -> clean up any unused Facebook live
 //
@@ -123,17 +123,8 @@ Deno.serve(async req => {
       continue
     }
 
-    // House rule: more than N minutes late (not streaming) = live canceled.
-    const late = (s.stage?.late_cancel_min ?? 10) * 60000
-    if (['booked', 'ready', 'live'].includes(s.status) && !s.went_live_at && now >= start + late && end > now) {
-      if (!(await claim(s.id, s.status, 'missed'))) continue
-      if (s.fb_live_video_id && token) await graph(`${s.fb_live_video_id}?access_token=${encodeURIComponent(token)}`, {}, 'DELETE').catch(() => null)
-      await set(s.id, { ended_at: new Date().toISOString(), last_error: `Live canceled: not streaming ${s.stage?.late_cancel_min ?? 10} minutes after the start time.` })
-      await db.from('live_slot_keys').delete().eq('slot_id', s.id)
-      await stopStudio(s.id)
-      log.push(`late ${s.id}`)
-      continue
-    }
+    // No late rule (Logan, Dec 17 2026): a seller can go live any time during their booked slot,
+    // even if they start late or had tech trouble. The slot only ends at its stop time.
 
     // Make the stream key. Default prep_min 5: a hidden test preview 5 minutes early, public at start.
     // With prep_min 0: exactly at the start time, as a public live
