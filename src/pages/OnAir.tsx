@@ -11,9 +11,11 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { can } from '../lib/plan'
 import {
-  loadSlot, loadSlotKey, loadMyStages, pokeTimer, chime, fmtCountdown, fmtTime, fmtDay, SLOT_FIELDS,
+  loadSlot, loadSlotKey, extendSlot, holdsTime, loadMyStages, pokeTimer, chime, fmtCountdown, fmtTime, fmtDay, SLOT_FIELDS,
   type Slot, type Stage,
 } from '../lib/stage'
+
+const EXTEND_MS = 30 * 60000
 
 /** The seller's screen for one slot: stream key, countdown, wrap-up warning, hard stop. */
 export default function OnAir() {
@@ -30,6 +32,7 @@ export default function OnAir() {
   const [next, setNext] = useState<Slot | null>(null)
   const [now, setNow] = useState(Date.now())
   const warned = useRef(false)
+  const [extending, setExtending] = useState(false)
   const lastMin = useRef(false)
   const poked = useRef<Set<string>>(new Set())
   const studio = useStudio()
@@ -52,8 +55,8 @@ export default function OnAir() {
       const st = (await loadMyStages().catch(() => [])).find(x => x.stage.id === s.stage_id)
       if (alive && st) setStage(st.stage)
       const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('stage_id', s.stage_id).neq('status', 'cancelled')
-        .gte('starts_at', s.ends_at).order('starts_at').limit(1)
-      if (alive) setNext((data?.[0] as Slot) ?? null)
+        .gte('starts_at', s.ends_at).order('starts_at').limit(5)
+      if (alive) setNext(((data ?? []) as Slot[]).find(holdsTime) ?? null)
     }
     load()
     const t = setInterval(load, 5000)
@@ -119,6 +122,20 @@ export default function OnAir() {
 
   const before = now < start
   const after = now >= end || ['ended', 'missed'].includes(slot.status)
+  // Extend: only your own live, before it ends, and only when the next 30 minutes are open on the Page.
+  const canExtend = !after && slot.user_id === session?.user.id && ['booked', 'preparing', 'ready', 'live'].includes(slot.status)
+    && (!next || Date.parse(next.starts_at) >= end + EXTEND_MS)
+  async function extend() {
+    if (!slot) return
+    setExtending(true)
+    try {
+      const to = await extendSlot(slot.id, 30)
+      warned.current = false; lastMin.current = false
+      setSlot({ ...slot, ends_at: to })
+      toast(`Extended! Your live now ends at ${fmtTime(to)}.`, { kind: 'ok' })
+    } catch (e) { toast((e as Error).message, { kind: 'bad' }) }
+    finally { setExtending(false) }
+  }
   const wrap = onAir && left <= warnMs
   const keyOpen = now >= start - prepMs
 
@@ -150,6 +167,9 @@ export default function OnAir() {
           <p className="onair-error">Your Go Live key is taking longer than it should. Keep this screen open: it checks again every few seconds. If it still hasn’t shown up in a couple of minutes, ask a host to check that the Page is connected.</p>
         )}
         {next && !after && <p className="muted small">Up next: {next.seller_name} at {fmtTime(next.starts_at)}</p>}
+        {canExtend && (
+          <button className="btn gold onair-extend" disabled={extending} onClick={extend}>{extending ? 'Adding time…' : `Extend 30 minutes (to ${fmtTime(new Date(end + EXTEND_MS).toISOString())})`}</button>
+        )}
       </div>
 
       {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && inApp !== false && (
