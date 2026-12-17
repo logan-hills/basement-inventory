@@ -2843,6 +2843,9 @@ button.uni-step:hover, button.uni-step:focus-visible { transform: translateY(-2p
 .toolbar-simple { display: flex; gap: 10px; align-items: center; }
 .toolbar-simple .search { flex: 1; min-width: 0; }
 .toolbar-simple .btn { flex: none; }
+.sort-quick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.sort-quick .seg button { min-height: 42px; font-size: 1rem; }
+.sort-quick .seg button.on { font-weight: 800; }
 .lede { color: var(--text-2); font-size: 1.02rem; max-width: 62ch; }
 .sheet-panel.wide { width: min(720px, calc(100% - 32px)); }
 .sheet-section { display: flex; flex-direction: column; gap: 8px; }

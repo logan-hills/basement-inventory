@@ -79,11 +79,13 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Your Rose scent has no photo of its own, but the perfume has a product photo. What shows on the Rose card?', options: ['Nothing, a blank box', 'The product photo', 'The Lavender photo'], answer: 1, why: 'A variation with no photo of its own shows the product photo, so no card is ever blank. Add a Rose photo when you can.' },
     { kind: 'tap', title: 'Practice', prompt: 'Your new earrings have no price yet. In the quick view, tap…', screen: { title: 'Rose gold hoop earrings', buttons: ['Print tags', 'Edit details', 'Save', 'Add 1'] }, answer: 'Save', hint: 'Type the price in the Add a price box first, then save it.' },
 
-    { chapter: 'Filter and sort', queen: "Before every buying trip, filter for what's sold out and what's been sitting. Buy more of the first, none of the second.", kind: 'learn', title: 'Filters answer questions', text: 'Tap Sort and filter. One pop-up holds it all: In stock, Sold out or Everything, sorting, List or Photos, and narrowing by brand, tag, condition, department, color, season, supplier or bin. You can also filter by age (new this week, or old stock) and by missing info. Each active filter shows as a chip under the search. Tap a chip\'s × to remove it, or Clear all.',
+    { chapter: 'Filter and sort', queen: "Before every buying trip, filter for what's sold out and what's been sitting. Buy more of the first, none of the second.", kind: 'learn', title: 'Filters answer questions', text: 'Tap Sort and filter. One pop-up holds it all: In stock, Sold out or Everything, sorting, List or Photos, a Category row of big buttons (with how many pieces each holds, plus No category yet), and narrowing by brand, tag, condition, department, color, season, supplier or bin. You can also filter by age (new this week, or old stock) and by missing info. Each active filter shows as a chip under the search. Tap a chip\'s × to remove it, or Clear all.',
       screen: { title: 'Sort and filter', rows: ['Supplier: Atlanta market', 'Condition: New with tags', 'Age: 60+ days (old stock)'], buttons: ['Clear filters', 'Show 14'], highlight: 'Show 14' } },
-    { kind: 'learn', title: 'Sort to see what matters', text: 'The sort menu puts the list in the order you need. Sizes and colors of the same item stay together.',
+    { kind: 'learn', title: 'Sort to see what matters', text: 'Right under the search box, the Sort row has the two you use most: Last added puts your newest pieces on top, and A to Z puts them in alphabetical order by name. More opens the full sort menu, and once you pick from it, that button shows its name. The app remembers your choice. Sizes and colors of the same item stay together.',
       table: { head: ['Sort', 'Use it to'], rows: [
-        ['Newest first', 'See what just came in'],
+        ['Last added (Newest first)', 'See what just came in'],
+        ['A to Z (Name A to Z)', 'Find a piece by name, like a store catalog'],
+        ['Name Z to A', 'Jump to the end of the alphabet fast'],
         ['Oldest first', 'Plan a sale on pieces that have sat too long'],
         ['Shelf value (price × stock)', 'See where most of your money is sitting'],
         ['Best profit margin', 'Pick headliners for your next live'],

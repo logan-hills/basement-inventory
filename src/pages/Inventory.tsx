@@ -24,11 +24,12 @@ import { isFree, showLive } from '../lib/liveNumbers'
 import { useToast } from '../lib/toast'
 import { CHANNELS, loadOnlineLink, setChannelMany, type Channel } from '../lib/onlineStore'
 
-type Sort = 'newest' | 'oldest' | 'name' | 'live' | 'price_hi' | 'price_lo' | 'stock_hi' | 'stock_lo' | 'value' | 'margin'
+type Sort = 'newest' | 'oldest' | 'name' | 'name_za' | 'live' | 'price_hi' | 'price_lo' | 'stock_hi' | 'stock_lo' | 'value' | 'margin'
 const SORTS: { key: Sort; label: string }[] = [
   { key: 'newest', label: 'Newest first' },
   { key: 'oldest', label: 'Oldest first' },
   { key: 'name', label: 'Name A to Z' },
+  { key: 'name_za', label: 'Name Z to A' },
   { key: 'live', label: 'Live # low to high' },
   { key: 'price_hi', label: 'Price high to low' },
   { key: 'price_lo', label: 'Price low to high' },
@@ -143,7 +144,8 @@ export default function Inventory() {
     const by: Record<Sort, (a: StockRow, b: StockRow) => number> = {
       newest: (a, b) => b.item.created_at.localeCompare(a.item.created_at),
       oldest: (a, b) => b.ageDays - a.ageDays,
-      name: (a, b) => a.item.name.localeCompare(b.item.name),
+      name: (a, b) => abc(a.item.name, b.item.name),
+      name_za: (a, b) => abc(b.item.name, a.item.name),
       live: (a, b) => a.live_number.localeCompare(b.live_number),
       price_hi: (a, b) => (b.price ?? -1) - (a.price ?? -1),
       price_lo: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
@@ -154,7 +156,7 @@ export default function Inventory() {
     }
     // Rank whole items by their best variation so an item's sizes and colors stay side by side.
     const rank = new Map<string, number>()
-    list.slice().sort((a, b) => by[sort](a, b) || a.item.name.localeCompare(b.item.name)).forEach((r, i) => { if (!rank.has(r.item.id)) rank.set(r.item.id, i) })
+    list.slice().sort((a, b) => by[sort](a, b) || abc(a.item.name, b.item.name)).forEach((r, i) => { if (!rank.has(r.item.id)) rank.set(r.item.id, i) })
     return list.sort((a, b) => (rank.get(a.item.id)! - rank.get(b.item.id)!) || a.label.localeCompare(b.label, undefined, { numeric: true }))
   }, [all, q, cat, stockView, f, sort, oldDays])
 
@@ -248,8 +250,18 @@ export default function Inventory() {
             onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') setOpenOne(true) }} aria-label="Search inventory" enterKeyHint="search" />
           <button type="button" className="search-scan-btn" onClick={() => setScanning(true)} aria-label="Scan a tag with the camera"><Icon name="scan" size={22} /></button>
         </div>
-        <button className={`btn ${active.length || stockView !== 'in' ? 'gold' : 'ghost'}`} onClick={() => setShowFilters(true)}><Icon name="filter" size={18} />{phone ? 'Filter' : 'Sort and filter'}{active.length ? ` · ${active.length}` : ''}</button>
+        <button className={`btn ${active.length || cat || stockView !== 'in' ? 'gold' : 'ghost'}`} onClick={() => setShowFilters(true)}><Icon name="filter" size={18} />{phone ? 'Filter' : 'Sort and filter'}{active.length + (cat ? 1 : 0) ? ` · ${active.length + (cat ? 1 : 0)}` : ''}</button>
       </div>
+      {all.length > 0 && (
+        <div className="sort-quick" role="group" aria-label="Sort the list">
+          <span className="label-text">Sort</span>
+          <div className="seg">
+            <button className={sort === 'newest' ? 'on' : ''} aria-pressed={sort === 'newest'} onClick={() => setSort('newest')}>Last added</button>
+            <button className={sort === 'name' ? 'on' : ''} aria-pressed={sort === 'name'} onClick={() => setSort('name')}>A to Z</button>
+            <button className={sort !== 'newest' && sort !== 'name' ? 'on' : ''} aria-pressed={sort !== 'newest' && sort !== 'name'} onClick={() => setShowFilters(true)}>{sort !== 'newest' && sort !== 'name' ? SORTS.find(x => x.key === sort)?.label : 'More'}</button>
+          </div>
+        </div>
+      )}
 
       {(active.length > 0 || cat || stockView !== 'in') && (
         <div className="chip-list">
@@ -414,6 +426,15 @@ export default function Inventory() {
               </div>
             </div>
           </div>
+          {catStats.length > 0 && (
+            <div className="sheet-section"><span className="sheet-label">Category</span>
+              <div className="chips">
+                <button className={`chip ${!cat ? 'on' : ''}`} aria-pressed={!cat} onClick={() => setCat('')}>All categories</button>
+                {catStats.map(c => <button key={c.name} className={`chip ${cat === c.name ? 'on' : ''}`} aria-pressed={cat === c.name} onClick={() => setCat(cat === c.name ? '' : c.name)}>{c.name} <span className="muted">· {c.pieces}</span></button>)}
+                <button className={`chip ${f.missing === 'category' ? 'on' : ''}`} aria-pressed={f.missing === 'category'} onClick={() => { setCat(''); setF(x => ({ ...x, missing: x.missing === 'category' ? '' : 'category' })) }}>No category yet</button>
+              </div>
+            </div>
+          )}
           <div className="sheet-section"><span className="sheet-label">Filter by</span>
           <div className="row2">
             {(['brand', 'tag', 'condition', 'department', 'color', 'season', 'supplier'] as const).map(k => (
@@ -444,7 +465,7 @@ export default function Inventory() {
             </div>
           </div>
           <div className="row-between">
-            <button className="link-btn" onClick={() => { setF(NO_FILTERS); setStockView('in') }}>Clear filters</button>
+            <button className="link-btn" onClick={() => { setF(NO_FILTERS); setCat(''); setStockView('in') }}>Clear filters</button>
             <button className="btn primary" onClick={() => setShowFilters(false)}>Show {shown.length}</button>
           </div>
         </div>
