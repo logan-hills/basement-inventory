@@ -17,8 +17,8 @@ const lesson: Lesson = {
     welcome: "I wanted going live to be as easy as picking up your phone. Now it is. No more juggling apps and copying codes: you open your slot, you see yourself, you tap Go live, and you sell.",
     signoff: "The button is the easy part. Your light, your voice and your energy are what make buyers stay. Check your camera early, start on time, and have fun with your people.",
   },
-  covers: ['src/components/GoLiveStudio.tsx', 'src/lib/studio.ts', 'supabase/functions/live-studio/index.ts', 'src/pages/OnAir.tsx', 'src/components/OnAirBar.tsx', 'src/components/StreamSetup.tsx'],
-  updated: '2026-12-16',
+  covers: ['src/components/GoLiveStudio.tsx', 'src/lib/studio.ts', 'supabase/functions/live-studio/index.ts', 'src/pages/OnAir.tsx', 'src/components/OnAirBar.tsx', 'src/components/StreamSetup.tsx', 'src/pages/StudioLayout.tsx'],
+  updated: '2026-12-17',
   slides: [
     { chapter: 'Module 1: Meet your built-in camera', kind: 'learn', title: 'Go live right inside NovaScan', text: 'You don\'t need another app to go live on the shared Page. The On Air screen for your slot has your camera built in: a big preview so you can see yourself, a Flip camera button, a Mic button, and one gold button, Go live on Facebook. Tap it and NovaScan sends your camera and voice to your slot\'s live on the Page. There is nothing to copy and nothing to paste. It works in the iPhone app, the Android app, and in Chrome, Safari or Edge on a computer with a webcam.',
       visual: { type: 'flow', caption: 'What happens when you tap Go live on Facebook.', steps: [
@@ -78,7 +78,7 @@ const lesson: Lesson = {
         { text: 'Tap Go live on Facebook again on On Air, then say "We\'re back, family!" and repeat the last Live Number', best: true, feedback: 'Go live works for your whole slot. One tap picks up where you left off, and repeating the number keeps claims clean. Then turn on Do Not Disturb.' },
         { text: 'Switch to Prism and paste your key there', feedback: 'That works, but it takes longer than one tap, and you might end up sending from two places at once.' },
       ] },
-    { chapter: 'Module 5: Other ways to stream', kind: 'learn', title: 'Prefer Prism or OBS? That still works', text: 'Some sellers already love a streaming app, or want extras like the product banner on the video. Under the camera on On Air, tap Use a different streaming app instead. Your Server and Stream key are there with Copy buttons, plus the steps for each app. Use one way or the other for a live, not both at once. The product banner on the video shows only through Prism or OBS for now; with the built-in button, say the Live # and price out loud.',
+    { chapter: 'Module 5: Other ways to stream', kind: 'learn', title: 'Prefer Prism or OBS? That still works', text: 'Some sellers already love a streaming app. You don\'t need one for banners: with the built-in button, your product banner, room rules and giveaways are drawn right onto your video for your buyers. Under the camera on On Air, tap Use a different streaming app instead. Your Server and Stream key are there with Copy buttons, plus the steps for each app. Use one way or the other for a live, not both at once. Either way, the product banner shows on the video when you tap Sell this item.',
       table: { head: ['App', 'Device', 'Good for'], rows: [
         ['NovaScan (built in)', 'Phone or computer', 'Easiest. One button, nothing to paste'],
         ['Prism Live Studio', 'Phone', 'Shows the product banner as a Web widget'],

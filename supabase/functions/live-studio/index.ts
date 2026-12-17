@@ -34,6 +34,15 @@ const READY = !!(LK_URL && LK_KEY && LK_SECRET)
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://www.novascanapp.com').replace(/\/$/, '')
+
+/** The seller's private overlay token (same one their Prism/OBS link uses). */
+async function overlayToken(admin: ReturnType<typeof createClient>, userId: string): Promise<string | null> {
+  await admin.from('overlay_links').upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+  const { data } = await admin.from('overlay_links').select('token').eq('user_id', userId).maybeSingle()
+  return (data as { token?: string } | null)?.token ?? null
+}
+
 const roomFor = (slotId: string) => `slot-${slotId}`
 const httpHost = (u: string) => u.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:')
 
@@ -85,10 +94,20 @@ Deno.serve(async req => {
         videoCodec: VideoCodec.H264_MAIN, videoBitrate: 3000, keyFrameInterval: 2,
         audioCodec: AudioCodec.AAC, audioBitrate: 128, audioFrequency: 44100,
       })
-      await egress.startParticipantEgress(room, `seller-${u.user.id}`, {
-        stream: new StreamOutput({ protocol: StreamProtocol.RTMP, urls: [key.stream_url] }),
-      }, { encodingOptions: enc })
-      return reply({ sending: true })
+      const stream = new StreamOutput({ protocol: StreamProtocol.RTMP, urls: [key.stream_url] })
+      // The seller's camera with their product banner, room rules and giveaways drawn on top:
+      // LiveKit's recorder opens our studio page (camera + overlay) and sends that to Facebook.
+      const overlay = await overlayToken(admin, u.user.id)
+      if (overlay) {
+        try {
+          await egress.startRoomCompositeEgress(room, { stream }, {
+            customBaseUrl: `${SITE_URL}/?studio=${overlay}`, encodingOptions: enc,
+          })
+          return reply({ sending: true, banners: true })
+        } catch (e) { console.error('composite egress failed, sending the plain camera', e) }
+      }
+      await egress.startParticipantEgress(room, `seller-${u.user.id}`, { stream }, { encodingOptions: enc })
+      return reply({ sending: true, banners: false })
     }
 
     return reply({ error: 'Unknown action' }, 400)

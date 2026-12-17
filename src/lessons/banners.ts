@@ -20,7 +20,7 @@ const lesson: Lesson = {
     welcome: "Your viewers should never have to ask \"what number is that?\" or \"how much?\". Let's put the answers right on the screen and give new shoppers a private way to join the family.",
     signoff: "Number, Enter, sell. Rules on screen at the start. Private details in private. Do those three every live and your room will run itself.",
   },
-  covers: ['src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts', 'src/pages/Overlay.tsx', 'supabase/functions/fb-register/index.ts', 'supabase/functions/messenger-webhook/index.ts'], updated: '2026-12-15',
+  covers: ['src/components/StreamBanner.tsx', 'src/lib/streamBanner.ts', 'src/pages/Overlay.tsx', 'supabase/functions/fb-register/index.ts', 'supabase/functions/messenger-webhook/index.ts'], updated: '2026-12-17',
   slides: [
     { chapter: 'Why banners sell', kind: 'learn', title: 'Answer the questions before they\'re asked', text: 'Watch any busy live and the same three comments scroll by over and over: What number is that? How much? How do I get it? Every one of those comments is a shopper who wanted to buy and got stuck. You can answer out loud, but people join every minute, and someone who arrived ten seconds after you said the price missed it. A banner on the video answers all three for everyone, all the time, while your hands stay free to show the piece. It also makes your claims cleaner: when the exact words SOLD 4821 are on the screen, people copy them, and the comment bot reads them without guessing.',
       visual: { type: 'compare', style: 'beforeafter', caption: 'Same piece, same seller, with and without a banner.', left: { title: 'Without a banner', items: ['"What # is that??" over and over', 'You repeat the price every minute', 'Typos like SOLD 4281', 'Late joiners scroll back, then leave'] }, right: { title: 'With a banner', items: ['Photo, name, price and Live # on screen', 'Claim words to copy: SOLD 4821', 'You talk about the piece, not the numbers', 'Late joiners buy right away'] } },
@@ -37,7 +37,7 @@ const lesson: Lesson = {
       ] },
       term: { word: 'Overlay', meaning: 'A see-through layer your streaming app lays on top of your camera picture. Your banners live on it, so they show on the video without covering your face.' },
       queen: "Say the number out loud as you press Enter. The ear and the eye together sell better than either one alone." },
-    { kind: 'howto', title: 'Set up the banners once', text: 'Facebook can\'t draw banners by itself, so your streaming app does it with your private overlay link. You only do this one time per streaming app.',
+    { kind: 'howto', title: 'Set up the banners once', text: 'Going live with the built-in Go live button? Skip this: NovaScan draws the banners onto your video for you. Facebook can\'t draw banners by itself, so if you stream with Prism or OBS, that app does it with your private overlay link. You only do this one time per streaming app.',
       steps: [
         { title: 'Open Comment bot on any upcoming live', detail: 'Scroll to Set up the banners in your streaming app (once) and tap it open.' },
         { title: 'Tap Copy next to Overlay link', detail: 'This link is yours alone. Don\'t post it in comments.' },

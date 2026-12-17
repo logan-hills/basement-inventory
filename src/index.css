@@ -4259,3 +4259,9 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .same-item-note { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gold); background: rgba(255, 211, 110, .08); }
 .move-progress { height: 10px; border-radius: 99px; background: var(--border-strong); overflow: hidden; }
 .move-progress span { display: block; height: 100%; background: var(--gold); transition: width .25s var(--ease); }
+
+/* In-app Go live: the page LiveKit's recorder sends to Facebook (camera + banners). */
+html.studio-mode, html.studio-mode body, html.studio-mode #root { background: #000 !important; margin: 0; overflow: hidden; }
+.studio-layout { position: fixed; inset: 0; background: #000; }
+.studio-cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.studio-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #FFD36E; font-size: 4vh; font-weight: 700; }

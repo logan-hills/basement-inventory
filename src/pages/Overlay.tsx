@@ -16,17 +16,20 @@ type ShopState = { featured: Featured | null; rules: RoomRules | null } | null
  */
 export default function Overlay() {
   const { token = '', part } = useParams()
-  const onlyGiveaway = part === 'giveaway'
-  const [slot, setSlot] = useState<SlotState>(null)
-  const [shop, setShop] = useState<ShopState>(null)
-  const [gift, setGift] = useState<{ show: PublicShow; shift: number } | null>(null)
-
   useEffect(() => {
     const prev = document.body.style.background
     document.documentElement.classList.add('overlay-mode')
     document.body.style.background = 'transparent'
     return () => { document.body.style.background = prev; document.documentElement.classList.remove('overlay-mode') }
   }, [])
+  return <OverlayLayers token={token} onlyGiveaway={part === 'giveaway'} />
+}
+
+/** The banner, room rules and giveaway layers for one seller's overlay token. Also drawn on in-app lives (StudioLayout). */
+export function OverlayLayers({ token, onlyGiveaway = false }: { token: string; onlyGiveaway?: boolean }) {
+  const [slot, setSlot] = useState<SlotState>(null)
+  const [shop, setShop] = useState<ShopState>(null)
+  const [gift, setGift] = useState<{ show: PublicShow; shift: number } | null>(null)
 
   useEffect(() => {
     let alive = true
