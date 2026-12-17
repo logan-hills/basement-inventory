@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { selectAll } from './selectAll'
 
 /**
  * Live Numbers are 4 digits, one per variation, never shared by two different
@@ -85,8 +86,7 @@ export const FREE_NEEDS_UPDATE = 'Free items need a quick database update first 
 /** Next free tag numbers. Free tags count up across every free item in the shop (0100-001, 0100-002…),
     so no two free pieces ever share a tag, even though they share Live # 100. */
 export async function nextFreeTags(shopId: string, count: number): Promise<string[]> {
-  const { data, error } = await supabase.from('units').select('tag_code').eq('shop_id', shopId).like('tag_code', `${FREE_LIVE}-%`)
-  if (error) throw error
+  const data = await selectAll<{ tag_code: string }>((from, to) => supabase.from('units').select('tag_code').eq('shop_id', shopId).like('tag_code', `${FREE_LIVE}-%`).order('id').range(from, to))
   let max = 0
   for (const u of data ?? []) {
     const n = parseInt(String(u.tag_code).split('-')[1] ?? '0', 10)
@@ -97,8 +97,7 @@ export async function nextFreeTags(shopId: string, count: number): Promise<strin
 
 /** A random 4-digit Live # nobody in the shop uses (never 100). */
 export async function pickOpenNumber(shopId: string): Promise<string> {
-  const { data, error } = await supabase.from('variants').select('live_number').eq('shop_id', shopId)
-  if (error) throw error
+  const data = await selectAll<{ live_number: string }>((from, to) => supabase.from('variants').select('live_number').eq('shop_id', shopId).order('id').range(from, to))
   const used = new Set((data ?? []).map(v => v.live_number))
   used.add(FREE_LIVE)
   if (used.size >= 10000) throw new Error('All 10,000 Live Numbers are in use.')

@@ -22,7 +22,7 @@ const lesson: Lesson = {
     welcome: "A thermal printer is one of the best friends a live seller can have: no ink, no fuss, once it's set up right. Let's set yours up so every tag comes out crisp the first time.",
     signoff: "Load it straight, teach it the label size, and keep your yellow roll for sales. Now your printer works for you, not the other way around.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/pages/BinLabels.tsx', 'src/components/SaveForPrinterApp.tsx', 'src/components/PrintNudge.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts', 'src/lib/airPrint.ts', 'src/lib/device.ts', 'src/components/PrintOnComputer.tsx', 'src/App.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Labels.tsx', 'src/pages/BinLabels.tsx', 'src/components/SaveForPrinterApp.tsx', 'src/components/PrintNudge.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts', 'src/lib/airPrint.ts', 'src/lib/device.ts', 'src/components/PrintOnComputer.tsx', 'src/App.tsx'], updated: '2026-12-17',
   slides: [
     { chapter: 'Know your printer', kind: 'learn', title: 'No ink, ever', nova: 'Let\'s get your printer purring. Once it\'s set up, it\'s set up for good.',
       text: 'Your shipping label printer (like the Core Innovations 4×6 thermal printer from Walmart) is a direct thermal printer. It has no ink or toner. Instead, the labels are coated with a layer that turns black where the print head heats it. That\'s why it\'s cheap to run, and also why the labels need a little care.',

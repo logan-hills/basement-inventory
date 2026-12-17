@@ -51,3 +51,8 @@ export async function loadStock(): Promise<StockRow[]> {
 
 export const margin = (r: { price: number | null; cost: number | null }) =>
   r.price != null && r.cost != null && r.price > 0 ? (r.price - r.cost) / r.price : null
+
+/** What a piece really sells for right now: its sale price when it is on sale (lower than the regular price),
+ *  else its regular price. Free items are 0. Used for every "value on the shelf" total. */
+export const shelfPrice = (r: { price: number | null; sale_price?: number | null }) =>
+  r.sale_price != null && r.price != null && Number(r.sale_price) < Number(r.price) ? Number(r.sale_price) : Number(r.price ?? 0)

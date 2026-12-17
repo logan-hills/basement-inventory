@@ -2,6 +2,8 @@ import Shortcuts from '../components/Shortcuts'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
+import { shelfPrice } from '../lib/stock'
 import { useSession } from '../lib/session'
 import { money } from '../lib/data'
 import { loadLives, liveWhen, projected, type Live } from '../lib/lives'
@@ -116,7 +118,8 @@ export default function Home() {
   useEffect(() => {
     (async () => {
       const [{ data }, { data: ord }] = await Promise.all([
-        supabase.from('units').select('status, location_id, created_at, variant:variants!inner(price,cost)'),
+        // Only tags on the shelf, every one of them (past the 1,000-row limit), so big stock totals stay right.
+        selectAll<any>((from, to) => supabase.from('units').select('status, location_id, created_at, variant:variants!inner(price,cost,sale_price)').eq('status', 'in_stock').order('id').range(from, to)).then(data => ({ data }), () => ({ data: [] as any[] })),
         supabase.from('orders').select('status,total,live_date,created_at'),
       ])
       const rows = (data ?? []) as any[]
@@ -126,7 +129,7 @@ export default function Home() {
       const orders = ((ord ?? []) as any[]).filter(o => o.status !== 'cancelled')
       setS({
         units: inStock.length,
-        retail: inStock.reduce((a, r) => a + Number(r.variant.price ?? 0), 0),
+        retail: inStock.reduce((a, r) => a + shelfPrice(r.variant), 0),
         cost: inStock.reduce((a, r) => a + Number(r.variant.cost ?? 0), 0),
         noBin: inStock.filter(r => !r.location_id).length,
         old: inStock.filter(r => ageOf(r) >= settings.oldStockDays).length,

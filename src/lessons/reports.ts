@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Numbers aren't scary when they're your own. Your reports tell you what to buy, what to clear and what's really paying you. Let's read them together, calmly.",
     signoff: "Hold a money meeting with yourself once a month. Thirty minutes with your numbers will make you a smarter buyer than any trend report.",
   },
-  covers: ['src/pages/Reports.tsx', 'src/pages/Home.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Reports.tsx', 'src/pages/Home.tsx'], updated: '2026-12-17',
   slides: [
     { chapter: 'The big numbers', kind: 'learn', title: 'Why numbers, honestly', nova: 'Don\'t worry, no accounting degree needed. Just a few numbers that tell you the truth.',
       text: 'A live can feel amazing and still lose money. Another can feel slow and be your most profitable night. Reports (the Money button, or the Money tile on Home) tells you which is which, so you decide with facts instead of feelings.',
@@ -50,12 +50,12 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Inventory numbers', text: 'The second row shows what\'s on your shelves right now.',
       table: { head: ['Number', 'Plain words'], rows: [
         ['Items in stock', 'Pieces on the shelf'],
-        ['Retail value', 'What they\'d bring in at full price'],
+        ['Retail value', 'What they\'d bring in at today\'s prices (sale price when a piece is on sale)'],
         ['Cost value', 'What you paid for them: your cash on the shelf'],
         ['Profit waiting', 'Retail value minus cost value'],
         ['Avg margin', 'How much of each sale dollar is profit, on average'],
         ['Old stock', 'Pieces past your old-stock days'],
-        ['Damaged out', 'Pieces you took out of stock as damaged or lost'],
+        ['Damaged out', 'Pieces you took out of stock as damaged or lost, and what they cost you (their price when no cost was entered). Typo tags fixed with Fix the count never land here'],
       ] },
       visual: { type: 'split', total: '$6,000 retail value on the shelf', caption: 'Retail value is your cash on the shelf plus the profit waiting to happen.', parts: [
         { label: 'Cost value (your cash)', value: 2200 },
