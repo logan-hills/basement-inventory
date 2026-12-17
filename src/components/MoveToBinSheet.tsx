@@ -1,0 +1,159 @@
+import { useEffect, useMemo, useState } from 'react'
+import Sheet from './Sheet'
+import Icon from './Icon'
+import CameraScanner from './CameraScanner'
+import { binLabel, createBinFromCode, createSimpleBins, findBin, isBinCode, isSimpleBin, loadBins, matchBinLoose, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
+import { supabase } from '../lib/supabase'
+import { useSession } from '../lib/session'
+import { useToast } from '../lib/toast'
+import { showLive } from '../lib/liveNumbers'
+import type { StockRow } from '../lib/stock'
+
+/** Every in-stock tag of these variations, fetched in small batches so a big selection never trips the URL limit. */
+async function loadInStockUnits(variantIds: string[]): Promise<Sibling[]> {
+  const out: Sibling[] = []
+  for (let i = 0; i < variantIds.length; i += 80) {
+    const { data, error } = await supabase.from('units').select('id,tag_code,location_id,location:locations(code)')
+      .in('variant_id', variantIds.slice(i, i + 80)).eq('status', 'in_stock')
+    if (error) throw error
+    out.push(...((data as any) ?? []))
+  }
+  return out
+}
+
+/** Bulk put-away from Stock: tick many pieces, pick (or scan, or make) one bin, and every in-stock tag of
+    each ticked Live # goes into it at once. One Undo puts each tag back where it was. */
+export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
+  rows: StockRow[] | null; presetBin?: string | null; onClose: () => void; onDone: () => void
+}) {
+  const { shop } = useSession()
+  const toast = useToast()
+  const [bins, setBins] = useState<Bin[] | null>(null)
+  const [pick, setPick] = useState<string>('')
+  const [find, setFind] = useState('')
+  const [scan, setScan] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [making, setMaking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [miss, setMiss] = useState('')
+
+  const open = !!rows
+  useEffect(() => {
+    if (!open) return
+    setFind(''); setScan(false); setNewName(''); setMaking(false); setBusy(false); setMiss('')
+    setPick(presetBin ?? '')
+    loadBins().then(setBins, () => setBins([]))
+  }, [open, presetBin])
+
+  const movable = useMemo(() => (rows ?? []).filter(r => r.inStock > 0), [rows])
+  const pieces = movable.reduce((s, r) => s + r.inStock, 0)
+  const soldOut = (rows ?? []).length - movable.length
+  const chosen = bins?.find(b => b.id === pick) ?? null
+  const list = useMemo(() => {
+    const s = find.trim().toLowerCase()
+    return (bins ?? []).filter(b => !s || b.code.toLowerCase().includes(s) || (b.name ?? '').toLowerCase().includes(s))
+  }, [bins, find])
+
+  async function onScanned(code: string) {
+    if (!shop) return
+    setScan(false); setMiss('')
+    let b = await findBin(code, shop.id)
+    if (!b && isBinCode(code)) b = await createBinFromCode(shop.id, code)
+    if (!b) b = await matchBinLoose(shop.id, code)
+    if (!b) { setMiss(code); return }
+    const found = b
+    setBins(x => x && !x.some(y => y.id === found.id) ? [...x, found] : x)
+    setPick(found.id)
+  }
+
+  async function makeBin() {
+    if (!shop || !newName.trim()) return
+    setBusy(true)
+    try {
+      const [b] = await createSimpleBins(shop.id, bins ?? [], newName.trim(), 1)
+      setBins(x => [...(x ?? []), b]); setPick(b.id); setMaking(false); setNewName('')
+      toast(`Made ${binLabel(b)}. Print its label from Warehouse when you're ready.`, { kind: 'ok' })
+    } catch (e: any) { toast(e.message ?? 'Could not make that bin. Try again.', { kind: 'bad' }) }
+    setBusy(false)
+  }
+
+  async function move() {
+    if (!shop || !chosen || !movable.length) return
+    setBusy(true)
+    try {
+      const units = await loadInStockUnits(movable.map(r => r.id))
+      const already = units.filter(u => u.location_id === chosen.id).length
+      const undo = await moveUnitsTogether(shop.id, units, chosen.id)
+      const moved = units.length - already
+      toast(moved
+        ? `Moved ${moved} piece${moved === 1 ? '' : 's'} into ${chosen.code}${already ? `. ${already} ${already === 1 ? 'was' : 'were'} already there` : ''}`
+        : `All of them were already in ${chosen.code}`,
+      { kind: 'ok', undo: moved ? async () => { await undo(); toast('Put back where they were', { kind: 'ok' }); onDone() } : undefined })
+      onDone()
+    } catch (e: any) { toast(e.message ?? 'Could not move them. Try again.', { kind: 'bad' }) }
+    setBusy(false)
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={`Move to a bin · ${movable.length} selected`}>
+      {open && <div className="stack">
+        <p className="muted">
+          Every piece of each ticked Live # goes into the bin you choose: <b>{pieces} piece{pieces === 1 ? '' : 's'}</b> in all.
+          {soldOut > 0 && <> {soldOut} sold-out {soldOut === 1 ? 'one is' : 'ones are'} skipped.</>}
+        </p>
+        {movable.length > 0 && movable.length <= 6 && (
+          <div className="chip-list">{movable.map(r => <span key={r.id} className="chip-mini">#{showLive(r.live_number)} · {r.inStock}</span>)}</div>
+        )}
+
+        {movable.length === 0 ? <p className="warn-text">None of these have pieces in stock, so there's nothing to move.</p> : <>
+          <div className="sheet-section">
+            <span className="sheet-label">1. Choose the bin</span>
+            {scan ? (
+              <div className="stack">
+                <CameraScanner onCode={onScanned} />
+                <button className="btn ghost" onClick={() => setScan(false)}>Cancel scan</button>
+              </div>
+            ) : (
+              <div className="search-scan">
+                <input type="search" className="search" placeholder="Find a bin by code or name" value={find} onChange={e => setFind(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && find.trim()) onScanned(find.trim()) }} aria-label="Find a bin" />
+                <button type="button" className="search-scan-btn" onClick={() => setScan(true)} aria-label="Scan the bin label with the camera"><Icon name="scan" size={22} /></button>
+              </div>
+            )}
+            {miss && <p className="danger-text small">No bin matches “{miss}”. Pick it from the list, or make a new one.</p>}
+            {bins === null ? <p className="muted">Loading your bins…</p> : (
+              <div className="bin-picklist move-bin-list" role="radiogroup" aria-label="Bins">
+                {list.map(b => (
+                  <label key={b.id} className={`bin-tile bin-pick${pick === b.id ? ' on' : ''}`}>
+                    <input type="radio" name="move-bin" checked={pick === b.id} onChange={() => setPick(b.id)} />
+                    <span className="stack tight-gap">
+                      <span className="bin-tile-code mono">{b.code}</span>
+                      {isSimpleBin(b) && b.name && b.name !== b.code && <span className="small">{b.name}</span>}
+                    </span>
+                  </label>
+                ))}
+                {list.length === 0 && <p className="muted small">{bins.length ? 'No bin by that name.' : 'No bins yet. Make your first one below.'}</p>}
+              </div>
+            )}
+            {making ? (
+              <div className="qv-stepper-row">
+                <input value={newName} maxLength={60} autoFocus placeholder="Name it, like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') makeBin() }} aria-label="New bin name" />
+                <button className="btn primary" disabled={!newName.trim() || busy} onClick={makeBin}>Make it</button>
+              </div>
+            ) : (
+              <button className="link-btn" onClick={() => setMaking(true)}><Icon name="plus" size={16} /> Make a new bin</button>
+            )}
+          </div>
+
+          <div className="sheet-section">
+            <span className="sheet-label">2. Move them</span>
+            <button className="btn primary big" disabled={!chosen || busy} onClick={move}>
+              {busy ? 'Moving…' : chosen ? `Move ${pieces} piece${pieces === 1 ? '' : 's'} into ${chosen.code}` : 'Choose a bin first'}
+            </button>
+            <span className="muted small">Changed your mind? Tap Undo on the note that pops up and each piece goes back to its old bin.</span>
+          </div>
+        </>}
+      </div>}
+    </Sheet>
+  )
+}

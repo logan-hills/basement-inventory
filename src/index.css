@@ -4239,3 +4239,9 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .pc-site { color: var(--gold); word-break: break-all; }
 .pc-actions { display: grid; gap: 10px; }
 @media (min-width: 700px) { .pc-actions { grid-template-columns: 1fr 1fr; } }
+
+/* Move to a bin (bulk put-away from Stock) */
+.move-bin-list { max-height: 300px; }
+.move-bin-list .bin-tile { min-height: 60px; }
+.fill-bin-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-color: var(--gold); background: linear-gradient(160deg, rgba(255, 211, 110, .12), var(--surface)); }
+.fill-bin-note svg { vertical-align: -4px; color: var(--gold); }

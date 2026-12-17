@@ -66,6 +66,7 @@ export default function BinDetail() {
         <div className="row-gap">
           <Link className="btn ghost" to={`/bin-labels?ids=${bin.id}`}>Print bin label</Link>
           <Link className="btn outline-gold" to={`/scan?bin=${bin.code}`}>Put items here</Link>
+          <Link className="btn outline-gold" to={`/inventory?fill=${bin.id}&code=${encodeURIComponent(bin.code)}`}>Fill from Stock</Link>
           {(units ?? []).length > 0 && <Link className="btn gold" to={`/audit/${bin.id}`}>Count this bin</Link>}
         </div>
       </div>
@@ -80,7 +81,7 @@ export default function BinDetail() {
         <div className="stat"><span>Retail value</span><b className="gold">{money(value).replace('.00', '')}</b></div>
       </div>
       {units && units.length === 0 ? (
-        <div className="empty card"><b>This bin is empty</b><span className="muted">Tap "Put items here", then scan item tags to shelve them in this bin.</span><button className="link-btn danger-text" onClick={removeBin}>Remove this bin</button></div>
+        <div className="empty card"><b>This bin is empty</b><span className="muted">Tap "Put items here" and scan tags, or tap "Fill from Stock" to tick many pieces from your list and move them all in at once.</span><button className="link-btn danger-text" onClick={removeBin}>Remove this bin</button></div>
       ) : (
         <div className="card unit-list">
           <span className="eyebrow">Tags in this bin · swipe left to take one out</span>
