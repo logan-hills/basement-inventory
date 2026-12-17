@@ -37,6 +37,20 @@ export default function Intake() {
   const [bins, setBins] = useState<Bin[]>([])
   const [binId, setBinId] = useState('')
   useEffect(() => { loadBins().then(setBins).catch(() => {}) }, [])
+  // Already have this product? Point the seller at adding a new variation to it instead of a second item.
+  const [match, setMatch] = useState<{ id: string; name: string; brand: string | null } | null>(null)
+  useEffect(() => {
+    const typed = name.trim()
+    if (!shop || typed.length < 3) { setMatch(null); return }
+    const t = window.setTimeout(async () => {
+      // Same name, any capitals. % and _ are matched as plain letters.
+      const { data } = await supabase.from('items').select('id,name,brand').eq('shop_id', shop.id).ilike('name', typed.replace(/[\\%_]/g, c => `\\${c}`)).limit(5)
+      const b = brand.trim().toLowerCase()
+      const hit = (data ?? []).find(i => !b || !i.brand || i.brand.trim().toLowerCase() === b)
+      setMatch(hit ? { id: hit.id, name: hit.name, brand: hit.brand } : null)
+    }, 500)
+    return () => window.clearTimeout(t)
+  }, [name, brand, shop])
   const [checks, setChecks] = useState<Record<number, LiveCheck>>({})
   const timers = useRef<Record<number, number>>({})
 
@@ -165,6 +179,13 @@ export default function Intake() {
 
       <section className="card stack">
         <label>Item name<input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Nike Air Max 90" /></label>
+        {match && (
+          <div className="same-item-note" role="status">
+            <b>You already have {match.brand ? `${match.brand} ` : ''}{match.name} in stock.</b>
+            <span className="muted small">Got it in a new size, color or scent? Add it to that item as a new variation, so it stays one product. A brand new item is only for a different product.</span>
+            <Link className="btn gold" to={`/item/${match.id}?add=variation`}>+ Add a new variation to it</Link>
+          </div>
+        )}
         <div className="row2">
           <label>Brand<input value={brand} onChange={e => setBrand(e.target.value)} /></label>
           <label>Category<CategorySelect value={category} onChange={setCategory} options={settings.categories} /></label>

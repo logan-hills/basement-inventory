@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
   },
-  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-17',
   slides: [
     { chapter: 'Items, variations, tags', kind: 'learn', title: 'Three words to know', nova: 'Get this part right and everything else in the app just works.',
       text: 'An item is the product (a gold hoop set). A variation is a size or color, and gets a 4-digit Live Number buyers type in comments. Every single piece gets its own tag, like 4821-003.',
@@ -91,7 +91,7 @@ const lesson: Lesson = {
     { chapter: 'Photos and details', kind: 'learn', title: 'Photos help your whole team', text: 'Anyone who scans or looks up a piece sees its photo, so helpers grab the right one fast. Three quick shots are plenty. With two or more variations, each scent, size or color also gets its own photo box (the Stock lesson walks through it).',
       points: ['The whole piece, on a plain background', 'A close-up of the best detail (stitching, stones, hardware)', 'Any flaw, so nobody is surprised', 'One photo per variation when they look alike, like perfume scents'],
       tip: 'Set up one "photo corner" by a window with a white poster board. Same spot, same light, every time.' },
-    { kind: 'learn', title: 'Found more of the same piece?', text: 'Don\'t receive it as a new item, or it gets a new Live #. Instead, on Stock tap the piece (or scan one of its tags), and under Got more of these? tap + until it shows how many you found, then Add. The new pieces join the same Live # with the next tag numbers, and a Print the new tags button prints only those. The item page has the same + and − box on each variation.',
+    { kind: 'learn', title: 'Found more of the same piece?', text: 'Don\'t receive it as a new item, or it gets a new Live #. Instead, on Stock tap the piece (or scan one of its tags), and under Got more of these? tap + until it shows how many you found, then Add. The new pieces join the same Live # with the next tag numbers, and a Print the new tags button prints only those. A new color? Use + Add a new variation (Restock lesson).',
       example: 'You find 3 more emerald crossbody bags (#2447, tags 001 to 004). Add 3 and you get 2447-005, 2447-006 and 2447-007, ready to print.' },
     { kind: 'learn', title: 'Already gave it a Live Number?', text: 'Sold from handwritten tags, or announced a number on Facebook first? Keep that number. Type it in the Live # box, or change it later on the item page. The app checks your whole shop first, so two different items or variations can never end up with the same number. Buyers who type SOLD 2447 always get the piece they saw.',
       term: { word: 'Free number', meaning: 'A Live Number no other item or variation in your shop is using. Only your shop counts: other sellers on the platform can use the same digits, because each shop is private.' },

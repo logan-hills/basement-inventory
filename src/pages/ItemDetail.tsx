@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { ago, loadOnlineLink, loadOnlineListings, setChannelMany, setSellOnline, type OnlineLink, type OnlineListing } from '../lib/onlineStore'
 import { useToast } from '../lib/toast'
 import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, productPhotos, removePhoto, restoreUnit, setVariationPhoto, uploadPhotos, sharePhotoWith, type Photo } from '../lib/data'
 import VariationPhoto from '../components/VariationPhoto'
+import AddVariationSheet, { type AddedVariation } from '../components/AddVariationSheet'
 import DamageSheet from '../components/DamageSheet'
 import SwipeRow from '../components/SwipeRow'
 import { CategorySelect, TagPicker } from '../components/Pickers'
@@ -37,6 +38,10 @@ export default function ItemDetail() {
   // Website shop (founder shop owner only, never team members): the link, and each variation's listing.
   const [online, setOnline] = useState<OnlineLink | null>(null)
   const [listings, setListings] = useState<Record<string, OnlineListing>>({})
+  // Adding a new size, color or scent to this item later on. ?add=variation opens it right away.
+  const [params, setParams] = useSearchParams()
+  const [addVar, setAddVar] = useState(params.get('add') === 'variation')
+  const [justAdded, setJustAdded] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -154,6 +159,20 @@ export default function ItemDetail() {
     toast(`Added ${n} to #${showLive(v.live_number)}. Now print ${n === 1 ? 'its tag' : 'their tags'}.`, { kind: 'ok' })
     load()
   }
+
+  function onVariationAdded(v: AddedVariation) {
+    setAddVar(false)
+    if (params.get('add')) setParams({}, { replace: true })
+    if (v.tags.length) setNewTags(t => ({ ...t, [v.id]: v.tags }))
+    setJustAdded(v.id)
+    toast(`${v.label} added as Live # ${showLive(v.live_number)}${v.tags.length ? ` with ${v.tags.length} tag${v.tags.length === 1 ? '' : 's'}. Print ${v.tags.length === 1 ? 'it' : 'them'} from a computer.` : '.'}`, { kind: 'ok' })
+    load()
+  }
+  // Bring the new variation into view once it shows up.
+  useEffect(() => {
+    if (!justAdded || !item?.variants.some(v => v.id === justAdded)) return
+    document.getElementById(`var-${justAdded}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [justAdded, item])
 
   async function saveLiveNumber(v: VariantRow) {
     if (!shop || !liveEdit) return
@@ -308,7 +327,7 @@ export default function ItemDetail() {
           const inStock = v.units.filter(u => u.status === 'in_stock')
           const removed = v.units.filter(u => u.status !== 'in_stock')
           return (
-            <div key={v.id} className="card stack variant-card">
+            <div key={v.id} id={`var-${v.id}`} className={`card stack variant-card${justAdded === v.id ? ' just-added' : ''}`}>
               <div className="variant-head">
                 <span className="live-num">#{showLive(v.live_number)}</span>
                 <div className="hit-text"><b>{v.label}</b><span className="muted">{isFree(v.live_number) ? <span className="free-badge">🎁 FREE</span> : money(v.price)} · {inStock.length} in stock</span></div>
@@ -473,6 +492,11 @@ export default function ItemDetail() {
             </div>
           )
         })}
+        <div className="card stack add-variation-card">
+          <b>Got it in a new size, color or scent?</b>
+          <span className="muted small">Add the new variation here instead of receiving a new item. It stays part of {item.name}, with its own Live # and tags.</span>
+          <button type="button" className="btn dashed big" onClick={() => setAddVar(true)}>+ Add a new variation</button>
+        </div>
         <button type="button" className="btn primary big save-back" disabled={leaving} onClick={saveAndBack}>{leaving ? 'Saving…' : '✓ Save and back to Stock'}</button>
         <p className="muted small center-text">Changes save as you go. This button finishes up and takes you back to your Stock list.</p>
       </section>
@@ -488,6 +512,8 @@ export default function ItemDetail() {
         </div>
       )}
 
+      <AddVariationSheet item={item} open={addVar} productPhoto={productUrl}
+        onClose={() => { setAddVar(false); if (params.get('add')) setParams({}, { replace: true }) }} onAdded={onVariationAdded} />
       <DamageSheet unit={damage} onClose={() => setDamage(null)} onChanged={load} />
       <DamageSheet units={bulk?.units ?? null} chooseQty={bulk?.choose} onClose={() => setBulk(null)} onChanged={() => { setReprint(new Set()); load() }} />
     </div>

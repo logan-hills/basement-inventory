@@ -2,6 +2,7 @@ import type { Lesson } from './types'
 import tour from './tour'
 import settings from './settings'
 import receive from './receive'
+import restock from './restock'
 import inventory from './inventory'
 import bulk from './bulk'
 import labels from './labels'
@@ -137,7 +138,7 @@ import giveaways from './giveaways'
 import ambassadors from './ambassadors'
 import blacq from './blacq'
 
-export const LESSONS: Lesson[] = [launch, host, tour, profile, privacyAi, plans, team, settings, gear, receive, inventory, bulk, printer, labels, warehouse, scan, audit, damaged, planner, calendar, sharedpage, golive, liveprep, giveaways, bot, banners, sale, pricetags, free, upload, pick, shown, boxaudit, shipping, customers, reports, consult, ambassadors, blacq]
+export const LESSONS: Lesson[] = [launch, host, tour, profile, privacyAi, plans, team, settings, gear, receive, restock, inventory, bulk, printer, labels, warehouse, scan, audit, damaged, planner, calendar, sharedpage, golive, liveprep, giveaways, bot, banners, sale, pricetags, free, upload, pick, shown, boxaudit, shipping, customers, reports, consult, ambassadors, blacq]
 export const COURSES: Lesson[] = [ideatest, priceit, brandsafe, funding, licenses, findwholesale, pallets, realplan, weekplan, metricool, aibrand, aipolitics, golivebiz, livestats, audiencefirst, kdp, bookprint, bookcanva, bnpress, digital, mindset, moneymindset, passion, persistence, herpower, familybalance, selfcare, wealth, launchbiz, strategy1, strategy2, plan90, planlong, growth, resume, hiring, hireprep, interview, onboard, teamgrow, liveplan, industry, soleprop, official, salestax, taxes, taxsimple, finance, sourcing, loads, preorder, livedrop, shipprice, vendors, brand, brandkit, networking, cards, camera, stories, marketing, community, aimarketing, webstart, websquare, webshopify, webgodaddy, webai, social, reels, content, canva, canvapro, excel, word, apps, aicalm, ai, claudeuse, chatgptuse, aiedge, aistaff, aitrust, creatorpay, tiktok, secondplatform, dropship, dropsteady, dropreach, storage, picking, packlive, lean, shipfast, retention, communication, nopays]
 /** New courses Nova hosts, shown first on the Business school page. */
 export const NOVA_PRESENTS = ['soleprop', 'ideatest', 'priceit', 'brandsafe', 'funding', 'licenses', 'findwholesale', 'pallets', 'realplan', 'weekplan', 'metricool', 'aibrand', 'aipolitics', 'golivebiz', 'livestats', 'audiencefirst', 'kdp', 'bookprint', 'bookcanva', 'bnpress', 'digital']
