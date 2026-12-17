@@ -14,6 +14,7 @@ import { fmtTime, loadSlot, SLOT_FIELDS, type Slot } from '../lib/stage'
 import { localDay, localTimeTag } from '../lib/dates'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
+import { loadStreamCard, setRoomRules } from '../lib/streamBanner'
 import CommentDock from '../components/CommentDock'
 import { addLiveComments, liveCommentsFor } from '../lib/liveComments'
 import { can, PLAN_NAMES } from '../lib/plan'
@@ -185,10 +186,19 @@ export default function LiveBot() {
     return data?.status === 'already' ? 'Already messaged privately' : 'Sent a private message to sign them up 💌'
   }, [id, params])
 
-  // RULES: the Page sends the room rules in one private message (a Facebook video can't be tapped).
+  // RULES: the rules note pops open on the video for everyone (at most once a minute),
+  // and the Page sends that shopper the rules in one private message (a Facebook video can't be tapped).
+  const lastPop = useRef(0)
+  const popRules = useCallback(async () => {
+    if (!shop || Date.now() - lastPop.current < 60000) return
+    lastPop.current = Date.now()
+    const { rules: r } = await loadStreamCard(shop.id).catch(() => ({ rules: null }))
+    if (r?.on && r.lines?.length) await setRoomRules(shop.id, { ...r, openAt: new Date().toISOString() }).catch(() => null)
+  }, [shop])
   const sendRules = useCallback(async (commentId: string): Promise<string> => {
     if (asked.current.has(commentId)) return 'Already sent the rules privately'
     asked.current.add(commentId)
+    popRules()
     const slot = params.get('slot') ?? foundSlotRef.current
     const { data, error } = await supabase.functions.invoke('fb-register', { body: { comment_id: commentId, live_id: id, slot_id: slot, kind: 'rules' } })
     if (error) {
@@ -196,7 +206,7 @@ export default function LiveBot() {
       return `Couldn’t send the rules: ${msg}`
     }
     return data?.status === 'already' ? 'Already sent the rules privately' : 'Sent them the room rules privately 📝'
-  }, [id, params])
+  }, [id, params, popRules])
 
   // ---- Passes: "Pass 7384" hands the piece to the next person in line, during the live or after it ------------
   const pass = useCallback(async (c: BotComment, ids: string[]): Promise<string> => {

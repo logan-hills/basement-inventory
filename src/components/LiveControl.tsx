@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import StreamBanner from './StreamBanner'
 import { addLiveComments } from '../lib/liveComments'
+import { useSession } from '../lib/session'
+import { loadStreamCard, setRoomRules } from '../lib/streamBanner'
 
 type Comment = { id: string; message: string; created_time: string; from?: { id: string; name: string } }
 
@@ -15,11 +17,13 @@ const isClaim = (m: string) => /\b(sold|claim|mine)\b|\b\d{4}\b|\bDD\w*/i.test(m
 export default function LiveControl({ slotId, liveId, active }: { slotId: string; liveId: string | null; active: boolean }) {
   const [comments, setComments] = useState<Comment[]>([])
   const [commentNote, setCommentNote] = useState('')
+  const { shop } = useSession()
+  const shopId = shop?.id
 
   // Comments in real time (every 3 seconds while live).
   useEffect(() => {
     if (!active) return
-    let alive = true, since: string | undefined
+    let alive = true, since: string | undefined, lastPop = 0
     async function poll() {
       const { data, error } = await supabase.functions.invoke('facebook-live-comments', { body: { live_slot_id: slotId, since } })
       if (!alive) return
@@ -27,6 +31,11 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
       setCommentNote('')
       const fresh = ((data?.comments ?? []) as Comment[])
       if (fresh.length) {
+        // Someone typed RULES: pop the rules note open on the video for everyone (at most once a minute).
+        if (shopId && fresh.some(c => /^\W*rules?\W*$/i.test(c.message)) && Date.now() - lastPop > 60000) {
+          lastPop = Date.now()
+          loadStreamCard(shopId).then(({ rules: r }) => { if (r?.on && r.lines?.length) return setRoomRules(shopId, { ...r, openAt: new Date().toISOString() }) }).catch(() => null)
+        }
         addLiveComments(fresh.map(c => ({ id: c.id, name: c.from?.name ?? 'Viewer', text: c.message, at: c.created_time, claim: isClaim(c.message) })))
         setComments(prev => {
           const seen = new Set(prev.map(c => c.id))
@@ -37,9 +46,9 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
       }
     }
     poll()
-    const t = setInterval(poll, 3000)
+    const t = setInterval(poll, 2000)
     return () => { alive = false; clearInterval(t) }
-  }, [active, slotId])
+  }, [active, slotId, shopId])
 
   return (
     <div className="live-control">
