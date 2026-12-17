@@ -8,8 +8,9 @@ import { DEFAULT_BOT_RULES } from '../lib/livebot'
 import { bestPhoto, money, photoSel } from '../lib/data'
 import { can } from '../lib/plan'
 import { SHOWN_CODE } from '../lib/shown'
+import { setCameraPaused } from '../lib/studio'
 import {
-  DEFAULT_ROOM_RULES, loadStreamCard, lookupFeatured, priceText, setRoomRules, setStreamCard, showNum, toLiveNumber,
+  DEFAULT_PAUSE_TEXT, DEFAULT_ROOM_RULES, loadStreamCard, lookupFeatured, priceText, setRoomRules, setStreamCard, showNum, toLiveNumber,
   type Featured, type RoomRules,
 } from '../lib/streamBanner'
 
@@ -266,6 +267,8 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
       )}
       {listening && heard && <span className="muted small">Heard: “{heard}”</span>}
 
+      <Intermission rules={rules} save={saveRules} shopId={shop?.id ?? null} />
+
       <div className="sb-rules">
         <div className="row-between">
           <div className="stack tight-gap">
@@ -407,6 +410,62 @@ function RulesLink() {
       <div className="row-gap">
         <code className="rules-link-url">{link}</code>
         <button type="button" className="btn outline-gold small" onClick={() => { navigator.clipboard?.writeText(link).then(() => toast('Rules link copied. Paste it as a comment and pin it.', { kind: 'ok' }), () => toast(link)) }}>Copy link</button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Intermission: one tap turns your camera off and covers the live with your poster or logo and a
+ * "be right back" line. Tap again and you're back on camera. Shoppers stay on the live the whole time.
+ */
+function Intermission({ rules, save, shopId }: { rules: RoomRules; save: (r: RoomRules) => Promise<void>; shopId: string | null }) {
+  const toast = useToast()
+  const pause = rules.pause ?? { on: false, image: null, text: DEFAULT_PAUSE_TEXT }
+  const [busy, setBusy] = useState(false)
+  const [text, setText] = useState(pause.text || DEFAULT_PAUSE_TEXT)
+  const file = useRef<HTMLInputElement>(null)
+
+  async function toggle() {
+    const on = !pause.on
+    setBusy(true)
+    await save({ ...rules, pause: { ...pause, text: text.trim() || DEFAULT_PAUSE_TEXT, on, at: new Date().toISOString() } })
+    await setCameraPaused(on)
+    setBusy(false)
+    toast(on ? 'Intermission is on. Your camera is off and shoppers see your picture.' : 'You’re back on camera!', { kind: 'ok' })
+  }
+  async function upload(f: File | undefined) {
+    if (!f || !shopId) return
+    if (!f.type.startsWith('image/')) return toast('Pick a picture (JPG or PNG).', { kind: 'bad' })
+    if (f.size > 8 * 1024 * 1024) return toast('That picture is over 8 MB. Pick a smaller one.', { kind: 'bad' })
+    setBusy(true)
+    const path = `${shopId}/intermission-${Date.now()}.${(f.name.split('.').pop() || 'jpg').toLowerCase()}`
+    const up = await supabase.storage.from('show-posters').upload(path, f, { contentType: f.type, upsert: true })
+    if (up.error) { setBusy(false); return toast(`Couldn’t upload it: ${up.error.message}`, { kind: 'bad' }) }
+    const image = supabase.storage.from('show-posters').getPublicUrl(path).data.publicUrl
+    await save({ ...rules, pause: { ...pause, image } })
+    setBusy(false)
+    toast('Intermission picture saved', { kind: 'ok' })
+  }
+
+  return (
+    <div className={`sb-pause stack tight-gap ${pause.on ? 'on' : ''}`}>
+      <div className="row-between">
+        <div className="stack tight-gap">
+          <b>☕ Intermission</b>
+          <span className="muted small">Camera off, your poster or logo on screen. Shoppers stay on the live.</span>
+        </div>
+        <button type="button" className={`btn ${pause.on ? 'gold' : 'outline-gold'}`} disabled={busy} onClick={toggle}>
+          {pause.on ? '▶ Back on camera' : '☕ Start intermission'}
+        </button>
+      </div>
+      <div className="sb-pause-row">
+        <div className="sb-pause-thumb">{pause.image ? <img src={pause.image} alt="Your intermission picture" /> : <span aria-hidden>☕</span>}</div>
+        <div className="stack tight-gap grow">
+          <input className="input" value={text} maxLength={80} onChange={e => setText(e.target.value)} onBlur={() => { if ((pause.text || DEFAULT_PAUSE_TEXT) !== text) save({ ...rules, pause: { ...pause, text: text.trim() || DEFAULT_PAUSE_TEXT } }) }} aria-label="What the screen says" />
+          <button type="button" className="link-btn self-start" disabled={busy} onClick={() => file.current?.click()}>{pause.image ? 'Change the picture' : 'Upload your poster or logo'}</button>
+          <input ref={file} type="file" accept="image/*" hidden onChange={e => upload(e.target.files?.[0])} />
+        </div>
       </div>
     </div>
   )

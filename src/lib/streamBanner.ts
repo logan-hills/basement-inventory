@@ -23,7 +23,11 @@ export type Featured = {
 export type RoomRules = {
   on: boolean; title: string; lines: string[]; at?: string
   style?: 'note' | 'banner'; corner?: 'left' | 'right'; auto?: boolean; openAt?: string | null
+  /** Intermission: the seller's poster or logo covers the whole live (camera off) until they come back. */
+  pause?: Pause | null
 }
+export type Pause = { on: boolean; image?: string | null; text?: string; at?: string }
+export const DEFAULT_PAUSE_TEXT = 'We’ll be right back! 💛'
 
 /** How long the note stays open, and how often it opens by itself. */
 export const NOTE_OPEN_MS = 20000
@@ -87,7 +91,7 @@ export async function setStreamCard(shopId: string, f: Featured | null) {
 }
 
 export async function setRoomRules(shopId: string, r: RoomRules) {
-  const { error } = await supabase.rpc('set_room_rules', { p_shop: shopId, p_rules: { on: r.on, title: r.title, lines: r.lines, style: r.style ?? 'note', corner: r.corner ?? 'right', auto: r.auto !== false, openAt: r.openAt ?? null } })
+  const { error } = await supabase.rpc('set_room_rules', { p_shop: shopId, p_rules: { on: r.on, title: r.title, lines: r.lines, style: r.style ?? 'note', corner: r.corner ?? 'right', auto: r.auto !== false, openAt: r.openAt ?? null, pause: r.pause ?? null } })
   if (error) throw new Error(/set_room_rules|schema cache|function/i.test(error.message) ? 'The room rules banner needs a quick database update first (supabase/024).' : error.message)
 }
 
