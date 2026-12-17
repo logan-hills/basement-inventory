@@ -9,7 +9,7 @@ import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
 import CameraScanner from '../components/CameraScanner'
 import Sheet from '../components/Sheet'
-import { createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, moveUnit, moveUnitsTogether, normalizeBinCode, type Bin } from '../lib/locations'
+import { allPages, batches, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, moveUnit, moveUnitsTogether, normalizeBinCode, type Bin } from '../lib/locations'
 import {
   AUDIT_EVERY_DAYS, auditOrder, clearProgress, countedWhen, findShopUnit, isDue, loadBinAudits, loadBinContents, loadLastAudits,
   loadProgress, nextDue, saveAudit, saveProgress, type AuditExtra, type AuditGroup, type AuditResult, type LastAudit,
@@ -59,7 +59,7 @@ function ChooseBin() {
   useEffect(() => {
     Promise.all([
       loadBins(),
-      supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null),
+      allPages(() => supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null).order('id')),
       loadLastAudits(),
     ]).then(([b, u, l]) => {
       const c: Record<string, number> = {}
@@ -309,9 +309,11 @@ function CountBin({ binId }: { binId: string }) {
       for (const reason of ['Missing', 'Damaged'] as const) {
         const ids = marked(reason)
         if (!ids.length) continue
-        const { error } = await supabase.from('units').update({ status: 'removed', removed_reason: reason, removed_note: `Bin audit of ${bin.code}`, removed_at: new Date().toISOString() }).in('id', ids).eq('status', 'in_stock')
-        if (error) throw error
-        await supabase.from('movements').insert(ids.map(id => ({ shop_id: shop.id, unit_id: id, from_location: bin.id, action: `damage_out:${reason}` })))
+        for (const part of batches(ids)) {
+          const { error } = await supabase.from('units').update({ status: 'removed', removed_reason: reason, removed_note: `Bin audit of ${bin.code}`, removed_at: new Date().toISOString() }).in('id', part).eq('status', 'in_stock')
+          if (error) throw error
+          await supabase.from('movements').insert(part.map(id => ({ shop_id: shop.id, unit_id: id, from_location: bin.id, action: `damage_out:${reason}` })))
+        }
       }
       const toMove = extras.filter(x => x.status === 'in_stock' && !movedIn.has(x.id) && moveExtra[x.id])
       if (toMove.length) await moveUnitsTogether(shop.id, toMove.map(x => ({ id: x.id, tag_code: x.tag_code, location_id: x.location_id, location: x.location ? { code: x.location.code } : null })), bin.id)
@@ -326,7 +328,7 @@ function CountBin({ binId }: { binId: string }) {
       setDone({ ...result, at: new Date().toISOString() })
       window.scrollTo(0, 0)
       // Suggest the next bin that's due.
-      const [bins, last, u] = await Promise.all([loadBins(), loadLastAudits(), supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null)])
+      const [bins, last, u] = await Promise.all([loadBins(), loadLastAudits(), allPages(() => supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null).order('id'))])
       const c: Record<string, number> = {}
       for (const row of (u.data ?? []) as any[]) c[row.location_id] = (c[row.location_id] ?? 0) + 1
       setNextBin(auditOrder(bins.filter(b => b.id !== bin.id), last, c).find(b => isDue(last[b.id]) && (c[b.id] ?? 0) > 0) ?? null)

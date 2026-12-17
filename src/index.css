@@ -4253,3 +4253,5 @@ input.free-price { color: var(--emerald-hi); font-weight: 800; letter-spacing: .
 .add-variation-card { border-style: dashed; border-color: var(--border-strong); }
 .variant-card.just-added { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 211, 110, .18); scroll-margin-top: 90px; }
 .same-item-note { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--gold); background: rgba(255, 211, 110, .08); }
+.move-progress { height: 10px; border-radius: 99px; background: var(--border-strong); overflow: hidden; }
+.move-progress span { display: block; height: 100%; background: var(--gold); transition: width .25s var(--ease); }

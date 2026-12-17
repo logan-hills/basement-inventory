@@ -146,27 +146,104 @@ export async function moveUnit(shopId: string, unitId: string, toBin: string | n
 
 export type Sibling = { id: string; tag_code: string; location_id: string | null; location: { code: string } | null }
 
-/** Every in-stock tag of one variation (all the 4821-xxx tags), for putting them away together. */
-export async function loadSiblings(variantId: string): Promise<Sibling[]> {
-  const { data } = await supabase.from('units').select('id,tag_code,location_id,location:locations(code)')
-    .eq('variant_id', variantId).eq('status', 'in_stock').order('tag_code')
-  return (data as any) ?? []
+/** The database hands back at most 1,000 rows per ask, and a web address can only hold a few hundred ids.
+    So big jobs go in pages and batches: these sizes stay well inside both limits. */
+const PAGE = 1000
+const BATCH = 150
+const SIBLING_SEL = 'id,tag_code,location_id,location:locations(code)'
+
+export function batches<T>(list: T[], size = BATCH): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size))
+  return out
 }
 
-/** Puts several tags into one bin and records each move. Returns an undo that sends each back where it was. */
-export async function moveUnitsTogether(shopId: string, units: Sibling[], toBin: string): Promise<() => Promise<void>> {
-  const moving = units.filter(u => u.location_id !== toBin)
-  if (moving.length) {
-    const { error } = await supabase.from('units').update({ location_id: toBin }).in('id', moving.map(u => u.id))
-    if (error) throw error
-    await supabase.from('movements').insert(moving.map(u => ({ shop_id: shopId, unit_id: u.id, from_location: u.location_id, to_location: toBin, action: 'move' })))
+/** Tries a database step again (up to 3 times, waiting a little longer each time) so one bad wifi blip
+    in the middle of a 2,000-piece move doesn't stop the whole job. */
+export async function withRetry<T>(step: () => PromiseLike<{ data?: T; error: any }>, tries = 3): Promise<T> {
+  let last: any
+  for (let i = 0; i < tries; i++) {
+    try {
+      const { data, error } = await step()
+      if (!error) return data as T
+      last = error
+    } catch (e) { last = e }
+    if (i < tries - 1) await new Promise(r => setTimeout(r, 400 * (i + 1) ** 2))
   }
-  return async () => {
-    const byFrom = new Map<string | null, string[]>()
-    for (const u of moving) byFrom.set(u.location_id, [...(byFrom.get(u.location_id) ?? []), u.id])
-    for (const [from, ids] of byFrom) {
-      await supabase.from('units').update({ location_id: from }).in('id', ids)
-      await supabase.from('movements').insert(ids.map(id => ({ shop_id: shopId, unit_id: id, from_location: toBin, to_location: from, action: 'move' })))
+  throw last instanceof Error ? last : new Error(last?.message ?? 'The connection dropped. Try again.')
+}
+
+/** Reads every row a query matches, 1,000 at a time, so big shops and full bins are never cut short.
+    `make` builds the query fresh each time; give it a stable order. */
+export async function allPages<T = any>(make: () => any): Promise<{ data: T[]; error: any }> {
+  const data: T[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data: page, error } = await make().range(from, from + PAGE - 1)
+    if (error) return { data, error }
+    data.push(...((page ?? []) as T[]))
+    if ((page ?? []).length < PAGE) return { data, error: null }
+  }
+}
+
+/** Every in-stock tag of these variations, page by page, so 5,000 tags come back as 5,000 (not the first 1,000). */
+export async function loadInStockUnits(variantIds: string[]): Promise<Sibling[]> {
+  const out: Sibling[] = []
+  for (const ids of batches([...new Set(variantIds)], 50)) {
+    for (let from = 0; ; from += PAGE) {
+      const page = await withRetry<Sibling[]>(() => supabase.from('units').select(SIBLING_SEL)
+        .in('variant_id', ids).eq('status', 'in_stock').order('id').range(from, from + PAGE - 1) as any)
+      out.push(...(page ?? []))
+      if ((page ?? []).length < PAGE) break
     }
   }
+  return out
+}
+
+/** Every in-stock tag of one variation (all the 4821-xxx tags), for putting them away together. */
+export async function loadSiblings(variantId: string): Promise<Sibling[]> {
+  return (await loadInStockUnits([variantId])).sort((a, b) => a.tag_code.localeCompare(b.tag_code, undefined, { numeric: true }))
+}
+
+/** A big move that stopped partway: says how many made it, and can undo just those. */
+export class PartialMoveError extends Error {
+  moved: number; total: number; undo: () => Promise<void>
+  constructor(moved: number, total: number, undo: () => Promise<void>, cause: unknown) {
+    super(`Moved ${moved} of ${total}, then the connection dropped${cause instanceof Error && cause.message ? ` (${cause.message})` : ''}. Tap Move again to finish the rest.`)
+    this.moved = moved; this.total = total; this.undo = undo
+  }
+}
+
+/** Sends tags back to where each one was, in batches. */
+async function putBack(shopId: string, moved: Sibling[], fromBin: string) {
+  const byFrom = new Map<string | null, string[]>()
+  for (const u of moved) byFrom.set(u.location_id, [...(byFrom.get(u.location_id) ?? []), u.id])
+  for (const [from, all] of byFrom) {
+    for (const ids of batches(all)) {
+      await withRetry(() => supabase.from('units').update({ location_id: from }).in('id', ids))
+      await withRetry(() => supabase.from('movements').insert(ids.map(id => ({ shop_id: shopId, unit_id: id, from_location: fromBin, to_location: from, action: 'move' }))))
+    }
+  }
+}
+
+/** Puts several tags (any number, even thousands) into one bin and records each move, in safe batches with retries.
+    Returns an undo that sends each back where it was. If it stops partway it throws PartialMoveError,
+    which can undo the part that moved, and running it again simply finishes the rest. */
+export async function moveUnitsTogether(shopId: string, units: Sibling[], toBin: string, onProgress?: (done: number, total: number) => void): Promise<() => Promise<void>> {
+  const seen = new Set<string>()
+  const moving = units.filter(u => u.location_id !== toBin && !seen.has(u.id) && seen.add(u.id))
+  const done: Sibling[] = []
+  onProgress?.(0, moving.length)
+  for (const group of batches(moving)) {
+    try {
+      await withRetry(() => supabase.from('units').update({ location_id: toBin }).in('id', group.map(u => u.id)))
+    } catch (e) {
+      if (!done.length) throw e
+      throw new PartialMoveError(done.length, moving.length, () => putBack(shopId, done, toBin), e)
+    }
+    done.push(...group)
+    // The history line is nice to have: a hiccup there never undoes a move that already happened.
+    await withRetry(() => supabase.from('movements').insert(group.map(u => ({ shop_id: shopId, unit_id: u.id, from_location: u.location_id, to_location: toBin, action: 'move' })))).catch(() => null)
+    onProgress?.(done.length, moving.length)
+  }
+  return () => putBack(shopId, done, toBin)
 }

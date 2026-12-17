@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { binCode, binName, createSimpleBins, isSimpleBin, loadBins, nextSimpleBinNumber, simpleBinCode, type Bin } from '../lib/locations'
+import { binCode, binName, createSimpleBins, isSimpleBin, loadBins, nextSimpleBinNumber, simpleBinCode, type Bin, allPages } from '../lib/locations'
 import Sheet from '../components/Sheet'
 import { isDue, countedWhen, loadLastAudits, type LastAudit } from '../lib/audit'
 
@@ -50,7 +50,7 @@ export default function Warehouse() {
   const load = useCallback(async () => {
     const [b, u, a] = await Promise.all([
       loadBins(),
-      supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null),
+      allPages(() => supabase.from('units').select('location_id').eq('status', 'in_stock').not('location_id', 'is', null).order('id')),
       loadLastAudits(),
     ])
     setAudits(a)

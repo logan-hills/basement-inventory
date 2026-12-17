@@ -2,24 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import Sheet from './Sheet'
 import Icon from './Icon'
 import CameraScanner from './CameraScanner'
-import { binLabel, createBinFromCode, createSimpleBins, findBin, isBinCode, isSimpleBin, loadBins, matchBinLoose, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
-import { supabase } from '../lib/supabase'
+import { binLabel, createBinFromCode, createSimpleBins, findBin, isBinCode, isSimpleBin, loadBins, loadInStockUnits, matchBinLoose, moveUnitsTogether, PartialMoveError, type Bin } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { showLive } from '../lib/liveNumbers'
 import type { StockRow } from '../lib/stock'
-
-/** Every in-stock tag of these variations, fetched in small batches so a big selection never trips the URL limit. */
-async function loadInStockUnits(variantIds: string[]): Promise<Sibling[]> {
-  const out: Sibling[] = []
-  for (let i = 0; i < variantIds.length; i += 80) {
-    const { data, error } = await supabase.from('units').select('id,tag_code,location_id,location:locations(code)')
-      .in('variant_id', variantIds.slice(i, i + 80)).eq('status', 'in_stock')
-    if (error) throw error
-    out.push(...((data as any) ?? []))
-  }
-  return out
-}
 
 /** Bulk put-away from Stock: tick many pieces, pick (or scan, or make) one bin, and every in-stock tag of
     each ticked Live # goes into it at once. One Undo puts each tag back where it was. */
@@ -36,11 +23,13 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
   const [making, setMaking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [miss, setMiss] = useState('')
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const [stopped, setStopped] = useState<PartialMoveError | null>(null)
 
   const open = !!rows
   useEffect(() => {
     if (!open) return
-    setFind(''); setScan(false); setNewName(''); setMaking(false); setBusy(false); setMiss('')
+    setFind(''); setScan(false); setNewName(''); setMaking(false); setBusy(false); setMiss(''); setProgress(null); setStopped(null)
     setPick(presetBin ?? '')
     loadBins().then(setBins, () => setBins([]))
   }, [open, presetBin])
@@ -78,27 +67,44 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
   }
 
   async function move() {
-    if (!shop || !chosen || !movable.length) return
-    setBusy(true)
+    if (!shop || !chosen || !movable.length || busy) return
+    setBusy(true); setStopped(null); setProgress(null)
     try {
       const units = await loadInStockUnits(movable.map(r => r.id))
       const already = units.filter(u => u.location_id === chosen.id).length
-      const undo = await moveUnitsTogether(shop.id, units, chosen.id)
+      const undo = await moveUnitsTogether(shop.id, units, chosen.id, (done, total) => setProgress({ done, total }))
       const moved = units.length - already
       toast(moved
-        ? `Moved ${moved} piece${moved === 1 ? '' : 's'} into ${chosen.code}${already ? `. ${already} ${already === 1 ? 'was' : 'were'} already there` : ''}`
+        ? `Moved ${moved.toLocaleString()} piece${moved === 1 ? '' : 's'} into ${chosen.code}${already ? `. ${already.toLocaleString()} ${already === 1 ? 'was' : 'were'} already there` : ''}`
         : `All of them were already in ${chosen.code}`,
-      { kind: 'ok', undo: moved ? async () => { await undo(); toast('Put back where they were', { kind: 'ok' }); onDone() } : undefined })
+      { kind: 'ok', undo: moved ? async () => {
+        try { await undo(); toast('Put back where they were', { kind: 'ok' }) }
+        catch { toast('Some could not go back. Check the bin and try again.', { kind: 'bad' }) }
+        onDone()
+      } : undefined })
+      setBusy(false)
       onDone()
-    } catch (e: any) { toast(e.message ?? 'Could not move them. Try again.', { kind: 'bad' }) }
+      return
+    } catch (e: any) {
+      if (e instanceof PartialMoveError) setStopped(e)
+      else toast(e?.message ?? 'Could not move them. Try again.', { kind: 'bad' })
+    }
+    setBusy(false)
+  }
+
+  async function undoStopped() {
+    if (!stopped) return
+    setBusy(true)
+    try { await stopped.undo(); setStopped(null); toast('Put back where they were', { kind: 'ok' }) }
+    catch { toast('Could not put them back yet. Check your connection and tap again.', { kind: 'bad' }) }
     setBusy(false)
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={`Move to a bin · ${movable.length} selected`}>
+    <Sheet open={open} onClose={() => { if (!busy) onClose() }} title={`Move to a bin · ${movable.length} selected`}>
       {open && <div className="stack">
         <p className="muted">
-          Every piece of each ticked Live # goes into the bin you choose: <b>{pieces} piece{pieces === 1 ? '' : 's'}</b> in all.
+          Every piece of each ticked Live # goes into the bin you choose: <b>{pieces.toLocaleString()} piece{pieces === 1 ? '' : 's'}</b> in all.
           {soldOut > 0 && <> {soldOut} sold-out {soldOut === 1 ? 'one is' : 'ones are'} skipped.</>}
         </p>
         {movable.length > 0 && movable.length <= 6 && (
@@ -148,8 +154,21 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
           <div className="sheet-section">
             <span className="sheet-label">2. Move them</span>
             <button className="btn primary big" disabled={!chosen || busy} onClick={move}>
-              {busy ? 'Moving…' : chosen ? `Move ${pieces} piece${pieces === 1 ? '' : 's'} into ${chosen.code}` : 'Choose a bin first'}
+              {busy ? (progress && progress.total ? `Moving… ${progress.done.toLocaleString()} of ${progress.total.toLocaleString()}` : 'Getting your pieces ready…') : chosen ? `Move ${pieces.toLocaleString()} piece${pieces === 1 ? '' : 's'} into ${chosen.code}` : 'Choose a bin first'}
             </button>
+            {busy && progress && progress.total > 0 && (
+              <div className="move-progress" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+                <span style={{ width: `${Math.round(progress.done / progress.total * 100)}%` }} />
+              </div>
+            )}
+            {busy && <span className="muted small">Big moves go in small batches. Keep this screen open until it says done.</span>}
+            {stopped && (
+              <div className="card warn-box stack tight-gap">
+                <b>{stopped.moved.toLocaleString()} of {stopped.total.toLocaleString()} moved, then the connection dropped.</b>
+                <span className="small">Nothing is lost. Tap Move again to finish the rest, or put the {stopped.moved.toLocaleString()} back where they were.</span>
+                <button className="btn ghost" disabled={busy} onClick={undoStopped}>Put those {stopped.moved.toLocaleString()} back</button>
+              </div>
+            )}
             <span className="muted small">Changed your mind? Tap Undo on the note that pops up and each piece goes back to its old bin.</span>
           </div>
         </>}

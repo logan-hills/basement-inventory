@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { isSimpleBin, moveUnit, renameBin, type Bin } from '../lib/locations'
+import { allPages, isSimpleBin, moveUnit, renameBin, type Bin } from '../lib/locations'
 import Sheet from '../components/Sheet'
 import { money } from '../lib/data'
 import SwipeRow from '../components/SwipeRow'
@@ -36,7 +36,7 @@ export default function BinDetail() {
   const load = useCallback(async () => {
     const [b, u] = await Promise.all([
       supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('id', id!).single(),
-      supabase.from('units').select('id,tag_code, variant:variants!inner(label,live_number,price, item:items!inner(id,name))').eq('location_id', id!).eq('status', 'in_stock').order('tag_code'),
+      allPages(() => supabase.from('units').select('id,tag_code, variant:variants!inner(label,live_number,price, item:items!inner(id,name))').eq('location_id', id!).eq('status', 'in_stock').order('tag_code').order('id')),
     ])
     setBin(b.data as any)
     setUnits(u.data ?? [])

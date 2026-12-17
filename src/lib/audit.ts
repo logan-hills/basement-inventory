@@ -1,3 +1,4 @@
+import { allPages } from './locations'
 import { supabase } from './supabase'
 import { bestPhoto, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } from './data'
 import type { Bin } from './locations'
@@ -27,9 +28,9 @@ export type LastAudit = { at: string; result: Partial<AuditResult> }
 
 /** What should be in the bin: every in-stock tag, grouped by Live #, with a photo of each item when there is one. */
 export async function loadBinContents(binId: string): Promise<AuditGroup[]> {
-  const { data, error } = await supabase.from('units')
+  const { data, error } = await allPages(() => supabase.from('units')
     .select('id,tag_code, variant:variants!inner(id,label,live_number,price, item:items!inner(id,name))')
-    .eq('location_id', binId).eq('status', 'in_stock').order('tag_code')
+    .eq('location_id', binId).eq('status', 'in_stock').order('tag_code').order('id'))
   if (error) throw error
   const units = (data ?? []) as unknown as AuditUnit[]
   const groups = new Map<string, AuditGroup>()
