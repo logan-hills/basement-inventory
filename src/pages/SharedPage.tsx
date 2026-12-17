@@ -11,7 +11,7 @@ import { useToast } from '../lib/toast'
 import { loadLives, type Live } from '../lib/lives'
 import { fbConfigured, facebookLogin, loadFacebook } from '../lib/facebook'
 import {
-  loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
+  holdsTime, loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
   type Stage, type StageMember, type Slot,
 } from '../lib/stage'
 
@@ -217,7 +217,7 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
     }).catch(() => setLives([]))
   }, [open, day, forLive])
 
-  const taken = useMemo(() => slots.filter(s => date && dateStr(new Date(s.starts_at)) === date), [slots, date])
+  const taken = useMemo(() => slots.filter(s => holdsTime(s) && date && dateStr(new Date(s.starts_at)) === date), [slots, date])
   const start = date ? startAt(date, startMin) : null
   const lenMs = len * 60000
   const end = start ? new Date(start.getTime() + lenMs) : null

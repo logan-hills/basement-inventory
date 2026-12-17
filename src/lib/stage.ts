@@ -140,10 +140,13 @@ export async function myBookingStage(): Promise<Stage | null> {
 /** The shortest live on the shared Page: a 30-minute mini show. */
 export const MINI_SHOW_MIN = 30
 
+/** Only coming-up or on-air slots hold time. Cancelled, missed and ended ones free the calendar (matches live_slots_no_overlap). */
+export const holdsTime = (s: Pick<Slot, 'status'>) => ['booked', 'preparing', 'ready', 'live'].includes(s.status)
+
 /** The slot already booked over a time (`minutes` long, from `start`), if any. `ignore` skips our own slot. */
 export function clashAt(slots: Slot[], start: Date, minutes = SHARED_SLOT_MIN, ignore?: string | null): Slot | undefined {
   const a = start.getTime(), b = a + minutes * 60000
-  return slots.find(s => s.id !== ignore && s.status !== 'cancelled' && Date.parse(s.starts_at) < b && Date.parse(s.ends_at) > a)
+  return slots.find(s => s.id !== ignore && holdsTime(s) && Date.parse(s.starts_at) < b && Date.parse(s.ends_at) > a)
 }
 
 /** Book one slot on the shared calendar for a live. Returns an error message, or null when it's booked. */
@@ -162,7 +165,7 @@ export async function bookSlotForLive(stageId: string, liveId: string | null, ti
 export async function openNow(stageId: string): Promise<{ start: Date; minutes: number; next: Slot | null; onNow: Slot | null }> {
   const start = new Date(); start.setSeconds(0, 0)
   const slots = await loadSlots(stageId, new Date(start.getTime() - 3 * 3600000), new Date(start.getTime() + SHARED_SLOT_MS))
-  const live = slots.filter(s => !['cancelled', 'ended', 'missed'].includes(s.status))
+  const live = slots.filter(holdsTime)
   const onNow = live.find(s => Date.parse(s.starts_at) <= start.getTime() + 60000 && Date.parse(s.ends_at) > start.getTime()) ?? null
   const next = live.filter(s => Date.parse(s.starts_at) > start.getTime()).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0] ?? null
   const until = Math.min(start.getTime() + SHARED_SLOT_MS, next ? Date.parse(next.starts_at) : Infinity)
