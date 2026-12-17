@@ -6,7 +6,7 @@ const APP_ID = import.meta.env.VITE_FB_APP_ID as string | undefined
 const CONFIG_ID = import.meta.env.VITE_FB_CONFIG_ID as string | undefined
 export const fbConfigured = !!APP_ID
 
-export const FB_SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'pages_read_user_content', 'pages_messaging']
+export const FB_SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'pages_read_user_content', 'pages_messaging', 'pages_manage_engagement']
 
 let loading: Promise<any> | null = null
 

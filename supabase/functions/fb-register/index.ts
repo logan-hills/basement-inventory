@@ -33,6 +33,23 @@ function friendly(msg: string) {
   return msg
 }
 
+const SITE = (Deno.env.get('SITE_URL') ?? 'https://www.novascanapp.com').replace(/\/$/, '')
+
+/** Reply under the shopper's comment, as the Page, so everyone sees they were answered (needs pages_manage_engagement). Best effort. */
+async function publicReply(admin: any, commentId: string, pageToken: string, stageId: string, message: string) {
+  try {
+    const { data } = await admin.from('stage_page_tokens').select('scopes').eq('stage_id', stageId).maybeSingle()
+    if (!(data?.scopes ?? []).includes('pages_manage_engagement')) return false
+    const r = await fetch(`${GRAPH}/${encodeURIComponent(commentId)}/comments`, { method: 'POST', body: new URLSearchParams({ message, access_token: pageToken }) })
+    return r.ok
+  } catch { return false }
+}
+
+async function rulesLink(admin: any, userId: string) {
+  const { data } = await admin.from('overlay_links').select('token').eq('user_id', userId).maybeSingle()
+  return data?.token ? `${SITE}/#/rules/${data.token}` : null
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
@@ -89,11 +106,15 @@ Deno.serve(async req => {
         body: JSON.stringify({ recipient: { comment_id }, message: { text: text.slice(0, 1990) } }),
       })
       const sent = await sr.json().catch(() => ({}))
+      // The seller running the bot is the one whose rules page to link.
+      const link = await rulesLink(admin, u.user.id).catch(() => null)
+      const replied = await publicReply(admin, comment_id, tok.page_token, stageId, `📝 Hi ${first}! Here are the room rules: ${link ?? 'check your messages'}${link ? '\nWe also sent them to your messages 💌' : ' 💌'}`)
       if (!sr.ok || sent.error) {
         const err = friendly(sent.error?.message ?? `Facebook error ${sr.status}`)
+        if (replied) return reply({ ok: true, status: 'replied' })
         return /already/i.test(err) ? reply({ ok: true, status: 'already' }) : reply({ error: err }, 502)
       }
-      return reply({ ok: true, status: 'sent' })
+      return reply({ ok: true, status: 'sent', replied })
     }
 
     const { data: done } = await admin.from('fb_registrations').select('id,step').eq('comment_id', comment_id).maybeSingle()
@@ -124,7 +145,8 @@ Deno.serve(async req => {
       return reply({ error: err }, 502)
     }
     await admin.from('fb_registrations').upsert({ ...row, psid: s.recipient_id ?? null, step: 'name' }, { onConflict: 'comment_id' })
-    return reply({ ok: true, status: 'sent' })
+    const replied = await publicReply(admin, comment_id, tok.page_token, stageId, `💌 Hi ${first}! Check your messages: we just sent you a private message to set up your account.`)
+    return reply({ ok: true, status: 'sent', replied })
   } catch (e) {
     return reply({ error: (e as Error).message }, 500)
   }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import StreamBanner from './StreamBanner'
 import { addLiveComments } from '../lib/liveComments'
+import { HIDDEN_NAME } from '../lib/fbcomments'
 import { useSession } from '../lib/session'
 import { loadStreamCard, setRoomRules } from '../lib/streamBanner'
 
@@ -36,7 +37,7 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
           lastPop = Date.now()
           loadStreamCard(shopId).then(({ rules: r }) => { if (r?.on && r.lines?.length) return setRoomRules(shopId, { ...r, openAt: new Date().toISOString() }) }).catch(() => null)
         }
-        addLiveComments(fresh.map(c => ({ id: c.id, name: c.from?.name ?? 'Viewer', text: c.message, at: c.created_time, claim: isClaim(c.message) })))
+        addLiveComments(fresh.map(c => ({ id: c.id, name: c.from?.name ?? HIDDEN_NAME, text: c.message, at: c.created_time, claim: isClaim(c.message) })))
         setComments(prev => {
           const seen = new Set(prev.map(c => c.id))
           return [...fresh.filter(c => !seen.has(c.id)).reverse(), ...prev].slice(0, 200)
@@ -61,7 +62,7 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
         <div className="comment-feed" aria-live="polite">
           {comments.map(c => (
             <div key={c.id} className={`comment ${isClaim(c.message) ? 'claim' : ''}`}>
-              <b>{c.from?.name ?? 'Viewer'}</b> <span>{c.message}</span>
+              <b>{c.from?.name ?? HIDDEN_NAME}</b> <span>{c.message}</span>
             </div>
           ))}
         </div>

@@ -205,7 +205,7 @@ export default function LiveBot() {
       const msg = (await (error as any).context?.json?.().catch(() => null))?.error ?? error.message
       return `Couldn’t send the rules: ${msg}`
     }
-    return data?.status === 'already' ? 'Already sent the rules privately' : 'Sent them the room rules privately 📝'
+    return data?.status === 'already' ? 'Already sent the rules privately' : data?.status === 'replied' ? 'Replied under their comment with the rules link 📝' : data?.replied ? 'Sent the rules privately and replied with the link 📝' : 'Sent them the room rules privately 📝'
   }, [id, params, popRules])
 
   // ---- Passes: "Pass 7384" hands the piece to the next person in line, during the live or after it ------------

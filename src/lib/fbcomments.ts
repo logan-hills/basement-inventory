@@ -3,6 +3,9 @@
 import { supabase } from './supabase'
 import type { BotComment } from './livebot'
 
+/** Facebook hides who wrote a comment until Meta approves the app (App Review, advanced access to pages_read_user_content). */
+export const HIDDEN_NAME = 'Shopper (name hidden by Facebook)'
+
 /** Accepts a live video id, or a Facebook link to the live (…/videos/123…, ?v=123…, /watch/live/?v=…). */
 export function parseVideoId(input: string): string | null {
   const s = input.trim()
@@ -47,7 +50,7 @@ export async function findPageLive(): Promise<{ videoId: string; title: string; 
 type RawComment ={ id: string; message?: string; created_time?: string; from?: { id?: string; name?: string } }
 
 const toComment = (c: RawComment): BotComment | null =>
-  c?.id && c.message ? { id: c.id, text: c.message, fromId: c.from?.id ?? null, fromName: c.from?.name ?? 'Facebook user', at: c.created_time ? new Date(c.created_time).toISOString() : new Date().toISOString() } : null
+  c?.id && c.message ? { id: c.id, text: c.message, fromId: c.from?.id ?? null, fromName: c.from?.name ?? HIDDEN_NAME, at: c.created_time ? new Date(c.created_time).toISOString() : new Date().toISOString() } : null
 
 export type StreamStatus = 'connecting' | 'live' | 'polling' | 'error'
 
