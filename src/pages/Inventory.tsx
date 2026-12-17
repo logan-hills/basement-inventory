@@ -5,13 +5,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SavedNote, { type JustSaved } from '../components/SavedNote'
 import { money, photoUrls } from '../lib/data'
 import { useSession } from '../lib/session'
-import { loadStock, margin, type StockRow } from '../lib/stock'
+import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
 import { CONDITIONS, DEPARTMENTS } from '../lib/itemFields'
 import { downloadFile, toCsv } from '../lib/csv'
 import { tap } from '../lib/feedback'
 import CategoryRail from '../components/CategoryRail'
 import Sheet from '../components/Sheet'
 import DamageQtySheet, { type DamageLine } from '../components/DamageQtySheet'
+import CountFixSheet from '../components/CountFixSheet'
 import BulkEditSheet from '../components/BulkEditSheet'
 import MoreActions from '../components/ActionSheet'
 import Icon from '../components/Icon'
@@ -91,6 +92,7 @@ export default function Inventory() {
   const [showFilters, setShowFilters] = useState(false)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [damage, setDamage] = useState<DamageLine[] | null>(null)
+  const [fixing, setFixing] = useState<DamageLine[] | null>(null)
   const [edit, setEdit] = useState<StockRow[] | null>(null)
   const [quickId, setQuickId] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
@@ -151,7 +153,7 @@ export default function Inventory() {
       price_lo: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
       stock_hi: (a, b) => b.inStock - a.inStock,
       stock_lo: (a, b) => a.inStock - b.inStock,
-      value: (a, b) => b.inStock * (b.price ?? 0) - a.inStock * (a.price ?? 0),
+      value: (a, b) => b.inStock * shelfPrice(b) - a.inStock * shelfPrice(a),
       margin: (a, b) => (margin(b) ?? -9) - (margin(a) ?? -9),
     }
     // Rank whole items by their best variation so an item's sizes and colors stay side by side.
@@ -163,7 +165,7 @@ export default function Inventory() {
   const catStats = useMemo(() => {
     const m = new Map<string, { pieces: number; value: number; photo: string | null }>()
     for (const c of settings.categories) m.set(c, { pieces: 0, value: 0, photo: null })
-    for (const r of all) { if (!r.item.category) continue; const x = m.get(r.item.category) ?? { pieces: 0, value: 0, photo: null }; x.pieces += r.inStock; x.value += r.inStock * (r.price ?? 0); if (!x.photo && r.item.photo && urls[r.item.photo]) x.photo = urls[r.item.photo]; m.set(r.item.category, x) }
+    for (const r of all) { if (!r.item.category) continue; const x = m.get(r.item.category) ?? { pieces: 0, value: 0, photo: null }; x.pieces += r.inStock; x.value += r.inStock * shelfPrice(r); if (!x.photo && r.item.photo && urls[r.item.photo]) x.photo = urls[r.item.photo]; m.set(r.item.category, x) }
     return [...m].map(([name, v]) => ({ name, ...v })).sort((a, b) => abc(a.name, b.name))
   }, [all, settings.categories, urls])
 
@@ -184,7 +186,7 @@ export default function Inventory() {
   const selectShown = (on: boolean) => setSel(s => { const n = new Set(s); shown.forEach(r => (on ? n.add(r.id) : n.delete(r.id))); return n })
   const picked = all.filter(r => sel.has(r.id))
   const pieces = shown.reduce((s, r) => s + r.inStock, 0)
-  const value = shown.reduce((s, r) => s + r.inStock * (r.price ?? 0), 0)
+  const value = shown.reduce((s, r) => s + r.inStock * shelfPrice(r), 0)
   const active = (Object.keys(f) as (keyof Filters)[]).filter(k => f[k])
   const anyFilter = active.length > 0 || !!q || !!cat || stockView !== 'in'
   const chipText = (k: keyof Filters) => k === 'age' ? (f.age === 'old' ? `${oldDays}+ days old` : 'New this week') : k === 'missing' ? MISSING.find(m => m.key === f.missing)?.label : k === 'bin' && f.bin === '__none' ? 'Not in a bin' : `${FILTER_LABEL[k]}: ${f[k]}`
@@ -381,6 +383,7 @@ export default function Inventory() {
                 { label: 'Sales channels', hint: 'Website shop, VIP store, or both', icon: 'cart', onClick: () => setChannels({ web: 'keep', vip: 'keep' }) },
               ] : []),
               { label: 'Download as a spreadsheet', hint: 'A CSV of just these items', icon: 'download', onClick: exportCsv },
+              { label: 'Fix the count', hint: 'Typed too many when receiving? Take the extras off (not damage)', icon: 'audit', onClick: () => setFixing(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
               { label: 'Damage out', hint: 'Take broken or missing pieces out of stock', icon: 'damaged', tone: 'danger', onClick: () => setDamage(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
               { label: 'Clear selection', hint: 'Untick everything', icon: 'plus', onClick: () => setSel(new Set()) },
             ]} />
@@ -471,6 +474,7 @@ export default function Inventory() {
         </div>
       </Sheet>
       <DamageQtySheet lines={damage} onClose={() => setDamage(null)} onChanged={doneWithSelection} />
+      <CountFixSheet lines={fixing} onClose={() => setFixing(null)} onChanged={doneWithSelection} />
       <MoveToBinSheet rows={moving} presetBin={fillBin} onClose={() => setMoving(null)}
         onDone={() => { setMoving(null); doneWithSelection() }} />
       <BulkEditSheet rows={edit} onClose={() => setEdit(null)} onChanged={doneWithSelection} />

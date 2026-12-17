@@ -8,6 +8,8 @@ import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, pr
 import VariationPhoto from '../components/VariationPhoto'
 import AddVariationSheet, { type AddedVariation } from '../components/AddVariationSheet'
 import DamageSheet from '../components/DamageSheet'
+import CountFixSheet from '../components/CountFixSheet'
+import type { DamageLine } from '../components/DamageQtySheet'
 import SwipeRow from '../components/SwipeRow'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
@@ -28,6 +30,8 @@ export default function ItemDetail() {
   const [bulk, setBulk] = useState<{ units: { id: string; tag_code: string; label: string }[]; choose: boolean } | null>(null)
   const toggleReprint = (code: string) => setReprint(s => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n })
   const [damage, setDamage] = useState<{ id: string; tag_code: string; label: string } | null>(null)
+  const [fixLine, setFixLine] = useState<DamageLine[] | null>(null)
+  const [fixTags, setFixTags] = useState<{ id: string; tag_code: string }[] | null>(null)
   const [addQty, setAddQty] = useState<Record<string, number>>({})
   const [newTags, setNewTags] = useState<Record<string, string[]>>({})
   const [liveEdit, setLiveEdit] = useState<{ id: string; value: string; note: string; bad: boolean; busy: boolean } | null>(null)
@@ -438,6 +442,7 @@ export default function ItemDetail() {
                   </div>
                   <button className="btn primary" onClick={() => addMore(v)}>Add {addQty[v.id] ?? 1}</button>
                 </div>
+                {inStock.length > 0 && <button type="button" className="link-btn fix-link" onClick={() => setFixLine([{ variantId: v.id, itemId: item.id, name: item.name, label: v.label, live: showLive(v.live_number), inStock: inStock.length }])}>Typed too many? <b>Fix the count</b> (not damage)</button>}
                 {(newTags[v.id]?.length ?? 0) > 0 && <Link className="btn gold" to={`/labels?tags=${newTags[v.id].join(',')}`}>Print the {newTags[v.id].length} new tag{newTags[v.id].length === 1 ? '' : 's'}</Link>}
               </div>
               <details className="variant-more" open={v.sale_price != null || !!v.sku || !!v.upc}>
@@ -506,6 +511,7 @@ export default function ItemDetail() {
           <span><b className="gold">{reprint.size}</b> tag{reprint.size === 1 ? '' : 's'} picked</span>
           <div className="row-gap">
             <Link className="btn gold" to={`/labels?tags=${[...reprint].join(',')}`}>Reprint {reprint.size === 1 ? 'this tag' : 'these tags'}</Link>
+            <button className="btn outline-gold" onClick={() => setFixTags(item.variants.flatMap(v => v.units.filter(u => u.status === 'in_stock' && reprint.has(u.tag_code)).map(u => ({ id: u.id, tag_code: u.tag_code }))))}>Entered by mistake</button>
             <button className="btn danger" onClick={() => setBulk({ units: item.variants.flatMap(v => v.units.filter(u => u.status === 'in_stock' && reprint.has(u.tag_code)).map(u => ({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` }))), choose: false })}>Damage out {reprint.size}</button>
             <button className="link-btn" onClick={() => setReprint(new Set())}>Clear</button>
           </div>
@@ -515,6 +521,7 @@ export default function ItemDetail() {
       <AddVariationSheet item={item} open={addVar} productPhoto={productUrl}
         onClose={() => { setAddVar(false); if (params.get('add')) setParams({}, { replace: true }) }} onAdded={onVariationAdded} />
       <DamageSheet unit={damage} onClose={() => setDamage(null)} onChanged={load} />
+      <CountFixSheet lines={fixLine} tags={fixTags} onClose={() => { setFixLine(null); setFixTags(null) }} onChanged={() => { setReprint(new Set()); load() }} />
       <DamageSheet units={bulk?.units ?? null} chooseQty={bulk?.choose} onClose={() => setBulk(null)} onChanged={() => { setReprint(new Set()); load() }} />
     </div>
   )

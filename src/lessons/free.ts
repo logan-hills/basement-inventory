@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "A freebie is a thank-you, not a giveaway of your profit. Give it with a plan, track it like real stock, and every free piece will bring somebody back to your next live.",
     signoff: "Keep your freebies on one number, keep your tags on every piece, and watch the replay before you pack. That's how a free item stays a blessing and never turns into a headache.",
   },
-  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-11',
+  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-17',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Why free items share #100', kind: 'learn', title: 'One number for every freebie', nova: 'Free items are fun. Let\'s keep them simple too.',

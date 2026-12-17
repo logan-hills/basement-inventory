@@ -1892,6 +1892,10 @@ input, select, textarea { min-height: 48px; font-size: 17px; }
 .dmg-line.on { border-color: var(--danger); background: rgba(255, 138, 128, .06); }
 .dmg-line-text { display: flex; flex-direction: column; min-width: 0; }
 .dmg-line-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmg-line.on.fix { border-color: var(--gold); background: rgba(255, 211, 110, .07); }
+.fix-note { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--gold); background: rgba(255, 211, 110, .08); }
+.fix-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: .8rem; color: var(--muted); }
+.fix-link { align-self: flex-start; }
 .stepper.mini { flex: none; border-color: var(--danger); }
 .stepper.mini button { width: 38px; height: 38px; color: var(--danger); }
 .stepper.mini input { width: 44px; min-height: 38px; padding: 0; text-align: center; border: 0; background: none; font-weight: 700; }

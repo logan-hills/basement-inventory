@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { selectAll } from './selectAll'
 import { FREE_LIVE, isFree, nextFreeTags } from './liveNumbers'
 
 export type Variant = {
@@ -158,8 +159,7 @@ export async function addUnits(shopId: string, variant: { id: string; live_numbe
     if (ins.error) throw ins.error
     return codes
   }
-  const { data: existing, error } = await supabase.from('units').select('tag_code').eq('variant_id', variant.id)
-  if (error) throw error
+  const existing = await selectAll<{ tag_code: string }>((from, to) => supabase.from('units').select('tag_code').eq('variant_id', variant.id).order('id').range(from, to))
   let max = 0
   for (const u of existing ?? []) {
     const n = parseInt(String(u.tag_code).split('-')[1] ?? '0', 10)
@@ -177,11 +177,8 @@ export async function addUnits(shopId: string, variant: { id: string; live_numbe
 }
 
 export async function loadItems(): Promise<Item[]> {
-  const { data, error } = await supabase
-    .from('items')
-    .select(`id,name,brand,category,description,created_at, variants(id,item_id,label,live_number,price,weight_lb, units(status)), photos:item_photos(${await photoSel()})`)
-    .order('created_at', { ascending: false })
-  if (error) throw error
+  const sel = `id,name,brand,category,description,created_at, variants(id,item_id,label,live_number,price,weight_lb, units(status)), photos:item_photos(${await photoSel()})`
+  const data = await selectAll<any>((from, to) => supabase.from('items').select(sel).order('created_at', { ascending: false }).order('id').range(from, to))
   return (data ?? []).map((it: any) => ({
     ...it,
     photos: [...(it.photos ?? [])].sort((a: any, b: any) => a.sort - b.sort),

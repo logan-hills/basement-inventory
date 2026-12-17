@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { useSession } from '../lib/session'
 import { money } from '../lib/data'
 import { downloadFile, toCsv } from '../lib/csv'
-import { loadStock, margin, type StockRow } from '../lib/stock'
+import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
 import { BarList, ColumnChart, SegmentBar } from '../components/Charts'
 import Icon from '../components/Icon'
 import { localDay } from '../lib/dates'
@@ -109,7 +110,7 @@ export default function Reports() {
     if (!has('toolkit') && !has('inventory')) return
     supabase.from('orders').select('id,status,total,live_date,created_at,customer_id, customer:customers(name), lines:order_lines(qty,price,picked,short,variant_id,live_number,description, variant:variants(cost,label, item:items(name,category)))')
       .then(({ data }) => { if (has('toolkit')) setOrders((data ?? []) as any) })
-    if (has('inventory')) supabase.from('units').select('removed_reason,removed_at, variant:variants(price,cost)').eq('status', 'removed').then(({ data }) => setRemoved((data ?? []) as any))
+    if (has('inventory')) selectAll<Removed>((from, to) => supabase.from('units').select('removed_reason,removed_at, variant:variants(price,cost)').eq('status', 'removed').order('id').range(from, to)).then(setRemoved, () => setRemoved([]))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop?.id, plan, session?.user.id])
 
@@ -119,7 +120,7 @@ export default function Reports() {
   const s = stock ?? []
   const live = s.filter(r => r.inStock > 0)
   const units = live.reduce((a, r) => a + r.inStock, 0)
-  const retail = live.reduce((a, r) => a + r.inStock * Number(r.price ?? 0), 0)
+  const retail = live.reduce((a, r) => a + r.inStock * shelfPrice(r), 0)
   const cost = live.reduce((a, r) => a + r.inStock * Number(r.cost ?? 0), 0)
   const noCost = live.filter(r => r.cost == null).length
   const margins = live.map(margin).filter((m): m is number => m != null)
@@ -136,11 +137,11 @@ export default function Reports() {
 
   const buckets = [[0, 30], [31, 60], [61, 90], [91, 180], [181, 99999]].map(([a, b]) => {
     const rs = live.filter(r => r.ageDays >= a && r.ageDays <= b)
-    return [b > 9999 ? `${a}+ days` : `${a}–${b} days`, rs.reduce((x, r) => x + r.inStock, 0), money(rs.reduce((x, r) => x + r.inStock * Number(r.price ?? 0), 0)), money(rs.reduce((x, r) => x + r.inStock * Number(r.cost ?? 0), 0))]
+    return [b > 9999 ? `${a}+ days` : `${a}–${b} days`, rs.reduce((x, r) => x + r.inStock, 0), money(rs.reduce((x, r) => x + r.inStock * shelfPrice(r), 0)), money(rs.reduce((x, r) => x + r.inStock * Number(r.cost ?? 0), 0))]
   })
 
   const byCat = new Map<string, { units: number; retail: number; cost: number }>()
-  for (const r of live) { const k = r.item.category ?? 'No category'; const v = byCat.get(k) ?? { units: 0, retail: 0, cost: 0 }; v.units += r.inStock; v.retail += r.inStock * Number(r.price ?? 0); v.cost += r.inStock * Number(r.cost ?? 0); byCat.set(k, v) }
+  for (const r of live) { const k = r.item.category ?? 'No category'; const v = byCat.get(k) ?? { units: 0, retail: 0, cost: 0 }; v.units += r.inStock; v.retail += r.inStock * shelfPrice(r); v.cost += r.inStock * Number(r.cost ?? 0); byCat.set(k, v) }
 
   const byLive = new Map<string, { orders: number; units: number; revenue: number; customers: Set<string> }>()
   for (const o of sales) { const k = o.live_date ?? localDay(o.created_at); const v = byLive.get(k) ?? { orders: 0, units: 0, revenue: 0, customers: new Set() }; v.orders++; v.units += o.lines.reduce((b, l) => b + l.qty, 0); v.revenue += Number(o.total ?? 0); if (o.customer_id) v.customers.add(o.customer_id); byLive.set(k, v) }

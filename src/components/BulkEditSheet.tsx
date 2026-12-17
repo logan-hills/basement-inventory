@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Sheet from './Sheet'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { loadBins, type Bin, binLabel } from '../lib/locations'
@@ -86,13 +87,18 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
       }
       // 4. Move everything in stock to one bin.
       if (bin) {
-        const { data: units, error } = await supabase.from('units').select('id,location_id').in('variant_id', rows.map(r => r.id)).eq('status', 'in_stock')
-        if (error) throw error
-        const moving = (units ?? []).filter(u => u.location_id !== bin)
-        if (moving.length) {
-          const up = await supabase.from('units').update({ location_id: bin }).in('id', moving.map(u => u.id))
+        const units: { id: string; location_id: string | null }[] = []
+        for (let i = 0; i < rows.length; i += 150) {
+          const ids = rows.slice(i, i + 150).map(r => r.id)
+          units.push(...await selectAll<{ id: string; location_id: string | null }>((from, to) => supabase.from('units').select('id,location_id').in('variant_id', ids).eq('status', 'in_stock').order('id').range(from, to)))
+        }
+        const moving = units.filter(u => u.location_id !== bin)
+        // Big moves go in chunks so the request never gets too long.
+        for (let i = 0; i < moving.length; i += 200) {
+          const part = moving.slice(i, i + 200)
+          const up = await supabase.from('units').update({ location_id: bin }).in('id', part.map(u => u.id))
           if (up.error) throw up.error
-          await supabase.from('movements').insert(moving.map(u => ({ shop_id: shop.id, unit_id: u.id, from_location: u.location_id, to_location: bin, action: 'move' })))
+          await supabase.from('movements').insert(part.map(u => ({ shop_id: shop.id, unit_id: u.id, from_location: u.location_id, to_location: bin, action: 'move' })))
         }
         done.push(`${moving.length} piece${moving.length === 1 ? '' : 's'} moved to ${bins.find(b => b.id === bin)?.code ?? 'the bin'}`)
       }

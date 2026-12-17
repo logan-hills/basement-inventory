@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { money } from '../lib/data'
 import CrispQr from '../components/CrispQr'
 import PrintNudge from '../components/PrintNudge'
@@ -102,6 +103,8 @@ export default function Labels() {
 
   useEffect(() => {
     (async () => {
+      // Built fresh for each page of 1,000 tags, so a big receive prints every tag, not just the first 1,000.
+      const page = (from: number, to: number) => {
       let q = supabase
         .from('units')
         .select('tag_code, status, variant:variants!inner(*, item:items!inner(name))')
@@ -114,7 +117,9 @@ export default function Labels() {
       else if (variantId) q = q.eq('variant_id', variantId)
       else if (itemId) q = q.eq('variant.item_id', itemId)
       else if (itemsParam) q = q.in('variant.item_id', itemsParam.split(','))
-      const { data } = await q
+      return q.range(from, to)
+      }
+      const data = await selectAll<any>(page).catch(() => [])
       const list: Tag[] = (data ?? []).map((u: any) => ({
         tag_code: u.tag_code,
         live_number: u.variant.live_number,
