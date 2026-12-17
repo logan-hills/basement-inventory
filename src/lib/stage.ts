@@ -37,6 +37,15 @@ export async function loadSlots(stageId: string, from: Date, to: Date): Promise<
   return (data ?? []) as Slot[]
 }
 
+/** Calls `onChange` the moment anyone books, cancels or deletes a live on this shared calendar. Returns a stop function. */
+let slotWatchN = 0
+export function watchSlots(stageId: string, onChange: () => void): () => void {
+  const ch = supabase.channel(`slot-watch-${stageId}-${++slotWatchN}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'live_slots', filter: `stage_id=eq.${stageId}` }, () => onChange())
+    .subscribe()
+  return () => { supabase.removeChannel(ch) }
+}
+
 export async function loadSlot(id: string): Promise<Slot | null> {
   const { data, error } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('id', id).maybeSingle()
   if (error) throw error
