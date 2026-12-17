@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { chime, fmtCountdown, fmtTime, loadMyNextSlot, type Slot } from '../lib/stage'
+import { StudioPreview, useStudio } from './GoLiveStudio'
 
 const WARN_MS = 5 * 60000
 
@@ -13,6 +14,7 @@ export default function OnAirBar() {
   const [slot, setSlot] = useState<Slot | null>(null)
   const [now, setNow] = useState(Date.now())
   const warned = useRef<string>('')
+  const studio = useStudio()
 
   useEffect(() => {
     let alive = true
@@ -32,15 +34,25 @@ export default function OnAirBar() {
     if (wrap && !onPage && slot && warned.current !== slot.id) { warned.current = slot.id; chime(2) }
   }, [wrap, onPage, slot])
 
-  if (!slot || onPage || now >= end || now < start - 30 * 60000) return null
+  // While you're live from the app, a little picture of your camera floats on every other screen.
+  const mini = !onPage && studio.slotId && (studio.step === 'sending' || studio.step === 'connecting') ? (
+    <Link to={`/on-air/${studio.slotId}`} className={`studio-mini no-print ${studio.shape}`} aria-label="You're live. Open On Air">
+      <StudioPreview s={studio} small />
+    </Link>
+  ) : null
+
+  if (!slot || onPage || now >= end || now < start - 30 * 60000) return mini
   const live = now >= start
   const streaming = slot.status === 'live' && !!slot.went_live_at
   return (
+    <>
+    {mini}
     <Link to={`/on-air/${slot.id}`} className={`onair-bar no-print ${wrap ? 'wrap' : live ? 'live' : ''}`}>
       {live
-        ? <span><b>{wrap ? 'Wrap it up!' : streaming ? '● On air' : 'It\'s your time! Get your Go Live key'}</b> {fmtCountdown(end - now)} left · hard stop {fmtTime(end)}</span>
+        ? <span><b>{wrap ? 'Wrap it up!' : streaming ? '● On air' : 'It\'s your time! Tap to go live'}</b> {fmtCountdown(end - now)} left · hard stop {fmtTime(end)}</span>
         : <span><b>Your slot</b> starts in {fmtCountdown(start - now)} · {slot.title}</span>}
       <span className="onair-bar-go">Open On Air ›</span>
     </Link>
+    </>
   )
 }

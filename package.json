@@ -21,6 +21,7 @@
     "barcode-detector": "^3.2.4",
     "html-to-image": "^1.11.11",
     "jsbarcode": "^3.12.3",
+    "livekit-client": "^2.26.3",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

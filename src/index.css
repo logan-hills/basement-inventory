@@ -1289,6 +1289,28 @@ button.idea-chip:hover { border-color: var(--gold); color: var(--text); }
 @keyframes onair-pulse { 50% { transform: scale(1.03); } }
 @media (prefers-reduced-motion: reduce) { .onair-wrap { animation: none; } }
 
+/* Go live from inside the app (camera studio) */
+.studio-preview { position: relative; margin: 0 auto; width: 100%; border-radius: 20px; overflow: hidden; background: #120C09; border: 1px solid var(--border-strong); }
+.studio-preview.wide { aspect-ratio: 16 / 9; max-width: 720px; }
+.studio-preview.tall { aspect-ratio: 9 / 16; max-width: 340px; max-height: 62vh; }
+.studio-preview video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.studio-preview video.mirror { transform: scaleX(-1); }
+.studio-blank { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 1.05rem; }
+.studio-blank span:first-child { font-size: 2.6rem; }
+.studio-live-dot { position: absolute; top: 12px; left: 12px; padding: 4px 12px; border-radius: 999px; background: var(--rose); color: #fff; font-weight: 800; letter-spacing: 1.5px; font-size: .85rem; animation: onair-pulse 1.6s ease-in-out infinite; }
+.studio-go { font-size: 1.25rem; min-height: 64px; }
+.studio .btn.big { min-height: 60px; font-size: 1.15rem; }
+.studio-status { font-size: 1.1rem; text-align: center; margin: 0; }
+.studio-tools { justify-content: center; flex-wrap: wrap; }
+.studio-tools .btn { min-height: 48px; font-size: 1rem; }
+.studio-muted { border-color: var(--danger); color: var(--danger); }
+.studio-mini { position: fixed; right: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 60; width: 112px; text-decoration: none; }
+.studio-mini .studio-preview { border: 2px solid var(--rose); box-shadow: 0 10px 28px rgba(0, 0, 0, .45); border-radius: 16px; }
+.studio-mini.wide { width: 180px; }
+.studio-mini .studio-live-dot { top: 6px; left: 6px; font-size: .65rem; padding: 2px 8px; }
+.other-app summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .studio-live-dot { animation: none; } }
+
 /* Bar on every screen when your slot is close */
 .onair-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; margin-bottom: 14px; border-radius: 14px; background: var(--raised); border: 1px solid var(--gold); color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
 .onair-bar.live { border-color: var(--rose); background: linear-gradient(90deg, rgba(232, 93, 142, .25), var(--raised)); }
