@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import GiveawayStage from '../components/GiveawayStage'
-import { BannerCard, RulesCard } from '../components/StreamBanner'
+import { BannerCard, RulesCard, RulesNote } from '../components/StreamBanner'
 import { clockShift, type PublicShow } from '../lib/giveaway'
-import type { Featured, RoomRules } from '../lib/streamBanner'
+import { noteOpen, type Featured, type RoomRules } from '../lib/streamBanner'
 
 type SlotState = { featured: Featured | null } | null
 type ShopState = { featured: Featured | null; rules: RoomRules | null } | null
@@ -59,6 +59,8 @@ export function OverlayLayers({ token, onlyGiveaway = false }: { token: string; 
   const a = slot?.featured, b = shop?.featured
   const f = onlyGiveaway ? null : !a ? b : !b ? a : Date.parse(a.at ?? '') > Date.parse(b.at ?? '') ? a : b
   const rules = !onlyGiveaway && shop?.rules?.on && shop.rules.lines?.length ? shop.rules : null
+  // Rules show as a 📝 note in a corner unless the seller picked the full banner.
+  const asNote = rules ? (rules.style ?? 'note') === 'note' : false
   const g = gift?.show?.visible ? gift : null
   return (
     <>
@@ -67,8 +69,9 @@ export function OverlayLayers({ token, onlyGiveaway = false }: { token: string; 
           <GiveawayStage show={g.show} shift={g.shift} variant="overlay" />
         </div>
       )}
+      {rules && asNote && <RulesNote r={rules} open={noteOpen(rules)} />}
       <div className="overlay-root">
-        {rules ? <RulesCard r={rules} onStream /> : <span />}
+        {rules && !asNote ? <RulesCard r={rules} onStream /> : <span />}
         <span className="overlay-spacer" />
         {f?.live_number ? <BannerCard f={f} onStream /> : <span />}
       </div>

@@ -4,6 +4,8 @@ import StreamSetup from '../components/StreamSetup'
 import GoLiveStudio, { useStudio } from '../components/GoLiveStudio'
 import { endLive, studioReady } from '../lib/studio'
 import LiveControl from '../components/LiveControl'
+import CommentDock from '../components/CommentDock'
+import { liveCommentsFor } from '../lib/liveComments'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
@@ -21,6 +23,8 @@ export default function OnAir() {
   const toast = useToast()
   const [linking, setLinking] = useState(false)
   const [slot, setSlot] = useState<Slot | null | undefined>(undefined)
+  const dockScope = slot ? (slot.live_id ?? slot.id) : ''
+  useEffect(() => { if (dockScope) liveCommentsFor(dockScope) }, [dockScope])
   const [stage, setStage] = useState<Stage | null>(null)
   const [key, setKey] = useState<string | null>(null)
   const [next, setNext] = useState<Slot | null>(null)
@@ -126,7 +130,7 @@ export default function OnAir() {
   else { phase = 'waiting'; big = fmtCountdown(left); sub = `It's your time! ${inApp === false ? 'Paste your key into your streaming app and start.' : 'Tap Go live on Facebook below.'} You go live the moment your video arrives. Running late? You can still go live any time until ${fmtTime(end)}.` }
 
   return (
-    <div className={`stack wide-gap onair phase-${phase}`}>
+    <div className={`stack wide-gap onair has-comment-dock phase-${phase}`}>
       <div className="page-head">
         <div>
           <span className="eyebrow">{stage?.name ?? 'Shared Page'} · {fmtDay(slot.starts_at)}</span>
@@ -186,6 +190,7 @@ export default function OnAir() {
       {slot.live_id && slot.fb_live_video_id && after && (
         <Link className="btn outline-gold" to={`/lives/${slot.live_id}/bot?slot=${slot.id}`}>Open live comments and claims</Link>
       )}
+      <CommentDock />
     </div>
   )
 }

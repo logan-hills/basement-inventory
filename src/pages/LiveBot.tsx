@@ -14,6 +14,8 @@ import { fmtTime, loadSlot, SLOT_FIELDS, type Slot } from '../lib/stage'
 import { localDay, localTimeTag } from '../lib/dates'
 import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
+import CommentDock from '../components/CommentDock'
+import { addLiveComments, liveCommentsFor } from '../lib/liveComments'
 import { can, PLAN_NAMES } from '../lib/plan'
 import {
   allocate, alreadyCounted, applyComment, availability, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, movedUp, parseComment, passWords, practiceComments,
@@ -66,6 +68,8 @@ export default function LiveBot() {
   const rules: BotRules = useMemo(() => ({ ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }), [settings.botRules])
 
   const [live, setLive] = useState<Live | null | undefined>(undefined)
+  // The comment dock shows this live's comments only.
+  useEffect(() => { if (live?.id) liveCommentsFor(live.id) }, [live?.id])
   const [products, setProducts] = useState<Map<string, Product>>(new Map())
   const [claims, setClaims] = useState<Claim[]>([])
   const claimsRef = useRef<Claim[]>([])
@@ -219,6 +223,7 @@ export default function LiveBot() {
         if (/\bregister\b/i.test(c.text)) {
           let note = 'Practice: on a real live they get a private message asking for name, email and phone'
           if (source === 'facebook') note = kit ? await registerShopper(c.id) : `Wants to sign up. REGISTER sign-ups come with ${PLAN_NAMES.crown}.`
+          addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
           setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
           continue
         }
@@ -246,6 +251,7 @@ export default function LiveBot() {
           note = claimsRef.current.some(x => x.passed_at && buyerKey(x) === who && nums.has(x.live_number)) ? 'Pass already counted' : 'Pass, but they had no claim on that Live #'
           if (note === 'Pass already counted') stats.counted++
         }
+        addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at, claim: parsed.kind === 'claim' }])
         setFeed(f => [{ c, parsed, note }, ...f].slice(0, 300))
       }
     })
@@ -548,7 +554,7 @@ export default function LiveBot() {
     : 'Not live yet'
 
   return (
-    <div className="stack wide-gap">
+    <div className="stack wide-gap has-comment-dock">
       <Link to={`/lives/${live.id}`} className="back-link">‹ {live.title}</Link>
       <div className="page-head">
         <div>
@@ -753,6 +759,7 @@ export default function LiveBot() {
       </div>
 
       {rulesOpen && <RulesSheet open rules={rules} onClose={() => setRulesOpen(false)} onSave={r => { updateSettings({ botRules: r }); setRulesOpen(false); toast('Saved', { kind: 'ok' }) }} />}
+      <CommentDock />
     </div>
   )
 }
