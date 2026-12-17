@@ -16,12 +16,15 @@ type ShopState = { featured: Featured | null; rules: RoomRules | null } | null
  */
 export default function Overlay() {
   const { token = '', part } = useParams()
+  // /overlay/<token>/preview: the Test live window inside On Air (same spacing as the real in-app live).
+  const preview = part === 'preview'
   useEffect(() => {
     const prev = document.body.style.background
     document.documentElement.classList.add('overlay-mode')
+    if (preview) document.documentElement.classList.add('studio-pad')
     document.body.style.background = 'transparent'
-    return () => { document.body.style.background = prev; document.documentElement.classList.remove('overlay-mode') }
-  }, [])
+    return () => { document.body.style.background = prev; document.documentElement.classList.remove('overlay-mode', 'studio-pad') }
+  }, [preview])
   return <OverlayLayers token={token} onlyGiveaway={part === 'giveaway'} />
 }
 
