@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SavedNote, { type JustSaved } from '../components/SavedNote'
 import { money, photoUrls } from '../lib/data'
 import { useSession } from '../lib/session'
-import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
+import { discountText, loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
 import { CONDITIONS, DEPARTMENTS } from '../lib/itemFields'
 import { downloadFile, toCsv } from '../lib/csv'
 import { tap } from '../lib/feedback'
@@ -225,7 +225,7 @@ export default function Inventory() {
 
   const ids = [...sel].join(',')
   const price = (r: StockRow) => isFree(r.live_number) ? <span className="free-badge">🎁 FREE</span> : r.sale_price != null && r.price != null && r.sale_price < r.price
-    ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b></>
+    ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b> <span className="off-chip">{discountText(r)}</span></>
     : money(r.price) || <span className="muted">—</span>
 
   return (

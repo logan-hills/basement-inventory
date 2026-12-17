@@ -228,7 +228,7 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
     if (!have?.sku_id && have?.sku_group_id) { report.errors.push(`Live # ${v.live_number}: listed on GoDaddy but its SKU id is missing`); continue }
     if (limit && !have?.sku_id && report.created >= limit) continue
     const want = v.sell_online ? (freeBy.get(v.id) ?? 0) : 0
-    const price = Number(v.price ?? 0)
+    const price = sellPrice(v)
     try {
       let skuId: string | null = have?.sku_id ?? null
       if (!skuId) {
@@ -279,6 +279,10 @@ async function pushStock(db: any, link: Link, dryRun: boolean, report: any, limi
   }
 }
 
+/** What a piece sells for: its sale price when it has a discount (lower than the regular price), else the regular price. */
+const sellPrice = (v: any) =>
+  v.sale_price != null && v.price != null && Number(v.sale_price) < Number(v.price) ? Number(v.sale_price) : Number(v.price ?? 0)
+
 /** Keeps each website product tidy after it's listed: its category list (so shoppers can filter), and its picture
  *  (the branded Coming soon picture until a real photo exists, then the real photo replaces it). Reads GoDaddy's
  *  current state every run, so it fixes itself and never adds the same thing twice. */
@@ -286,7 +290,7 @@ async function polishListings(db: any, link: Link, report: any) {
   const { data: listed } = await db.from('online_listings').select('variant_id, sku_group_id').eq('shop_id', link.shop_id).not('sku_group_id', 'is', null)
   if (!listed?.length) return
   const ids = listed.map((l: any) => l.variant_id)
-  const { data: vars } = await db.from('variants').select('id, label, price, item:items(name, category, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
+  const { data: vars } = await db.from('variants').select('id, label, price, sale_price, item:items(name, category, description, photos:item_photos(path, sort, variant_id)), photos:item_photos(path, sort)').in('id', ids)
   const byVariant = new Map((vars ?? []).map((v: any) => [v.id, v]))
 
   // GoDaddy's side: every product's pictures and lists, plus the store's lists.
@@ -332,14 +336,14 @@ async function polishListings(db: any, link: Link, report: any) {
         for (const k of g.skus) if (k.label !== want) await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuInput!){ updateSku(id:$id, input:$input){ id } }`, { id: k.id, input: { label: want } })
         g.label = want; report.renamed = (report.renamed ?? 0) + 1
       }
-      const cents = Math.round(Number(v.price ?? 0) * 100)
+      const cents = Math.round(sellPrice(v) * 100)
       if (cents > 0) for (const k of g.skus) {
         const pr = k.prices[0]
         if (pr && pr.cents === cents) continue
         if (pr) await gql(link.store_id, 'catalog', `mutation($id: String!, $input: MutationUpdateSkuPriceInput!){ updateSkuPrice(id:$id, input:$input){ id } }`, { id: pr.id, input: { value: { value: cents, currencyCode: 'USD' } } })
         else await gql(link.store_id, 'catalog', `mutation($input: MutationCreateSkuPriceInput!){ createSkuPrice(input:$input){ id } }`, { input: { skuId: k.id, value: { value: cents, currencyCode: 'USD' } } })
         report.repriced = (report.repriced ?? 0) + 1
-        await db.from('online_listings').update({ last_price: Number(v.price) }).eq('variant_id', l.variant_id)
+        await db.from('online_listings').update({ last_price: sellPrice(v) }).eq('variant_id', l.variant_id)
       }
       // 2. Description: the item's description in NovaScan is the website copy
       const desc = String(v.item?.description ?? '').trim()

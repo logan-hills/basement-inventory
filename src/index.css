@@ -1885,6 +1885,11 @@ input, select, textarea { min-height: 48px; font-size: 17px; }
 .cell-item-text { display: flex; flex-direction: column; min-width: 0; white-space: normal; }
 .cell-item-text b { line-height: 1.25; }
 .sale-text { color: #FFE066; }
+.off-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #FFE066; color: #3A2A00; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.discount-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-top: 4px; border: 1px dashed var(--border-strong); border-radius: 12px; }
+.discount-box .row-between { flex-wrap: wrap; gap: 8px; }
+.discount-box .seg button { padding: 0 12px; }
+.discount-box p { margin: 0; }
 .btn.sale-btn { background: #FFE066; color: #3A2A00; border-color: #FFE066; font-weight: 700; }
 .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .inv-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; transition: transform .2s var(--ease), border-color .2s; }

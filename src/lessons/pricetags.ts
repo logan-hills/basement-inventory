@@ -6,7 +6,7 @@ const lesson: Lesson = {
   outcomes: [
     'Set a price that sells and still pays you, using your cost and your floor',
     'Know when a piece has earned a discount, and when it has not',
-    'Set sale prices in the app for one piece or a whole pile at once',
+    'Put a discount on one piece or a whole pile (percent off, dollars off or a set sale price) without touching the regular price',
     'Turn a piece into a free item on Live # 100 the right way',
     'Run a three-color tag system: white for regular, yellow for sale, green for free',
     'Sort, shelve and show your pieces by tag color so helpers never guess',
@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Your price tag talks before you do. When the price is right, the markdown is on time and the color tells the story, your buyers trust you and your helpers never have to ask. Let's set up your whole tag system today.",
     signoff: "White sells, yellow clears, green thanks your people. Keep your colors straight, keep your floor in mind, and never be shy about what your pieces are worth.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/components/BulkEditSheet.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-17',
+  covers: ['src/pages/Labels.tsx', 'src/components/BulkEditSheet.tsx', 'src/pages/ItemDetail.tsx', 'src/components/DiscountEditor.tsx'], updated: '2026-12-17',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Price it right', kind: 'learn', title: 'Three numbers behind every tag', nova: "Every tag has a little story behind it. Let's learn to read it.",
@@ -57,19 +57,26 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'When is a sale price too low?', options: ['When it is under $10', 'When it is below your floor', 'Never, any sale is good'], answer: 1, why: 'Below the floor you pay to give the piece away. If a piece truly won\'t sell above its floor, bundle it, make it a planned free gift, or donate it.' },
 
     // ---------------- Module 3 ----------------
-    { chapter: 'Module 3 · Set sale prices in the app', kind: 'learn', title: 'Where a sale price lives', text: "Each variation can carry a sale price next to its regular price. The regular price never changes, so when the sale ends you just clear the sale price and you are back to normal. The sale price is what prints on a yellow sale tag, big, with the regular price crossed out and the word SALE in a black box. Set it on one item, or on a whole pile at once.",
-      points: ['One item: open it, More details, Sale price (yellow sale tag)', 'Many items: tick them on Stock, Edit, Sale price (for yellow sale tags)', 'At print time: pick Each item\'s own sale price, Percent off the regular price, or One price for all'],
+    { chapter: 'Module 3 · Set discounts in the app', kind: 'learn', title: 'Where a discount lives', text: "Each variation can carry a discount: a percent off, dollars off, or a set sale price. The regular price never changes, and the discount stays on until you switch it off. A percent or dollars off follows the regular price if you change it. The sale price is what buyers pay on lives, in the bot, on the banner and on your website, and it prints on a yellow sale tag with the regular price crossed out.",
+      points: ['One item: open it, Discount: None, % off, $ off or Sale price', 'Many items: tick them on Stock, Edit, Discount', 'At print time: pick Each item\'s own sale price, Percent off the regular price, or One price for all'],
       screen: { title: '2×1 sale tag', rows: ['▣  SALE  #4822', '▣  $15', '4822-001   ~~$20~~ Leopard wrap top · M'], buttons: ['Direct print'] } },
     { kind: 'howto', title: 'Mark down a whole pile at once', text: 'This is the Monday markdown in about five minutes. Example: 14 tops that just passed 60 days go to 25% off.',
       steps: [
         { title: 'Find the pieces', detail: 'On Stock, open Sort and filter and tap 60+ days (old stock).', example: 'Category: Tops, 60+ days. 14 showing.' },
         { title: 'Select them', detail: 'Tick the ones you want, or Select all to tick every row showing.', example: '14 selected.' },
-        { title: 'Tap Edit, then Sale price', detail: 'In the Edit pop-up, under Sale price (for yellow sale tags), choose Percent off the regular price and type 25. Or choose Same sale price for all for a $5 rack.', screen: { title: 'Edit 14 selected', rows: ['Sale price: Percent off the regular price · 25 %'], buttons: ['Save changes'], highlight: 'Save changes' } },
-        { title: 'Save', detail: 'Every selected variation gets its own sale price, worked out from its own regular price. The ticks clear when it is done.' },
+        { title: 'Tap Edit, then Discount', detail: 'In the Edit pop-up, under Discount (regular price stays the same), choose Percent off the regular price and type 25. Choose Dollars off the regular price for "$5 off everything", or Same sale price for all for a $5 rack.', screen: { title: 'Edit 14 selected', rows: ['Discount: Percent off the regular price · 25 % off'], buttons: ['Save changes'], highlight: 'Save changes' } },
+        { title: 'Save', detail: 'Every selected variation gets its own sale price, worked out from its own regular price, and keeps it until you clear the discount. The ticks clear when it is done.' },
         { title: 'Print yellow tags', detail: 'Select the same pieces again (the 60+ days filter still shows them), tap More in the bar, then Print yellow sale tags. Load the yellow roll first. Leave Sale price on Each item\'s own sale price.', example: '14 yellow tags, each with its own sale price and the old price crossed out.' },
         { title: 'Swap the tags', detail: 'Put each yellow tag over or in place of the white one. Same tag code, so it still scans as the same piece.' },
       ],
-      tip: 'Some tags printed with the regular price on a yellow tag? The page warns you which ones have no sale price yet. Set one on the item page and print again.' },
+      tip: 'Some tags printed with the regular price on a yellow tag? The page warns you which ones have no sale price yet. Set a discount on the item page and print again.' },
+    { kind: 'howto', title: 'Discount one piece', text: 'A $40 bag should go 30% off until it sells.',
+      steps: [
+        { title: 'Open it and find Discount', detail: 'It sits under Price and Cost.', screen: { title: 'Leather tote', rows: ['Discount: None | % off | $ off | Sale price'], buttons: ['% off'], highlight: '% off' } },
+        { title: 'Type 30 and tap away', detail: 'It saves and reads "Sells for $28.00, 30% off." Check it is above your floor.' },
+        { title: 'End it with None', detail: 'Back to $40, nothing to retype.' },
+      ],
+      queen: "A discount you set once and trust is worth ten you have to remember. Set it, check your floor, and let the app hold the line for you." },
     { kind: 'learn', title: 'Three ways to price a sale tag', text: 'On the Print tags page, when Tag style is Sale (yellow roll), you choose where the sale price comes from. Pick the one that fits tonight.',
       table: { head: ['Choice', 'What prints', 'Best for'], rows: [
         ["Each item's own sale price", 'The sale price you saved on each item', 'Your markdown ladder, piece by piece'],
@@ -78,17 +85,17 @@ const lesson: Lesson = {
       ] },
       example: 'For a $5 rack, Dee selects 40 scarves and tees, taps More, Print yellow sale tags, picks One price for all and types 5. Every tag reads SALE $5 with its old price crossed out.' },
     { kind: 'tap', title: 'Practice', prompt: 'You ticked 14 old tops on Stock and already saved their sale prices. Tap the button that prints yellow tags…', screen: { title: 'Stock · 14 selected', buttons: ['Print tags', 'Edit', 'More: Print yellow sale tags'] }, answer: 'More: Print yellow sale tags', hint: 'Print tags prints white regular tags. The yellow ones are under More.' },
-    { kind: 'learn', title: 'Ending a sale', text: "Sale over, or the piece is going back to full price for a holiday rush? Select it on Stock, tap Edit, and choose Clear the sale price under Sale price. Then print a white tag (Print tags) and swap it back. The tag code never changes, so nothing about the piece's history is lost.",
+    { kind: 'learn', title: 'Ending a sale', text: "Sale over, or the piece is going back to full price for a holiday rush? Open it and tap Discount, None, or select a pile on Stock, tap Edit, and choose Clear the discount under Discount. The regular price was never touched, so it is right back where it was. Then print a white tag (Print tags) and swap it back. The tag code never changes, so nothing about the piece's history is lost.",
       tip: 'Never leave a yellow tag on a piece the app shows at full price. A buyer who sees SALE on camera should pay the sale price.' },
 
     // ---------------- Module 4 ----------------
     { chapter: 'Module 4 · Free items', kind: 'learn', title: 'When a piece becomes free', text: "Free is the last step on the ladder, or a planned thank-you. Every free item in the app is $0 and Live # 100, the one number all your freebies share. When buyers type \"sold 100\", the app holds a free spot for them, and you pick which free piece each one gets after watching the replay. The Free items lesson walks through claiming and choosing; here is how a piece gets there and gets its tag.",
-      points: ['New piece: tap 🎁 Make it free on Receive items', 'Pieces you already have: select them on Stock, Edit, Sale price, 🎁 Make them free (Live # 100)', 'Their tags get new free tag numbers, so print new tags after', 'Free tags print #100 and the word FREE where the price goes'],
+      points: ['New piece: tap 🎁 Make it free on Receive items', 'Pieces you already have: select them on Stock, Edit, Discount, 🎁 Make them free (Live # 100)', 'Their tags get new free tag numbers, so print new tags after', 'Free tags print #100 and the word FREE where the price goes'],
       queen: "A freebie should feel like a gift, not like you're cleaning out the basement. Pick pieces you'd be proud to hand someone." },
     { kind: 'howto', title: 'Turn 12 old scarves into free gifts', text: 'The scarves are 130 days old and cost you $1 each. You will give one free to anyone who spends $25 on your next live.',
       steps: [
         { title: 'Select them on Stock', detail: 'Search "scarf", filter to 60+ days, and tick the 12 scarves.' },
-        { title: 'Edit, Make them free', detail: 'Tap Edit, and under Sale price choose 🎁 Make them free (Live # 100). Save changes.', example: 'All 12 now show 🎁 FREE and #100.' },
+        { title: 'Edit, Make them free', detail: 'Tap Edit, and under Discount choose 🎁 Make them free (Live # 100). Save changes.', example: 'All 12 now show 🎁 FREE and #100.' },
         { title: 'Load the free roll and print', detail: 'Select them again and tap Print tags. Free tags print #100 and FREE, with their new tag codes.' },
         { title: 'Swap every tag', detail: 'The old tags have the old numbers and won\'t match anymore. Replace each one with its new free tag.' },
       ] },
@@ -129,7 +136,8 @@ const lesson: Lesson = {
       'Start around 2 to 3 times cost, then adjust for worth. Round to prices that are easy to say.',
       'Discount for a reason: old-stock age, season end, a flaw, a bundle or a planned clearance. Not because a night is slow.',
       'Use Stock\'s 60+ days (old stock) filter and a markdown ladder you wrote down once.',
-      'Set sale prices with Edit for a whole pile, then More, Print yellow sale tags.',
+      'Discounts (percent off, dollars off or a set sale price) stay on until you switch them off, and never change the regular price.',
+      'Set discounts with Edit for a whole pile, then More, Print yellow sale tags.',
       'Free items are $0 and Live # 100. Print new tags after making them free.',
       'Recommended colors: white for regular, yellow for sale, green for free. Batch printing by color and end with white loaded.',
       'Keep Sale rack and Free gifts bins, and tell buyers what the colors mean.',

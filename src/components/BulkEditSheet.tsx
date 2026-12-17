@@ -8,11 +8,12 @@ import { loadBins, type Bin, binLabel } from '../lib/locations'
 import { EXTRA_FIELDS, fieldError } from '../lib/itemFields'
 import type { StockRow } from '../lib/stock'
 import { isFree, makeFree } from '../lib/liveNumbers'
+import { discountPatch } from '../lib/stock'
 
 const KEEP = '__keep'
 const CLEAR = '__clear'
 
-type SaleMode = 'keep' | 'set' | 'pct' | 'clear' | 'free'
+type SaleMode = 'keep' | 'set' | 'pct' | 'off' | 'clear' | 'free'
 
 /** Change details on many items at once. Only the fields you touch are changed. */
 export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: StockRow[] | null; onClose: () => void; onChanged: () => void }) {
@@ -68,7 +69,8 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
         }
         done.push('tags')
       }
-      // 3. Sale price, per variation.
+      // 3. Discount, per variation. The regular price never changes; a percent or dollars off stays on
+      //    (and follows the regular price) until it's cleared.
       if (sale === 'free') {
         // Free items: $0 and the shared Live # 100. Their tags get free tag numbers, so they need reprinting.
         const ids = rows.filter(r => !isFree(r.live_number)).map(r => r.id)
@@ -76,14 +78,20 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
         done.push(`${ids.length} made free (#100)${renamed ? `, print ${renamed} new tag${renamed === 1 ? '' : 's'}` : ''}`)
       } else if (sale !== 'keep') {
         const n = Number(saleVal.replace(/[$,%\s]/g, ''))
-        if (sale !== 'clear' && (!saleVal || Number.isNaN(n) || n < 0)) throw new Error('Enter a sale price or percent first.')
+        if (sale !== 'clear' && (!saleVal || Number.isNaN(n) || n < 0)) throw new Error('Enter the discount first.')
+        let kindCols = true
         for (const r of rows) {
-          const price = sale === 'clear' ? null : sale === 'set' ? n : r.price != null ? Math.round(r.price * (100 - Math.min(n, 100))) / 100 : null
-          if (sale === 'pct' && r.price == null) continue
-          const { error } = await supabase.from('variants').update({ sale_price: price }).eq('id', r.id)
+          if ((sale === 'pct' || sale === 'off') && r.price == null) continue
+          const patch = discountPatch(sale === 'clear' ? 'none' : sale === 'set' ? 'price' : sale, String(n), r.price)!
+          let { error } = await supabase.from('variants').update(kindCols ? patch : { sale_price: patch.sale_price }).eq('id', r.id)
+          if (error && kindCols && /discount_(kind|value)/.test(error.message)) {
+            // supabase/049_item_discounts.sql not run yet: save the sale price on its own.
+            kindCols = false
+            ;({ error } = await supabase.from('variants').update({ sale_price: patch.sale_price }).eq('id', r.id))
+          }
           if (error) throw error
         }
-        done.push(sale === 'clear' ? 'sale prices cleared' : 'sale prices')
+        done.push(sale === 'clear' ? 'discounts cleared' : 'discounts')
       }
       // 4. Move everything in stock to one bin.
       if (bin) {
@@ -163,21 +171,22 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
             </label>
           </div>
           <div className="row2">
-            <label>Sale price (for yellow sale tags)
+            <label>Discount (regular price stays the same)
               <select value={sale} onChange={e => setSale(e.target.value as SaleMode)}>
                 <option value="keep">Leave as is</option>
                 <option value="pct">Percent off the regular price</option>
+                <option value="off">Dollars off the regular price</option>
                 <option value="set">Same sale price for all</option>
-                <option value="clear">Clear the sale price</option>
+                <option value="clear">Clear the discount</option>
                 <option value="free">🎁 Make them free (Live # 100)</option>
               </select>
             </label>
             {sale === 'free' && <p className="free-note">Each one becomes $0 with Live # 100, the number all free items share. Their tags get new free tag numbers, so print new tags after.</p>}
-            {(sale === 'pct' || sale === 'set') && (
-              <label>{sale === 'pct' ? 'Percent off' : 'Sale price'}
+            {(sale === 'pct' || sale === 'off' || sale === 'set') && (
+              <label>{sale === 'pct' ? 'Percent off' : sale === 'off' ? 'Dollars off' : 'Sale price'}
                 <span className="input-suffix">
                   <input inputMode="decimal" value={saleVal} onChange={e => setSaleVal(e.target.value.replace(/[^0-9.]/g, ''))} placeholder={sale === 'pct' ? '30' : '10.00'} />
-                  <span>{sale === 'pct' ? '% off' : '$'}</span>
+                  <span>{sale === 'pct' ? '% off' : sale === 'off' ? '$ off' : '$'}</span>
                 </span>
               </label>
             )}

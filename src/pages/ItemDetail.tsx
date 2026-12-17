@@ -6,6 +6,8 @@ import { ago, loadOnlineLink, loadOnlineListings, setChannelMany, setSellOnline,
 import { useToast } from '../lib/toast'
 import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, productPhotos, removePhoto, restoreUnit, setVariationPhoto, uploadPhotos, sharePhotoWith, type Photo } from '../lib/data'
 import VariationPhoto from '../components/VariationPhoto'
+import DiscountEditor from '../components/DiscountEditor'
+import { discountText, shelfPrice, type DiscountKind, type DiscountPatch } from '../lib/stock'
 import AddVariationSheet, { type AddedVariation } from '../components/AddVariationSheet'
 import DamageSheet from '../components/DamageSheet'
 import CountFixSheet from '../components/CountFixSheet'
@@ -16,7 +18,7 @@ import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
-type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; sell_vip?: boolean; units: UnitRow[] }
+type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; discount_kind?: DiscountKind | null; discount_value?: number | null; sell_online?: boolean; sell_vip?: boolean; units: UnitRow[] }
 type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: (Photo & { id: string })[] }
 
 export default function ItemDetail() {
@@ -134,6 +136,20 @@ export default function ItemDetail() {
     const { error } = await supabase.from('variants').update({ upc: val }).eq('id', v.id)
     if (error) toast(error.message, { kind: 'bad' })
     else { toast(val ? `UPC saved: ${val}` : 'UPC cleared', { kind: 'ok' }); load() }
+  })
+
+  const saveDiscount = track(async (v: VariantRow, patch: DiscountPatch) => {
+    let { error } = await supabase.from('variants').update(patch).eq('id', v.id)
+    let fixedOnly = false
+    if (error && /discount_(kind|value)/.test(error.message)) {
+      // The database hasn't had supabase/049_item_discounts.sql yet: save the sale price on its own.
+      fixedOnly = true
+      ;({ error } = await supabase.from('variants').update({ sale_price: patch.sale_price }).eq('id', v.id))
+    }
+    if (error) { toast(fieldError(error.message), { kind: 'bad' }); return }
+    const off = discountText({ price: v.price, ...patch })
+    toast(patch.sale_price == null ? 'Discount off: back to the regular price' : `On sale: ${money(patch.sale_price)}${off ? ` (${off})` : ''}${fixedOnly && patch.discount_kind ? '. Saved as a set sale price for now.' : ''}`, { kind: 'ok' })
+    load()
   })
 
   const saveVariant = track(async (v: VariantRow, field: 'sku' | 'sale_price', raw: string) => {
@@ -334,7 +350,7 @@ export default function ItemDetail() {
             <div key={v.id} id={`var-${v.id}`} className={`card stack variant-card${justAdded === v.id ? ' just-added' : ''}`}>
               <div className="variant-head">
                 <span className="live-num">#{showLive(v.live_number)}</span>
-                <div className="hit-text"><b>{v.label}</b><span className="muted">{isFree(v.live_number) ? <span className="free-badge">🎁 FREE</span> : money(v.price)} · {inStock.length} in stock</span></div>
+                <div className="hit-text"><b>{v.label}</b><span className="muted">{isFree(v.live_number) ? <span className="free-badge">🎁 FREE</span> : <>{money(v.price)}{shelfPrice(v) < Number(v.price ?? 0) && <> · <b className="sale-text">on sale {money(shelfPrice(v))}</b></>}</>} · {inStock.length} in stock</span></div>
                 <div className="row-gap"><Link to={`/labels?variant=${v.id}`} className="btn ghost">Print tags</Link><Link to={`/labels?variant=${v.id}&style=sale`} className="btn ghost sale-link">Sale tags</Link></div>
               </div>
               {item.variants.length > 1 && (() => {
@@ -445,17 +461,15 @@ export default function ItemDetail() {
                 {inStock.length > 0 && <button type="button" className="link-btn fix-link" onClick={() => setFixLine([{ variantId: v.id, itemId: item.id, name: item.name, label: v.label, live: showLive(v.live_number), inStock: inStock.length }])}>Typed too many? <b>Fix the count</b> (not damage)</button>}
                 {(newTags[v.id]?.length ?? 0) > 0 && <Link className="btn gold" to={`/labels?tags=${newTags[v.id].join(',')}`}>Print the {newTags[v.id].length} new tag{newTags[v.id].length === 1 ? '' : 's'}</Link>}
               </div>
-              <details className="variant-more" open={v.sale_price != null || !!v.sku || !!v.upc}>
-                <summary>More details <span className="muted small">weight, sale price, SKU, UPC</span></summary>
+              {!isFree(v.live_number) && <DiscountEditor key={`${v.price}|${v.sale_price}|${v.discount_kind}|${v.discount_value}`} v={v} onSave={p => saveDiscount(v, p)} />}
+              <details className="variant-more" open={!!v.sku || !!v.upc}>
+                <summary>More details <span className="muted small">weight, SKU, UPC</span></summary>
               <div className="row2">
                 <label>Weight per item (optional)
                   <span className="input-suffix">
                     <input inputMode="decimal" defaultValue={v.weight_lb ?? ''} placeholder="0.0" onBlur={e => saveWeight(v, e.target.value)} />
                     <span>lb</span>
                   </span>
-                </label>
-                <label>Sale price (yellow sale tag)
-                  <input inputMode="decimal" defaultValue={v.sale_price ?? ''} placeholder="Optional" onBlur={e => saveVariant(v, 'sale_price', e.target.value)} />
                 </label>
                 <label>Your SKU (optional)
                   <input defaultValue={v.sku ?? ''} placeholder="Optional" onBlur={e => saveVariant(v, 'sku', e.target.value)} />

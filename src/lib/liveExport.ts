@@ -2,6 +2,7 @@ import { downloadFile, toCsv } from './csv'
 import { localDay, localTimeTag } from './dates'
 import { isFree } from './liveNumbers'
 import type { Live, LiveItem } from './lives'
+import { livePrice } from './stock'
 
 /** Header row of Loyal Shops' Live Assistant Pro inventory template (loyalshops.com/lapro/templates). */
 export const LOYAL_SHOPS_HEADERS = ['claim_number', 'claim_number_range_end', 'product_title', 'quantity', 'price', 'variant_option1_type', 'variant_option1', 'variant_option2_type', 'variant_option2', 'barcode', 'sku', 'Notes:'] as const
@@ -15,7 +16,7 @@ export function botValue(key: string, li: LiveItem): string | number | null {
     case 'name': return it.name
     case 'variation': return variation
     case 'title': return variation ? `${it.name} - ${variation}` : it.name
-    case 'price': return Number(li.sale_price ?? v.price ?? 0).toFixed(2)
+    case 'price': return livePrice(li, v).toFixed(2)
     case 'regular_price': return v.price != null ? Number(v.price).toFixed(2) : ''
     case 'qty': return li.qty
     case 'in_stock': return inStock.length

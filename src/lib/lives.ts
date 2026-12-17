@@ -1,21 +1,22 @@
 import { supabase } from './supabase'
+import { livePrice } from './stock'
 
 export type Live = {
   id: string; title: string; theme: string | null; starts_at: string; duration_min: number
   host: string | null; notes: string | null; status: string
-  items?: { qty: number; sale_price: number | null; variant: { price: number | null } | null }[]
+  items?: { qty: number; sale_price: number | null; variant: { price: number | null; sale_price?: number | null } | null }[]
 }
 
 export type LiveItem = {
   id: string; live_id: string; variant_id: string; qty: number; sale_price: number | null; sort: number
   variant: {
-    id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null
+    id: string; label: string; live_number: string; price: number | null; sale_price?: number | null; cost: number | null; weight_lb: number | null
     item: { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[] }
     units: { status: string; location: { code: string } | null }[]
   }
 }
 
-const LIVE_SELECT = 'id,title,theme,starts_at,duration_min,host,notes,status, items:live_items(qty,sale_price, variant:variants(price))'
+const LIVE_SELECT = 'id,title,theme,starts_at,duration_min,host,notes,status, items:live_items(qty,sale_price, variant:variants(price,sale_price))'
 
 export async function loadLives(from?: Date, to?: Date): Promise<Live[]> {
   let q = supabase.from('lives').select(LIVE_SELECT).order('starts_at')
@@ -31,7 +32,7 @@ export async function loadLive(id: string) {
   if (error) throw error
   if (!data) return null
   const { data: items } = await supabase.from('live_items')
-    .select('id,live_id,variant_id,qty,sale_price,sort, variant:variants(id,label,live_number,price,cost,weight_lb,upc, item:items(*), units(status, location:locations(code)))')
+    .select('id,live_id,variant_id,qty,sale_price,sort, variant:variants(id,label,live_number,price,sale_price,cost,weight_lb,upc, item:items(*), units(status, location:locations(code)))')
     .eq('live_id', id).order('sort').order('created_at')
   const live = data as Live
   const { items: kept, trimmed } = await trimRemoved(live, (items ?? []) as any as LiveItem[])
@@ -65,7 +66,7 @@ async function trimRemoved(live: Live, items: LiveItem[]): Promise<{ items: Live
 
 /** What the live brings in if everything on its list sells. */
 export function projected(l: Live) {
-  return (l.items ?? []).reduce((s, i) => s + i.qty * Number(i.sale_price ?? i.variant?.price ?? 0), 0)
+  return (l.items ?? []).reduce((s, i) => s + i.qty * livePrice(i, i.variant), 0)
 }
 
 export const liveEnd = (l: Live) => new Date(new Date(l.starts_at).getTime() + l.duration_min * 60000)

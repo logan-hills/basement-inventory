@@ -26,7 +26,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'The category tiles', text: 'Under the title, the Your stock tools tiles open Scan, Warehouse, Bin labels, Bulk upload and Damaged. Below them, the bright tiles are your categories, with how many pieces and how much shelf value each one holds. Tap one to show only that category. Tap it again, or Everything, to see it all. Empty categories say Coming soon. On a phone the tiles are slim pills, so your pieces show sooner.',
       screen: { title: 'Inventory', rows: ['Everything · 27 pieces', 'Jewelry · 2 pieces · $24', 'Bags · 13 pieces · $478'], buttons: ['Everything', 'Jewelry', 'Bags'], highlight: 'Bags' },
       tip: 'Your category list lives in Settings. Keep it short: 5 to 8 categories you actually sell, not 30 tiny ones.' },
-    { kind: 'learn', title: 'Reading a row', text: 'Each row is one variation (one Live Number). On a phone, each one is a card: the photo, the big gold Live #, the price (a sale price shows in yellow with the old price crossed out), the name, a green "in stock" count, and the bin it lives in. A red "No bin" or "No price" tells you what still needs doing. On a computer you also see how many days each piece has been in stock; days turn orange when a piece passes your old-stock age.',
+    { kind: 'learn', title: 'Reading a row', text: 'Each row is one variation (one Live Number). On a phone, each one is a card: the photo, the big gold Live #, the price (a discounted piece shows its sale price in yellow, the old price crossed out and a little "20% off" chip), the name, a green "in stock" count, and the bin it lives in. A red "No bin" or "No price" tells you what still needs doing. On a computer you also see how many days each piece has been in stock; days turn orange when a piece passes your old-stock age.',
       screen: { title: 'Inventory', rows: ['#2447 · $34.00 · Emerald quilted crossbody bag', '4 in stock · A1-S2-B-03', '#2448 · $34.00 · 2 in stock · No bin'], buttons: [] },
       tip: 'Tap a card to open its quick view. Tap the box on the left to select it without opening it.' },
 
@@ -55,7 +55,7 @@ const lesson: Lesson = {
         ['✓ Done, back to Stock', 'Closes the pop-up and puts you back on your Stock list'],
       ] } },
     { kind: 'learn', title: 'Save your changes on the item page', text: 'On the full item page, each box saves when you leave it, and a little note says so, like Price saved. When you\'re finished, tap the green ✓ Save at the top, or ✓ Save and back to Stock at the bottom. It saves the box you\'re still in, waits until every change is stored, says All changes saved, and takes you back to your Stock list.',
-      example: 'Dee fixes a bag\'s brand, adds a sale price of $22 and changes the color to Emerald. She taps ✓ Save and back to Stock, all three changes saved.',
+      example: 'Dee fixes a bag\'s brand, sets a Discount of $22 (Sale price) and changes the color to Emerald. She taps ✓ Save and back to Stock, all three changes saved.',
       queen: "Make your changes, tap Save, and move on. One tap and you know it's all saved." },
     { kind: 'order', title: 'Found 3 more in a box', prompt: 'You found 3 more of #2447 in a box. Put the steps in order.', steps: [
       'Scan or search 2447 and tap it',
@@ -104,7 +104,7 @@ const lesson: Lesson = {
       table: { head: ['Button', 'What it does'], rows: [
         ['Move to bin', 'Puts every in-stock piece of the ticked rows into one bin you choose, scan or make'],
         ['Print tags', 'Prints tags for every piece in stock on those rows'],
-        ['Edit', 'Changes details on all of them at once: category, brand, condition, tags, sale price, bin'],
+        ['Edit', 'Changes details on all of them at once: category, brand, condition, tags, discount, bin'],
         ['More → Print yellow sale tags', 'Prints yellow sale tags with the sale price and old price crossed out'],
         ['More → Download as a spreadsheet', 'Saves the selected rows as a CSV'],
         ['More → Damage out', 'Lets you set how many of each are damaged, then removes them'],
