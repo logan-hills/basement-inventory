@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { SITE_URL } from '../lib/site'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -69,6 +69,15 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
   const [catalog, setCatalog] = useState<Piece[]>([])
   const [only, setOnly] = useState<'pulled' | 'all'>('pulled')
   const [picked, setPicked] = useState<string | null>(null)
+  // The piece the seller has ready to go next, and every piece already put up tonight (kept on this device).
+  const [upNext, setUpNext] = useState<string | null>(null)
+  const shownKey = liveId ? `nova-shown-${liveId}` : ''
+  const [shown, setShown] = useState<string[]>(() => { try { return shownKey ? JSON.parse(localStorage.getItem(shownKey) ?? '[]') : [] } catch { return [] } })
+  const markShown = (n: string) => setShown(prev => {
+    const next = prev.includes(n) ? prev : [...prev, n]
+    try { if (shownKey) localStorage.setItem(shownKey, JSON.stringify(next)) } catch { /* private mode */ }
+    return next
+  })
   const [rules, setRules] = useState<RoomRules>(DEFAULT_ROOM_RULES)
   const [editRules, setEditRules] = useState(false)
   const [token, setToken] = useState<string | null>(null)
@@ -98,11 +107,17 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
   // Show the pulled samples first when there are any: those are the pieces on the table tonight.
   const shownPieces = only === 'pulled' && pulledCount ? catalog.filter(p => p.pulled) : catalog
 
+  // Not shown yet, in planned order; the current piece is up top, already-shown pieces drop to the bottom.
+  const isShown = (n: string) => shown.includes(n) && current?.live_number !== n
+  const fresh = shownPieces.filter(p => !shown.includes(p.live_number) && p.live_number !== current?.live_number)
+  const done = shownPieces.filter(p => isShown(p.live_number))
+  const nowPiece = current ? catalog.find(p => p.live_number === current.live_number) ?? null : null
+  // Up next: the piece the seller picked, or else the next one on the list that hasn't been shown.
   const nextUp = useMemo(() => {
-    if (!shownPieces.length) return null
-    const i = current ? shownPieces.findIndex(q => q.live_number === current.live_number) : -1
-    return shownPieces[(i + 1) % shownPieces.length] ?? null
-  }, [shownPieces, current])
+    const chosen = upNext ? catalog.find(p => p.live_number === upNext && p.live_number !== current?.live_number) : null
+    return chosen ?? fresh[0] ?? null
+  }, [upNext, catalog, current, fresh])
+  const ordered = [...(nowPiece && shownPieces.includes(nowPiece) ? [nowPiece] : []), ...(nextUp && fresh.includes(nextUp) ? [nextUp] : []), ...fresh.filter(p => p !== nextUp)]
 
   async function show(raw: string) {
     if (!shop) { toast('Open your shop first', { kind: 'bad' }); return false }
@@ -114,11 +129,17 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
       if (!f) { toast(`Live # ${showNum(live_number)} isn't in your stock. Check the number and try again.`, { kind: 'bad' }); return false }
       await setStreamCard(shop.id, f)
       setCurrent({ ...f, at: new Date().toISOString() }); setNum(''); setPicked(null)
+      markShown(live_number)
+      if (upNext === live_number) setUpNext(null)
       return true
     } catch (e: any) { toast(e.message ?? String(e), { kind: 'bad' }); return false } finally { setBusy(false) }
   }
   async function sell(p: Piece) {
-    if (await show(p.live_number)) toast(`#${showNum(p.live_number)} is up for sale. Its banner is on your live.`, { kind: 'ok' })
+    if (await show(p.live_number)) toast(`#${showNum(p.live_number)} is the active item. Shoppers see its banner now.`, { kind: 'ok' })
+  }
+  function prep(p: Piece) {
+    setUpNext(p.live_number); setPicked(null)
+    toast(`#${showNum(p.live_number)} is up next. Tap Make active when you're ready to show it.`, { kind: 'ok' })
   }
   async function hide() {
     if (!shop) return
@@ -160,22 +181,31 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
 
       <div className="sell-top">
         <div className={`sell-now ${current ? 'on' : ''}`} aria-live="polite">
-          <span className="eyebrow">{current ? '🔴 Selling now · shoppers see this' : 'Selling now'}</span>
+          <span className="eyebrow">{current ? '🔴 Active item · shoppers see this' : 'Active item'}</span>
           {current ? <BannerCard f={current} /> : (
             <div className="sell-empty">
               <span className="sell-empty-icon" aria-hidden>🛍️</span>
-              <b>Nothing up for sale yet</b>
-              <span className="muted small">Tap a piece below, or type its Live #. Its banner pops up on your live.</span>
+              <b>No active item yet</b>
+              <span className="muted small">Tap a piece below and Make active, or type its Live #. Its banner pops up for shoppers.</span>
             </div>
           )}
         </div>
+        {nextUp && (
+          <div className="up-next">
+            <span className="eyebrow">Up next</span>
+            <div className="up-next-row">
+              {nextUp.photo ? <img src={nextUp.photo} alt="" /> : <span className="up-next-blank" aria-hidden>👜</span>}
+              <span className="up-next-info"><b>#{showNum(nextUp.live_number)}</b><span>{nextUp.name}</span>{nextUp.price != null && <span className="gold">{Number(nextUp.price) === 0 ? 'FREE' : money(Number(nextUp.price))}</span>}</span>
+            </div>
+            <button type="button" className="btn gold" disabled={busy} onClick={() => sell(nextUp)}>{busy ? 'Putting it up…' : '⭐ Make active'}</button>
+          </div>
+        )}
         <form className="sell-type" onSubmit={(e: FormEvent) => { e.preventDefault(); show(num).then(ok => { if (ok) input.current?.focus() }) }}>
           <label className="sb-label" htmlFor="sb-num">Type a Live #</label>
           <input id="sb-num" ref={input} className="num-input sell-type-num" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off"
             value={num} onChange={e => setNum(e.target.value.replace(/\D/g, ''))} placeholder="4821" enterKeyHint="go" />
-          <button className="btn gold big" disabled={!num || busy}>{busy ? 'Putting it up…' : 'Sell it'}</button>
+          <button className="btn gold big" disabled={!num || busy}>{busy ? 'Putting it up…' : 'Make active'}</button>
           <div className="sell-quick">
-            {nextUp && <button type="button" className="btn outline-gold small" disabled={busy} onClick={() => show(nextUp.live_number)}>Next ▶ #{showNum(nextUp.live_number)}</button>}
             <button type="button" className="btn ghost small" disabled={busy} onClick={() => show('100')}>🎁 Free #100</button>
             <button type="button" className={`btn small ${listening ? 'primary' : 'ghost'}`} onClick={toggleMic} aria-pressed={listening}>{listening ? '🎙 Listening…' : '🎙 Say it'}</button>
           </div>
@@ -194,21 +224,26 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
             )}
           </div>
           <div className="catalog-grid">
-            {shownPieces.map(p => {
+            {[...ordered, ...done].map((p, idx) => {
               const n = claimed?.get(p.live_number) ?? 0
               const on = current?.live_number === p.live_number
               const sel = picked === p.live_number
               const detail = p.label && p.label !== 'One size' && p.label !== 'Default' ? p.label : ''
+              const was = isShown(p.live_number), next = nextUp?.live_number === p.live_number
               return (
-                <div key={p.live_number} className={`catalog-card ${sel ? 'picked' : ''} ${on ? 'selling' : ''}`}>
+                <Fragment key={p.live_number}>
+                {was && idx === ordered.length && <div className="catalog-shown-head"><b>Shown</b><span className="muted small">Already up tonight. Tap one to show it again.</span></div>}
+                <div className={`catalog-card ${sel ? 'picked' : ''} ${on ? 'selling' : ''} ${was ? 'was-shown' : ''}`}>
                   <button type="button" className="catalog-pick" aria-pressed={sel} onClick={() => setPicked(sel ? null : p.live_number)}
                     aria-label={`Live # ${showNum(p.live_number)}, ${p.name}${p.price != null ? `, ${money(Number(p.price))}` : ''}`}>
                     <span className="catalog-photo">
                       {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span className="catalog-blank" aria-hidden>👜</span>}
                       <span className="catalog-num">#{showNum(p.live_number)}</span>
-                      {on && <span className="catalog-flag live">● Selling now</span>}
-                      {!on && n > 0 && <span className="catalog-flag">🎉 {n} claimed</span>}
-                      {!on && n === 0 && p.pulled && <span className="catalog-flag soft">Pulled ✓</span>}
+                      {on && <span className="catalog-flag live">● Active now</span>}
+                      {!on && next && <span className="catalog-flag next">Up next</span>}
+                      {!on && !next && n > 0 && <span className="catalog-flag">🎉 {n} claimed</span>}
+                      {!on && !next && n === 0 && was && <span className="catalog-flag soft">Shown ✓</span>}
+                      {!on && !next && n === 0 && !was && p.pulled && <span className="catalog-flag soft">Pulled ✓</span>}
                     </span>
                     <span className="catalog-info">
                       <span className="catalog-name">{p.name}</span>
@@ -216,8 +251,14 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
                       {p.price != null && <span className="catalog-price">{Number(p.price) === 0 ? 'FREE' : money(Number(p.price))}</span>}
                     </span>
                   </button>
-                  {sel && <button type="button" className="btn primary catalog-sell" disabled={busy} onClick={() => sell(p)}>{busy ? 'Putting it up…' : on ? 'Show it again' : 'Sell this item'}</button>}
+                  {sel && (
+                    <div className="catalog-acts">
+                      <button type="button" className="btn primary catalog-sell" disabled={busy} onClick={() => sell(p)}>{busy ? 'Putting it up…' : on || was ? '↻ Show again' : '⭐ Make active'}</button>
+                      {!on && !next && <button type="button" className="btn outline-gold catalog-sell" onClick={() => prep(p)}>Up next</button>}
+                    </div>
+                  )}
                 </div>
+                </Fragment>
               )
             })}
           </div>

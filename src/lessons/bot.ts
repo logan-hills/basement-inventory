@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "The comment bot is like having an assistant who never blinks. While you sell, it writes down every claim. Let's teach it, and your buyers, how to work together.",
     signoff: "Teach claiming at the start of every live, keep your claim rules simple, and run a practice live first. Then let the bot do the writing while you do the selling.",
   },
-  covers: ['src/pages/LiveBot.tsx', 'src/pages/LiveDetail.tsx', 'src/pages/OnAir.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts', 'src/components/ClaimWords.tsx'], updated: '2026-12-16',
+  covers: ['src/pages/LiveBot.tsx', 'src/pages/LiveDetail.tsx', 'src/pages/OnAir.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts', 'src/components/ClaimWords.tsx'], updated: '2026-12-17',
   slides: [
     { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the On Air screen takes you straight there.',
       screen: { title: '$2 Tuesday', buttons: ['More', 'Add items', 'Comment bot'], highlight: 'Comment bot' } },
@@ -92,7 +92,7 @@ const lesson: Lesson = {
         { title: 'Go live from your show', detail: 'Calendar, tonight\'s live, then Go live. No slot yet? Tap Book my time and go live.' },
         { title: 'Start streaming', detail: 'On On Air, tap Go live on Facebook (or start your streaming app). The bot screen turns red once your video arrives.' },
         { title: 'Tap Activate bot', detail: 'On On Air or the Comment bot screen. It stays grey until you are live.' },
-        { title: 'Teach claiming, then sell', detail: 'Say your 20-second claiming script, then pick your first piece in Tonight\'s pieces and tap Sell this item.' },
+        { title: 'Teach claiming, then sell', detail: 'Say your 20-second claiming script, then pick your first piece in Tonight\'s pieces and tap ⭐ Make active.' },
       ],
       tip: 'Two screens are easiest: your phone runs the live, a tablet or laptop runs the bot. A helper can open the same bot screen on their own phone.' },
     { chapter: 'After the live', kind: 'learn', title: 'Shoppers keep buying from the replay', text: 'When your live ends, Facebook keeps it on your Page as a replay video, and lots of buyers watch it later and claim in its comments. Those are real sales, and the bot counts them. Open the live\'s Comment bot any time after the live and you\'ll see Shoppers still buying from the replay? Tap Check replay comments: the bot reads every comment on the live and its replay, adds only the new claims, and skips the ones it already counted. Tap Keep watching the replay to leave it checking every 30 seconds while the screen is open. The bot keeps reading a slot\'s replay for 30 days after the live.',

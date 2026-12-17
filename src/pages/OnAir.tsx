@@ -121,7 +121,7 @@ export default function OnAir() {
   let phase: string, big: string, sub: string
   if (slot.status === 'cancelled') { phase = 'off'; big = 'Cancelled'; sub = 'This slot was cancelled.' }
   else if (after) { phase = 'off'; big = 'Time is up'; sub = slot.went_live_at ? `Your live ended at ${fmtTime(slot.ends_at)}. Great show!` : slot.status === 'missed' && slot.last_error ? slot.last_error : 'This slot is over.' }
-  else if (before) { phase = keyOpen ? 'ready' : 'wait'; big = fmtCountdown(start - now); sub = keyOpen ? `Go live is open. Start now for a private test. Nobody sees you until ${fmtTime(start)} exactly.` : `until your live. Your Go Live key unlocks at exactly ${fmtTime(start - prepMs)}.` }
+  else if (before) { phase = keyOpen ? 'ready' : 'wait'; big = fmtCountdown(start - now); sub = `until your live. Start a test live any time to see your camera, banner and bot. Go live unlocks at exactly ${fmtTime(start)}.` }
   else if (slot.status === 'live' && slot.went_live_at) { phase = wrap ? 'wrap' : 'live'; big = fmtCountdown(left); sub = wrap ? 'Wrap it up! Last call, thank your buyers, and say goodbye.' : `left. Hard stop at ${fmtTime(end)}.` }
   else { phase = 'waiting'; big = fmtCountdown(left); sub = `It's your time! ${inApp === false ? 'Paste your key into your streaming app and start.' : 'Tap Go live on Facebook below.'} You go live the moment your video arrives. Not streaming by ${fmtTime(start + (stage?.late_cancel_min ?? 10) * 60000)} = live canceled.` }
 
@@ -137,7 +137,7 @@ export default function OnAir() {
       </div>
 
       <div className="onair-hero">
-        {phase === 'live' || phase === 'wrap' ? <span className="onair-badge">● ON AIR</span> : phase === 'ready' ? <span className="onair-badge soft">Preview, not public yet</span> : null}
+        {phase === 'live' || phase === 'wrap' ? <span className="onair-badge">● ON AIR</span> : phase === 'ready' || phase === 'wait' ? <span className="onair-badge soft">Test live time · not public yet</span> : null}
         <div className="onair-clock" aria-live="off">{big}</div>
         <p className="onair-sub">{sub}</p>
         {wrap && <div className="onair-wrap" role="alert">⏰ {Math.ceil(left / 60000)} minute{Math.ceil(left / 60000) === 1 ? '' : 's'} left · hard stop at {fmtTime(end)}</div>}
@@ -150,7 +150,7 @@ export default function OnAir() {
 
       {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && inApp !== false && (
         <div className="card stack onair-go">
-          <h2>{keyOpen ? 'Go live now' : 'Get ready to go live'}</h2>
+          <h2>{before ? 'Test live' : 'Go live now'}</h2>
           <GoLiveStudio slotId={slot.id} open={keyOpen && !!key} publicAt={slot.starts_at} endsAt={slot.ends_at} streaming={slot.status === 'live' && !!slot.went_live_at} />
           <details className="other-app">
             <summary>Use a different streaming app instead (Prism, OBS)</summary>

@@ -87,6 +87,8 @@ Deno.serve(async req => {
 
     if (action === 'start') {
       if ((await active()).length) return reply({ sending: true })
+      // Official and on time: a booked live goes out at its start time, not before (test lives stay on the phone).
+      if (Date.now() < Date.parse(slot.starts_at) - 15000) return reply({ error: 'Go live unlocks at your start time. Until then, use Test live to see how it looks.' }, 409)
       const tall = shape === 'tall'
       // Facebook wants H.264 + AAC with a key frame every 2 seconds.
       const enc = new EncodingOptions({
