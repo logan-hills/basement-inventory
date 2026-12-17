@@ -43,6 +43,45 @@ async function overlayToken(admin: ReturnType<typeof createClient>, userId: stri
   return (data as { token?: string } | null)?.token ?? null
 }
 
+const GRAPH = 'https://graph.facebook.com/v21.0'
+async function graph(path: string, params: Record<string, string>, method = 'POST') {
+  const res = await fetch(`${GRAPH}/${path}`, method === 'GET' ? { method } : { method, body: new URLSearchParams(params) })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || json.error) throw new Error(json.error?.error_user_msg || json.error?.message || `Facebook error ${res.status}`)
+  return json
+}
+
+// Facebook closes a live video for good once its stream stops for a while (a dropped stream, End my live).
+// Sending to a closed video fails ("connection closed remotely"), so before going live we check it and,
+// if it's closed, make a fresh live video on the Page for the same slot and swap in its stream key.
+const CLOSED_STATUSES = ['LIVE_STOPPED', 'VOD', 'PROCESSING', 'SCHEDULED_EXPIRED', 'SCHEDULED_CANCELED']
+async function freshKeyIfClosed(admin: ReturnType<typeof createClient>, slot: { id: string; stage_id: string; user_id: string; title: string; seller_name: string; starts_at: string; fb_live_video_id: string | null }, force = false): Promise<string | null> {
+  const { data: tok } = await admin.from('stage_page_tokens').select('page_token').eq('stage_id', slot.stage_id).maybeSingle()
+  const token = (tok as { page_token?: string } | null)?.page_token
+  if (!token) return null
+  if (!force && slot.fb_live_video_id) {
+    try {
+      const v = await graph(`${slot.fb_live_video_id}?fields=status&access_token=${encodeURIComponent(token)}`, {}, 'GET')
+      if (!CLOSED_STATUSES.includes(v.status)) return null
+    } catch { return null /* can't read it: keep the key; if Facebook refuses it, the retry below makes a new one */ }
+  }
+  const { data: st } = await admin.from('stages').select('name,fb_page_id').eq('id', slot.stage_id).maybeSingle()
+  const stage = st as { name?: string; fb_page_id?: string } | null
+  if (!stage?.fb_page_id) return null
+  const atStart = Date.now() >= Date.parse(slot.starts_at)
+  const live = await graph(`${stage.fb_page_id}/live_videos`, {
+    status: atStart ? 'LIVE_NOW' : 'UNPUBLISHED',
+    title: `${slot.title} with ${slot.seller_name}`.slice(0, 250),
+    description: `${slot.title} · ${slot.seller_name} is live on ${stage.name ?? 'the Page'}!`,
+    access_token: token,
+  })
+  let streamUrl: string = live.secure_stream_url || live.stream_url
+  if (!streamUrl) streamUrl = (await graph(`${live.id}?fields=secure_stream_url,stream_url&access_token=${encodeURIComponent(token)}`, {}, 'GET')).secure_stream_url
+  await admin.from('live_slot_keys').upsert({ slot_id: slot.id, stage_id: slot.stage_id, user_id: slot.user_id, stream_url: streamUrl })
+  await admin.from('live_slots').update({ fb_live_video_id: live.id, went_live_at: null, last_error: null }).eq('id', slot.id)
+  return streamUrl
+}
+
 const roomFor = (slotId: string) => `slot-${slotId}`
 const httpHost = (u: string) => u.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:')
 
@@ -58,7 +97,7 @@ Deno.serve(async req => {
     const { live_slot_id, action, shape } = await req.json().catch(() => ({}))
     if (!READY) return reply({ ready: false, sending: false, error: 'not_set_up' }, action === 'status' ? 200 : 503)
 
-    const { data: slot } = await admin.from('live_slots').select('id,user_id,status,starts_at,ends_at').eq('id', live_slot_id).maybeSingle()
+    const { data: slot } = await admin.from('live_slots').select('id,user_id,stage_id,title,seller_name,status,starts_at,ends_at,fb_live_video_id').eq('id', live_slot_id).maybeSingle()
     if (!slot) return reply({ error: 'Slot not found' }, 404)
     if (slot.user_id !== u.user.id) return reply({ error: 'Only the seller who booked this live can go live in it' }, 403)
 
@@ -96,20 +135,43 @@ Deno.serve(async req => {
         videoCodec: VideoCodec.H264_MAIN, videoBitrate: 3000, keyFrameInterval: 2,
         audioCodec: AudioCodec.AAC, audioBitrate: 128, audioFrequency: 44100,
       })
-      const stream = new StreamOutput({ protocol: StreamProtocol.RTMP, urls: [key.stream_url] })
-      // The seller's camera with their product banner, room rules and giveaways drawn on top:
-      // LiveKit's recorder opens our studio page (camera + overlay) and sends that to Facebook.
       const overlay = await overlayToken(admin, u.user.id)
-      if (overlay) {
-        try {
-          await egress.startRoomCompositeEgress(room, { stream }, {
-            customBaseUrl: `${SITE_URL}/?studio=${overlay}`, encodingOptions: enc,
-          })
-          return reply({ sending: true, banners: true })
-        } catch (e) { console.error('composite egress failed, sending the plain camera', e) }
+
+      // Start sending to Facebook, then watch the first seconds: if Facebook refuses, say so (never "you're live").
+      const send = async (streamUrl: string) => {
+        const stream = new StreamOutput({ protocol: StreamProtocol.RTMP, urls: [streamUrl] })
+        let info
+        // The seller's camera with their product banner, room rules and giveaways drawn on top:
+        // LiveKit's recorder opens our studio page (camera + overlay) and sends that to Facebook.
+        if (overlay) {
+          try { info = await egress.startRoomCompositeEgress(room, { stream }, { customBaseUrl: `${SITE_URL}/?studio=${overlay}`, encodingOptions: enc }) }
+          catch (e) { console.error('composite egress failed, sending the plain camera', e) }
+        }
+        if (!info) info = await egress.startParticipantEgress(room, `seller-${u.user.id}`, { stream }, { encodingOptions: enc })
+        for (let i = 0; i < 12; i++) {
+          await new Promise(r => setTimeout(r, 1000))
+          const [e] = await egress.listEgress({ egressId: info.egressId }).catch(() => [])
+          if (!e) continue
+          // EgressStatus: 0 starting, 1 active, 2 ending, 3 complete, 4 failed, 5 aborted, 6 limit reached
+          if (e.status === 1) return { ok: true, banners: !!overlay }
+          if (e.status >= 2) return { ok: false, error: e.error || 'Facebook refused the video' }
+        }
+        return { ok: true, banners: !!overlay }
       }
-      await egress.startParticipantEgress(room, `seller-${u.user.id}`, { stream }, { encodingOptions: enc })
-      return reply({ sending: true, banners: false })
+
+      // Facebook closes a live video for good once its stream stops; make a fresh one if needed.
+      let streamUrl = key.stream_url
+      try { streamUrl = (await freshKeyIfClosed(admin, slot)) ?? streamUrl } catch (e) { console.error('fresh key check failed', e) }
+      let r = await send(streamUrl)
+      if (!r.ok) {
+        console.error('first send failed, trying a fresh Facebook live', r.error)
+        try {
+          const fresh = await freshKeyIfClosed(admin, slot, true)
+          if (fresh) r = await send(fresh)
+        } catch (e) { console.error('fresh key failed', e) }
+      }
+      if (!r.ok) return reply({ error: `Facebook didn't take your video (${r.error}). Tap Go live on Facebook to try again.` }, 502)
+      return reply({ sending: true, banners: r.banners })
     }
 
     return reply({ error: 'Unknown action' }, 400)

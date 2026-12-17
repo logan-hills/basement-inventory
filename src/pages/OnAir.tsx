@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import StreamSetup from '../components/StreamSetup'
 import GoLiveStudio, { useStudio } from '../components/GoLiveStudio'
-import { endLive, studioReady } from '../lib/studio'
+import { endLive, setStudioEnd, studioReady } from '../lib/studio'
 import LiveControl from '../components/LiveControl'
 import CommentDock from '../components/CommentDock'
 import { liveCommentsFor } from '../lib/liveComments'
@@ -131,6 +131,7 @@ export default function OnAir() {
     try {
       const to = await extendSlot(slot.id, 30)
       warned.current = false; lastMin.current = false
+      if (studio.slotId === slot.id) setStudioEnd(slot.id, to)
       setSlot({ ...slot, ends_at: to })
       toast(`Extended! Your live now ends at ${fmtTime(to)}.`, { kind: 'ok' })
     } catch (e) { toast((e as Error).message, { kind: 'bad' }) }
