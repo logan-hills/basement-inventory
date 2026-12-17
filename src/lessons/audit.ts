@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Every seller has had that moment on live: a buyer claims it, and it's not in the bin. Counting one bin at a time is how we stop that from happening. It's quick, it's calm, and it keeps your word good with your buyers.",
     signoff: "Count a few bins every week, fix what you find the same day, and your shelves will match your app. That's how you sell with confidence and never have to say \"sorry, I can't find it\" on live.",
   },
-  covers: ['src/pages/BinAudit.tsx', 'src/lib/audit.ts', 'src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/BinAudit.tsx', 'src/lib/audit.ts', 'src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx'], updated: '2026-12-17',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Why we count bins', kind: 'learn', title: 'The app only knows what you tell it', nova: 'Let\'s make your shelves and your app tell the same story.',
@@ -39,7 +39,7 @@ const lesson: Lesson = {
     // ---------- Module 2 ----------
     { chapter: 'Module 2 · Count a bin, step by step', kind: 'howto', title: 'Your first bin audit', text: 'Here is the whole count for one bin, start to finish. Plan on about five to ten minutes for a bin with twenty pieces.',
       steps: [
-        { title: 'Open Bin audit', detail: 'Tap Stock, then the Bin audit tile. You can also open a bin in Warehouse and tap Count this bin, or tap Bin audit at the top of Warehouse.', screen: { title: 'Stock', buttons: ['Scan', 'Warehouse', 'Bin audit', 'Bin labels'], highlight: 'Bin audit' } },
+        { title: 'Open Bin audit', detail: 'Tap Stock, then the Bin audit tile. You can also open a bin in Warehouse and tap Count this bin, or tap Bin audit at the top of Warehouse. Big bins are fine: a bin holding thousands of tags lists every one of them, not just the first thousand.', screen: { title: 'Stock', buttons: ['Scan', 'Warehouse', 'Bin audit', 'Bin labels'], highlight: 'Bin audit' } },
         { title: 'Scan the bin label', detail: 'Point your scanner (or tap Use camera) at the bin\'s label. You can also tap the bin from the Due for a count list.', example: 'She scans the label on the Jewelry tote by the door. The screen says Counting bin BIN-004, 0 of 9 found.' },
         { title: 'Take each piece out and scan its tag', detail: 'Lift a piece out, scan its tag, and set it to the side. A big green Found answer shows the item, its photo and how many of that Live # you\'ve found.', example: 'Found · #2447 Gold hoop earrings · 3 of 4 found.' },
         { title: 'Keep going until the bin is empty', detail: 'The number at the top climbs, and the bar fills in. Items you\'ve found all of move down to the Found list, so the top of the screen always shows what\'s still to find.' },

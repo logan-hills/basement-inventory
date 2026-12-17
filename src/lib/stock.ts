@@ -19,10 +19,15 @@ export type StockRow = {
 }
 
 export async function loadStock(): Promise<StockRow[]> {
-  const { data, error } = await supabase
-    .from('variants')
-    .select(`*, item:items!inner(*, photos:item_photos(${await photoSel('path,sort')})), units(status,created_at, location:locations(code))`)
-  if (error) throw error
+  // The database sends at most 1,000 rows per ask, so a big shop is read page by page.
+  const sel = `*, item:items!inner(*, photos:item_photos(${await photoSel('path,sort')})), units(status,created_at, location:locations(code))`
+  const data: any[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await supabase.from('variants').select(sel).order('id').range(from, from + 999)
+    if (error) throw error
+    data.push(...(page ?? []))
+    if ((page ?? []).length < 1000) break
+  }
   const now = Date.now()
   return (data ?? []).map((v: any) => {
     const inStock = (v.units ?? []).filter((u: any) => u.status === 'in_stock')
