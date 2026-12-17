@@ -27,6 +27,7 @@ export function useStudio(): StudioState {
 /** Shows the seller's own camera. Mirrored for the front camera, like a mirror (viewers see it the right way round). */
 export function StudioPreview({ s, small, overlay, test }: { s: StudioState; small?: boolean; overlay?: string | null; test?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
+  const [frameReady, setFrameReady] = useState(false)
   useEffect(() => {
     const el = ref.current
     if (!el || !s.video) return
@@ -39,7 +40,9 @@ export function StudioPreview({ s, small, overlay, test }: { s: StudioState; sma
         ? <video ref={ref} autoPlay playsInline muted className={s.facing === 'user' ? 'mirror' : ''} />
         : <div className="studio-blank"><span aria-hidden>🎥</span><span>Your camera shows here</span></div>}
       {/* What shoppers see on top of the camera: the active item's banner, room rules and giveaways. */}
-      {overlay && s.video && <iframe className="studio-overlay" src={overlaySrc(overlay)} title="Your banners as shoppers see them" tabIndex={-1} />}
+      {/* color-scheme must match the overlay page (normal), or the browser paints the frame solid and hides the camera. */}
+      {overlay && s.video && <iframe className={`studio-overlay ${frameReady ? 'ready' : ''}`} src={overlaySrc(overlay)} title="Your banners as shoppers see them" tabIndex={-1}
+        onLoad={() => setTimeout(() => setFrameReady(true), 400)} />}
       {s.step === 'sending' && <span className="studio-live-dot">● LIVE</span>}
       {test && s.video && s.step !== 'sending' && <span className="studio-test-dot">TEST LIVE · only you see this</span>}
     </div>
