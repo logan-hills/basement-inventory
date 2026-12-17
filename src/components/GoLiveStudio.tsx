@@ -79,7 +79,7 @@ export default function GoLiveStudio({ slotId, open, publicAt, endsAt, streaming
         <p className="studio-status" aria-live="polite">
           {streaming ? <><b>You’re live on the Page.</b> Smile, you’re on!</>
             : beforeStart ? <><b>Private test.</b> Your video is reaching Facebook. Nobody sees you until {fmtTime(publicAt)}.</>
-            : <><b>Sending your video to Facebook…</b> You show up on the Page in a few seconds.</>}
+            : <><b>Starting your broadcast…</b> It can take up to a minute or two to show up on the Page. Keep this screen open and don’t tap End.</>}
         </p>
       )}
 

@@ -174,11 +174,11 @@ function watchSending(slotId: string) {
   watch = setInterval(async () => {
     if (state.step !== 'sending' || state.slotId !== slotId) { if (watch) clearInterval(watch); watch = null; return }
     const r = await call(slotId, 'status').catch(() => null)
-    if (!r) return
-    misses = r.sending ? 0 : misses + 1
-    if (misses >= 2) {
+    if (!r || r.sending == null) return
+    misses = r.sending === false ? misses + 1 : 0
+    // Three clear "not sending" answers in a row (45 seconds). Keep the camera connected so Go live can resume at once.
+    if (misses >= 3) {
       if (watch) clearInterval(watch); watch = null
-      await room?.disconnect().catch(() => null); room = null
       set({ step: 'error', error: 'Your video stopped reaching Facebook. Tap Go live on Facebook to get back on.' })
     }
   }, 15000)
