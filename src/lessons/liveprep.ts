@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-16',
+  covers: ['src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-17',
   slides: [
     { chapter: 'Module 1: Seven easy steps', kind: 'learn', title: 'Getting ready is seven steps', nova: 'One step at a time{, Queen}. The app keeps your place.',
       text: 'Tap Lives, then Get ready. First the app asks one question: which live are you getting ready for? Each upcoming live shows as a big card with its date, how many steps are done and what\'s next. Tap Start (or Keep going) and you land on that live\'s seven steps. Each step is one card with one big button. Finished steps get a green tick, and the next one glows gold with a Next up tag.',
@@ -90,8 +90,8 @@ const lesson: Lesson = {
         { text: 'Everything in the basement, and decide as you go', feedback: 'You\'ll spend the live hunting instead of selling, and the bot won\'t know what\'s for sale.' },
       ] },
 
-    { chapter: 'Module 4: Cart and prices', kind: 'learn', title: 'Type how many, then add', text: 'Each card has a number box that starts at the whole quantity on your shelf, so Add all 6 to cart puts every one in and you can say "I have 6 of these" on live. Want fewer? Tap the box, type the number, like 24 of your 190 free items, and tap Add 24 to cart. Once it is in the cart, tap the number between − and + to type a new amount any time. Sizes, scents and colors sit side by side as their own cards, each with its own photo when you have added one.',
-      screen: { title: 'Gold hoop set · Small', rows: ['6 on shelf', '$12', 'How many: 6'], buttons: ['Add all 6 to cart'], highlight: 'Add all 6 to cart' } },
+    { chapter: 'Module 4: Cart and prices', kind: 'learn', title: 'Type how many, then add', text: 'Each card has a How many? box that starts at the whole quantity on your shelf, so Add 6 to cart puts every one in and you can say "I have 6 of these" on live. Want fewer? Tap the box, type the number, like 24 of your 190 free items, and tap Add 24 to cart. Once it is in the cart, tap the number between − and + to type a new amount any time; the gold line under it shows how many of your shelf are in the cart. The gold LIVE # tag on each photo is the number buyers type to claim it. Sizes, scents and colors sit side by side as their own cards, each with its own photo when you have added one.',
+      screen: { title: 'Gold hoop set · Small', rows: ['LIVE # 4821', '6 on shelf', '$12', 'How many? 6'], buttons: ['Add 6 to cart'], highlight: 'Add 6 to cart' } },
     { kind: 'quiz', q: 'You have 190 free items and want 24 for tonight. What do you do?', options: ['Type 24 in the number box, then tap Add 24 to cart', 'Tap + 24 times', 'Add all 190 and remove the rest'], answer: 0, why: 'The number box takes any amount up to what is on your shelf.' },
     { kind: 'script', title: 'Selling a piece you have lots of', text: 'Most in stock pieces can sell again and again in one live. Say it like this.',
       lines: [

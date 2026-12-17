@@ -233,7 +233,7 @@ function PickItems() {
               <div key={r.id} className={`shop-card ${n ? 'in-cart' : ''}`}>
                 <Link to={`/item/${r.item.id}`} className="shop-photo">
                   {r.item.photo && urls[r.item.photo] ? <img src={urls[r.item.photo]} alt="" loading="lazy" /> : <span className="muted small">No photo</span>}
-                  <span className="shop-live">#{r.live_number}</span>
+                  <span className="shop-live"><small>LIVE #</small>{r.live_number}</span>
                   {r.ageDays >= oldDays && <span className="shop-age">{r.ageDays} days</span>}
                 </Link>
                 <div className="shop-body">
@@ -246,13 +246,13 @@ function PickItems() {
                   </div>
                   <span className="small"><b className="shelf-count">{r.inStock} on shelf</b></span>
                   {n ? (
-                    <div className="stepper qty-type">
-                      <button onClick={() => cart.set(r.id, { qty: n - 1 })} aria-label="One less">−</button>
-                      <label className="qty-type-mid">
+                    <div className="qty-box">
+                      <div className="stepper qty-type">
+                        <button onClick={() => cart.set(r.id, { qty: n - 1 })} aria-label="One less">−</button>
                         <TypedQty value={n} max={r.inStock} label={`How many of #${r.live_number} in the cart`} onChange={q => cart.set(r.id, { qty: q })} />
-                        <span className="muted small">of {r.inStock} in cart</span>
-                      </label>
-                      <button onClick={() => cart.set(r.id, { qty: Math.min(r.inStock, n + 1) })} disabled={n >= r.inStock} aria-label="One more">+</button>
+                        <button onClick={() => cart.set(r.id, { qty: Math.min(r.inStock, n + 1) })} disabled={n >= r.inStock} aria-label="One more">+</button>
+                      </div>
+                      <span className="qty-note">✓ {n} of {r.inStock} in cart</span>
                     </div>
                   ) : (
                     <AddQty max={r.inStock} live={r.live_number} onAdd={q => { cart.add(cartLine(r), q, r.inStock); tap() }} />
@@ -327,9 +327,12 @@ function AddQty({ max, live, onAdd }: { max: number; live: string; onAdd: (q: nu
   const q = Math.min(max, Math.max(0, parseInt(text || '0', 10) || 0))
   return (
     <form className="add-qty" onSubmit={e => { e.preventDefault(); if (q > 0) onAdd(q) }}>
-      <input className="qty-type-num" inputMode="numeric" pattern="[0-9]*" aria-label={`How many of #${live} to add`} value={text}
-        onFocus={e => e.target.select()} onChange={e => setText(e.target.value.replace(/\D/g, '').slice(0, 5))} />
-      <button className="btn outline-gold" disabled={q < 1}>{q >= max ? `Add all ${max}` : `Add ${q || 0}`} to cart</button>
+      <label className="add-qty-row">
+        <span>How many?</span>
+        <input className="qty-type-num" inputMode="numeric" pattern="[0-9]*" aria-label={`How many of #${live} to add`} value={text}
+          onFocus={e => e.target.select()} onChange={e => setText(e.target.value.replace(/\D/g, '').slice(0, 5))} />
+      </label>
+      <button className="btn outline-gold" disabled={q < 1}>Add {q || 0} to cart</button>
     </form>
   )
 }
