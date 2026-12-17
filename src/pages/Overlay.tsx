@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import GiveawayStage from '../components/GiveawayStage'
 import { BannerCard, RulesCard, RulesNote } from '../components/StreamBanner'
 import { clockShift, type PublicShow } from '../lib/giveaway'
-import { noteOpen, type Featured, type RoomRules } from '../lib/streamBanner'
+import { DEFAULT_PAUSE_TEXT, noteOpen, type Featured, type RoomRules } from '../lib/streamBanner'
 
 type SlotState = { featured: Featured | null } | null
 type ShopState = { featured: Featured | null; rules: RoomRules | null } | null
@@ -62,6 +62,14 @@ export function OverlayLayers({ token, onlyGiveaway = false }: { token: string; 
   // Rules show as a 📝 note in a corner unless the seller picked the full banner.
   const asNote = rules ? (rules.style ?? 'note') === 'note' : false
   const g = gift?.show?.visible ? gift : null
+  // Intermission: the seller's poster or logo covers everything until they come back on camera.
+  const pause = !onlyGiveaway && shop?.rules?.pause?.on ? shop.rules.pause : null
+  if (pause) return (
+    <div className="overlay-pause">
+      {pause.image ? <img src={pause.image} alt="" /> : <span className="overlay-pause-icon" aria-hidden>☕</span>}
+      <b>{pause.text || DEFAULT_PAUSE_TEXT}</b>
+    </div>
+  )
   return (
     <>
       {g && (

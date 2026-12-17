@@ -102,6 +102,13 @@ export async function setShape(shape: StudioShape) {
   else set({ shape })
 }
 
+/** Intermission: stop sending the camera picture (the poster covers the live); back on when it ends. */
+export async function setCameraPaused(paused: boolean) {
+  const v = state.video
+  if (!v) return
+  try { if (paused) await v.mute(); else await v.unmute() } catch { /* the poster still covers the live */ }
+}
+
 export async function toggleMic() {
   const micOn = !state.micOn
   if (audio) { if (micOn) await audio.unmute(); else await audio.mute() }
