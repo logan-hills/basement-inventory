@@ -128,7 +128,7 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
         <div className="stack tight-gap">
           <h3>Facebook Page</h3>
           {stage.fb_page_id ? (
-            <div className="row-between"><span><span className="dot ok" /> Connected to <b>{stage.fb_page_name}</b></span><button className="btn ghost small" disabled={busy} onClick={disconnect}>Disconnect</button></div>
+            <div className="row-between"><span><span className="dot ok" /> Connected to <b>{stage.fb_page_name}</b></span><span className="row-gap"><button className="btn outline-gold small" disabled={busy || !fbConfigured} onClick={connect} title="Sign in again to give the app new Facebook permissions">{busy ? 'Connecting…' : 'Reconnect'}</button><button className="btn ghost small" disabled={busy} onClick={disconnect}>Disconnect</button></span></div>
           ) : !fbConfigured ? (
             <p className="muted small">The Facebook app is not set up yet. Once the App ID is added, a Connect button appears here.</p>
           ) : (
