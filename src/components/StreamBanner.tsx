@@ -296,7 +296,7 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
                   <input type="checkbox" checked={rules.auto !== false} onChange={e => saveRules({ ...rules, auto: e.target.checked })} />
                   <span>Also open it by itself every 4 minutes, for 20 seconds</span>
                 </label>
-                <span className="muted small">Shoppers can't tap things on a Facebook video, so the note opens for them: when you tap Pop open, and on its own if you leave that box ticked. Closed, it says "New? Comment REGISTER", and the bot messages anyone who does.</span>
+                <span className="muted small">Shoppers can't tap things on a Facebook video, so the note opens for them: when you tap Pop open, and on its own if you leave that box ticked. Closed, it says "Comment RULES to get them · New? Comment REGISTER". The bot privately messages the rules to anyone who comments RULES, and starts sign-up for anyone who comments REGISTER.</span>
               </>
             )}
             {!editRules && ((rules.style ?? 'note') === 'note'
@@ -304,6 +304,7 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
               : <RulesCard r={rules} />)}
           </div>
         )}
+        {rules.on && <RulesLink />}
         {!editRules && <button type="button" className="link-btn self-start" onClick={() => setEditRules(true)}>Change the words</button>}
         {editRules && <RulesEditor rules={rules} onCancel={() => setEditRules(false)} onSave={r => { saveRules(r); setEditRules(false); toast('Room rules saved', { kind: 'ok' }) }} />}
       </div>
@@ -376,7 +377,7 @@ export function RulesNote({ r, open }: { r: RoomRules; open: boolean }) {
           <ol>{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ol>
         </div>
       ) : (
-        <div className="overlay-note-tab"><span className="overlay-note-icon">📝</span><span>Room rules<small>New? Comment REGISTER</small></span></div>
+        <div className="overlay-note-tab"><span className="overlay-note-icon">📝</span><span>Room rules<small>Comment RULES to get them · New? Comment REGISTER</small></span></div>
       )}
     </div>
   )
@@ -388,6 +389,25 @@ export function RulesCard({ r, onStream = false }: { r: RoomRules; onStream?: bo
     <div className={`overlay-rules ${onStream ? '' : 'in-app'}`} key={r.at}>
       <b>{r.title}</b>
       <ol>{r.lines.map((l, i) => <li key={i}>{l}</li>)}</ol>
+    </div>
+  )
+}
+
+/** A tap-to-read rules page for shoppers. It goes in your live's description by itself; pin it as a comment too. */
+function RulesLink() {
+  const toast = useToast()
+  const [token, setToken] = useState<string | null>(null)
+  useEffect(() => { supabase.rpc('my_overlay_token').then(({ data }) => setToken((data as string) ?? null), () => null) }, [])
+  if (!token) return null
+  const link = `${SITE_URL.replace(/\/$/, '')}/#/rules/${token}`
+  return (
+    <div className="stack tight-gap rules-link">
+      <b>Rules link for shoppers</b>
+      <span className="muted small">Shoppers tap it, read your rules, and close it. It's added to your live's description on the Page by itself. For the best results, also paste it as a comment and pin it.</span>
+      <div className="row-gap">
+        <code className="rules-link-url">{link}</code>
+        <button type="button" className="btn outline-gold small" onClick={() => { navigator.clipboard?.writeText(link).then(() => toast('Rules link copied. Paste it as a comment and pin it.', { kind: 'ok' }), () => toast(link)) }}>Copy link</button>
+      </div>
     </div>
   )
 }

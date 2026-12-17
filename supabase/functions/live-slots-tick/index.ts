@@ -22,6 +22,7 @@ function envKey(legacy: string, modern: string) {
 const SERVICE_KEY = envKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS')
 
 const GRAPH = 'https://graph.facebook.com/v21.0'
+const SITE = (Deno.env.get('SITE_URL') ?? 'https://www.novascanapp.com').replace(/\/$/, '')
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 
 type Slot = {
@@ -60,6 +61,16 @@ Deno.serve(async req => {
     return (data ?? []).length === 1
   }
   const set = (id: string, patch: Record<string, unknown>) => db.from('live_slots').update(patch).eq('id', id)
+
+  // The seller's tap-to-read room rules page, added to the live's description (Logan, Dec 17 2026).
+  async function rulesLine(userId: string) {
+    try {
+      await db.from('overlay_links').upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+      const { data } = await db.from('overlay_links').select('token').eq('user_id', userId).maybeSingle()
+      const t = (data as { token?: string } | null)?.token
+      return t ? `\n\n📝 Room rules (tap to read): ${SITE}/#/rules/${t}\nNew here? Comment REGISTER. Comment RULES and we'll message you the rules.` : ''
+    } catch { return '' }
+  }
 
   const tokens = new Map<string, string | null>()
   async function pageToken(stageId: string) {
@@ -137,7 +148,7 @@ Deno.serve(async req => {
         const live = await graph(`${s.stage.fb_page_id}/live_videos`, {
           status: atStart ? 'LIVE_NOW' : 'UNPUBLISHED',
           title: `${s.title} with ${s.seller_name}`.slice(0, 250),
-          description: `${s.title} · ${s.seller_name} is live on ${s.stage.name}!`,
+          description: `${s.title} · ${s.seller_name} is live on ${s.stage.name}!${await rulesLine(s.user_id)}`,
           access_token: token,
         })
         let url: string = live.secure_stream_url || live.stream_url

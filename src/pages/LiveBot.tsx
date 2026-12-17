@@ -185,6 +185,19 @@ export default function LiveBot() {
     return data?.status === 'already' ? 'Already messaged privately' : 'Sent a private message to sign them up 💌'
   }, [id, params])
 
+  // RULES: the Page sends the room rules in one private message (a Facebook video can't be tapped).
+  const sendRules = useCallback(async (commentId: string): Promise<string> => {
+    if (asked.current.has(commentId)) return 'Already sent the rules privately'
+    asked.current.add(commentId)
+    const slot = params.get('slot') ?? foundSlotRef.current
+    const { data, error } = await supabase.functions.invoke('fb-register', { body: { comment_id: commentId, live_id: id, slot_id: slot, kind: 'rules' } })
+    if (error) {
+      const msg = (await (error as any).context?.json?.().catch(() => null))?.error ?? error.message
+      return `Couldn’t send the rules: ${msg}`
+    }
+    return data?.status === 'already' ? 'Already sent the rules privately' : 'Sent them the room rules privately 📝'
+  }, [id, params])
+
   // ---- Passes: "Pass 7384" hands the piece to the next person in line, during the live or after it ------------
   const pass = useCallback(async (c: BotComment, ids: string[]): Promise<string> => {
     const now = claimsRef.current
@@ -227,6 +240,13 @@ export default function LiveBot() {
           setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
           continue
         }
+        // RULES (the whole comment, like "rules" or "Rules?"): the room rules in a private message.
+        if (/^\W*rules?\W*$/i.test(c.text)) {
+          const note = source === 'facebook' ? await sendRules(c.id) : 'Practice: on a real live they get your room rules in a private message'
+          addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
+          setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
+          continue
+        }
         const parsed = parseComment(c.text, rules, known)
         const { add, cancel } = applyComment(c, parsed, claimsRef.current)
         let note = ''
@@ -257,7 +277,7 @@ export default function LiveBot() {
     })
     queue.current = run
     return run.then(() => stats)
-  }, [rules, known, products, shop, id, registerShopper, inv, kit, pass])
+  }, [rules, known, products, shop, id, registerShopper, sendRules, inv, kit, pass])
 
   // The bot is linked to the Page by itself: it finds the booked Shared Page slot this live runs in (the one
   // from On Air, or the newest slot linked to this live) and keeps checking whether that slot is on air.

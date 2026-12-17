@@ -2,7 +2,10 @@
 // (Facebook's "private reply"), asking for their name. Their answers come back through messenger-webhook.
 // Nobody else watching the live sees any of it.
 //
-// Called by the comment bot screen. Body: { comment_id, live_id, slot_id? }
+// Also RULES (Logan, Dec 17 2026): a shopper who comments RULES gets the room rules in one private message,
+// since nobody can tap anything on a Facebook video. Body { ..., kind: 'rules' }. Works on every bot plan.
+//
+// Called by the comment bot screen. Body: { comment_id, live_id, slot_id?, kind?: 'register' | 'rules' }
 //   -> { ok, status: 'sent' | 'already' } or { error }
 // The comment is read again here with the Page token, so the browser can't fake who wrote it.
 // Needs the Page connected with the pages_messaging permission. Until Meta approves the app (App Review),
@@ -39,7 +42,8 @@ Deno.serve(async req => {
     const { data: u } = await asUser.auth.getUser()
     if (!u.user) return reply({ error: 'Please sign in first' }, 401)
 
-    const { comment_id, live_id, slot_id } = await req.json().catch(() => ({}))
+    const { comment_id, live_id, slot_id, kind } = await req.json().catch(() => ({}))
+    const rulesOnly = kind === 'rules'
     if (!comment_id || !live_id) return reply({ error: 'Missing comment or live' }, 400)
 
     // The live must belong to the caller's shop.
@@ -48,7 +52,7 @@ Deno.serve(async req => {
     const { data: member } = await asUser.rpc('is_shop_member', { p_shop: live.shop_id })
     if (!member) return reply({ error: 'Only this shop can register its shoppers' }, 403)
     // REGISTER fills in the shop's Customers list, which comes with Crown and up (supabase/031_plan_locks.sql).
-    const { data: allowed } = await asUser.rpc('shop_can', { p_shop: live.shop_id, p_feature: 'toolkit' })
+    const { data: allowed } = rulesOnly ? { data: true } : await asUser.rpc('shop_can', { p_shop: live.shop_id, p_feature: 'toolkit' })
     if (allowed === false) return reply({ error: 'REGISTER sign-ups come with the Crown plan and up' }, 403)
 
     // Which Page: the booked slot's shared Page, or a Page this person hosts (their own lives on it).
@@ -68,6 +72,29 @@ Deno.serve(async req => {
     const { data: tok } = await admin.from('stage_page_tokens').select('page_token').eq('stage_id', stageId).maybeSingle()
     const { data: stage } = await admin.from('stages').select('fb_page_id').eq('id', stageId).maybeSingle()
     if (!tok || !stage?.fb_page_id) return reply({ error: 'The Facebook Page is not connected yet' }, 404)
+
+    if (rulesOnly) {
+      const cr = await fetch(`${GRAPH}/${encodeURIComponent(comment_id)}?fields=message,from{id,name}&access_token=${encodeURIComponent(tok.page_token)}`)
+      const c = await cr.json().catch(() => ({}))
+      if (!cr.ok || c.error) return reply({ error: friendly(c.error?.message ?? `Facebook error ${cr.status}`) }, 502)
+      if (!/\brules?\b/i.test(String(c.message ?? ''))) return reply({ error: 'That comment doesn\'t say RULES' }, 400)
+      const { data: card } = await admin.from('stream_cards').select('rules').eq('shop_id', live.shop_id).maybeSingle()
+      const r = (card?.rules ?? {}) as { title?: string; lines?: string[] }
+      const lines = (r.lines ?? []).filter(Boolean)
+      if (!lines.length) return reply({ error: 'This shop hasn\'t written its room rules yet' }, 404)
+      const first = String(c.from?.name ?? '').trim().split(/\s+/)[0] || 'there'
+      const text = `Hi ${first}! 👑 Here are the room rules:\n\n${r.title ? `${r.title}\n\n` : ''}${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}\n\nNew here? Comment REGISTER on the live and we'll set you up privately. Happy shopping! 💛`
+      const sr = await fetch(`${GRAPH}/${stage.fb_page_id}/messages?access_token=${encodeURIComponent(tok.page_token)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipient: { comment_id }, message: { text: text.slice(0, 1990) } }),
+      })
+      const sent = await sr.json().catch(() => ({}))
+      if (!sr.ok || sent.error) {
+        const err = friendly(sent.error?.message ?? `Facebook error ${sr.status}`)
+        return /already/i.test(err) ? reply({ ok: true, status: 'already' }) : reply({ error: err }, 502)
+      }
+      return reply({ ok: true, status: 'sent' })
+    }
 
     const { data: done } = await admin.from('fb_registrations').select('id,step').eq('comment_id', comment_id).maybeSingle()
     if (done && done.step !== 'failed') return reply({ ok: true, status: 'already' })
