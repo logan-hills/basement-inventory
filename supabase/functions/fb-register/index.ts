@@ -5,7 +5,9 @@
 // Also RULES (Logan, Dec 17 2026): a shopper who comments RULES gets the room rules in one private message,
 // since nobody can tap anything on a Facebook video. Body { ..., kind: 'rules' }. Works on every bot plan.
 //
-// Called by the comment bot screen. Body: { comment_id, live_id, slot_id?, kind?: 'register' | 'rules' }
+// Also CLAIM replies: { ..., kind: 'claim', event: 'won' | 'waiting' | 'passed' | 'moved_up', live_number, title?, position? }
+// posts a reply under the claim or pass comment (needs pages_manage_engagement).
+// Called by the comment bot screen. Body: { comment_id, live_id, slot_id?, kind?: 'register' | 'rules' | 'claim' }
 //   -> { ok, status: 'sent' | 'already' } or { error }
 // The comment is read again here with the Page token, so the browser can't fake who wrote it.
 // Needs the Page connected with the pages_messaging permission. Until Meta approves the app (App Review),
@@ -36,10 +38,13 @@ function friendly(msg: string) {
 const SITE = (Deno.env.get('SITE_URL') ?? 'https://www.novascanapp.com').replace(/\/$/, '')
 
 /** Reply under the shopper's comment, as the Page, so everyone sees they were answered (needs pages_manage_engagement). Best effort. */
+async function hasEngagement(admin: any, stageId: string) {
+  const { data } = await admin.from('stage_page_tokens').select('scopes').eq('stage_id', stageId).maybeSingle()
+  return (data?.scopes ?? []).includes('pages_manage_engagement')
+}
 async function publicReply(admin: any, commentId: string, pageToken: string, stageId: string, message: string) {
   try {
-    const { data } = await admin.from('stage_page_tokens').select('scopes').eq('stage_id', stageId).maybeSingle()
-    if (!(data?.scopes ?? []).includes('pages_manage_engagement')) return false
+    if (!(await hasEngagement(admin, stageId))) return false
     const r = await fetch(`${GRAPH}/${encodeURIComponent(commentId)}/comments`, { method: 'POST', body: new URLSearchParams({ message, access_token: pageToken }) })
     return r.ok
   } catch { return false }
@@ -59,8 +64,9 @@ Deno.serve(async req => {
     const { data: u } = await asUser.auth.getUser()
     if (!u.user) return reply({ error: 'Please sign in first' }, 401)
 
-    const { comment_id, live_id, slot_id, kind } = await req.json().catch(() => ({}))
-    const rulesOnly = kind === 'rules'
+    const body = await req.json().catch(() => ({}))
+    const { comment_id, live_id, slot_id, kind } = body
+    const rulesOnly = kind === 'rules' || kind === 'claim'
     if (!comment_id || !live_id) return reply({ error: 'Missing comment or live' }, 400)
 
     // The live must belong to the caller's shop.
@@ -89,6 +95,29 @@ Deno.serve(async req => {
     const { data: tok } = await admin.from('stage_page_tokens').select('page_token').eq('stage_id', stageId).maybeSingle()
     const { data: stage } = await admin.from('stages').select('fb_page_id').eq('id', stageId).maybeSingle()
     if (!tok || !stage?.fb_page_id) return reply({ error: 'The Facebook Page is not connected yet' }, 404)
+
+    // CLAIM replies (Logan, Dec 17 2026): the Page answers under a claim or pass comment, so the shopper knows
+    // where they stand. The words are built here from a few safe fields, never sent in by the browser.
+    if (kind === 'claim') {
+      const event = String(body.event ?? '')
+      const num = String(body.live_number ?? '').replace(/[^0-9A-Za-z]/g, '').slice(0, 8)
+      const title = String(body.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+      const pos = Math.max(1, Math.min(99, Number(body.position) || 1))
+      if (!num || !['won', 'waiting', 'passed', 'moved_up'].includes(event)) return reply({ error: 'Nothing to reply' }, 400)
+      const cr = await fetch(`${GRAPH}/${encodeURIComponent(comment_id)}?fields=from{id,name}&access_token=${encodeURIComponent(tok.page_token)}`)
+      const c = await cr.json().catch(() => ({}))
+      const first = String(c.from?.name ?? '').trim().split(/\s+/)[0]
+      const hi = first ? `${first}, ` : ''
+      const item = `#${num}${title ? ` (${title})` : ''}`
+      const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+      const text = event === 'won' ? `🎉 ${hi}you snagged ${item}! It's yours. Your invoice will come after the show 💛`
+        : event === 'waiting' ? `I'm sorry ${first || 'love'}, ${item} is no longer available. If someone passes, you are ${ord(pos)} in line for this item 💛`
+        : event === 'passed' ? `👍 Got it${first ? `, ${first}` : ''}! You passed on ${item}, so it goes to the next person in line.`
+        : `🎉 Good news ${first || 'love'}! Someone passed, so ${item} is yours now. Your invoice will come after the show 💛`
+      if (!(await hasEngagement(admin, stageId))) return reply({ error: 'Replies under comments need the pages_manage_engagement permission on the Page connection' }, 403)
+      const ok = await publicReply(admin, comment_id, tok.page_token, stageId, text)
+      return ok ? reply({ ok: true, status: 'replied', text }) : reply({ error: 'Facebook didn\'t take the reply' }, 502)
+    }
 
     if (rulesOnly) {
       const cr = await fetch(`${GRAPH}/${encodeURIComponent(comment_id)}?fields=message,from{id,name}&access_token=${encodeURIComponent(tok.page_token)}`)

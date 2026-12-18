@@ -33,15 +33,18 @@ export function buyerMessage(template: string, v: { name: string; live: string; 
 }
 
 export const DEFAULT_BOT_RULES: BotRules = {
-  claimWords: ['sold', 'mine', 'claim', 'wanted'],
+  claimWords: ['sold', 'deal', 'mine', 'claim', 'wanted'],
   cancelWords: ['pass', 'cancel', 'unsold', 'nevermind', 'never mind'],
   plainNumbers: true,
-  prefixes: ['dd', 'duo'],
+  prefixes: ['dd', 'deal', 'sold', 'duo'],
 }
 
 /** "Pass 7384" and "Pass7384" always hand the piece to the next person in line, whatever the shop's settings say. */
 export const ALWAYS_PASS = ['pass', 'passing']
 export const passWords = (rules: BotRules) => [...new Set([...ALWAYS_PASS, ...rules.cancelWords.map(w => w.trim().toLowerCase()).filter(Boolean)])]
+
+/** "DD4821", "DEAL 4821" and "Sold4821" (any case, space or not) always claim, whatever the shop's settings say (Logan, Dec 17 2026). */
+export const ALWAYS_PREFIX = ['dd', 'deal', 'sold']
 
 export type BotComment = { id: string; text: string; fromId: string | null; fromName: string; at: string }
 
@@ -92,13 +95,13 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
   if (!found.length) return { kind: 'none' }
 
   if (hasWord(text, passWords(rules))) return { kind: 'cancel', items: found }
-  if (hasWord(text, rules.claimWords)) return { kind: 'claim', items: found }
+  if (hasWord(text, [...rules.claimWords, ...ALWAYS_PREFIX])) return { kind: 'claim', items: found }
   // "DD 4821", "DD4821", "dd-4821", "DD #4821"
-  const prefixes = (rules.prefixes ?? []).map(p => p.trim().toLowerCase()).filter(Boolean)
+  const prefixes = [...new Set([...ALWAYS_PREFIX, ...(rules.prefixes ?? []).map(p => p.trim().toLowerCase()).filter(Boolean)])]
   if (prefixes.some(p => new RegExp(`(^|[^a-z])${esc(p)}[\\s#:-]*\\d`).test(text))) return { kind: 'claim', items: found }
   if (rules.plainNumbers) {
     // Only numbers, #, x, commas, "and", "please" and emoji-ish leftovers: treat as a claim.
-    const noPrefix = (rules.prefixes ?? []).reduce((t, p) => p.trim() ? t.replace(new RegExp(`(^|[^a-z])${esc(p.trim().toLowerCase())}(?=[\\s#:-]*\\d)`, 'g'), '$1') : t, text)
+    const noPrefix = prefixes.reduce((t, p) => p.trim() ? t.replace(new RegExp(`(^|[^a-z])${esc(p.trim().toLowerCase())}(?=[\\s#:-]*\\d)`, 'g'), '$1') : t, text)
     const leftover = noPrefix.replace(/#?\d+|\bx\b|\bq(?:ty)?\d*\b|\band\b|\bplease\b|\bpls\b|\bplz\b|[\s,.&+!()x-]/g, '').replace(/[^a-z]/g, '')
     if (!leftover && real.length) return { kind: 'claim', items: real }
   }
@@ -127,8 +130,13 @@ export type Claim = {
   pass_text?: string | null
 }
 
-export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string }) =>
-  c.buyer_fb_id ? `fb:${c.buyer_fb_id}` : `name:${c.buyer_name.trim().toLowerCase()}`
+/** Facebook hides some commenters (no id, no name). Each of their comments is its own shopper, so two hidden
+ *  shoppers are never mixed up (one can't "already have" the other's piece, or pass it away). */
+export const isHiddenName = (name: string) => /name hidden by facebook/i.test(name)
+export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string; comment_id?: string | null }) =>
+  c.buyer_fb_id ? `fb:${c.buyer_fb_id}`
+    : isHiddenName(c.buyer_name) ? `comment:${c.comment_id ?? Math.random()}`
+    : `name:${c.buyer_name.trim().toLowerCase()}`
 
 export type Allocation = { claim: Claim; won: number; waiting: number }
 
@@ -176,7 +184,7 @@ export function applyComment(
   existing: Claim[],
 ): { add: { live_number: string; qty: number }[]; cancel: string[] } {
   if (parsed.kind === 'none') return { add: [], cancel: [] }
-  const who = buyerKey({ buyer_fb_id: comment.fromId, buyer_name: comment.fromName })
+  const who = buyerKey({ buyer_fb_id: comment.fromId, buyer_name: comment.fromName, comment_id: comment.id })
   const mine = existing.filter(c => c.state === 'active' && buyerKey(c) === who)
   if (parsed.kind === 'cancel') {
     const nums = new Set(parsed.items.map(i => i.liveNumber))
