@@ -19,6 +19,8 @@ export type Plan = {
   ready?: Partial<Record<'theme' | 'prices' | 'poster' | 'bot' | 'pull', boolean>>
   /** Which bot she loaded last time: 'loyal', 'csv' or 'dazzle'. */
   botKind?: 'loyal' | 'csv' | 'dazzle'
+  /** A poster she made somewhere else and uploaded (its public address in show-posters). */
+  ownPoster?: string
 }
 
 export async function savePlan(liveId: string, plan: Plan) {
