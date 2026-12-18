@@ -43,6 +43,9 @@ export const DEFAULT_BOT_RULES: BotRules = {
 export const ALWAYS_PASS = ['pass', 'passing']
 export const passWords = (rules: BotRules) => [...new Set([...ALWAYS_PASS, ...rules.cancelWords.map(w => w.trim().toLowerCase()).filter(Boolean)])]
 
+/** "DD4821" and "DD 4821" (any case) always claim, whatever the shop's settings say (Logan, Dec 17 2026). */
+export const ALWAYS_PREFIX = ['dd']
+
 export type BotComment = { id: string; text: string; fromId: string | null; fromName: string; at: string }
 
 export type Parsed =
@@ -94,11 +97,11 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
   if (hasWord(text, passWords(rules))) return { kind: 'cancel', items: found }
   if (hasWord(text, rules.claimWords)) return { kind: 'claim', items: found }
   // "DD 4821", "DD4821", "dd-4821", "DD #4821"
-  const prefixes = (rules.prefixes ?? []).map(p => p.trim().toLowerCase()).filter(Boolean)
+  const prefixes = [...new Set([...ALWAYS_PREFIX, ...(rules.prefixes ?? []).map(p => p.trim().toLowerCase()).filter(Boolean)])]
   if (prefixes.some(p => new RegExp(`(^|[^a-z])${esc(p)}[\\s#:-]*\\d`).test(text))) return { kind: 'claim', items: found }
   if (rules.plainNumbers) {
     // Only numbers, #, x, commas, "and", "please" and emoji-ish leftovers: treat as a claim.
-    const noPrefix = (rules.prefixes ?? []).reduce((t, p) => p.trim() ? t.replace(new RegExp(`(^|[^a-z])${esc(p.trim().toLowerCase())}(?=[\\s#:-]*\\d)`, 'g'), '$1') : t, text)
+    const noPrefix = prefixes.reduce((t, p) => p.trim() ? t.replace(new RegExp(`(^|[^a-z])${esc(p.trim().toLowerCase())}(?=[\\s#:-]*\\d)`, 'g'), '$1') : t, text)
     const leftover = noPrefix.replace(/#?\d+|\bx\b|\bq(?:ty)?\d*\b|\band\b|\bplease\b|\bpls\b|\bplz\b|[\s,.&+!()x-]/g, '').replace(/[^a-z]/g, '')
     if (!leftover && real.length) return { kind: 'claim', items: real }
   }
