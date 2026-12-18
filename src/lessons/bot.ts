@@ -93,7 +93,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Go live from your show', detail: 'Calendar, tonight\'s live, then Go live. No slot yet? Tap Book my time and go live.' },
         { title: 'Start streaming', detail: 'On On Air, tap Go live on Facebook (or start your streaming app). The bot screen turns red once your video arrives.' },
-        { title: 'Tap Activate bot', detail: 'On On Air or the Comment bot screen. It stays grey until you are live.' },
+        { title: 'Tap Activate bot', detail: 'On On Air or the Comment bot screen. Comments already show while it is off; Activate makes it count the claims, even ones typed before you tapped.' },
         { title: 'Teach claiming, then sell', detail: 'Say your 20-second claiming script, then pick your first piece in Tonight\'s pieces and tap ⭐ Make active.' },
       ],
       tip: 'Two screens are easiest: your phone runs the live, a tablet or laptop runs the bot. A helper can open the same bot screen on their own phone.' },

@@ -103,6 +103,8 @@ export default function LiveBot() {
   const kit = can(shop?.plan, 'toolkit')
 
   const setAllClaims = (list: Claim[]) => { claimsRef.current = list; setClaims(list) }
+  /** Adds a comment to the feed, replacing the same comment if it's already there (say, shown before the bot was on). */
+  const pushFeed = (row: FeedRow) => setFeed(f => [row, ...f.filter(x => x.c.id !== row.c.id)].slice(0, 300))
 
   const load = useCallback(async () => {
     const r = await loadLive(id!).catch(() => null)
@@ -278,6 +280,7 @@ export default function LiveBot() {
     const stats = { fresh: 0, counted: 0, passes: 0 }
     const run = queue.current.then(async () => {
       for (const c of list) {
+       try {
         // Already saved as a claim (say, the bot read it during the live): never count it twice.
         if (alreadyCounted(c, claimsRef.current)) { stats.counted++; continue }
         // REGISTER: the Page messages them privately in Messenger. Nobody watching sees it.
@@ -285,14 +288,14 @@ export default function LiveBot() {
           let note = 'Practice: on a real live they get a private message asking for name, email and phone'
           if (source === 'facebook') note = kit ? await registerShopper(c.id) : `Wants to sign up. REGISTER sign-ups come with ${PLAN_NAMES.crown}.`
           addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
-          setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
+          pushFeed({ c, parsed: { kind: 'none' } as Parsed, note })
           continue
         }
         // RULES (any case, like "rules", "Rules?" or "what are the rules"): the room rules in a private message.
         if (/\brules\b|^\W*rule\W*$/i.test(c.text)) {
           const note = source === 'facebook' ? await sendRules(c.id) : 'Practice: on a real live they get your room rules in a private message'
           addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
-          setFeed(f => [{ c, parsed: { kind: 'none' } as Parsed, note }, ...f].slice(0, 300))
+          pushFeed({ c, parsed: { kind: 'none' } as Parsed, note })
           continue
         }
         const parsed = parseComment(c.text, rules, known)
@@ -332,10 +335,15 @@ export default function LiveBot() {
           if (note === 'Pass already counted') stats.counted++
         }
         addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at, claim: parsed.kind === 'claim' }])
-        setFeed(f => [{ c, parsed, note }, ...f].slice(0, 300))
+        pushFeed({ c, parsed, note })
+       } catch (e: any) {
+        // One comment going wrong never stops the bot: show it and keep reading.
+        addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
+        pushFeed({ c, parsed: { kind: 'none' } as Parsed, note: `Couldn’t handle this one: ${e?.message ?? e}` })
+       }
       }
     })
-    queue.current = run
+    queue.current = run.catch(() => {})
     return run.then(() => stats)
   }, [rules, known, products, shop, id, registerShopper, sendRules, inv, kit, pass, base, claimReply])
 
@@ -353,6 +361,18 @@ export default function LiveBot() {
       else {
         const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', id!).neq('status', 'cancelled').order('starts_at', { ascending: false }).limit(1)
         s = ((data as any)?.[0] as Slot) ?? null
+        // Not linked to this live? Use YOUR slot that's on the Page right now (or starting soon), and link it,
+        // so the bot never needs a pasted link: the Page is already connected.
+        if (!s) {
+          const { data: u } = await supabase.auth.getUser()
+          if (u.user) {
+            const soon = new Date(Date.now() + 15 * 60000).toISOString()
+            const { data: mine } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('user_id', u.user.id)
+              .in('status', ['ready', 'live']).lt('starts_at', soon).gt('ends_at', new Date().toISOString()).order('starts_at').limit(1)
+            s = ((mine as any)?.[0] as Slot) ?? null
+            if (s && !s.live_id) await supabase.rpc('link_slot_live', { p_slot: s.id, p_live: id! }).then(() => null, () => null)
+          }
+        }
       }
       if (alive) setSlot(s)
     }
@@ -370,15 +390,40 @@ export default function LiveBot() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t) }, [])
   const slotOnAir = !!slot && slot.status === 'live' && !!slot.fb_live_video_id && Date.parse(slot.ends_at) > now
   const slotPreview = !!slot && slot.status === 'ready'
+  // Facebook has a live video for this slot (the private preview or the public live): its comments can be read.
+  const slotReadable = !!slot && !!slot.fb_live_video_id && ['ready', 'live'].includes(slot.status) && Date.parse(slot.ends_at) > now
   useEffect(() => {
-    if (slotOnAir || mode !== 'idle') return
+    if (slotReadable || mode !== 'idle') return
     let alive = true
     const look = () => findPageLive().then(l => { if (alive) setPageLive(l) })
     look()
     const t = setInterval(look, 20000)
     return () => { alive = false; clearInterval(t) }
-  }, [slotOnAir, mode])
-  const onAir = slotOnAir || !!pageLive
+  }, [slotReadable, mode])
+  const onAir = slotReadable || !!pageLive
+
+  // Bot off but you're live: still show every comment as it comes in (claims are counted once you tap Activate,
+  // and the bot then catches up on the ones it missed, so nothing is lost).
+  const [watchErr, setWatchErr] = useState('')
+  useEffect(() => {
+    if (mode !== 'idle' || (!slotReadable && !pageLive)) { setWatchErr(''); return }
+    const show = (cs: BotComment[]) => {
+      addLiveComments(cs.map(c => ({ id: c.id, name: c.fromName, text: c.text, at: c.at })))
+      setFeed(f => {
+        const have = new Set(f.map(x => x.c.id))
+        const add = cs.filter(c => !have.has(c.id)).map(c => {
+          const parsed = parseComment(c.text, rules, known)
+          return { c, parsed, note: parsed.kind === 'none' ? '' : 'Bot is off: tap Activate bot to count this' }
+        })
+        return [...add.reverse(), ...f].slice(0, 300)
+      })
+    }
+    const onStat = (s: StreamStatus, detail?: string) => setWatchErr(s === 'error' ? detail ?? 'Facebook didn’t answer' : '')
+    const stopWatch = slotReadable && slotId
+      ? listenToSlot(slotId, cs => show(cs), onStat)
+      : listenToComments(pageLive!.videoId, pageLive!.token, show, onStat)
+    return () => stopWatch()
+  }, [mode, slotReadable, slotId, pageLive, rules, known])
 
   /** Activate bot: only while you're live on the Page. Practice and preview work any time. */
   async function startFacebook() {
@@ -392,7 +437,7 @@ export default function LiveBot() {
       stopRef.current = listenToComments(vid, manualToken.trim(), cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
       return
     }
-    if (slotId && (slotOnAir || liveOver)) {
+    if (slotId && (slotReadable || liveOver)) {
       // A booked slot on the shared Page: the app's server reads the comments for us.
       stopRef.current?.()
       setMode('facebook')
@@ -416,7 +461,7 @@ export default function LiveBot() {
       stopRef.current = listenToComments(vid, token, cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
       return
     }
-    setConnectErr('Go live first. The bot turns on once your live is on the Page.')
+    setConnectErr('The app can’t find a live on your connected Facebook Page yet. Start your live from On Air (or go live on the Page), then tap Activate bot again.')
   }
 
   // ---- Replay shopping: buyers keep claiming in the comments after the live ends ------------------------------
@@ -430,7 +475,7 @@ export default function LiveBot() {
       if (slotId && !manualToken.trim()) list = await readAllComments({ slotId })
       else {
         vid = parseVideoId(videoInput)
-        if (!vid) { setConnectErr('Paste the link to the live video (or its number) from Facebook, then tap Check replay comments.'); return }
+        if (!vid) { setConnectErr('This live wasn’t on a booked time on your Page, so the app can’t find it by itself. Open “This live wasn’t on a booked Page time?” and add its link.'); return }
         const token = manualToken.trim() || await getPageToken()
         if (!token) { setConnectErr('Facebook isn’t connected to the app yet, so the bot can’t read the replay. You can still upload your Loyal Shops sales sheet again.'); return }
         list = await readAllComments({ videoId: vid, token })
@@ -633,7 +678,7 @@ export default function LiveBot() {
     : mode === 'facebook' && replayEnded && status?.s === 'polling' ? 'Watching the replay’s comments (checks every 30 seconds)'
     : mode === 'facebook' ? (status?.s === 'live' ? 'Listening to comments' : status?.s === 'polling' ? 'Reading comments (checks every few seconds)' : status?.s === 'error' ? `Having trouble: ${status.detail ?? ''}` : 'Connecting to Facebook…')
     : 'Not listening'
-  const liveOver = replayEnded || Date.parse(live.starts_at) + (live.duration_min || 90) * 60000 < Date.now()
+  const liveOver = replayEnded || (slot ? Date.parse(slot.ends_at) < now : Date.parse(live.starts_at) + (live.duration_min || 90) * 60000 < Date.now())
   const practiceCount = claims.filter(c => c.source === 'practice' && !c.order_id).length
   const shown = filter === 'claims' ? feed.filter(f => f.parsed.kind !== 'none') : feed
 
@@ -673,15 +718,16 @@ export default function LiveBot() {
               {onAir
                 ? <>The bot reads every comment on your live. When someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that piece. Everyone after waits in line, and <b>Pass 7384</b> hands it to the next person. Only you and your team see who claimed.</>
                 : slot
-                  ? <>The bot is linked to your booked slot and turns on once you’re live. {slotPreview ? 'Your preview is private, so there are no comments to read yet.' : <>Get your Go Live key on <Link to={`/on-air/${slot.id}`}>On Air</Link>.</>}</>
+                  ? <>The bot is linked to your booked slot on your connected Page. Start your live on <Link to={`/on-air/${slot.id}`}>On Air</Link> and this button lights up by itself. No links to paste.</>
                   : <>The bot works while you’re live on the Page. <Link to={`/shared-page?book=${live.id}`}>Book your time on the Page</Link> to get your Go Live key.</>}
             </span>
             <div className="row-gap">
               <button className="btn outline-gold" onClick={startPractice}>Practice with pretend buyers</button>
               <span className="muted small self-start">Works any time, live or not. Practice claims are marked so you can clear them.</span>
             </div>
+            {watchErr && <p className="danger-text small">Facebook isn’t sending this live’s comments right now: {watchErr}</p>}
             <details className="muted small">
-              <summary>Testing with a Page token from Facebook’s developer tools</summary>
+              <summary>For developers: test with a Page token</summary>
               <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />
               <input type="password" autoComplete="off" placeholder="Page access token (kept only until you close this page)" value={manualToken} onChange={e => setManualToken(e.target.value)} />
             </details>
@@ -701,7 +747,7 @@ export default function LiveBot() {
       {regs.length > 0 && (
         <div className="card stack">
           <div className="row-between"><b className="big-text">Signing up (REGISTER)</b><span className="muted small">{regs.filter(r => r.step === 'done').length} of {regs.length} finished</span></div>
-          <span className="muted small">These shoppers commented REGISTER. The Page is asking them for name, email and phone in a private Messenger chat. Finished ones are saved in Customers.</span>
+          <span className="muted small">These shoppers commented REGISTER. The Page sent each one a private link to add their name, email, phone and shipping address. Finished ones are saved in your Customers, and only yours.</span>
           <div className="reg-list">
             {regs.map(r => (
               <div key={r.id} className="reg-row">
@@ -718,7 +764,12 @@ export default function LiveBot() {
         <div className="card stack bot-connect replay-card">
           <b className="big-text">Shoppers still buying from the replay?</b>
           <span className="muted">Lots of buyers watch the replay after the live and claim in the comments. The bot reads those comments too. Tap <b>Check replay comments</b> any time: it reads every comment again, adds only the <b>new</b> claims, and skips the ones it already counted, so nobody is charged twice. <b>Passes after the show count too:</b> when someone writes Pass 7384 on the replay, it comes off their order (if it isn’t picked yet) and the next person in line gets it.</span>
-          {!slotId && mode === 'idle' && <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />}
+          {!slotId && mode === 'idle' && (
+            <details className="muted small">
+              <summary>This live wasn’t on a booked Page time?</summary>
+              <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />
+            </details>
+          )}
           <div className="row-gap">
             <button className="btn gold" disabled={catching} onClick={checkReplay}>{catching ? 'Reading the replay…' : 'Check replay comments'}</button>
             {mode === 'idle' && <button className="btn outline-gold" onClick={startFacebook}>Keep watching the replay</button>}
@@ -858,7 +909,7 @@ export default function LiveBot() {
             </div>
           </div>
           <div className="card bot-feed">
-            {shown.length === 0 && <span className="muted small">{mode === 'idle' ? 'Comments show up here once the bot is listening.' : 'Waiting for comments…'}</span>}
+            {shown.length === 0 && <span className="muted small">{mode === 'idle' ? (onAir ? 'Waiting for comments… they show up here the moment shoppers type.' : 'Comments show up here as soon as you’re live.') : 'Waiting for comments…'}</span>}
             {shown.map(f => (
               <div key={f.c.id} className={`bot-comment ${f.parsed.kind}`}>
                 <div className="row-between"><b>{f.c.fromName}</b><span className="muted small">{new Date(f.c.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span></div>
@@ -892,7 +943,7 @@ export default function LiveBot() {
 }
 
 const REG_STEP: Record<string, string> = {
-  sent: 'Messaged', name: 'Asked their name', email: 'Asked their email', phone: 'Asked their phone', confirm: 'Checking it’s right',
+  sent: 'Messaged', link: 'Link sent, filling it in', name: 'Asked their name', email: 'Asked their email', phone: 'Asked their phone', confirm: 'Checking it’s right',
   fix: 'Fixing something', fix_name: 'Fixing their name', fix_email: 'Fixing their email', fix_phone: 'Fixing their phone',
   done: 'Registered ✓', failed: 'Couldn’t message', stopped: 'Stopped',
 }
