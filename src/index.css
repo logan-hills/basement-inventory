@@ -438,6 +438,8 @@ button { font: inherit; cursor: pointer; }
 .box-row:hover { background: var(--raised); }
 .box-row.complete { border-color: var(--emerald-hi); background: rgba(31, 163, 107, .12); }
 .box-row.pop { animation: pop-in .35s var(--ease); }
+button.box-row { background: none; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.buyer-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 6px; border-top: 1px dashed var(--border); }
 
 /* Customer box label */
 .box-label { height: 100%; padding: .12in .18in; display: flex; flex-direction: column; justify-content: center; gap: .04in; font-family: Arial, Helvetica, sans-serif; color: #000; }
