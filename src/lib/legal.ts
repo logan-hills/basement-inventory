@@ -1,5 +1,5 @@
 // DRAFT legal text. Have a lawyer review before launch.
-export const LEGAL_UPDATED = 'December 11, 2026'
+export const LEGAL_UPDATED = 'December 18, 2026'
 export const COMPANY = 'LaVerne Quarles, doing business as Dynamic Dazzle Bargain Basement'
 /** Contact for the Terms, Privacy Policy and ownership questions (the owner's email). */
 export const CONTACT = 'LaVerne_q@hotmail.com'
@@ -180,7 +180,7 @@ export const PRIVACY: LegalDoc = {
         'Seller profile: display name, photo, bio, email and phone, plus your Show or Hide choice for each.',
         'Live calendar: the times you book, cancel and go live, and the title of each live.',
         'Seller account data: the items, photos, locations, prices, costs, orders, customers (names, addresses, emails, phone numbers) and reports you enter.',
-        'Facebook: when a host connects a Facebook Page, we store a Page access token on our server. During lives we read the live\'s comments, including commenters\' public names and IDs, to help sellers record claims. We never receive anyone\'s Facebook password.',
+        'Facebook: when a host connects a Facebook Page, we store a Page access token on our server. During lives (and their replays) we read the live\'s comments, including each commenter\'s public name and Facebook ID, to record who claimed which item. The seller who ran that live keeps the commenter\'s name and Facebook ID on their customer record, so the shopper\'s later claims and orders are tied to the right person. We never receive anyone\'s Facebook password.',
         'Technical: basic logs, such as when you sign in, to keep the App secure.',
       ],
     },
@@ -224,6 +224,7 @@ export const PRIVACY: LegalDoc = {
         `Ask us for a copy of your data, to correct it, or to delete it for you by emailing ${CONTACT}. We delete or anonymise your data within 30 days, except what we must keep by law, such as payment records.`,
         'Keep your records out of AI reviews with the switch in My profile (see "AI and your data").',
         'A host can disconnect the Facebook Page at any time, which deletes the stored Page token.',
+        `Shoppers who commented on a live: to have your Facebook name, Facebook ID and claims removed, email ${CONTACT} with your Facebook name and the shop you bought from, or remove the app in Facebook under Settings, Apps and websites. We delete them within 30 days, except order records a seller must keep by law. Step-by-step: novascanapp.com/data-deletion.html`,
       ],
     },
     {

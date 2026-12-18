@@ -18,6 +18,8 @@ import { loadStreamCard, setRoomRules } from '../lib/streamBanner'
 import CommentDock from '../components/CommentDock'
 import { addLiveComments, liveCommentsFor } from '../lib/liveComments'
 import { can, PLAN_NAMES } from '../lib/plan'
+import { customerMissing } from '../lib/customers'
+import { findCustomer, loadShopCustomers, saveLink, type LinkCustomer } from '../lib/buyerLink'
 import {
   type Allocation, allocate, alreadyCounted, applyComment, availability, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, movedUp, parseComment, passWords, practiceComments,
   type BotComment, type BotRules, type Claim, type Parsed,
@@ -85,6 +87,13 @@ export default function LiveBot() {
   const [filter, setFilter] = useState<'all' | 'claims'>('all')
   const [view, setView] = useState<'items' | 'buyers'>('items')
   const [sent, setSent] = useState<Set<string>>(new Set())
+  // The shop's customers, so each buyer's claims are tied to her customer record (and her orders land there).
+  const [custs, setCusts] = useState<LinkCustomer[]>([])
+  const [picked, setPicked] = useState<Map<string, string>>(new Map())
+  const [linking, setLinking] = useState<{ key: string; fbId: string | null; name: string } | null>(null)
+  const [linkQ, setLinkQ] = useState('')
+  const loadCusts = useCallback(() => { if (shop?.id) loadShopCustomers(shop.id).then(setCusts).catch(() => {}) }, [shop?.id])
+  useEffect(() => { loadCusts() }, [loadCusts])
   const stopRef = useRef<(() => void) | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const foundSlotRef = useRef<string | null>(null)
@@ -498,8 +507,7 @@ export default function LiveBot() {
     setBusy(true)
     const ids: string[] = []
     try {
-      const { data: existing } = await supabase.from('customers').select('id,name,handle,facebook_id')
-      const custs = (existing ?? []) as any[]
+      const list0 = shop ? await loadShopCustomers(shop.id) : []
       // A claim added by hand joins the same order as that person's comment claims.
       const fbByName = new Map(toOrder.filter(a => a.claim.buyer_fb_id).map(a => [a.claim.buyer_name.trim().toLowerCase(), buyerKey(a.claim)]))
       const groups = new Map<string, typeof toOrder>()
@@ -510,14 +518,16 @@ export default function LiveBot() {
       for (const list of groups.values()) {
         const c0 = list.find(a => a.claim.buyer_fb_id)?.claim ?? list[0].claim
         const name = c0.buyer_name.trim()
-        let cust = custs.find(x => c0.buyer_fb_id && x.facebook_id === c0.buyer_fb_id)
-          ?? custs.find(x => (x.handle ?? x.name ?? '').toLowerCase() === name.toLowerCase())
+        const who = { fbId: c0.buyer_fb_id, name, key: buyerKey(c0) }
+        let cust: LinkCustomer | undefined = findCustomer(who, list0, picked)?.cust
         if (!cust) {
-          const { data, error } = await supabase.from('customers').insert({ shop_id: shop.id, name, handle: name, facebook_id: c0.buyer_fb_id }).select('id,name,handle,facebook_id').single()
+          const { data, error } = await supabase.from('customers').insert({ shop_id: shop.id, name, handle: name, facebook_id: c0.buyer_fb_id }).select('id').single()
           if (error) throw error
-          cust = data; custs.push(data)
-        } else if (c0.buyer_fb_id && !cust.facebook_id) {
-          await supabase.from('customers').update({ facebook_id: c0.buyer_fb_id }).eq('id', cust.id)
+          cust = { id: data.id, name, handle: name, facebook_id: c0.buyer_fb_id, email: null, phone: null, address1: null, city: null, state: null, zip: null }
+          list0.push(cust)
+        } else {
+          const err = await saveLink(who, cust, list0)
+          if (err) throw new Error(err)
         }
         const lines = list.map(a => {
           const p = products.get(a.claim.live_number)
@@ -547,6 +557,7 @@ export default function LiveBot() {
         // Total from every line on the order, so replay sales add to the live's sales exactly once.
         await recomputeOrderTotal(order.id)
       }
+      loadCusts()
       feedbackOk()
       toast(`Created ${ids.length} order${ids.length === 1 ? '' : 's'}`, { kind: 'ok' })
       navigate(`/pick?orders=${ids.join(',')}`)
@@ -581,12 +592,12 @@ export default function LiveBot() {
 
   // ---- Buyers: each person's cart, with a thank-you message ready to paste into Messenger ----------------------
   const buyers = useMemo(() => {
-    type B = { key: string; name: string; lines: { liveNumber: string; title: string; qty: number; price: number }[]; waiting: string[]; ordered: boolean }
+    type B = { key: string; name: string; fbId: string | null; lines: { liveNumber: string; title: string; qty: number; price: number }[]; waiting: string[]; ordered: boolean }
     const m = new Map<string, B>()
     for (const a of alloc.values()) {
       if (!a.won && !a.waiting) continue
       const key = buyerKey(a.claim)
-      const b: B = m.get(key) ?? { key, name: a.claim.buyer_name, lines: [], waiting: [], ordered: true }
+      const b: B = m.get(key) ?? { key, name: a.claim.buyer_name, fbId: a.claim.buyer_fb_id, lines: [], waiting: [], ordered: true }
       const p = products.get(a.claim.live_number)
       if (a.won) {
         b.lines.push({ liveNumber: a.claim.live_number, title: p ? `${p.name}${p.label && p.label !== 'One size' ? ` - ${p.label}` : ''}` : 'Item', qty: a.won, price: p?.price ?? 0 })
@@ -598,6 +609,16 @@ export default function LiveBot() {
     const total = (b: B) => b.lines.reduce((s, l) => s + l.qty * l.price, 0)
     return [...m.values()].sort((x, y) => total(y) - total(x))
   }, [alloc, products])
+
+  async function linkTo(cust: LinkCustomer) {
+    if (!linking) return
+    const err = await saveLink(linking, cust, custs)
+    if (err) { toast(err, { kind: 'bad' }); return }
+    setPicked(m => new Map(m).set(linking.key, cust.id))
+    setCusts(c => [...c])
+    toast(`${linking.name} is tied to ${cust.name}`, { kind: 'ok' })
+    setLinking(null); setLinkQ('')
+  }
 
   async function copyMessage(b: (typeof buyers)[number]) {
     const text = buyerMessage(rules.message ?? DEFAULT_BUYER_MESSAGE, { name: b.name, live: live?.title ?? 'our live', lines: b.lines })
@@ -735,6 +756,20 @@ export default function LiveBot() {
                     <div className="row-between"><b>{b.name}</b><span className="bot-count">{money(total)}</span></div>
                     {b.lines.map(l => <span key={l.liveNumber} className="small"><span className="gold strong">#{showLive(l.liveNumber)}</span> {l.title}{l.qty > 1 ? ` ×${l.qty}` : ''}</span>)}
                     {b.waiting.length > 0 && <span className="muted small">In line for {b.waiting.map(n => `#${n}`).join(', ')}</span>}
+                    {(() => {
+                      const hit = findCustomer(b, custs, picked)
+                      const missing = hit ? customerMissing(hit.cust) : []
+                      return (
+                        <div className="buyer-link small">
+                          {hit
+                            ? <><Link to={`/customers?id=${hit.cust.id}`}>👤 {hit.cust.name}</Link>
+                                <span className="muted">{hit.how === 'facebook' ? ' · same Facebook account' : hit.how === 'picked' ? ' · you tied them' : ' · matched by name'}</span>
+                                {missing.length > 0 && <span className="chip-mini warn">Needs {missing.join(', ')}</span>}</>
+                            : <span className="muted">New shopper: a customer record is made when you create orders.</span>}
+                          <button className="link-btn" onClick={() => { setLinking({ key: b.key, fbId: b.fbId, name: b.name }); setLinkQ('') }}>{hit ? 'Change' : 'Tie to a customer'}</button>
+                        </div>
+                      )
+                    })()}
                     <div className="row-gap">
                       {b.lines.length > 0 && <button className={`btn small ${sent.has(b.key) ? 'ghost' : 'outline-gold'}`} onClick={() => copyMessage(b)}>{sent.has(b.key) ? 'Copied ✓' : 'Copy message'}</button>}
                       {b.ordered && b.lines.length > 0 && <span className="status-pill packed">Ordered</span>}
@@ -781,6 +816,26 @@ export default function LiveBot() {
               )
             })}
           </div>}
+
+          <Sheet open={!!linking} onClose={() => setLinking(null)} title={linking ? `Who is ${linking.name}?` : ''}>
+            {linking && (
+              <div className="stack">
+                <span className="muted">Pick their customer record. {linking.fbId ? 'Their Facebook account is saved on it, so every claim they make from now on finds them by itself.' : 'Their Facebook name is saved on it.'}</span>
+                <input autoFocus placeholder="Search name, Facebook name, email or phone" value={linkQ} onChange={e => setLinkQ(e.target.value)} />
+                <div className="stack tight-gap">
+                  {custs.filter(c => { const s = linkQ.trim().toLowerCase(); return !s || [c.name, c.handle, c.email, c.phone].some(v => (v ?? '').toLowerCase().includes(s)) })
+                    .slice(0, 40).map(c => (
+                      <button key={c.id} className="box-row" onClick={() => linkTo(c)}>
+                        <b className="grow">{c.name}{c.handle && c.handle !== c.name ? <span className="muted"> · {c.handle}</span> : null}</b>
+                        {c.facebook_id && <span className="chip-mini">Facebook tied</span>}
+                        {c.email && <span className="muted small">{c.email}</span>}
+                      </button>
+                    ))}
+                  {custs.length === 0 && <span className="muted">No customers yet. Create orders and the bot makes one for each buyer.</span>}
+                </div>
+              </div>
+            )}
+          </Sheet>
 
           <details className="card stack bot-more">
             <summary>Add a claim by hand</summary>

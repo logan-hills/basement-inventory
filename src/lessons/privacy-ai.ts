@@ -18,7 +18,7 @@ const lesson: Lesson = {
     signoff: "Now you know what we know. Being upfront is how we earn your trust, and it's how you'll earn your buyers' trust too. If anything ever feels unclear, ask us. That's what we're here for.",
   },
   covers: ['src/components/AccountChoices.tsx', 'src/lib/account.ts', 'src/components/TermsUpdate.tsx', 'src/pages/Legal.tsx', 'src/lib/legal.ts', 'supabase/028_ai_choice_and_delete_account.sql'],
-  updated: '2026-12-11',
+  updated: '2026-12-19',
   slides: [
     { chapter: 'Module 1: How this app is made', kind: 'learn', title: 'Built with AI, decided by people', nova: "Let's open the hood together. No tech words, I promise.",
       text: 'This app is built and kept up with help from Claude, an AI assistant made by a company called Anthropic. The people who run the app describe what sellers need, and Claude writes the code, checks it, fixes problems and updates lessons like this one. Then a person on our team looks at the change and decides whether it goes live. Nothing reaches your screen just because the AI wrote it. That is the same way a lot of software is made today: a tool does the typing, and people make the calls.',

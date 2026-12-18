@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Your regulars are the heart of your business. When you know them, their sizes, their favorites, their birthdays, you can treat them like family. That's what this lesson is about.",
     signoff: "Thank them, remember them, and reach out when they go quiet. People shop where they feel known.",
   },
-  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts'], updated: '2026-12-11',
+  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts', 'src/lib/buyerLink.ts'], updated: '2026-12-19',
   slides: [
     { chapter: 'Your list builds itself', kind: 'learn', title: 'Built for you', nova: 'Every name on this page is a real person who chose YOU. Let\'s treat them that way.',
       text: 'Every sale you bring in adds or updates the customer: name, Facebook name, email, phone, address, and everything they\'ve bought. You never have to type a customer list.' },
@@ -32,6 +32,8 @@ const lesson: Lesson = {
       example: 'Monday morning: she sorts Top spenders to pick this month\'s VIP gifts, switches to Most recent to welcome Saturday\'s new buyers, then types "Brenda" in Search to check an address before shipping. Three questions answered in five minutes.' },
     { kind: 'tap', title: 'Practice', prompt: 'You want to send a thank-you gift to your 5 biggest spenders. Which sort?', screen: { title: 'Customers · Sort', buttons: ['Top spenders', 'Most recent', 'Most orders', 'Name A–Z'] }, answer: 'Top spenders', hint: 'Top spenders puts the most money spent at the top.' },
 
+    { kind: 'learn', title: 'Tied to their Facebook account', text: 'When a shopper claims on your live, the comment bot saves their Facebook ID on their customer record. Open any customer and you will see either "Tied to their Facebook account", which means the bot will recognize every claim they make from now on, or "Not tied yet". It ties itself the first time they claim and you tap Make orders. If you ever tied the wrong person, tap Unlink Facebook, then tie the right one from the bot\'s Buyers list with Change. Their Facebook name shows under their real name, so you can tell "Kee Kee Shops" is Keisha Brown at a glance.',
+      screen: { title: 'Keisha Brown', rows: ['Facebook name: Kee Kee Shops', '✅ Tied to their Facebook account', '3 orders · $96.00'], buttons: ['Edit name, address, email, phone', 'Unlink Facebook'], highlight: 'Unlink Facebook' } },
     { kind: 'learn', title: 'Fill in missing details', text: 'Buyers from a Loyal Shops file often come in with no last name, address or email. Tap Needs details to see just those buyers, tap one, then tap Edit name, address, email, phone. The pop-up has three parts: Name (first name, last name and Facebook name), Ship to (street, apt, city, state, ZIP) and Reach them (email and phone). Fill in what is missing and tap Save customer. Phone is optional, so it is never flagged. You can do the same right from an order: open it and tap Add details under Customer · ship to. Someone ordered by message instead of on live? Tap + Add customer on Customers.',
       tip: 'Fill these in before shipping day, not on it. A box that waits on an address is a box that ships late.',
       screen: { title: 'Customers', rows: ['Renee Walker · Needs address, city, ZIP'], buttons: ['Needs details', '+ Add customer', 'Save customer'], highlight: 'Needs details' } },

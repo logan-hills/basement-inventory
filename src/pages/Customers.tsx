@@ -23,6 +23,23 @@ export default function Customers() {
 
   const load = () => supabase.from('customers').select('*, orders(id,code,status,total,live_date,created_at)').then(({ data }) => setRows((data ?? []) as any))
   useEffect(() => { load() }, [])
+  // Opened from the comment bot's Buyers list: /customers?id=…
+  const openId = params.get('id')
+  useEffect(() => {
+    if (!openId || !rows) return
+    const c = rows.find(x => x.id === openId)
+    if (c) setOpen(c)
+    setParams(p => { p.delete('id'); return p }, { replace: true })
+  }, [openId, rows]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function unlinkFacebook() {
+    if (!open || !window.confirm(`Untie ${open.name} from their Facebook account? The comment bot will stop finding them by it until you tie them again.`)) return
+    const { error } = await supabase.from('customers').update({ facebook_id: null }).eq('id', open.id)
+    if (error) return
+    const next = { ...open, facebook_id: null } as Row
+    setOpen(next)
+    setRows(list => (list ?? []).map(x => (x.id === open.id ? next : x)))
+  }
   const needCount = (rows ?? []).filter(c => customerMissing(c).length).length
 
   function saved(c: Record<string, any>) {
@@ -92,7 +109,10 @@ export default function Customers() {
             {customerMissing(open).length > 0 && <p className="warn-box">Missing {customerMissing(open).join(', ')}. Add it before you ship.</p>}
             <button className="btn gold big self-start" onClick={() => setEditing('edit')}>Edit name, address, email, phone</button>
             {open.label_code && <span>Her label ID for life: <b className="mono">{open.label_code}</b> <span className="muted small">(every live, every box)</span></span>}
-            {open.handle && <span className="muted">{open.handle}</span>}
+            {open.handle && <span className="muted">Facebook name: {open.handle}</span>}
+            {(open as any).facebook_id
+              ? <span className="small">✅ Tied to their Facebook account: the comment bot knows their claims. <button className="link-btn" onClick={unlinkFacebook}>Unlink Facebook</button></span>
+              : <span className="muted small">Not tied to a Facebook account yet. It ties itself the first time they claim on a live, or tap “Tie to a customer” on the bot’s Buyers list.</span>}
             {addressLines(open).map((a, i) => <span key={i}>{a}</span>)}
             {open.email && <a href={`mailto:${open.email}`}>{open.email}</a>}
             {open.phone && <a href={`tel:${open.phone}`}>{open.phone}</a>}
