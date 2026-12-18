@@ -8,11 +8,27 @@ import { downloadFile, toCsv } from '../lib/csv'
 import { customerMissing, nameParts } from '../lib/customers'
 import CustomerEditor from '../components/CustomerEditor'
 import { localDay } from '../lib/dates'
+import { useSession } from '../lib/session'
+import { useToast } from '../lib/toast'
+import { SITE_URL } from '../lib/site'
 
 type Row = Customer & { orders: { id: string; code: string; status: string; total: number | null; live_date: string | null; created_at: string }[] }
 
 export default function Customers() {
   const [rows, setRows] = useState<Row[] | null>(null)
+  const { shop } = useSession()
+  const toast = useToast()
+  // The shop's own buyer sign-up link (supabase/052). Shoppers fill it in and land here, in this shop only.
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [regCode, setRegCode] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (!linkOpen || regCode !== undefined || !shop?.id) return
+    supabase.from('shops').select('register_code').eq('id', shop.id).maybeSingle().then(({ data, error }) => setRegCode(error ? null : (data as any)?.register_code ?? null))
+  }, [linkOpen, regCode, shop?.id])
+  const regLink = regCode ? `${SITE_URL}#/join/${regCode}` : ''
+  async function copyRegLink() {
+    try { await navigator.clipboard.writeText(regLink); toast('Sign-up link copied', { kind: 'ok' }) } catch { window.prompt('Copy your sign-up link', regLink) }
+  }
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<'spent' | 'recent' | 'name' | 'orders'>('spent')
   const [open, setOpen] = useState<Row | null>(null)
@@ -73,7 +89,7 @@ export default function Customers() {
     <div className="stack wide-gap">
       <div className="page-head">
         <div><h1>Customers</h1></div>
-        <div className="row-gap"><button className="btn gold" onClick={() => { setOpen(null); setEditing('new') }}>+ Add customer</button><Link className="btn outline-gold" to="/customers/import">Upload customers</Link><button className="btn ghost" disabled={!shown.length} onClick={exportCsv}>Download CSV</button></div>
+        <div className="row-gap"><button className="btn gold" onClick={() => { setOpen(null); setEditing('new') }}>+ Add customer</button><button className="btn outline-gold" onClick={() => setLinkOpen(true)}>Buyer sign-up link</button><Link className="btn outline-gold" to="/customers/import">Upload customers</Link><button className="btn ghost" disabled={!shown.length} onClick={exportCsv}>Download CSV</button></div>
       </div>
       <div className="filter-bar">
         <input type="search" className="search grow" placeholder="Search name, Facebook name, email or phone" value={q} onChange={e => setQ(e.target.value)} />
@@ -91,7 +107,7 @@ export default function Customers() {
             <tbody>
               {shown.map(c => (
                 <tr key={c.id} onClick={() => setOpen(c)}>
-                  <td><b>{c.name}</b>{c.handle && c.handle !== c.name ? <span className="muted"> · {c.handle}</span> : null}{c.orders.length >= 3 && <span className="chip-mini vip">Repeat</span>}{customerMissing(c).length > 0 && <span className="chip-mini warn">Needs {customerMissing(c).join(', ')}</span>}</td>
+                  <td><b>{c.name}</b>{c.handle && c.handle !== c.name ? <span className="muted"> · {c.handle}</span> : null}{c.orders.length >= 3 && <span className="chip-mini vip">Repeat</span>}{(c as any).registered_at && <span className="chip-mini">Registered</span>}{customerMissing(c).length > 0 && <span className="chip-mini warn">Needs {customerMissing(c).join(', ')}</span>}</td>
                   <td className="hide-sm muted">{[c.city, c.state].filter(Boolean).join(', ')}</td>
                   <td>{c.orders.length}</td>
                   <td className="gold">{money(spent(c))}</td>
@@ -127,6 +143,18 @@ export default function Customers() {
             ))}
           </div>
         )}
+      </Sheet>
+      <Sheet open={linkOpen} onClose={() => setLinkOpen(false)} title="Your buyer sign-up link">
+        <div className="stack">
+          <p>Shoppers tap this link, type their name, email, phone and shipping address, and they show up here in your Customers. Only you see them: other sellers never do.</p>
+          {regCode === undefined ? <p className="muted">Loading…</p>
+            : !regCode ? <p className="warn-box">Your link is almost ready. It switches on after this week’s app update.</p>
+            : <>
+                <input readOnly value={regLink} onFocus={e => e.target.select()} aria-label="Your sign-up link" />
+                <button className="btn gold big self-start" onClick={copyRegLink}>Copy link</button>
+              </>}
+          <p className="muted small">Share it in your Facebook group, your bio, a text or an email. On your lives you don’t need it: when someone comments REGISTER, the bot privately sends them their own link, already tied to their Facebook name.</p>
+        </div>
       </Sheet>
       <CustomerEditor open={!!editing} customer={editing === 'edit' ? open : null} onClose={() => setEditing(null)} onSaved={saved} />
     </div>

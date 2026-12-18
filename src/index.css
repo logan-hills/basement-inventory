@@ -4355,3 +4355,4 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 .own-poster-done { padding: 4px 2px; }
 .own-poster .ready-bot { width: 100%; }
 @media (max-width: 520px) { .own-poster-img { width: 76px; } }
+.reg-sheet { width: min(620px, 100%); }

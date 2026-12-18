@@ -55,6 +55,7 @@ import SharedPage from './pages/SharedPage'
 import OnAir from './pages/OnAir'
 import Overlay from './pages/Overlay'
 import RulesPage from './pages/RulesPage'
+import BuyerRegister from './pages/BuyerRegister'
 import Giveaways from './pages/Giveaways'
 import OnAirBar from './components/OnAirBar'
 import SubNav, { sectionOf } from './components/SubNav'
@@ -193,6 +194,8 @@ function Shell() {
   if (pathname.startsWith('/overlay/')) return <Routes><Route path="/overlay/:token/:part?" element={<Overlay />} /></Routes>
   // Room rules page shoppers open from the live's description: public, no sign-in.
   if (pathname.startsWith('/rules/')) return <Routes><Route path="/rules/:token" element={<RulesPage />} /></Routes>
+  // Shopper registration form (REGISTER link or a shop's store link): public, no sign-in.
+  if (pathname.startsWith('/r/') || pathname.startsWith('/join/')) return <Routes><Route path="/r/:code" element={<BuyerRegister kind="token" />} /><Route path="/join/:code" element={<BuyerRegister kind="store" />} /></Routes>
   if (pathname === '/terms' || pathname === '/privacy') {
     if (!session || !shop) return <main className="content solo"><Legal which={pathname === '/terms' ? 'terms' : 'privacy'} /><BrandFooter /></main>
   }

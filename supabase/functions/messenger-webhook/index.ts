@@ -154,7 +154,7 @@ Deno.serve(async req => {
         // Only people registering right now (last 24 hours). Everyone else is a normal chat: leave it alone.
         const since = new Date(Date.now() - 24 * 3600000).toISOString()
         const { data: regs } = await admin.from('fb_registrations').select('*')
-          .eq('page_id', pageId).eq('psid', psid).not('step', 'in', '(done,failed,stopped,sent)')
+          .eq('page_id', pageId).eq('psid', psid).not('step', 'in', '(done,failed,stopped,sent,link)')
           .gte('updated_at', since).order('updated_at', { ascending: false }).limit(1)
         const reg = regs?.[0] as Reg | undefined
         if (!reg) continue
