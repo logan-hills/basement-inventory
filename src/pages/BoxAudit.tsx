@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { scanBoxKeyDown } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
@@ -54,6 +54,7 @@ function ChooseBox() {
   const [code, setCode] = useState('')
   const [camera, setCamera] = useCameraPref()
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
 
   useEffect(() => {
@@ -93,7 +94,7 @@ function ChooseBox() {
 
       {camera && <CameraScanner onCode={open} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan the box label, like DD-7KQ4MX" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a box label" />
         <button className="btn primary">Start</button>
       </form>
@@ -147,6 +148,7 @@ function CheckBox({ code }: { code: string }) {
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState<BoxAuditResult | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
 
   const customer = orders?.[0]?.customer ?? null
@@ -385,7 +387,7 @@ function CheckBox({ code }: { code: string }) {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={e => { e.preventDefault(); handle(text); setText('') }} className="scan-input">
-        <input ref={inputRef} value={text} onChange={e => setText(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={text} onChange={e => setText(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan each tag in the box" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag" />
         <button className="btn primary">Check it</button>
       </form>

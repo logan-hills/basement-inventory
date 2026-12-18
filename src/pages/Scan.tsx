@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { scanBoxKeyDown } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import FreeCameraTip from '../components/FreeCameraTip'
@@ -28,6 +28,7 @@ export default function Scan() {
   const [sound, setSoundState] = useState(soundEnabled())
   const [damage, setDamage] = useState<UnitInfo | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   const { shop } = useSession()
   const toast = useToast()
   const [params] = useSearchParams()
@@ -287,7 +288,7 @@ export default function Scan() {
 
 
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan with a scanner, or type a tag or Live #" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a code" />
         <button className="btn primary">Look up</button>
       </form>

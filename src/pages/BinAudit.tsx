@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { scanBoxKeyDown } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
@@ -54,6 +54,7 @@ function ChooseBin() {
   const [camera, setCamera] = useCameraPref()
   const [showAll, setShowAll] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
 
   useEffect(() => {
@@ -100,7 +101,7 @@ function ChooseBin() {
 
       {camera && <CameraScanner onCode={open} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan the bin label, like BIN-004" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a bin label" />
         <button className="btn primary">Start</button>
       </form>
@@ -172,6 +173,7 @@ function CountBin({ binId }: { binId: string }) {
   const [done, setDone] = useState<(AuditResult & { at: string }) | null>(null)
   const [nextBin, setNextBin] = useState<Bin | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
 
   const load = useCallback(async () => {
@@ -404,7 +406,7 @@ function CountBin({ binId }: { binId: string }) {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan each tag in the bin" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag" />
         <button className="btn primary">Count it</button>
       </form>

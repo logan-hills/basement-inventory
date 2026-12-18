@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Scanning is how you stop typing and start flying. Once you get the rhythm, putting away a whole haul feels like a game. Let's learn it together.",
     signoff: "Scan the bin, then the pieces. Do a little count each week. That simple rhythm keeps your whole shop accurate.",
   },
-  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-11',
+  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-18',
   slides: [
     { chapter: 'Put away', queen: "Say it out loud while you learn: bin first, pieces next. Your hands will learn it in a week.", kind: 'learn', title: 'Scan the bin, then the pieces', nova: 'This is my favorite part. Beep, beep, beep, done.',
       text: 'Scan a bin label and a gold banner shows the bin you\'re putting away into. Every tag you scan next goes in that bin. Tap Done when you move on.',
@@ -82,7 +82,7 @@ const lesson: Lesson = {
       tip: 'A clip-on scanner for your iPhone makes picking fast and keeps the big screen in your hand.' },
     { kind: 'quiz', q: 'You do most of your scanning walking up and down the shelves. Best pick?', options: ['A USB corded scanner', 'A Bluetooth scanner or an Android scanner phone', 'A desktop computer webcam'], answer: 1, why: 'Wireless goes where you go. Save the corded one for the packing table.' },
     { kind: 'learn', title: 'Set up a new scanner', text: 'Most scanners work out of the box. If yours doesn\'t, the fix is almost always in the little manual that came with it. It has setup barcodes you scan to change settings.',
-      points: ['Pair Bluetooth scanners in your device\'s Bluetooth settings, like headphones', 'Make sure it sends "Enter" after each scan. The manual calls it an Enter or CR suffix. (Scanners that send Tab instead work too: the scan box treats Tab like Enter.)', 'Set it to US keyboard if numbers come out wrong', 'Test it in a notes app first: scan a tag and the code should appear and jump to a new line'] },
+      points: ['The scan box keeps your phone\'s keyboard tucked away so it doesn\'t cover the screen while you scan. Tap the box once to type a tag or Live # by hand', 'Pair Bluetooth scanners in your device\'s Bluetooth settings, like headphones', 'Make sure it sends "Enter" after each scan. The manual calls it an Enter or CR suffix. (Scanners that send Tab instead work too: the scan box treats Tab like Enter.)', 'Set it to US keyboard if numbers come out wrong', 'Test it in a notes app first: scan a tag and the code should appear and jump to a new line'] },
     { kind: 'scenario', title: 'The scanner beeps but nothing happens', situation: 'Your new Bluetooth scanner beeps when you scan a tag, but nothing shows up in the app.',
       options: [
         { text: 'Return it, it\'s broken', feedback: 'It beeps, so it\'s reading the barcode. The problem is where the text is going.' },

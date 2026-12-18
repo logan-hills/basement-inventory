@@ -98,7 +98,7 @@ export default function Intake() {
     e.preventDefault()
     if (!shop) return
     // Two buttons share this form. Only "Save and print" goes to printing. The plain Save button,
-    // the Enter key and the Dazzle keyboard's green key all just save.
+    // the Enter key and the keyboard's Go key all just save.
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null
     const andPrint = submitter?.dataset.print === 'yes'
     const labels = rows.map(r => r.label.trim() || 'One size')
