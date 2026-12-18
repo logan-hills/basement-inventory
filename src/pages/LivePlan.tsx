@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import ReadyBar from '../components/ReadyBar'
 import PosterStudio from '../components/PosterMaker'
+import OwnPoster from '../components/OwnPoster'
 import { Ring } from '../components/Charts'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -51,14 +52,15 @@ export default function LivePlan() {
   const imagePaths = useMemo(() => [...(plan.inspiration ?? []).filter(i => i.kind === 'image' && i.path).map(i => i.path!), ...products.map(p => p.path)], [plan.inspiration, products])
   useEffect(() => { if (imagePaths.some(p => !urls[p])) photoUrls(imagePaths).then(u => setUrls(x => ({ ...x, ...u }))) }, [imagePaths]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const update = useCallback((patch: Partial<Plan>) => {
+  /** `now` saves at once instead of after a short pause: used for step ticks, so going back to Get ready shows them. */
+  const update = useCallback((patch: Partial<Plan>, now = false) => {
     setPlan(prev => {
       const next = { ...prev, ...patch }
       window.clearTimeout(timer.current)
       setSaving('saving')
       timer.current = window.setTimeout(() => {
         savePlan(id!, next).then(() => setSaving('saved')).catch(e => { setSaving('idle'); toast(e.message.includes('plan') ? 'The planner needs a quick database update first.' : e.message, { kind: 'bad' }) })
-      }, 600)
+      }, now ? 0 : 600)
       return next
     })
   }, [id, toast])
@@ -191,9 +193,15 @@ export default function LivePlan() {
         </div>
       )}
 
+      {tab === 'poster' && live.status === 'planned' && (
+        <OwnPoster compact shopId={shop?.id} liveId={live.id} own={plan.ownPoster} done={!!plan.ready?.poster}
+          onUploaded={url => update({ ownPoster: url, ready: { ...(plan.ready ?? {}), poster: true } }, true)}
+          onRemoved={() => update({ ownPoster: undefined }, true)}
+          onMark={on => update({ ready: { ...(plan.ready ?? {}), poster: on } }, true)} />
+      )}
       {tab === 'poster' && (
         <PosterStudio poster={poster} setPoster={setPoster} shop={shop?.name ?? ''} onOpenInspo={() => setTab('inspo')} onUpload={addImages}
-          theme={live.theme ?? live.title} date={start} onMade={() => { if (!plan.ready?.poster) update({ ready: { ...(plan.ready ?? {}), poster: true } }) }}
+          theme={live.theme ?? live.title} date={start} onMade={() => update({ ready: { ...(plan.ready ?? {}), poster: true } }, true)}
           onImage={shop ? png => publishPoster(shop.id, live.id, png) : undefined}
           photoChoices={[
             ...(plan.inspiration ?? []).filter(i => i.kind === 'image' && i.path && urls[i.path]).map(i => ({ path: i.path!, url: urls[i.path!], label: 'Mood board' })),

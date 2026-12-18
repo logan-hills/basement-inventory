@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
 import LiveForm from '../components/LiveForm'
+import OwnPoster from '../components/OwnPoster'
 import { NovaSays, burst } from '../components/Nova'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -33,7 +34,7 @@ const BOTS = [
 export default function LiveReady() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { settings } = useSession()
+  const { settings, shop } = useSession()
   const identity = useIdentity()
   const toast = useToast()
   const [live, setLive] = useState<Live | null | undefined>(undefined)
@@ -74,7 +75,7 @@ export default function LiveReady() {
     theme: st.done.theme ? `${live.theme ?? live.title}${plan.vibe ? `: ${plan.vibe}` : ''}` : `Ideas that fit ${liveDayLabel(start)}, each with a poster look`,
     items: units ? `${units} piece${units === 1 ? '' : 's'} picked · ${money(total)} if everything sells` : 'Nothing picked yet',
     prices: st.done.prices ? `Checked${thin.length ? `, ${thin.length} pay under $1 each` : ''}` : units ? `${items.length} price${items.length === 1 ? '' : 's'} to look over` : 'Pick items first',
-    poster: st.done.poster ? 'Made. You can change it any time.' : 'Looks made for your theme',
+    poster: plan.ownPoster ? 'Your own poster is uploaded' : st.done.poster ? 'Done. You can change it any time.' : 'Make one here, or upload your own',
     bot: st.done.bot ? (plan.botKind === 'loyal' ? 'Loyal Shops file downloaded' : plan.botKind === 'csv' ? 'Bot file downloaded' : 'Comment bot is ready') : 'Loyal Shops, the Dazzle Comment bot or another bot',
     pull: st.done.pull ? 'Every number has its sample in your shown box' : units ? 'One sample per Live # · the rest stay on the shelf' : 'Pick items first',
     check: `${st.beforeDone} of ${st.before.length} before-the-live steps done`,
@@ -83,7 +84,7 @@ export default function LiveReady() {
     theme: st.done.theme ? 'Change theme' : 'Pick a theme',
     items: units ? 'Add more items' : 'Pick items',
     prices: 'Check prices',
-    poster: st.done.poster ? 'Open my poster' : 'Make my poster',
+    poster: st.done.poster ? 'Open my poster' : 'My poster',
     bot: st.done.bot ? 'Load it again' : 'Load my bot',
     pull: st.done.pull ? 'Check my samples' : 'Pull one of each',
     check: 'Open checklist',
@@ -93,7 +94,6 @@ export default function LiveReady() {
     tap()
     if (key === 'items') return navigate(`/live?for=${live!.id}`)
     if (key === 'pull') return navigate(`/lives/${live!.id}/pull`)
-    if (key === 'poster') return navigate(`/lives/${live!.id}/plan#tab=poster`)
     setOpen(key)
   }
 
@@ -240,6 +240,21 @@ export default function LiveReady() {
           })}
           {thin.length > 0 && <p className="warn-box">{thin.length} piece{thin.length === 1 ? ' pays' : 's pay'} you less than $1. Raise the price, or bundle {thin.length === 1 ? 'it' : 'them'} ("any 3 for $12").</p>}
           <button className="btn gold big" onClick={() => { mark('prices'); setOpen(null); feedbackOk() }}>✓ Prices look good</button>
+        </div>
+      </Sheet>
+
+      <Sheet open={open === 'poster'} onClose={() => setOpen(null)} title="Your poster">
+        <div className="stack">
+          <p className="muted">Make one in the poster studio, or upload a poster you already made. Either way, tap Mark this step done when it's ready.</p>
+          <button className="ready-bot" onClick={() => { tap(); navigate(`/lives/${live.id}/plan#tab=poster`) }}>
+            <span className="action-ico"><Icon name="sparkle" size={22} /></span>
+            <span className="grow"><b>Make one in the poster studio</b><small>Looks made for your theme, ready to download or share.</small></span>
+            <Icon name="chevron" size={20} />
+          </button>
+          <OwnPoster shopId={shop?.id} liveId={live.id} own={plan.ownPoster} done={st.done.poster}
+            onUploaded={url => mark('poster', true, { ownPoster: url })}
+            onRemoved={() => save({ ...plan, ownPoster: undefined })}
+            onMark={on => { mark('poster', on); if (on) setOpen(null) }} />
         </div>
       </Sheet>
 
