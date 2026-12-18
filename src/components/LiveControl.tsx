@@ -28,7 +28,7 @@ export default function LiveControl({ slotId, liveId, active }: { slotId: string
     async function poll() {
       const { data, error } = await supabase.functions.invoke('facebook-live-comments', { body: { live_slot_id: slotId, since } })
       if (!alive) return
-      if (error) { setCommentNote('Comments show here once the Facebook Page is connected.'); return }
+      if (error) { const msg = (await (error as any).context?.json?.().catch(() => null))?.error; setCommentNote(msg ? `Facebook isn’t sending comments right now: ${msg}` : 'Comments show here once the Facebook Page is connected.'); return }
       setCommentNote('')
       const fresh = ((data?.comments ?? []) as Comment[])
       if (fresh.length) {
