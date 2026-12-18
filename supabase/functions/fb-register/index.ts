@@ -1,6 +1,7 @@
 // A shopper commented REGISTER on a live. This sends them ONE private Messenger message from the Page
-// (Facebook's "private reply"), asking for their name. Their answers come back through messenger-webhook.
-// Nobody else watching the live sees any of it.
+// (Facebook's "private reply") with their own registration link (Logan, Dec 18 2026): a short form for name,
+// email, phone and shipping address (src/pages/BuyerRegister.tsx, saved by the buyer-register function).
+// What they fill in lands ONLY in the shop whose live they commented on. Nobody else on the live sees any of it.
 //
 // Also RULES (Logan, Dec 17 2026): a shopper who comments RULES gets the room rules in one private message,
 // since nobody can tap anything on a Facebook video. Body { ..., kind: 'rules' }. Works on every bot plan.
@@ -48,6 +49,12 @@ async function publicReply(admin: any, commentId: string, pageToken: string, sta
     const r = await fetch(`${GRAPH}/${encodeURIComponent(commentId)}/comments`, { method: 'POST', body: new URLSearchParams({ message, access_token: pageToken }) })
     return r.ok
   } catch { return false }
+}
+
+/** A long random token for a shopper's registration link (not guessable). */
+function newToken() {
+  const b = new Uint8Array(18); crypto.getRandomValues(b)
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 async function rulesLink(admin: any, userId: string) {
@@ -157,10 +164,13 @@ Deno.serve(async req => {
 
     const { data: shop } = await admin.from('shops').select('name').eq('id', live.shop_id).maybeSingle()
     const first = String(c.from?.name ?? '').trim().split(/\s+/)[0] || 'there'
-    const text = `Hi ${first}! 👑 Thanks for registering with ${shop?.name ?? 'us'}. This chat is private, just you and us.\n\nLet's set up your shopper account so your invoices find you. First, what is your full name? (first and last)`
+    // Their own secret link. It knows which shop and which Facebook account it belongs to, so nobody has to type that.
+    const token = done?.token ?? newToken()
+    const link = `${SITE}/#/r/${token}`
+    const text = `Hi ${first}! 👑 Thanks for registering with ${shop?.name ?? 'us'}. This message is private, just you and us.\n\nTap your link to add your name, email, phone and shipping address, so your orders can ship to you:\n${link}\n\nIt takes about a minute. Only ${shop?.name ?? 'this shop'} sees what you type.`
 
     const row = {
-      shop_id: live.shop_id, live_id, page_id: stage.fb_page_id, comment_id,
+      shop_id: live.shop_id, live_id, page_id: stage.fb_page_id, comment_id, token,
       fb_user_id: c.from?.id ?? null, fb_name: c.from?.name ?? null, step: 'sent', error: null, updated_at: new Date().toISOString(),
     }
     const sr = await fetch(`${GRAPH}/${stage.fb_page_id}/messages?access_token=${encodeURIComponent(tok.page_token)}`, {
@@ -173,8 +183,8 @@ Deno.serve(async req => {
       await admin.from('fb_registrations').upsert({ ...row, step: 'failed', error: err }, { onConflict: 'comment_id' })
       return reply({ error: err }, 502)
     }
-    await admin.from('fb_registrations').upsert({ ...row, psid: s.recipient_id ?? null, step: 'name' }, { onConflict: 'comment_id' })
-    const replied = await publicReply(admin, comment_id, tok.page_token, stageId, `💌 Hi ${first}! Check your messages: we just sent you a private message to set up your account.`)
+    await admin.from('fb_registrations').upsert({ ...row, psid: s.recipient_id ?? null, step: 'link' }, { onConflict: 'comment_id' })
+    const replied = await publicReply(admin, comment_id, tok.page_token, stageId, `💌 Hi ${first}! Check your messages: we just sent you a private link to set up your account.`)
     return reply({ ok: true, status: 'sent', replied })
   } catch (e) {
     return reply({ error: (e as Error).message }, 500)

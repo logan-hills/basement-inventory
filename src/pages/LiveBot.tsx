@@ -701,7 +701,7 @@ export default function LiveBot() {
       {regs.length > 0 && (
         <div className="card stack">
           <div className="row-between"><b className="big-text">Signing up (REGISTER)</b><span className="muted small">{regs.filter(r => r.step === 'done').length} of {regs.length} finished</span></div>
-          <span className="muted small">These shoppers commented REGISTER. The Page is asking them for name, email and phone in a private Messenger chat. Finished ones are saved in Customers.</span>
+          <span className="muted small">These shoppers commented REGISTER. The Page sent each one a private link to add their name, email, phone and shipping address. Finished ones are saved in your Customers, and only yours.</span>
           <div className="reg-list">
             {regs.map(r => (
               <div key={r.id} className="reg-row">
@@ -892,7 +892,7 @@ export default function LiveBot() {
 }
 
 const REG_STEP: Record<string, string> = {
-  sent: 'Messaged', name: 'Asked their name', email: 'Asked their email', phone: 'Asked their phone', confirm: 'Checking it’s right',
+  sent: 'Messaged', link: 'Link sent, filling it in', name: 'Asked their name', email: 'Asked their email', phone: 'Asked their phone', confirm: 'Checking it’s right',
   fix: 'Fixing something', fix_name: 'Fixing their name', fix_email: 'Fixing their email', fix_phone: 'Fixing their phone',
   done: 'Registered ✓', failed: 'Couldn’t message', stopped: 'Stopped',
 }
