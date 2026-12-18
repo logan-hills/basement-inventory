@@ -63,7 +63,11 @@ async function freshKeyIfClosed(admin: ReturnType<typeof createClient>, slot: { 
     try {
       const v = await graph(`${slot.fb_live_video_id}?fields=status&access_token=${encodeURIComponent(token)}`, {}, 'GET')
       if (!CLOSED_STATUSES.includes(v.status)) return null
-    } catch { return null /* can't read it: keep the key; if Facebook refuses it, the retry below makes a new one */ }
+    } catch (e) {
+      // Deleted on Facebook (the seller removed the video, or Facebook took it down): make a fresh one.
+      // Any other hiccup: keep the key; if Facebook refuses it, the retry below makes a new one.
+      if (!/does not exist/i.test((e as Error).message)) return null
+    }
   }
   const { data: st } = await admin.from('stages').select('name,fb_page_id').eq('id', slot.stage_id).maybeSingle()
   const stage = st as { name?: string; fb_page_id?: string } | null
@@ -173,9 +177,16 @@ Deno.serve(async req => {
         try {
           const fresh = await freshKeyIfClosed(admin, slot, true)
           if (fresh) r = await send(fresh)
-        } catch (e) { console.error('fresh key failed', e) }
+          else r = { ok: false, error: 'the Page isn’t connected, so a new live couldn’t be made' }
+        } catch (e) {
+          console.error('fresh key failed', e)
+          r = { ok: false, error: `Facebook wouldn’t make a new live: ${(e as Error).message}` }
+        }
       }
-      if (!r.ok) return reply({ error: `Facebook didn't take your video (${r.error}). Tap Go live on Facebook to try again.` }, 502)
+      if (!r.ok) {
+        await admin.from('live_slots').update({ last_error: `Go live failed: ${r.error}` }).eq('id', slot.id)
+        return reply({ error: `Facebook didn't take your video (${r.error}). Tap Go live on Facebook to try again.` }, 502)
+      }
       return reply({ sending: true, banners: r.banners })
     }
 
