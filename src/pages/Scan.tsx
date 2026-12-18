@@ -9,7 +9,7 @@ import { feedbackBad, feedbackOk, setSound, soundEnabled } from '../lib/feedback
 import { binLabel, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, loadSiblings, moveUnit, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { isOrderCode, loadOrderByCode, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
+import { isBoxCode, isOrderCode, loadBoxByLabel, loadOrderByCode, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
 import { showLive } from '../lib/liveNumbers'
 
 type Hit =
@@ -139,8 +139,9 @@ export default function Scan() {
     const code = raw.trim().toUpperCase()
     if (!code) return
     let hit: Hit
-    if (isOrderCode(code)) {
-      const order = await loadOrderByCode(code)
+    if (isBoxCode(code)) {
+      // A customer label (CU-…) opens her open box: her oldest unshipped order.
+      const order = isOrderCode(code) ? await loadOrderByCode(code) : (await loadBoxByLabel(code))[0] ?? null
       hit = order ? { kind: 'order', code, order } : { kind: 'miss', code }
     } else if (isBinCode(code)) {
       let bin = await findBin(code, shop?.id)

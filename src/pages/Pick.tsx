@@ -8,7 +8,7 @@ import { bestPhoto, findUnit, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } 
 import JsBarcode from 'jsbarcode'
 import { feedbackBad, feedbackOk } from '../lib/feedback'
 import FreeChooser from '../components/FreeChooser'
-import { boxCodeOf, chooseFreeItem, isOpenFreeLine, isOrderCode, lineRemaining, loadOpenBoxes, loadOrders, orderRemaining, orderUnits, type OpenBox, type Order, type OrderLine } from '../lib/orders'
+import { boxCodeOf, chooseFreeItem, isBoxCode, isOpenFreeLine, labelFits, lineRemaining, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, orderRemaining, orderUnits, type OpenBox, type Order, type OrderLine } from '../lib/orders'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { isShownCode } from '../lib/shown'
 import { useSession } from '../lib/session'
@@ -78,18 +78,21 @@ export default function Pick() {
   const boxUnits = (o: Order) => (orders ?? []).filter(x => sameBox(x, o)).reduce((n, x) => n + orderUnits(x), 0)
   const ordersRef = useRef<Order[] | null>(null)
   ordersRef.current = active
-  // One box label per customer until it ships: a buyer from Friday AND Sunday keeps Friday's label (DD-…).
+  // One label per customer: her own label ID (CU-…) covers every live and every sales sheet she bought from.
   const [boxes, setBoxes] = useState<Map<string, OpenBox>>(new Map())
   const boxesRef = useRef(boxes)
   boxesRef.current = boxes
   const boxOf = (o: Order) => boxCodeOf(o, boxesRef.current)
-  /** Orders that go in the box with this label: its own order, or any open order of the same customer. */
-  const inBox = (list: Order[] | null, code: string) => (list ?? []).filter(o => o.code === code || boxOf(o) === code)
+  /** Orders that go in the box with this label: her CU-… label, or an older DD-… label already on her box. */
+  const inBox = (list: Order[] | null, code: string) => (list ?? []).filter(o => labelFits(o, code, boxesRef.current))
 
   const load = useCallback(async () => {
-    const list = ids ? await loadOrders({ ids }) : await loadOrders({ status: ['open', 'picking'] })
-    // Boxes show in the same order as your Pick and pack list (and your printed labels).
-    const active = list.filter(o => o.status !== 'cancelled' && o.status !== 'shipped').sort((a, b) => (ids ? ids.indexOf(a.id) - ids.indexOf(b.id) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
+    const list = ids ? await loadOrdersWithBoxmates(ids) : await loadOrders({ status: ['open', 'picking'] })
+    // Boxes show in the same order as your Pick and pack list (and your printed labels); her other orders sit with her.
+    const firstOf = new Map<string, number>()
+    list.forEach(o => { const i = ids?.indexOf(o.id) ?? -1; const k = o.customer?.id ?? o.id; if (i >= 0 && !firstOf.has(k)) firstOf.set(k, i) })
+    const rank = (o: Order) => (firstOf.get(o.customer?.id ?? o.id) ?? 1e6) + (ids?.includes(o.id) ? 0 : 0.5)
+    const active = list.filter(o => o.status !== 'cancelled' && o.status !== 'shipped').sort((a, b) => (ids ? rank(a) - rank(b) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
     setOrders(active)
     loadOpenBoxes(active.map(o => o.customer?.id)).then(setBoxes)
     const variantIds = [...new Set(active.flatMap(o => o.lines.filter(l => l.variant_id && lineRemaining(l) > 0).map(l => l.variant_id!)))]
@@ -161,7 +164,7 @@ export default function Pick() {
   async function handle(raw: string) {
     const code = raw.trim().toUpperCase()
     if (!code) return
-    if (isOrderCode(code)) return scanBox(code)
+    if (isBoxCode(code)) return scanBox(code)
     if (isBinCode(code)) return scanBin(normalizeBinCode(code)!)
     const unit = await findUnit(code)
     if (!unit) {
@@ -364,7 +367,7 @@ export default function Pick() {
               <button role="tab" aria-selected={oneMode} className={oneMode ? 'on' : ''} onClick={() => { setOneMode(true); setHeld(null); setFocus(0) }}>One customer at a time</button>
             </div>
           )}
-          <Link className="btn ghost" to={`/box-labels?ids=${orders.map(o => o.id).join(',')}`}>Print box labels</Link>
+          <Link className="btn ghost" to={`/box-labels?ids=${orders.map(o => o.id).join(',')}`}>Print customer labels</Link>
           <button className={`btn ${camera ? 'gold' : 'outline-gold'}`} onClick={() => setCamera(c => !c)}>{camera ? 'Stop camera' : 'Use camera'}</button>
         </div>
       </div>

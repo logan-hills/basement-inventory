@@ -119,7 +119,7 @@ export default function Orders() {
           <div className="row-gap">
             {tab === 'todo' && <button className="btn gold" onClick={() => navigate(`/pick?orders=${ids.join(',')}`)}>Pick {sel.size === 1 ? 'this order' : `these ${sel.size} together`}</button>}
             {tab === 'todo' && sel.size > 1 && <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${ids.join(',')}&one=1`)}>One customer at a time</button>}
-            <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${ids.join(',')}`)}>Print box labels</button>
+            <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${ids.join(',')}`)}>Print customer labels</button>
             <button className="link-btn" onClick={() => setSel(new Set())}>Clear</button>
           </div>
           {missingCount > 0 && <span className="small warn-text">{missingCount} of these {missingCount === 1 ? 'is' : 'are'} missing a name, address or email. Open the order and tap Add details.</span>}
@@ -137,7 +137,7 @@ export default function Orders() {
             <div className="row-gap">
               <button className="btn gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}`)}>Pick all {shown.length} together</button>
               {shown.length > 1 && <button className="btn outline-gold" onClick={() => navigate(`/pick?orders=${shown.map(o => o.id).join(',')}&one=1`)}>One customer at a time</button>}
-              <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${shown.map(o => o.id).join(',')}`)}>Print box labels for all {shown.length}</button>
+              <button className="btn ghost" onClick={() => navigate(`/box-labels?ids=${shown.map(o => o.id).join(',')}`)}>Print customer labels for all {shown.length}</button>
               <span className="muted small">or tick just the orders you want</span>
             </div>
           )}

@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { bestPhoto, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } from './data'
-import { lineRemaining, ORDER_SELECT, type Order, type OrderLine } from './orders'
+import { isCustomerCode, lineRemaining, ORDER_SELECT, type Order, type OrderLine } from './orders'
 
 /* Box audit (optional): before a customer's box is taped and shipped, scan every tag inside it and check it against
    what she bought, across every live she bought from. Nothing about it is required: it's a "double check" button.
@@ -29,6 +29,14 @@ export type LastBoxAudit = { at: string; result: Partial<BoxAuditResult> }
 
 /** The customer's box: every order of hers that isn't shipped yet (one box can hold several lives). */
 export async function loadCustomerBox(code: string): Promise<{ orders: Order[]; first: Order } | null> {
+  // Her label ID for life (CU-…): the box is every unshipped order of hers.
+  if (isCustomerCode(code)) {
+    const { data: c } = await supabase.from('customers').select('id').eq('label_code', code.trim().toUpperCase()).maybeSingle()
+    if (!c) return null
+    const { data: all } = await supabase.from('orders').select(ORDER_SELECT).eq('customer_id', (c as any).id).in('status', AUDITABLE).order('created_at')
+    const orders = (all ?? []) as unknown as Order[]
+    return orders.length ? { orders, first: orders[0] } : null
+  }
   const { data } = await supabase.from('orders').select(ORDER_SELECT).eq('code', code.trim().toUpperCase()).maybeSingle()
   const first = data as unknown as Order | null
   if (!first) return null

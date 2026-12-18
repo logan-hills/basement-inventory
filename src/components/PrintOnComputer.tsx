@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 const WHAT = {
   tags: { title: 'item tags', saved: 'Your tags are saved. Nothing is lost.', where: 'Stock, then the item, then Print tags' },
   bins: { title: 'bin labels', saved: 'Your bins are saved. Nothing is lost.', where: 'Warehouse, then Print bin labels' },
-  boxes: { title: 'box labels', saved: 'Your orders are saved. Nothing is lost.', where: 'Pick and pack, then Print box labels' },
+  boxes: { title: 'customer labels', saved: 'Your orders are saved. Nothing is lost.', where: 'Pick and pack, then Print customer labels' },
   test: { title: 'a test label', saved: '', where: 'Gear, then Test print' },
 } as const
 export type PrintWhat = keyof typeof WHAT

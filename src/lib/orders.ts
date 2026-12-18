@@ -3,12 +3,19 @@ import { FREE_LINE, isFree } from './liveNumbers'
 
 export const ORDER_CODE_RE = /^DD-[2-9A-HJ-NP-Z]{6}$/
 export const isOrderCode = (s: string) => ORDER_CODE_RE.test(s.trim().toUpperCase())
+/** A customer's own label ID (Supabase 051): hers for life, never given to anyone else. */
+export const CUSTOMER_CODE_RE = /^CU-[2-9A-HJ-NP-Z]{6}$/
+export const isCustomerCode = (s: string) => CUSTOMER_CODE_RE.test(s.trim().toUpperCase())
+/** Anything that can be on a customer's box: her lifelong label (CU-…) or an older order label (DD-…). */
+export const isBoxCode = (s: string) => isOrderCode(s) || isCustomerCode(s)
 
 export type Customer = {
   id: string; name: string; handle: string | null; email: string | null; phone: string | null
   /** Added in Supabase 026. Older shops may not have them yet, so read them through nameParts(). */
   first_name?: string | null; last_name?: string | null
   address1: string | null; address2: string | null; city: string | null; state: string | null; zip: string | null; country: string | null
+  /** Her label ID for life, like CU-7K3P9Q (Supabase 051), and when it was last printed. */
+  label_code?: string | null; label_printed_at?: string | null
 }
 
 export type OrderLine = {
@@ -33,6 +40,22 @@ export async function loadOrders(filter?: { ids?: string[]; status?: string[] })
   const { data, error } = await q
   if (error) throw error
   return (data ?? []) as any
+}
+
+/**
+ * These orders plus every other order still waiting to be picked for the same customers (Logan's rule): a buyer who
+ * shopped two lives, or shows up on two sales sheets, is picked once, into one box, whichever list you start from.
+ */
+export async function loadOrdersWithBoxmates(ids: string[]): Promise<Order[]> {
+  const list = await loadOrders({ ids })
+  const custIds = [...new Set(list.map(o => o.customer?.id).filter(Boolean))] as string[]
+  if (!custIds.length) return list
+  const have = new Set(list.map(o => o.id))
+  for (let i = 0; i < custIds.length; i += 150) {
+    const { data } = await supabase.from('orders').select(ORDER_SELECT).in('customer_id', custIds.slice(i, i + 150)).in('status', ['open', 'picking'])
+    for (const o of (data ?? []) as any[]) if (!have.has(o.id)) { have.add(o.id); list.push(o) }
+  }
+  return list
 }
 
 export async function loadOrderByCode(code: string): Promise<Order | null> {
@@ -153,26 +176,42 @@ export async function recomputeOrderTotal(orderId: string) {
 /** Orders that are still in the customer's box: not shipped, not cancelled. */
 export const OPEN_BOX = ['open', 'picking', 'packed']
 
-/** A customer's open box. Its label is her OLDEST unshipped order's code, so one label covers every live she buys from until you mark it shipped. */
-export type OpenBox = { code: string; orderId: string; customerId: string; orderIds: string[]; units: number; lives: number; liveDate: string | null }
+/**
+ * A customer's open box. Its label is her own label ID for life (CU-…) once Supabase 051 is run; before that it's
+ * her OLDEST unshipped order's code. Either way, one label covers every live she buys from.
+ * orderCode is that oldest order's code, so a DD-… label already stuck on a box keeps scanning.
+ */
+export type OpenBox = {
+  code: string; orderCode: string; orderId: string; customerId: string; orderIds: string[]; units: number; lives: number; liveDate: string | null
+  /** When her oldest unshipped order came in, and when her label was last printed (null = never, or before 051). */
+  openedAt: string | null; labelPrintedAt: string | null
+  /** Something is already packed in it, so the box (and its label) physically exists. */
+  started: boolean
+}
 
 /**
- * Finds each customer's open box (Logan's rule): a buyer keeps ONE box label for as long as she has an unshipped box.
- * New sales from a later live or a replay stay their own order (so each live's totals stay right), but they go in the
- * same box under the same label. A new label only comes after the box is marked shipped.
+ * Finds each customer's open box (Logan's rule): a buyer has ONE label and ONE box. New sales from a later live,
+ * a second sales sheet or a replay stay their own order (so each live's totals stay right), but they go in the same
+ * box under the same label, and they're picked in the same pass.
  */
 export async function loadOpenBoxes(customerIds: (string | null | undefined)[]): Promise<Map<string, OpenBox>> {
   const ids = [...new Set(customerIds.filter(Boolean))] as string[]
   const out = new Map<string, OpenBox>()
   if (!ids.length) return out
-  const { data, error } = await supabase.from('orders').select('id,code,customer_id,live_date,created_at, lines:order_lines(qty)')
-    .in('customer_id', ids).in('status', OPEN_BOX).order('created_at').order('code')
+  const base = 'id,code,status,customer_id,live_date,created_at, lines:order_lines(qty,picked)'
+  const query = (cols: string) => supabase.from('orders').select(cols).in('customer_id', ids).in('status', OPEN_BOX).order('created_at').order('code')
+  let { data, error } = await query(`${base}, customer:customers(label_code,label_printed_at)`)
+  if (error) ({ data, error } = await query(base)) // before Supabase 051
   if (error) return out
   const lives = new Map<string, Set<string>>()
   for (const o of (data ?? []) as any[]) {
     let b = out.get(o.customer_id)
-    if (!b) { b = { code: o.code, orderId: o.id, customerId: o.customer_id, orderIds: [], units: 0, lives: 0, liveDate: o.live_date ?? null }; out.set(o.customer_id, b) }
+    if (!b) {
+      b = { code: o.customer?.label_code || o.code, orderCode: o.code, orderId: o.id, customerId: o.customer_id, orderIds: [], units: 0, lives: 0, liveDate: o.live_date ?? null, openedAt: o.created_at ?? null, labelPrintedAt: o.customer?.label_printed_at ?? null, started: false }
+      out.set(o.customer_id, b)
+    }
     b.orderIds.push(o.id)
+    if (o.status === 'packed' || ((o.lines ?? []) as { picked?: number }[]).some(l => (l.picked ?? 0) > 0)) b.started = true
     b.units += ((o.lines ?? []) as { qty: number }[]).reduce((s, l) => s + (l.qty ?? 0), 0)
     const ls = lives.get(o.customer_id) ?? new Set<string>()
     ls.add(o.live_date ?? o.id); lives.set(o.customer_id, ls); b.lives = ls.size
@@ -180,6 +219,42 @@ export async function loadOpenBoxes(customerIds: (string | null | undefined)[]):
   return out
 }
 
-/** The box label code this order goes in: the customer's open box, or its own code (no customer, or already shipped). */
+/** The label code for this order's box: the customer's own label ID, her open box's code, or the order's own code. */
 export const boxCodeOf = (o: Pick<Order, 'code' | 'customer' | 'status'>, boxes: Map<string, OpenBox>) =>
-  (o.customer && OPEN_BOX.includes(o.status) && boxes.get(o.customer.id)?.code) || o.code
+  o.customer?.label_code || (o.customer && OPEN_BOX.includes(o.status) && boxes.get(o.customer.id)?.code) || o.code
+
+/** Does a scanned label belong on this order's box? Her CU-… label, or any DD-… label already on her box. */
+export function labelFits(o: Pick<Order, 'code' | 'customer' | 'status'>, code: string, boxes: Map<string, OpenBox>) {
+  const c = code.trim().toUpperCase()
+  if (o.code === c || boxCodeOf(o, boxes) === c) return true
+  const box = o.customer ? boxes.get(o.customer.id) : undefined
+  return !!box && OPEN_BOX.includes(o.status) && box.orderCode === c
+}
+
+/** Her label is already on her open box: it was printed after that box was started, or items are already packed in it. */
+export const boxIsLabeled = (box?: OpenBox) => !!box && (box.started || (!!box.labelPrintedAt && !!box.openedAt && box.labelPrintedAt >= box.openedAt))
+
+/** Remembers that these customers' labels were printed (needs Supabase 051; quietly does nothing before). */
+export async function markLabelsPrinted(customerIds: string[]) {
+  const ids = [...new Set(customerIds.filter(Boolean))]
+  if (!ids.length) return
+  await supabase.from('customers').update({ label_printed_at: new Date().toISOString() }).in('id', ids)
+}
+
+/** Every open order in the customer's box, found from any label on it (CU-… or DD-…). */
+export async function loadBoxByLabel(code: string): Promise<Order[]> {
+  const c = code.trim().toUpperCase()
+  let customerId: string | null = null
+  if (isCustomerCode(c)) {
+    const { data } = await supabase.from('customers').select('id').eq('label_code', c).maybeSingle()
+    customerId = (data as any)?.id ?? null
+  } else {
+    const o = await loadOrderByCode(c)
+    if (!o) return []
+    if (!o.customer) return [o]
+    customerId = o.customer.id
+  }
+  if (!customerId) return []
+  const { data } = await supabase.from('orders').select(ORDER_SELECT).eq('customer_id', customerId).in('status', OPEN_BOX).order('created_at')
+  return (data ?? []) as any
+}
