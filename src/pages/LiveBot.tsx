@@ -317,7 +317,7 @@ export default function LiveBot() {
           stats.passes++
         } else if (parsed.kind === 'claim') note = 'Already claimed'
         else if (parsed.kind === 'cancel') {
-          const who = buyerKey({ buyer_fb_id: c.fromId, buyer_name: c.fromName })
+          const who = buyerKey({ buyer_fb_id: c.fromId, buyer_name: c.fromName, comment_id: c.id })
           const nums = new Set(parsed.items.map(i => i.liveNumber))
           note = claimsRef.current.some(x => x.passed_at && buyerKey(x) === who && nums.has(x.live_number)) ? 'Pass already counted' : 'Pass, but they had no claim on that Live #'
           if (note === 'Pass already counted') stats.counted++
@@ -585,7 +585,7 @@ export default function LiveBot() {
     const m = new Map<string, B>()
     for (const a of alloc.values()) {
       if (!a.won && !a.waiting) continue
-      const key = a.claim.buyer_fb_id ? buyerKey(a.claim) : `name:${a.claim.buyer_name.trim().toLowerCase()}`
+      const key = buyerKey(a.claim)
       const b: B = m.get(key) ?? { key, name: a.claim.buyer_name, lines: [], waiting: [], ordered: true }
       const p = products.get(a.claim.live_number)
       if (a.won) {
