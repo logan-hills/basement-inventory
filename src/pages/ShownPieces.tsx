@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { scanBoxKeyDown } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { isFree, showLive } from '../lib/liveNumbers'
 import { loadLive, type Live, type LiveItem } from '../lib/lives'
@@ -72,6 +72,7 @@ export function PullSamples() {
   const [camera, setCamera] = useCameraPref()
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
 
   const load = useCallback(async () => {
@@ -180,7 +181,7 @@ export function PullSamples() {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan the tag of the one you pull" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag" />
         <button className="btn primary">Pull it</button>
       </form>
@@ -238,6 +239,7 @@ export function PutAwayLeftovers() {
   const [putCount, setPutCount] = useState(0)
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
 
   const load = useCallback(async () => {
@@ -329,7 +331,7 @@ export function PutAwayLeftovers() {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder={holding ? `Now scan the bin label${holding.home ? `, ${holding.home.bin.code}` : ''}` : 'Scan the tag on a leftover piece'} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag or bin label" />
         <button className="btn primary">Go</button>
       </form>

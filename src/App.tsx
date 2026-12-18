@@ -23,7 +23,6 @@ import Damaged from './pages/Damaged'
 import BulkReceive from './pages/BulkReceive'
 import Warehouse from './pages/Warehouse'
 import UpdateBar from './components/UpdateBar'
-import TypingPad from './components/TypingPad'
 import BinDetail from './pages/BinDetail'
 import BinAudit from './pages/BinAudit'
 import BinLabels from './pages/BinLabels'
@@ -326,7 +325,6 @@ export default function App() {
         <HashRouter>
           <Shell />
           <UpdateBar />
-          <TypingPad />
         </HashRouter>
       </ToastProvider>
     </SessionProvider>

@@ -57,7 +57,7 @@ export default function AskNova() {
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem(SEEN_KEY) === '1' } catch { return true } })
   const [guide, setGuideState] = useState<Guide | null>(loadGuide)
   const input = useRef<HTMLInputElement>(null)
-  // She steps aside while you type (phone keyboard or the Dazzle keyboard) and while the page scrolls,
+  // She steps aside while you type (phone keyboard) and while the page scrolls,
   // so a tap meant for Save or Add variation never lands on her.
   const [typing, setTyping] = useState(false)
   const [scrolling, setScrolling] = useState(false)

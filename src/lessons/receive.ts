@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
   },
-  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/TypingPad.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-17',
+  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-18',
   slides: [
     { chapter: 'Items, variations, tags', kind: 'learn', title: 'Three words to know', nova: 'Get this part right and everything else in the app just works.',
       text: 'An item is the product (a gold hoop set). A variation is a size or color, and gets a 4-digit Live Number buyers type in comments. Every single piece gets its own tag, like 4821-003.',
@@ -62,9 +62,9 @@ const lesson: Lesson = {
       ] },
       tip: 'Formula: color + material or pattern + what it is + one detail.' },
 
-    { kind: 'learn', title: 'Typing with your scanner clipped on', text: 'If a Bluetooth scanner is paired to your iPhone, your phone hides its own keyboard, because it thinks the scanner is your keyboard. You don\'t have to unpair it. Tap Item name, Price or any box, and the big Dazzle keyboard pops up in its place. Price and quantity open on the number pad, and the green key says Next › to hop to the next box, or Go on the last one. On Receive items, Go does the plain Save, so you never print by accident. Tap the gold Hide ⌄ button to put it away, and the gold Keyboard button to bring it back.',
-      points: ['Scan a tag into a box any time: the scanner still types while the Dazzle keyboard is up', 'Want your phone\'s own keyboard instead? Double-press the scanner\'s button (Eyoyo and NetumScan)', 'Change it on Recommended gear: Automatic, Always or Off'],
-      example: 'Dee receives a haul with her Eyoyo clipped on: she scans the box\'s barcode into Notes, types "Gold hoop earrings" on the Dazzle keyboard, taps Next ›, and enters 18 for the price. No unpairing.' },
+    { kind: 'learn', title: 'Typing with your scanner clipped on', text: 'If a Bluetooth scanner is paired to your iPhone, your phone may hide its own keyboard, because it thinks the scanner is your keyboard. You don\'t have to unpair it. On the Eyoyo and NetumScan, double-press the scan button and your phone\'s own keyboard comes back. Double-press again when you\'re ready to scan. On Receive items, the Go key on your keyboard does the plain Save, so you never print by accident.',
+      points: ['Scan a tag into a box any time: the scanner still types while your keyboard is up', 'No keyboard? Double-press the scanner\'s button (Eyoyo and NetumScan)', 'Scan boxes keep the keyboard down while you scan: tap the box once to type by hand'],
+      example: 'Dee receives a haul with her Eyoyo clipped on: she scans the box\'s barcode into Notes, double-presses the scanner, types "Gold hoop earrings" on her phone\'s keyboard, and enters 18 for the price. No unpairing.' },
     { chapter: 'Price it for profit', queen: "Always enter what you paid. You can't know your profit without it, and profit is what pays you.", kind: 'learn', title: 'Why "what you paid" matters', text: 'Your cost turns sales into profit. Reports, Home and Get ready for live all use it to show your real money. Without it, a "great live" might have lost you money and you\'d never know.', tip: 'Guess if you have to. A close number beats no number.' },
     { kind: 'learn', title: 'Count every cost', text: 'The price you paid isn\'t your only cost. Before you set a price, think about everything that comes out of the sale.',
       points: ['What you paid for the piece (and its share of shipping to you)', 'Card or invoice fee, often around 3% (check your Square rate)', 'Packaging: mailer, tissue, card', 'Any shipping you cover or discount'] },

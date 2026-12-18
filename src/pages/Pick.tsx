@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { scanBoxKeyDown } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import FreeCameraTip from '../components/FreeCameraTip'
@@ -63,6 +63,7 @@ export default function Pick() {
   const [focus, setFocus] = useState(0)
   const [choosing, setChoosing] = useState<{ order: Order; line: OrderLine } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const quietKb = useQuietKeyboard(inputRef)
   const heldRef = useRef<Held | null>(null)
   heldRef.current = held
   const handRef = useRef<Held[]>([])
@@ -484,7 +485,7 @@ export default function Pick() {
       {!camera && <FreeCameraTip onUse={() => setCamera(true)} />}
       {camera && <CameraScanner onCode={handle} repeatDelay={1500} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown} placeholder={held ? 'Scan the box label (DD-…)' : 'Scan the bin, then the item tag'} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan" />
+        <input ref={inputRef} {...quietKb} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown} placeholder={held ? 'Scan the box label (DD-…)' : 'Scan the bin, then the item tag'} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan" />
         <button className="btn primary">Enter</button>
       </form>
 
