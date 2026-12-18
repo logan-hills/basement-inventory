@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "You worked hard to make that sale. The last thing you want is the wrong scrunchie landing in Texas while the right one sits on your table. Box audit is your calm, optional double check. Use it when your gut tells you to, and ship with confidence.",
     signoff: "You don't have to audit every box. Audit the big ones, the ones that sat for a week, and any box that makes you wonder. When it comes back green, tape it up proud. That's how you protect your name, one box at a time.",
   },
-  covers: ['src/pages/BoxAudit.tsx', 'src/lib/boxAudit.ts'], updated: '2026-12-11',
+  covers: ['src/pages/BoxAudit.tsx', 'src/lib/boxAudit.ts'], updated: '2026-12-18',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Why a box audit', kind: 'learn', title: 'The box nobody double checked', nova: 'Let\'s make sure every box says "she gets me" before it ships.',
@@ -40,7 +40,7 @@ const lesson: Lesson = {
     { chapter: 'Module 2 · Audit a box, step by step', kind: 'howto', title: 'Your first box audit', text: 'Here is a full audit, start to finish. For a box with six to ten pieces, plan on two or three minutes.',
       steps: [
         { title: 'Open Box audit', detail: 'Go to Orders, then the Box audit tab. You can also tap Box audit at the top of Shipping, Audit box (optional) on any order in Ready to ship, or Audit this box on an order page.', screen: { title: 'Orders', buttons: ['Pick and pack', 'Shipping', 'Box audit', 'Customers'], highlight: 'Box audit' } },
-        { title: 'Scan the box label', detail: 'Scan the DD- label on the box, or tap her name in the list of boxes with items packed. The app gathers every unshipped order of hers.', example: 'You scan DD-9WCN2T. The screen says Checking the box for Tasha Greene, 0 of 6 found.' },
+        { title: 'Scan the box label', detail: 'Scan the label on the box (her CU- label, or an older DD- one), or tap her name in the list of boxes with items packed. The app gathers every unshipped order of hers.', example: 'You scan DD-9WCN2T. The screen says Checking the box for Tasha Greene, 0 of 6 found.' },
         { title: 'Take each piece out and scan its tag', detail: 'Lift a piece out of the box, scan its tag, and set it beside the box. A big green Belongs here answer shows the photo, the Live # and how many of that item you\'ve found.', example: 'Belongs here · #2447 Gold hoop earrings · 1 of 2 found.' },
         { title: 'Keep going until the box is empty', detail: 'The number at the top climbs and the bar fills. Items you\'ve found all of move down to In the box, so the top of the screen always shows what\'s still to find.' },
         { title: 'Tap Finish audit', detail: 'You\'ll see Found, Missing and Take out. Choose what happened to any missing piece, then tap Save this audit.' },

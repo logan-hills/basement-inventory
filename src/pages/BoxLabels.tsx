@@ -5,13 +5,13 @@ import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import CrispQr from '../components/CrispQr'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
-import { addressLines, boxCodeOf, loadOpenBoxes, loadOrders, orderUnits, type OpenBox, type Order } from '../lib/orders'
+import { addressLines, boxCodeOf, boxIsLabeled, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, markLabelsPrinted, orderUnits, type OpenBox, type Order } from '../lib/orders'
 import { nameParts } from '../lib/customers'
 import { useSession } from '../lib/session'
 
 /**
- * One customer box label, for every size. The QR code holds the order ID (DD-…); scanning it during Pick and pack
- * tells the app which box an item went into. On the small 2 × 1 roll it's just the QR, the customer's name (big)
+ * One customer label, for every size. The QR code holds her label ID for life (CU-…; older boxes may carry an order
+ * ID, DD-…); scanning it during Pick and pack tells the app which box an item went into. On the small 2 × 1 roll it's just the QR, the customer's name (big)
  * and the order ID. Bigger labels add the shop, the live date and the shipping address.
  */
 function BoxTag({ o, box, shop, w, h, dpi, safe }: { o: Order; box?: OpenBox; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
@@ -86,15 +86,18 @@ export default function BoxLabels() {
   useEffect(() => { try { localStorage.setItem('dymoNoTurn', noTurn ? '1' : '0') } catch { /* ignore */ } }, [noTurn])
   // Labels print in the same order as your Pick and pack list.
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // No list chosen: everyone waiting to be picked (every sales sheet you uploaded), so each buyer gets ONE label.
   useEffect(() => {
-    loadOrders({ ids }).then(async list => {
+    (ids.length ? loadOrdersWithBoxmates(ids) : loadOrders({ status: ['open', 'picking'] })).then(async list => {
       setBoxes(await loadOpenBoxes(list.map(o => o.customer?.id)))
-      setOrders([...list].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)))
+      const at = (o: Order) => { const i = ids.indexOf(o.id); return i < 0 ? 1e6 : i }
+      setOrders([...list].filter(o => o.status !== 'cancelled').sort((a, b) => ids.length ? at(a) - at(b) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
     })
   }, [params])
-  // One label per customer until her box ships. A buyer who already has a label from an earlier live keeps it.
+  // One label per customer, for life. A buyer whose open box already wears her label is skipped (untick to reprint).
   const [boxes, setBoxes] = useState<Map<string, OpenBox>>(new Map())
-  const [reprint, setReprint] = useState(false)
+  const [pickedOut, setPickedOut] = useState<Record<string, boolean>>({})
+  const [marked, setMarked] = useState(false)
 
   const f: LabelFormat = FORMATS[format]
   const dymo = f.group === 'dymo'
@@ -109,12 +112,15 @@ export default function BoxLabels() {
     if (seen.has(code)) continue
     seen.add(code)
     const box = o.customer ? boxes.get(o.customer.id) : undefined
-    // Her box was started by an order you didn't pick here (an earlier live): that label is already on her box.
-    const existing = !!box && box.code === code && !ids.includes(box.orderId)
+    // Her open box already wears her label (printed for it, or items already packed in it): no new label needed.
+    const existing = boxIsLabeled(box)
     labels.push({ o: { ...o, code }, box: box?.code === code ? box : undefined, existing })
   }
   const already = labels.filter(l => l.existing)
-  const list = labels.filter(l => reprint || !l.existing)
+  const wanted = (l: (typeof labels)[number]) => pickedOut[l.o.code] ?? !l.existing
+  const list = labels.filter(wanted)
+  /** Remember who got a label, so next time their open box is skipped. */
+  const remember = () => { if (!marked) { setMarked(true); markLabelsPrinted(list.map(l => l.o.customer?.id).filter(Boolean) as string[]) } }
   const pages: (typeof list)[] = []
   for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per))
   const noName = list.filter(l => !l.o.customer).length
@@ -124,19 +130,27 @@ export default function BoxLabels() {
     <div className="labels-page stack">
       <style>{pageCss(f, turned)}</style>
       <Link to="/orders" className="back-link no-print">‹ Orders</Link>
-      <div className="page-head no-print"><div><span className="eyebrow">Pick and pack</span><h1>Customer box labels</h1></div></div>
+      <div className="page-head no-print"><div><span className="eyebrow">Pick and pack</span><h1>Print customer labels</h1></div></div>
 
       <div className="label-print-layout">
         <div className="stack no-print">
           <section className="card stack">
             <h2 className="preview-title">1. Pick your label</h2>
             <LabelSizePicker formats={FORMATS} value={format} onChange={setFormat} />
-            <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}, one per customer.`} Stick one on each customer's box or bin before you pick. When you pick, scan the item, then scan this label: the app checks it's the right customer.</p>
+            <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}, one per customer${ids.length ? '' : ' waiting to be picked'}.`} Each customer has one label ID for life (like CU-7K3P9Q), and it covers every live and every sales sheet she bought from. Stick it on her box before you pick. When you pick, scan the item, then scan this label: the app checks it's the right customer.</p>
             {already.length > 0 && (
-              <div className="ok-box stack">
-                <span><b>{already.length} customer{already.length === 1 ? ' already has' : 's already have'} a box label</b> from an earlier live that hasn't shipped: {already.map(l => `${l.o.customer?.name ?? 'Customer'} (${l.o.code})`).join(', ')}. Their new items go in that same box, so no new label. A new label only comes after you mark the box shipped.</span>
-                <label className="check-line"><input type="checkbox" checked={reprint} onChange={e => setReprint(e.target.checked)} />Label lost or torn? Reprint {already.length === 1 ? 'it' : 'them'} too</label>
-              </div>
+              <p className="ok-box"><b>{already.length} customer{already.length === 1 ? ' already has' : 's already have'} an open box with her label on it</b>, so {already.length === 1 ? 'she is' : 'they are'} skipped below. Her new items go in that same box. Label lost or torn? Tick her name to print it again.</p>
+            )}
+            {labels.length > 0 && (
+              <details className="stack tight-gap" open={labels.length <= 12}>
+                <summary><b>Who gets a label</b> <span className="muted small">({list.length} of {labels.length}). Untick anyone whose box already has one</span></summary>
+                {labels.map(l => (
+                  <label key={l.o.code} className="check-line">
+                    <input type="checkbox" checked={wanted(l)} onChange={e => { setMarked(false); setPickedOut(p => ({ ...p, [l.o.code]: e.target.checked })) }} />
+                    {l.o.customer?.name ?? 'No name'} <span className="muted small">{l.o.code}{l.existing ? ' · already on her open box' : ''}</span>
+                  </label>
+                ))}
+              </details>
             )}
             {noName > 0 && <p className="warn-box">{noName} order{noName === 1 ? ' has' : 's have'} no customer name yet. Open the order and tap Add customer so the label shows a name.</p>}
           </section>
@@ -151,17 +165,17 @@ export default function BoxLabels() {
             ))}
           </LabelPreview>
         ) : (
-          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : all.length ? 'No new labels needed' : 'No orders chosen'}</b>{all.length ? <span className="muted">Everyone here already has a box label on an unshipped box. Lost one? Tick Label lost or torn.</span> : <span className="muted">Go to <Link to="/orders">Pick and pack</Link>, tick the orders, then tap Print box labels.</span>}</section>
+          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : all.length ? 'No new labels needed' : 'Nothing to pick yet'}</b>{all.length ? <span className="muted">Everyone here already has her label on an open box. Lost one? Tick her name above.</span> : <span className="muted">Nothing is waiting to be picked. Upload your sales first, or go to <Link to="/orders">Pick and pack</Link>.</span>}</section>
         )}
 
         <section className="card stack no-print">
           <h2 className="preview-title">2. Looks good? Print</h2>
-          {f.group === 'thermal' && <DirectPrint w={printed.w} h={printed.h} turn={turned} count={pages.length} sizeName={sizeText(printed.w, printed.h)} />}
+          {f.group === 'thermal' && <DirectPrint prepare={remember} w={printed.w} h={printed.h} turn={turned} count={pages.length} sizeName={sizeText(printed.w, printed.h)} />}
           {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
           <p className="muted small">{PAPER_TIP[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>
           {dymo && <label className="check-line"><input type="checkbox" checked={noTurn} onChange={e => setNoTurn(e.target.checked)} />Label came out sideways or cut off? Tick this to let the printer turn it instead, then print again.</label>}
-          <button className="btn primary big" disabled={!list.length} onClick={() => window.print()}>Print {list.length} label{list.length === 1 ? '' : 's'}</button>
-          <SaveForPrinterApp name="box-labels" disabled={!list.length} turn={turned && f.group === 'thermal'} />
+          <button className="btn primary big" disabled={!list.length} onClick={() => { remember(); window.print() }}>Print {list.length} label{list.length === 1 ? '' : 's'}</button>
+          <SaveForPrinterApp onSaved={remember} name="box-labels" disabled={!list.length} turn={turned && f.group === 'thermal'} />
           <PrintNudge w={printed.w} h={printed.h} />
           <p className="muted small">Need a printer or labels? See <Link to="/gear">Recommended gear</Link>.</p>
         </section>

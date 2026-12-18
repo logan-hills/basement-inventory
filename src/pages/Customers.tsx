@@ -42,7 +42,7 @@ export default function Customers() {
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()
-    const list = (rows ?? []).filter(c => (!needsOnly || customerMissing(c).length) && (!s || [c.name, c.handle, c.email, c.phone, c.city].some(v => (v ?? '').toLowerCase().includes(s))))
+    const list = (rows ?? []).filter(c => (!needsOnly || customerMissing(c).length) && (!s || [c.name, c.handle, c.email, c.phone, c.city, c.label_code].some(v => (v ?? '').toLowerCase().includes(s))))
     const by = { spent: (a: Row, b: Row) => spent(b) - spent(a), recent: (a: Row, b: Row) => last(b).localeCompare(last(a)), name: (a: Row, b: Row) => a.name.localeCompare(b.name), orders: (a: Row, b: Row) => b.orders.length - a.orders.length }
     return list.sort(by[sort])
   }, [rows, q, sort, needsOnly])
@@ -91,6 +91,7 @@ export default function Customers() {
           <div className="stack">
             {customerMissing(open).length > 0 && <p className="warn-box">Missing {customerMissing(open).join(', ')}. Add it before you ship.</p>}
             <button className="btn gold big self-start" onClick={() => setEditing('edit')}>Edit name, address, email, phone</button>
+            {open.label_code && <span>Her label ID for life: <b className="mono">{open.label_code}</b> <span className="muted small">(every live, every box)</span></span>}
             {open.handle && <span className="muted">{open.handle}</span>}
             {addressLines(open).map((a, i) => <span key={i}>{a}</span>)}
             {open.email && <a href={`mailto:${open.email}`}>{open.email}</a>}

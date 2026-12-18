@@ -9,7 +9,7 @@ import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
 import CameraScanner from '../components/CameraScanner'
 import Sheet from '../components/Sheet'
-import { isOrderCode, lineRemaining, loadOrders, orderPicked, orderRemaining, type Order } from '../lib/orders'
+import { isBoxCode, lineRemaining, loadOrders, orderPicked, orderRemaining, type Order } from '../lib/orders'
 import { isBinCode } from '../lib/locations'
 import {
   auditedWhen, clearBoxProgress, findBoxUnit, isClean, loadBoxAudits, loadBoxContents, loadBoxProgress, loadCustomerBox, notPackedYet,
@@ -75,9 +75,9 @@ function ChooseBox() {
   function open(raw: string) {
     const text = raw.trim().toUpperCase()
     if (!text) return
-    if (isOrderCode(text)) { feedbackOk(); navigate(`/box-audit/${text}`); return }
+    if (isBoxCode(text)) { feedbackOk(); navigate(`/box-audit/${text}`); return }
     feedbackBad()
-    toast(/^\d{4}-\d/.test(text) ? 'That\'s an item tag. Scan the box label first (it starts with DD-), then the tags inside.' : isBinCode(text) ? 'That\'s a bin label. Scan the customer\'s box label (it starts with DD-).' : `"${raw.trim()}" isn't a box label. Box labels start with DD-.`, { kind: 'bad' })
+    toast(/^\d{4}-\d/.test(text) ? 'That\'s an item tag. Scan the customer label first (it starts with CU- or DD-), then the tags inside.' : isBinCode(text) ? 'That\'s a bin label. Scan the customer\'s label (it starts with CU- or DD-).' : `"${raw.trim()}" isn't a customer label. Customer labels start with CU- (older ones DD-).`, { kind: 'bad' })
   }
   function submit(e: FormEvent) { e.preventDefault(); open(code); setCode('') }
 
@@ -202,8 +202,8 @@ function CheckBox({ code }: { code: string }) {
     if (!t || !shop || !orders) return
     const upper = t.toUpperCase()
 
-    if (isOrderCode(upper)) {
-      if (orders.some(o => o.code === upper)) { setFlash({ kind: 'info', title: `That's ${who}'s box label`, detail: 'Good. Now scan each tag inside the box.' }); return }
+    if (isBoxCode(upper)) {
+      if (orders.some(o => o.code === upper || o.customer?.label_code === upper)) { setFlash({ kind: 'info', title: `That's ${who}'s box label`, detail: 'Good. Now scan each tag inside the box.' }); return }
       feedbackBad()
       setFlash({ kind: 'info', title: `That's a different customer's box`, detail: `Finish checking ${who}'s box first. Then tap "Audit another box".` })
       return

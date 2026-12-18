@@ -68,10 +68,10 @@ export default function OrderDetail() {
     <div className="stack wide-gap">
       <Link to="/orders" className="back-link">‹ Orders</Link>
       <div className="page-head">
-        <div><span className="eyebrow">Order · {order.live_date ? `Live ${new Date(order.live_date + 'T12:00').toLocaleDateString()}` : 'Live sale'}{order.external_ref ? ` · Bot #${order.external_ref}` : ''}</span><h1 className="mono">{order.code}</h1>{boxCode !== order.code && <p className="ok-text small">Goes in {c?.name ?? 'her'}'s open box <Link className="mono" to={`/order/${boxCode}`}>{boxCode}</Link> from an earlier live. Same box label, no new one.</p>}</div>
+        <div><span className="eyebrow">Order · {order.live_date ? `Live ${new Date(order.live_date + 'T12:00').toLocaleDateString()}` : 'Live sale'}{order.external_ref ? ` · Bot #${order.external_ref}` : ''}</span><h1 className="mono">{order.code}</h1>{c?.label_code && <p className="ok-text small">{c.name}'s label for life: <b className="mono">{c.label_code}</b>. It covers every live she buys from, so this order goes in her one box.</p>}{!c?.label_code && boxCode !== order.code && <p className="ok-text small">Goes in {c?.name ?? 'her'}'s open box <Link className="mono" to={`/order/${boxCode}`}>{boxCode}</Link> from an earlier live. Same box label, no new one.</p>}</div>
         <div className="row-gap">
           <span className={`status-pill ${order.status}`}>{STATUS_LABEL[order.status]}</span>
-          <Link className="btn ghost" to={`/box-labels?ids=${order.id}`}>{boxCode !== order.code ? 'Reprint box label' : 'Print box label'}</Link>
+          <Link className="btn ghost" to={`/box-labels?ids=${order.id}`}>Print customer label</Link>
           <Link className="btn ghost" to={`/order/${order.code}/receipt`}>Print receipt</Link>
           {left > 0 && order.status !== 'cancelled' && <Link className="btn gold" to={`/pick?orders=${order.id}`}>Pick this order</Link>}
           {order.status !== 'shipped' && order.status !== 'cancelled' && order.lines.some(l => l.picked > 0) && <Link className="btn outline-gold" to={`/box-audit/${order.code}`}>Audit this box</Link>}
