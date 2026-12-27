@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useSession } from './session'
 
-/* Requests sellers send from forms in the app: free 1:1 coaching, and Time with the Queen.
+/* Requests sellers send from forms in the app: free 1:1 coaching, Time with the Queen, orientation, and Enterprise (contact sales).
    No email app opens. Each request lands on the Queen's Host desk (022_founder_host_desk_and_requests.sql),
    and her Home screen shows how many are new. */
 
-export type RequestKind = 'coaching' | 'queen' | 'orientation'
+export type RequestKind = 'coaching' | 'queen' | 'orientation' | 'enterprise'
 export type HostRequest = {
   id: string; user_id: string; shop_name: string | null; kind: RequestKind; name: string; email: string | null; phone: string | null
   best_time: 'Daytime' | 'Evening' | null; hours: number | null; topics: string | null; details: string
@@ -14,7 +14,7 @@ export type HostRequest = {
 }
 export type NewRequest = Pick<HostRequest, 'kind' | 'name' | 'email' | 'phone' | 'best_time' | 'hours' | 'topics' | 'details'>
 
-export const KIND_LABEL: Record<RequestKind, string> = { coaching: 'Free 1:1 coaching', queen: 'Time with the Queen', orientation: 'Orientation (2 hours)' }
+export const KIND_LABEL: Record<RequestKind, string> = { coaching: 'Free 1:1 coaching', queen: 'Time with the Queen', orientation: 'Orientation (2 hours)', enterprise: 'Enterprise: wants to share her Page' }
 
 const missing = (e: { code?: string; message?: string } | null) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /host_requests/.test(e.message ?? ''))
 export const REQUESTS_NOT_SET_UP = 'Requests aren\'t switched on yet. Run 022_founder_host_desk_and_requests.sql in Supabase.'
@@ -25,6 +25,7 @@ export function useSendRequest() {
   return useCallback(async (r: NewRequest): Promise<string | null> => {
     const { error } = await supabase.from('host_requests').insert({ ...r, shop_id: shop?.id ?? null, shop_name: shop?.name ?? null })
     if (!error) return null
+    if (/host_requests_kind_check/.test(error.message)) return 'We couldn\'t send this just yet. The team is finishing the setup. Please try again soon.'
     return missing(error) ? 'We couldn\'t send this just yet. The team is finishing the setup. Please try again soon.' : error.message
   }, [shop])
 }

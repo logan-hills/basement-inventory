@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { PurchasesStoreProduct } from '@revenuecat/purchases-capacitor'
 import { Link } from 'react-router-dom'
 import Sheet from '../components/Sheet'
+import EnterpriseRequest from '../components/EnterpriseRequest'
 import OrientationSignup from '../components/OrientationSignup'
 import { NovaSays } from '../components/Nova'
 import { useSession } from '../lib/session'
@@ -51,9 +52,10 @@ export default function Plans() {
   const [bill, setBill] = useState<Billing>(() => { try { return (localStorage.getItem('plans-billing') as Billing) || 'month' } catch { return 'month' } })
   const [pick, setPick] = useState<PaidPlan | null>(null)
   const [orient, setOrient] = useState(false)
+  const [sales, setSales] = useState(false)
   const mine = shop?.plan ?? null
   // iPhone app: Apple's prices and checkout (the website keeps Square).
-  const apple = appleBilling() && !!shop && !isTeam && !isFounder(mine)
+  const apple = appleBilling() && !!shop && !isTeam && !isFounder(mine) && mine !== 'enterprise'
   const [products, setProducts] = useState<Record<string, PurchasesStoreProduct>>({})
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
@@ -128,12 +130,34 @@ export default function Plans() {
               </ul>
               {current ? <span className="btn ghost plans-cta" aria-disabled="true">Your plan</span>
                 : !paid ? (shop ? <Link className="btn ghost plans-cta" to="/">Go live free</Link> : <Link className="btn ghost plans-cta" to="/">Start free</Link>)
-                : isTeam || isFounder(shop ? mine : 'stream') ? null
+                : isTeam || mine === 'enterprise' || isFounder(shop ? mine : 'stream') ? null
                 : <button type="button" className={`btn ${c.star ? 'primary' : 'ghost'} plans-cta`} onClick={() => setPick(c.plan as PaidPlan)}>{apple ? `Start ${TRIAL_DAYS}-day free trial` : `Choose ${c.name}`}</button>}
             </article>
           )
         })}
       </div>
+
+      {!isTeam && <section className="card enterprise-card" aria-labelledby="enterprise-title">
+        <div className="stack tight-gap">
+          <span className="eyebrow">{mine === 'enterprise' ? 'Your plan' : 'For Page owners'}</span>
+          <h2 id="enterprise-title">Enterprise</h2>
+          <p className="muted">Do other sellers go live on your Facebook Page? Share it the safe way. You give each seller a Facebook Live Code, she books her time on your calendar, and nobody ever gets your Page password.</p>
+          <ul className="enterprise-list">
+            <li>Everything in Empire</li>
+            <li>Your own live calendar for your own Facebook Page</li>
+            <li>A one-time Facebook Live Code for each seller you invite</li>
+            <li>Your own seller guidelines, and you choose who stays</li>
+          </ul>
+        </div>
+        <div className="stack tight-gap enterprise-act">
+          <b className="big-text">{mine === 'enterprise' || isFounder(shop ? mine : 'stream') ? 'Ready to share' : 'Set up with our team'}</b>
+          {mine === 'enterprise' || isFounder(shop ? mine : 'stream')
+            ? <Link className="btn gold" to="/shared-page">Open Shared Page</Link>
+            : session ? <button type="button" className="btn gold" onClick={() => setSales(true)}>Contact sales</button>
+            : <Link className="btn gold" to="/">Sign in to contact sales</Link>}
+          <span className="muted small">Got a code from a Page owner? You don't need Enterprise. Enter it on Shared Page with any plan, Basic included.</span>
+        </div>
+      </section>}
 
       <section className="card stack">
         <h2>Everything side by side</h2>
@@ -165,6 +189,7 @@ export default function Plans() {
         </div>
       </section>
 
+      {sales && <EnterpriseRequest onClose={() => setSales(false)} />}
       <OrientationSignup open={orient} onClose={() => setOrient(false)} />
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? `${PLAN_NAMES[pick]}, ${BILLING_NAMES[bill].toLowerCase()}` : ''}>
         {pick && (

@@ -4356,3 +4356,16 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 .own-poster .ready-bot { width: 100%; }
 @media (max-width: 520px) { .own-poster-img { width: 76px; } }
 .reg-sheet { width: min(620px, 100%); }
+
+/* Enterprise and Facebook Live Codes */
+.enterprise-card { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 28px; align-items: center; border: 2px solid var(--gold); }
+.enterprise-card h2 { font-family: Fraunces, Georgia, serif; font-size: 1.7rem; }
+.enterprise-list { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.enterprise-act .btn { justify-content: center; min-height: 52px; }
+@media (max-width: 760px) { .enterprise-card { grid-template-columns: 1fr; gap: 18px; } }
+.live-code-page { max-width: 560px; margin-inline: auto; width: 100%; }
+.live-code-page .code-input { width: 100%; letter-spacing: 4px; }
+.live-code { margin-left: 0; white-space: nowrap; }
+.live-code-make { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.gate-switch { display: grid; gap: 4px; width: 100%; max-width: 360px; }
+@media (max-width: 480px) { .live-code-make { grid-template-columns: 1fr; } }
