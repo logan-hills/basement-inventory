@@ -13,7 +13,7 @@ import { CLASS_TZ, QUEEN_SESSION, type LiveClass } from '../lessons/classes'
 import { KIND_LABEL, ago, useHostRequests, type HostRequest } from '../lib/requests'
 import { localDay } from '../lib/dates'
 import { supabase } from '../lib/supabase'
-import { PLAN_NAMES, PRICES, type PaidPlan } from '../lib/plan'
+import { ENTERPRISE_SIZES, PLAN_NAMES, PRICES, type PaidPlan } from '../lib/plan'
 
 /* The Queen's Host desk: everything she runs, in one place.
    1. Up next: her classes and booked 1:1s with a big Start button that opens her meeting.
@@ -372,28 +372,37 @@ function FreeTeam() {
 function SetPlan() {
   const [email, setEmail] = useState('')
   const [plan, setPlan] = useState<PaidPlan | 'stream' | 'enterprise'>('gem')
+  const [size, setSize] = useState(String(ENTERPRISE_SIZES[0].sellers))
+  const [custom, setCustom] = useState('')
+  const sellers = plan !== 'enterprise' ? null : Number(size === 'custom' ? custom : size)
+  const sizeOk = sellers === null || (Number.isInteger(sellers) && sellers >= 1 && sellers <= 1000)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   async function go() {
     setBusy(true); setMsg(null)
-    const { data, error } = await supabase.rpc('set_shop_plan', { p_email: email.trim(), p_plan: plan })
+    const { data, error } = await supabase.rpc('set_shop_plan', { p_email: email.trim(), p_plan: plan, ...(sellers === null ? {} : { p_sellers: sellers }) })
     setBusy(false)
-    if (error) { setMsg({ ok: false, text: /Pick Basic, Bot Only, Gem, Crown or Empire\.|shops_plan_check/.test(error.message) ? 'Enterprise needs one quick update on the server first (supabase/054_live_codes.sql).' : /set_shop_plan/.test(error.message) ? 'Ask Logan to run 029_novascan_plans.sql in Supabase first.' : error.message }); return }
+    if (error) { setMsg({ ok: false, text: /p_sellers/.test(error.message) ? 'Enterprise sizes need one quick update on the server first (supabase/055_enterprise_sizes.sql).' : /set_shop_plan/.test(error.message) ? 'Ask Logan to run 029_novascan_plans.sql in Supabase first.' : error.message }); return }
     if (!Number(data ?? 0)) { setMsg({ ok: false, text: 'No shop found for that email. Ask her to sign up and create her shop first.' }); return }
-    setMsg({ ok: true, text: `Done! Her shop is on ${PLAN_NAMES[plan]} now. She may need to close and reopen the app.` }); setEmail('')
+    setMsg({ ok: true, text: `Done! Her shop is on ${PLAN_NAMES[plan]} now${sellers ? `, with room for ${sellers} sellers` : ''}. She may need to close and reopen the app.` }); setEmail('')
   }
   return (
     <section className="stack">
       <h2 className="section-title">Turn on a seller's plan</h2>
-      <p className="muted">Card checkout is coming. Until then, when a seller messages you to start a plan, put her sign-in email here and pick the plan she chose. Choose Basic to take her back to the free plan. Enterprise is for a seller who owns a Facebook Page and has agreed her terms with you: it adds Facebook Live Codes, so other sellers can go live on her Page.</p>
+      <p className="muted">Card checkout is coming. Until then, when a seller messages you to start a plan, put her sign-in email here and pick the plan she chose. Choose Basic to take her back to the free plan. Enterprise is for a seller who owns a Facebook Page and has agreed her terms with you: it adds Facebook Live Codes, so other sellers can go live on her Page. Its price depends on how many sellers she wants. To change her size later, turn on Enterprise again with the new one.</p>
       <div className="host-free-add">
         <label>Her sign-in email<input type="email" value={email} onChange={e => { setEmail(e.target.value); setMsg(null) }} placeholder="name@email.com" /></label>
         <label>Plan<select value={plan} onChange={e => setPlan(e.target.value as PaidPlan | 'stream' | 'enterprise')}>
           {(['bot', 'gem', 'crown', 'empire'] as PaidPlan[]).map(p => <option key={p} value={p}>{PLAN_NAMES[p]} (${PRICES[p].month.toFixed(2)} a month)</option>)}
-          <option value="enterprise">{PLAN_NAMES.enterprise} (can share her own Facebook Page)</option>
+          <option value="enterprise">{PLAN_NAMES.enterprise} (shares her Page)</option>
           <option value="stream">{PLAN_NAMES.stream}</option>
         </select></label>
-        <button type="button" className="btn gold" disabled={busy || !/\S+@\S+\.\S+/.test(email)} onClick={go}>Turn on plan</button>
+        {plan === 'enterprise' && <label>Sellers on her Page<select value={size} onChange={e => { setSize(e.target.value); setMsg(null) }}>
+          {ENTERPRISE_SIZES.map(s => <option key={s.sellers} value={s.sellers}>Up to {s.sellers} (${s.month.toFixed(2)} a month)</option>)}
+          <option value="custom">Another number (your quote)</option>
+        </select></label>}
+        {plan === 'enterprise' && size === 'custom' && <label>How many sellers?<input type="number" inputMode="numeric" min={1} max={1000} value={custom} onChange={e => { setCustom(e.target.value); setMsg(null) }} /></label>}
+        <button type="button" className="btn gold" disabled={busy || !sizeOk || !/\S+@\S+\.\S+/.test(email)} onClick={go}>Turn on plan</button>
       </div>
       {msg && <p className={msg.ok ? 'sched-ok' : 'danger-text'}>{msg.text}</p>}
     </section>

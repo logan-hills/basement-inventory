@@ -122,7 +122,7 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
 
         {stage.open_to_all
           ? <div className="stack tight-gap"><h3>Invite sellers</h3><p className="muted small">Every NovaScan seller is already on this calendar. New sellers join it by themselves when they sign up, so there is no code to give out.</p></div>
-          : <LiveCodes stage={stage} />}
+          : <LiveCodes stage={stage} sellers={members.length} />}
 
         <div className="row2">
           <label>Wrap-up warning
