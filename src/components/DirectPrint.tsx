@@ -36,8 +36,8 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
       <div className="direct-print stack">
         <b>Direct print <span className="chip-mini">Beta</span></b>
         {iPhone
-          ? <span className="small muted">Safari on iPhone and iPad can't reach Bluetooth printers. Open the <b>Dazzle Warehouse app</b> instead: it prints straight to your Bluetooth label printer, one tag per label. Or tap <b>Save for printer app</b> below.</span>
-          : <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer, or the Dazzle Warehouse iPhone app. Open this page there, or use Print or Save for printer app below.</span>}
+          ? <span className="small muted">Safari on iPhone and iPad can't reach Bluetooth printers. Open the <b>NovaScan app</b> instead: it prints straight to your Bluetooth label printer, one tag per label. Or tap <b>Save for printer app</b> below.</span>
+          : <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer, or the NovaScan iPhone app. Open this page there, or use Print or Save for printer app below.</span>}
       </div>
     )
   }

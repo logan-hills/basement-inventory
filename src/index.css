@@ -4357,6 +4357,21 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 @media (max-width: 520px) { .own-poster-img { width: 76px; } }
 .reg-sheet { width: min(620px, 100%); }
 
+/* Sign-up questions and Settings > Add more tools: big rows to tap on or off */
+.pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pick-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 18px; border: 2px solid var(--border-strong); background: var(--raised); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pick-row:hover { border-color: var(--gold); }
+.pick-row:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.pick-row.on { border-color: var(--gold); background: rgba(255, 211, 110, .12); }
+.pick-row .action-text { flex: 1; min-width: 0; }
+.pick-row .action-text b { font-size: 1.08rem; }
+.pick-box { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--gold); color: #2A1A0C; font-weight: 800; }
+.pick-row.on .pick-box { background: var(--gold); }
+.pick-note { padding: 0 4px 6px; font-size: .95rem; }
+@media (max-width: 420px) { .pick-grid .pick-row { padding: 10px; gap: 6px; } .pick-grid .pick-row .action-text b { font-size: 1rem; } .pick-grid .pick-box { width: 26px; height: 26px; } }
+.nova-logo { width: 40px; height: 40px; border-radius: 12px; flex: none; object-fit: cover; }
+.signin-brand .nova-logo { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 10px 30px rgba(255, 211, 110, .3); }
+
 /* ---------- Room builder: the seller's own space from above, drawn to scale ---------- */
 .fm-wrap { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .fm-room { position: relative; width: min(100%, calc(68vh * var(--ratio, 1))); container-type: inline-size; border: 3px solid var(--border-strong); border-radius: 8px; background-color: var(--surface);

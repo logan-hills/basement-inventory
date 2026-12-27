@@ -52,7 +52,7 @@ export default function TeamSettings() {
   }
 
   async function copy(code: string) {
-    const text = `You're invited to help run ${shop!.name} on Dynamic Dazzle! 1) Sign up at ${window.location.origin}${window.location.pathname} with your own email. 2) When it asks you to name your shop, tap "I'm joining a team" and type this code: ${prettyCode(code)}. The code works once and expires in 7 days.`
+    const text = `You're invited to help run ${shop!.name} on NovaScan! 1) Sign up at ${window.location.origin}${window.location.pathname} with your own email. 2) When it asks you to name your shop, tap "I'm joining a team" and type this code: ${prettyCode(code)}. The code works once and expires in 7 days.`
     try { await navigator.clipboard.writeText(text); toast('Invite copied. Paste it in a text or message.', { kind: 'ok' }) }
     catch { toast(`Your code is ${prettyCode(code)}`) }
   }

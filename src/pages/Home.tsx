@@ -2,6 +2,7 @@ import Shortcuts from '../components/Shortcuts'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useTools } from '../lib/tools'
 import { selectAll } from '../lib/selectAll'
 import { shelfPrice } from '../lib/stock'
 import { useSession } from '../lib/session'
@@ -110,6 +111,7 @@ type Stats = {
 
 export default function Home() {
   const { settings, shop, isTeam } = useSession()
+  const { on } = useTools()
   const identity = useIdentity()
   const [s, setS] = useState<Stats | null>(null)
   const [next, setNext] = useState<(Live & { plan?: Plan }) | null | undefined>(undefined)
@@ -214,7 +216,7 @@ export default function Home() {
             <span>{next === null ? 'Pick a theme from the idea bank and the planner does the rest.' : nextTuesday()}</span>
             <div className="hero-actions">
               <Link to="/planner" className="btn gold"><Icon name="sparkle" size={18} />Plan a live</Link>
-              <Link to="/planner/ideas" className="btn glass">Theme ideas</Link>
+              {on('prep') && <Link to="/planner/ideas" className="btn glass">Theme ideas</Link>}
             </div>
           </div>
         )}
@@ -224,19 +226,19 @@ export default function Home() {
         </section>
       </div>
 
-      {s && (s.old > 0 || work.pick > 0 || work.ship > 0 || s.noBin > 0) && (
+      {s && ((s.old > 0 && on('prep')) || work.pick > 0 || work.ship > 0 || (s.noBin > 0 && on('bins'))) && (
         <section className="stack">
           <div className="section-head"><h2 className="section-title">Your to-do list</h2></div>
           <div className="quick-grid two">
             {work.pick > 0 && <Link to="/orders" className="quick todo"><Icon name="pack" size={22} /><div><b>{work.pick} order{work.pick === 1 ? '' : 's'} to pick</b><span className="muted">Scan items into customer boxes</span></div><Icon name="arrow" size={18} /></Link>}
             {work.ship > 0 && <Link to="/shipping" className="quick todo"><Icon name="truck" size={22} /><div><b>{work.ship} box{work.ship === 1 ? '' : 'es'} to ship</b><span className="muted">Export to Pirate Ship</span></div><Icon name="arrow" size={18} /></Link>}
-            {s.old > 0 && <Link to="/live?sale=1" className="quick todo"><Icon name="clock" size={22} /><div><b>{s.old} item{s.old === 1 ? '' : 's'} sitting {settings.oldStockDays}+ days</b><span className="muted">Run a sale to turn them back into cash</span></div><Icon name="arrow" size={18} /></Link>}
-            {s.noBin > 0 && <Link to="/scan" className="quick todo"><Icon name="warehouse" size={22} /><div><b>{s.noBin} item{s.noBin === 1 ? '' : 's'} to put away</b><span className="muted">{s.units - s.noBin} of {s.units} already have a bin</span></div><Icon name="arrow" size={18} /></Link>}
+            {s.old > 0 && on('prep') && <Link to="/live?sale=1" className="quick todo"><Icon name="clock" size={22} /><div><b>{s.old} item{s.old === 1 ? '' : 's'} sitting {settings.oldStockDays}+ days</b><span className="muted">Run a sale to turn them back into cash</span></div><Icon name="arrow" size={18} /></Link>}
+            {s.noBin > 0 && on('bins') && <Link to="/scan" className="quick todo"><Icon name="warehouse" size={22} /><div><b>{s.noBin} item{s.noBin === 1 ? '' : 's'} to put away</b><span className="muted">{s.units - s.noBin} of {s.units} already have a bin</span></div><Icon name="arrow" size={18} /></Link>}
           </div>
         </section>
       )}
 
-      <section className="stack">
+      {on('money') && <section className="stack">
         <div className="section-head"><h2 className="section-title">Your money</h2><Link to="/reports" className="link-btn">See all your numbers →</Link></div>
         <div className="kpi-grid three">
           <div className="kpi gold-tile"><span className="kpi-ico"><Icon name="dollar" /></span><span>Sold this month</span><b>{s ? <CountUp value={s.month} format={whole} /> : '—'}</b>
@@ -245,7 +247,7 @@ export default function Home() {
           <div className="kpi green-tile"><span className="kpi-ico"><Icon name="trend" /></span><span>Profit sitting on the shelf</span><b>{s ? <CountUp value={s.retail - s.cost} format={whole} /> : '—'}</b><small>{s ? `${s.units} pieces ready to sell` : ''}</small></div>
           <div className="kpi rose-tile"><span className="kpi-ico"><Icon name="tag" /></span><span>Retail value in stock</span><b>{s ? <CountUp value={s.retail} format={whole} /> : '—'}</b><small>{s && s.lastMonth > 0 ? `Last month you sold ${whole(s.lastMonth)}` : 'Every piece is a sale waiting'}</small></div>
         </div>
-      </section>
+      </section>}
 
     </div>
   )
