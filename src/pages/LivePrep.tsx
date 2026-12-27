@@ -44,7 +44,7 @@ function ReadyChooser() {
   return (
     <div className="stack wide-gap">
       <div className="page-head">
-        <div><span className="script">Six easy steps</span><h1>Get ready for live</h1><p className="lede">Which live are you getting ready for? Tap it and we'll go one step at a time.</p></div>
+        <div><span className="script">Seven easy steps</span><h1>Get ready for live</h1><p className="lede">Which live are you getting ready for? Tap it and we'll go one step at a time.</p></div>
         <button className="btn gold big" onClick={() => setForm(true)}><Icon name="plus" size={20} />Plan a new live</button>
       </div>
       {lives === null ? <div className="skeleton-list"><div /><div /></div> : lives.length === 0 ? (
@@ -164,16 +164,25 @@ function PickItems() {
     const { data: existing } = await supabase.from('live_items').select('variant_id,qty,sort').eq('live_id', target)
     const have = new Map((existing ?? []).map((e: any) => [e.variant_id, e]))
     let sort = (existing ?? []).reduce((m: number, e: any) => Math.max(m, e.sort), 0)
+    // Adding more of something already on this live never lists more than you have on the shelf.
+    const shelf = new Map((rows ?? []).map(r => [r.id, r.inStock]))
+    let over = 0
+    const qtyFor = (l: (typeof cart.lines)[number]) => {
+      const already: number = (have.get(l.variantId) as any)?.qty ?? 0
+      const qty = Math.max(already, Math.min(already + l.qty, shelf.get(l.variantId) ?? l.inStock ?? already + l.qty))
+      over += already + l.qty - qty
+      return qty
+    }
     const rowsToSave = cart.lines.map(l => ({
       shop_id: shop.id, live_id: target, variant_id: l.variantId,
-      qty: l.qty + ((have.get(l.variantId) as any)?.qty ?? 0), sale_price: l.salePrice,
+      qty: qtyFor(l), sale_price: l.salePrice,
       sort: (have.get(l.variantId) as any)?.sort ?? ++sort,
     }))
     const { error } = await supabase.from('live_items').upsert(rowsToSave, { onConflict: 'live_id,variant_id' })
     setBusy(false)
     if (error) { toast(error.message.includes('live_items') ? 'Lives need a quick database update first.' : error.message, { kind: 'bad' }); return }
     cart.clear(); setShowCart(false)
-    toast(`Added to ${targetLive?.title ?? 'the live'}`, { kind: 'ok' })
+    toast(over ? `Added to ${targetLive?.title ?? 'the live'}. ${over} extra left off: the live already lists all you have in stock.` : `Added to ${targetLive?.title ?? 'the live'}`, { kind: 'ok' })
     navigate(`/lives/${target}/ready`)
   }
 

@@ -124,7 +124,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Before the live: pull and prep', detail: 'Your helper opens Get ready for live for tonight\'s live and pulls the pieces in order onto the rack, then preps mailers and prints box labels once sales are uploaded.', example: '45 pieces pulled, 40 mailers folded, tape gun loaded.' },
         { title: 'During the live: watch claims', detail: 'You host. Your helper keeps the comment bot or claims screen open on a second device and quietly flags missed claims or questions.', example: 'Helper texts you: "#4830 was claimed by Monique, you missed it."' },
-        { title: 'Right after: upload and pick', detail: 'Your helper uploads the live sales in Pick and pack, ticks the paid orders and taps Pick these orders.', example: '18 paid orders in the first wave.' },
+        { title: 'Right after: upload and pick', detail: 'Your helper uploads the live sales in Pick and pack, ticks the paid orders and taps Pick these orders. Two of you can pick at once: if one of you already packed a piece, the app tells the other to put theirs back.', example: '18 paid orders in the first wave.' },
         { title: 'Scan piece, then box', detail: 'For each piece: scan the tag, then the customer\'s box label. Green check means right box. The app saves who picked what.', example: 'Wave of 18 packed in about 40 minutes.' },
         { title: 'Ship and hand back', detail: 'Next morning, your helper downloads for Pirate Ship, buys labels, pastes tracking and taps Shipped. You spot-check a few boxes before they go.', example: 'Labels bought by 9 AM. You open three boxes, all perfect.' },
       ],

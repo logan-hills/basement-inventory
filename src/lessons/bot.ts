@@ -76,7 +76,7 @@ const lesson: Lesson = {
         { text: 'Go by the bot: it lists who got it and who\'s waiting in line. Tell Brenda kindly she\'s first in line if Tasha passes, and offer her a similar piece.', best: true, feedback: 'The bot keeps time-stamped order, so you don\'t have to referee. Fair rules, kindly said, keep both buyers.' },
         { text: 'Sell it to both and figure it out later', feedback: 'Now one of them gets a cancel message after paying. Never sell what you don\'t have.' },
       ] },
-    { chapter: 'Practice first', queen: "Do a practice live with a friend before your first real one. Mistakes are cheaper with an audience of one.", kind: 'learn', title: 'Try a practice live', text: 'Practice with pretend buyers makes pretend buyers comment on tonight\'s items, so you can watch claims, waitlists and cancels happen with nothing real at stake. When you\'re done, the practice claims are cleared.' },
+    { chapter: 'Practice first', queen: "Do a practice live with a friend before your first real one. Mistakes are cheaper with an audience of one.", kind: 'learn', title: 'Try a practice live', text: 'Practice with pretend buyers makes pretend buyers comment on tonight\'s items, so you can watch claims, waitlists and cancels happen with nothing real at stake. Practice claims never turn into orders or sales, real shoppers always go ahead of them, and they clear on their own when you tap Activate bot.' },
     { kind: 'howto', title: 'Your first practice live, step by step', text: 'Give yourself 15 minutes the day before your first real bot live. Nothing you do here is real, and it all gets cleared.',
       steps: [
         { title: 'Check out a few items to the live', detail: 'Open Lives, Get ready, tap tomorrow\'s live, then Pick items. Add 5 or 6 pieces to the cart and tap Add these to my live. The bot only knows pieces that are on the live.' },
@@ -84,7 +84,7 @@ const lesson: Lesson = {
         { title: 'Tap Practice with pretend buyers', detail: 'Pretend buyers start commenting on your items: DD and Duo claims, x2s, passes and chatter.' },
         { title: 'Watch the three places', detail: 'Comments shows everything as it comes in. Who got what shows each Live # and its winner. Waiting in line shows who is next when something sells out.' },
         { title: 'Try the buttons', detail: 'Tap × on a claim to take it back and watch the next person move up. Use Add a claim by hand for a pretend text-message sale.' },
-        { title: 'Finish and clear', detail: 'End the practice. The practice claims are removed so tomorrow starts clean.' },
+        { title: 'Finish and clear', detail: 'Tap Stop practice, or let it finish. Tap Remove practice claims to clear them now. If you forget, Activate bot clears them for you.' },
       ],
       queen: "Run the practice with your helper sitting next to you. Two people who've both seen it work won't panic on a busy night." },
     { kind: 'tap', title: 'Practice', prompt: 'You want to see how the bot works before your next live. What do you tap?',

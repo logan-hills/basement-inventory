@@ -44,7 +44,7 @@ const lesson: Lesson = {
         { title: 'Open the cart', detail: 'Tap Cart at the top right. Each line shows the live number, how many are on the shelf and the regular price.' },
         { title: 'Type a live price on each line', detail: 'In the Live price box, type the sale price from your markdown ladder. Leave it empty to sell at the regular price. Check every price is above your floor.' },
         { title: 'Check "If everything sells"', detail: 'The total at the bottom tells you what the sale could bring in. It\'s a good number to say out loud on the live: "I need to clear $600 of stock tonight!"' },
-        { title: 'Link the cart to a live', detail: 'Under Checkout, choose the live. If you have no live planned yet, schedule one on the calendar first; your cart waits for you.' },
+        { title: 'Link the cart to a live', detail: 'Under Checkout, choose the live. If you have no live planned yet, schedule one on the calendar first; your cart waits for you. If a piece is already on that live, the app never lists more than you have in stock.' },
         { title: 'Print yellow sale tags if you want them', detail: 'In Stock, select the pieces and choose Print yellow sale tags, or open one item and tap Sale tags. Load the yellow roll first. Yellow tags show buyers it\'s a deal at a glance.' },
       ],
       queen: "Yellow tags work on camera. When the buyers see yellow, they know it's a deal before you say a word." },

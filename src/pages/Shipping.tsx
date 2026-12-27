@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import { feedbackOk } from '../lib/feedback'
-import { boxCodeOf, loadOpenBoxes, orderUnits, loadOrders, type OpenBox, type Order } from '../lib/orders'
+import { batchesOf, boxCodeOf, loadOpenBoxes, orderUnits, loadOrders, type OpenBox, type Order } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
 import { localDay } from '../lib/dates'
 import { auditedWhen, isClean, loadBoxAudits, type LastBoxAudit } from '../lib/boxAudit'
@@ -24,8 +24,9 @@ export default function Shipping() {
     setOrders(tab === 'shipped' ? list.slice(0, 100) : list)
     if (tab === 'ready') { loadBoxAudits().then(setAudits); loadOpenBoxes(list.map(o => o.customer?.id)).then(setBoxes) }
     const vids = [...new Set(list.flatMap(o => o.lines.map(l => l.variant_id).filter(Boolean)))] as string[]
-    const { data } = vids.length ? await supabase.from('variants').select('id,weight_lb').in('id', vids) : { data: [] }
-    const w = new Map((data ?? []).map((v: any) => [v.id, v.weight_lb]))
+    const data: any[] = []
+    for (const some of batchesOf(vids)) data.push(...((await supabase.from('variants').select('id,weight_lb').in('id', some)).data ?? []))
+    const w = new Map(data.map((v: any) => [v.id, v.weight_lb]))
     const out: Record<string, number | null> = {}
     for (const o of list) {
       let total = 0, known = true
@@ -111,7 +112,7 @@ export default function Shipping() {
             <div key={o.id} className="card ship-row">
               {tab === 'ready' && <input type="checkbox" aria-label={`Select ${o.code}`} checked={sel.has(o.id)} onChange={() => setSel(s => { const n = new Set(s); if (n.has(o.id)) n.delete(o.id); else n.add(o.id); return n })} />}
               <div className="hit-text grow">
-                <Link to={`/order/${code}`} className="mono gold">{code}</Link>
+                <Link to={`/order/${o.code}`} className="mono gold">{code}</Link>
                 <b>{o.customer?.name ?? '—'}</b>
                 {g.all.length > 1 && <span className="muted small">One box, {g.all.length} lives: {g.all.map(x => x.code).join(' + ')}</span>}
                 {more > 0 && <span className="warn-text small">She still has {more === 1 ? 'an order' : `${more} orders`} from another live being picked. Ship now and that gets a new box and label, or wait and ship together.</span>}

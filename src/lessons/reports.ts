@@ -31,7 +31,7 @@ const lesson: Lesson = {
         ['Crown and Empire', 'Plus sales reports: Sales, Top categories, Sales by live, Best sellers, Top customers'],
       ] },
       tip: 'Claimed value on the bot reports only counts pieces with a price in Stock. On Bot Only, use the sales report download for your full totals.' },
-    { kind: 'learn', title: 'Sales numbers', text: 'Pick a date range at the top (Last 30 days, Last 90 days, Last 12 months, All time). Big numbers shows how that time went, with the Sales by live and Stock age charts under it. Every other report has its own page: tap it in the More reports list, and ‹ Reports brings you back.',
+    { kind: 'learn', title: 'Sales numbers', text: 'Pick a date range at the top (Last 30 days, Last 90 days, Last 12 months, All time). Every order in that time is counted, even when you have thousands. Big numbers shows how that time went, with the Sales by live and Stock age charts under it. Every other report has its own page: tap it in the More reports list, and ‹ Reports brings you back.',
       table: { head: ['Number', 'Plain words'], rows: [
         ['Sales', 'All the money buyers paid for pieces'],
         ['Gross profit', 'Sales minus what you paid for those pieces'],
