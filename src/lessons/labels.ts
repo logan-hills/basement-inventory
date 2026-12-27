@@ -20,7 +20,7 @@ const lesson: Lesson = {
     welcome: "Every scan, every pick and every count starts with a clean tag. In this lesson I want you to master your labels, because a tidy tag is a tidy shop.",
     signoff: "Preview before you print, tag the moment you print, and put the tag in the same place on every piece. Your future self will thank you.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/components/CrispQr.tsx', 'src/components/LabelKit.tsx', 'src/pages/BinLabels.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts', 'src/components/PrintOnComputer.tsx', 'src/lib/device.ts'], updated: '2026-12-17',
+  covers: ['src/pages/Labels.tsx', 'src/components/CrispQr.tsx', 'src/components/LabelKit.tsx', 'src/pages/BinLabels.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts', 'src/components/PrintOnComputer.tsx', 'src/lib/device.ts'], updated: '2026-12-27',
   slides: [
     { chapter: 'Pick your labels', kind: 'learn', title: 'What\'s on a tag', nova: 'Small sticker, big job. Let\'s make every one count.',
       text: 'Each tag has a QR code on the left for scanning, with the tag code under it (like 4821-003) in case you need to type it. On the right, the Live Number prints big and bold, with the price under it and the item name and variation below that. One tag per piece, always. Older tags with a long striped barcode still scan everywhere in the app, so there\'s no need to reprint them.' },
@@ -90,7 +90,7 @@ const lesson: Lesson = {
         ['Small thermal roll', '1 to 2 cents', 'The printer itself, once'],
       ] },
       example: 'At 300 tags a month, sheets cost around $9 plus ink. A small thermal printer costs more up front but no ink ever, and no cutting.' },
-    { chapter: 'Print', kind: 'learn', title: 'Three ways to print', text: 'Pick the one that fits.', points: ['One variation: open the item, tap Print tags', 'A few tags: tick them on the item page, tap Reprint', 'Many items: tick rows in Stock, then tap Print tags in the bar that appears', 'Just saved a new item without printing? The green Saved note on Stock has Print its tags now'] },
+    { chapter: 'Print', kind: 'learn', title: 'Three ways to print', text: 'Pick the one that fits.', points: ['One variation: open the item, tap Print tags (yellow sale tags are under More beside it)', 'A few tags: tick them on the item page, tap Reprint', 'Many items: tick rows in Stock, then tap Print tags in the bar that appears', 'Just saved a new item without printing? The green Saved note on Stock has Print its tags now'] },
     { kind: 'tap', title: 'Practice', prompt: 'Two tags on one item got smudged. You ticked them. Now tap…', screen: { title: 'Gold hoop set', rows: ['☑ 4821-002', '☑ 4821-005', '☐ 4821-006'], buttons: ['Print tags', 'Reprint 2', 'Damage out'] }, answer: 'Reprint 2', hint: 'Reprint only prints the tags you ticked.' },
     { kind: 'learn', title: 'Line them up', text: 'Labels landing in the wrong spot is almost always the print window, not the app. Check these three every time on a new computer or printer.',
       points: ['Scale: 100% (or "Actual size"). Never "Fit to page."', 'Margins: None', 'Headers and footers: off'],

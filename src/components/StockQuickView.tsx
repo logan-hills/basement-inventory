@@ -10,11 +10,12 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import type { StockRow } from '../lib/stock'
 import { isFree, makeFree, showLive } from '../lib/liveNumbers'
+import { readMoney, renameVariation } from '../lib/editStock'
 
 /** The everyday jobs for one Live #, in one pop-up: how many, where it lives, print tags.
     Opens when a seller taps a row on Stock, so they don't have to dig through the full item page. */
-export default function StockQuickView({ row, photo, onClose, onChanged, onDamage }: {
-  row: StockRow | null; photo?: string; onClose: () => void; onChanged: () => void; onDamage: (r: StockRow) => void
+export default function StockQuickView({ row, photo, onClose, onChanged, onDamage, onFix }: {
+  row: StockRow | null; photo?: string; onClose: () => void; onChanged: () => void; onDamage: (r: StockRow) => void; onFix: (r: StockRow) => void
 }) {
   const { shop } = useSession()
   const toast = useToast()
@@ -24,12 +25,16 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
   const [bins, setBins] = useState<Bin[] | null>(null)
   const [bin, setBin] = useState('')
   const layout = useLayout()
-  const [priceText, setPriceText] = useState('')
+  const [draft, setDraft] = useState({ label: '', price: '', sale: '', cost: '' })
   const [freeAsk, setFreeAsk] = useState(false)
   const [freeTags, setFreeTags] = useState(false)
 
   // Fresh start each time a different piece opens.
-  useEffect(() => { setAdd(1); setNewTags([]); setBin(''); setBusy(false); setPriceText(''); setFreeAsk(false); setFreeTags(false) }, [row?.id])
+  useEffect(() => { setAdd(1); setNewTags([]); setBin(''); setBusy(false); setFreeAsk(false); setFreeTags(false) }, [row?.id])
+  const saved = { label: row?.label ?? '', price: row?.price == null ? '' : String(row.price), sale: row?.sale_price == null ? '' : String(row.sale_price), cost: row?.cost == null ? '' : String(row.cost) }
+  // Show what is saved, and catch up if it changes, but never wipe something half typed.
+  useEffect(() => { setDraft(saved) }, [row?.id, saved.label, saved.price, saved.sale, saved.cost]) // eslint-disable-line react-hooks/exhaustive-deps
+  const edited = (Object.keys(saved) as (keyof typeof saved)[]).some(k => draft[k].trim() !== saved[k])
   useEffect(() => { if (row && bins === null) loadBins().then(setBins, () => setBins([])) }, [row, bins])
 
   if (!row) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>
@@ -63,16 +68,20 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
     setBusy(false)
   }
 
-  async function savePrice() {
-    const val = Number(priceText.replace(/[$,\s]/g, ''))
-    if (!priceText.trim() || Number.isNaN(val) || val < 0) { toast('Type a price, like 12 or 12.50', { kind: 'bad' }); return }
+  async function saveEdits() {
+    const label = draft.label.trim()
+    const price = readMoney(draft.price), sale = readMoney(draft.sale), cost = readMoney(draft.cost)
+    if (!label) { toast('Give it a name, like Medium or Red. One size is fine too.', { kind: 'bad' }); return }
+    if (price === undefined || sale === undefined || cost === undefined) { toast('Type a price, like 12 or 12.50', { kind: 'bad' }); return }
     setBusy(true)
-    const { error } = await supabase.from('variants').update({ price: val }).eq('id', r.id)
+    try {
+      if (label !== r.label) await renameVariation(r.id, label)
+      const { error } = await supabase.from('variants').update({ cost, ...(isFree(r.live_number) ? {} : { price, sale_price: sale }) }).eq('id', r.id)
+      if (error) throw error
+      toast(`#${showLive(r.live_number)} saved`, { kind: 'ok' })
+      onChanged()
+    } catch (e: any) { toast(e.message ?? 'Could not save that. Try again.', { kind: 'bad' }) }
     setBusy(false)
-    if (error) { toast(error.message, { kind: 'bad' }); return }
-    toast(`#${showLive(r.live_number)} is now ${money(val)}`, { kind: 'ok' })
-    setPriceText('')
-    onChanged()
   }
 
   /** Makes this one free: $0 and Live # 100, the number every free item shares. */
@@ -145,16 +154,18 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
           </section>
         )}
 
-        {r.price == null && (
-          <section className="qv-box qv-attn">
-            <h3>Add a price</h3>
-            <p className="muted small">It shows on the tag and on your live lists.</p>
-            <div className="qv-stepper-row">
-              <span className="qv-money"><span>$</span><input inputMode="decimal" placeholder="0.00" value={priceText} onChange={e => setPriceText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') savePrice() }} aria-label="Price" /></span>
-              <button className="btn primary" disabled={busy || !priceText.trim()} onClick={savePrice}>Save</button>
-            </div>
-          </section>
-        )}
+        <section className={`qv-box${r.price == null ? ' qv-attn' : ''}`}>
+          <h3>{r.price == null ? 'Add a price' : 'Quick edit'}</h3>
+          <div className="qv-edit">
+            {!isFree(r.live_number) && <>
+              <label>Price<input inputMode="decimal" placeholder="0.00" value={draft.price} onChange={e => setDraft(d => ({ ...d, price: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') saveEdits() }} /></label>
+              <label>Sale price<input inputMode="decimal" placeholder="None" value={draft.sale} onChange={e => setDraft(d => ({ ...d, sale: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') saveEdits() }} /></label>
+            </>}
+            <label>Cost (paid)<input inputMode="decimal" placeholder="0.00" value={draft.cost} onChange={e => setDraft(d => ({ ...d, cost: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') saveEdits() }} /></label>
+            <label>Size or variation<input value={draft.label} maxLength={80} onChange={e => setDraft(d => ({ ...d, label: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') saveEdits() }} /></label>
+          </div>
+          <button className="btn primary" disabled={busy || !edited} onClick={saveEdits}>{edited ? 'Save changes' : 'Nothing changed yet'}</button>
+        </section>
 
         {(!photo || (!r.ownPhoto && r.label !== 'One size')) && (
           <section className="qv-box">
@@ -181,6 +192,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
           {newTags.length > 0 && (
             <Link className="btn gold qv-newtags" to={`/labels?tags=${newTags.join(',')}`}><Icon name="print" size={18} />Print the {newTags.length} new tag{newTags.length === 1 ? '' : 's'}</Link>
           )}
+          <button type="button" className="link-btn self-start" onClick={() => onFix(r)}>Count is wrong? <b>Fix the count</b></button>
         </section>
 
         {r.inStock > 0 && (

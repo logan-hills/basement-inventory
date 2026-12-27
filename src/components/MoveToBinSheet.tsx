@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Sheet from './Sheet'
 import Icon from './Icon'
 import CameraScanner from './CameraScanner'
-import { binLabel, createBinFromCode, createSimpleBins, findBin, isBinCode, isSimpleBin, loadBins, loadInStockUnits, matchBinLoose, moveUnitsTogether, PartialMoveError, type Bin } from '../lib/locations'
+import { binLabel, createBinFromCode, createSimpleBins, findBin, isBinCode, isSimpleBin, loadBins, loadInStockUnits, matchBinLoose, moveUnitsTogether, PartialMoveError, type Bin, type Sibling } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { showLive } from '../lib/liveNumbers'
@@ -10,8 +10,8 @@ import type { StockRow } from '../lib/stock'
 
 /** Bulk put-away from Stock: tick many pieces, pick (or scan, or make) one bin, and every in-stock tag of
     each ticked Live # goes into it at once. One Undo puts each tag back where it was. */
-export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
-  rows: StockRow[] | null; presetBin?: string | null; onClose: () => void; onDone: () => void
+export default function MoveToBinSheet({ rows, tags, presetBin, onClose, onDone }: {
+  rows?: StockRow[] | null; /** Exact tags to move (from an item or bin page), instead of whole rows. */ tags?: Sibling[] | null; presetBin?: string | null; onClose: () => void; onDone: () => void
 }) {
   const { shop } = useSession()
   const toast = useToast()
@@ -26,7 +26,8 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [stopped, setStopped] = useState<PartialMoveError | null>(null)
 
-  const open = !!rows
+  const byTag = !!tags && tags.length > 0
+  const open = !!rows || byTag
   useEffect(() => {
     if (!open) return
     setFind(''); setScan(false); setNewName(''); setMaking(false); setBusy(false); setMiss(''); setProgress(null); setStopped(null)
@@ -35,7 +36,7 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
   }, [open, presetBin])
 
   const movable = useMemo(() => (rows ?? []).filter(r => r.inStock > 0), [rows])
-  const pieces = movable.reduce((s, r) => s + r.inStock, 0)
+  const pieces = byTag ? tags!.length : movable.reduce((s, r) => s + r.inStock, 0)
   const soldOut = (rows ?? []).length - movable.length
   const chosen = bins?.find(b => b.id === pick) ?? null
   const list = useMemo(() => {
@@ -67,10 +68,10 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
   }
 
   async function move() {
-    if (!shop || !chosen || !movable.length || busy) return
+    if (!shop || !chosen || !pieces || busy) return
     setBusy(true); setStopped(null); setProgress(null)
     try {
-      const units = await loadInStockUnits(movable.map(r => r.id))
+      const units = byTag ? tags! : await loadInStockUnits(movable.map(r => r.id))
       const already = units.filter(u => u.location_id === chosen.id).length
       const undo = await moveUnitsTogether(shop.id, units, chosen.id, (done, total) => setProgress({ done, total }))
       const moved = units.length - already
@@ -92,6 +93,21 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
     setBusy(false)
   }
 
+  /** Exact tags only: off the shelf map, still in stock. */
+  async function takeOut() {
+    if (!shop || !byTag || busy) return
+    setBusy(true)
+    try {
+      const undo = await moveUnitsTogether(shop.id, tags!, null)
+      toast(`${tags!.length} piece${tags!.length === 1 ? '' : 's'} taken out of the bin. Still in stock.`, { kind: 'ok', undo: async () => {
+        try { await undo(); toast('Put back where they were', { kind: 'ok' }) } catch { toast('Could not put them back. Try again.', { kind: 'bad' }) }
+        onDone()
+      } })
+      onDone()
+    } catch (e: any) { toast(e?.message ?? 'Could not take them out. Try again.', { kind: 'bad' }) }
+    setBusy(false)
+  }
+
   async function undoStopped() {
     if (!stopped) return
     setBusy(true)
@@ -101,17 +117,17 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
   }
 
   return (
-    <Sheet open={open} onClose={() => { if (!busy) onClose() }} title={`Move to a bin · ${movable.length} selected`}>
+    <Sheet open={open} onClose={() => { if (!busy) onClose() }} title={byTag ? `Move ${pieces} piece${pieces === 1 ? '' : 's'} to a bin` : `Move to a bin · ${movable.length} selected`}>
       {open && <div className="stack">
-        <p className="muted">
+        {byTag ? <div className="chip-list">{tags!.slice(0, 12).map(t => <span key={t.id} className="chip-mini mono">{t.tag_code}</span>)}{tags!.length > 12 && <span className="muted small">and {tags!.length - 12} more</span>}</div> : <p className="muted">
           Every piece of each ticked Live # goes into the bin you choose: <b>{pieces.toLocaleString()} piece{pieces === 1 ? '' : 's'}</b> in all.
           {soldOut > 0 && <> {soldOut} sold-out {soldOut === 1 ? 'one is' : 'ones are'} skipped.</>}
-        </p>
+        </p>}
         {movable.length > 0 && movable.length <= 6 && (
           <div className="chip-list">{movable.map(r => <span key={r.id} className="chip-mini">#{showLive(r.live_number)} · {r.inStock}</span>)}</div>
         )}
 
-        {movable.length === 0 ? <p className="warn-text">None of these have pieces in stock, so there's nothing to move.</p> : <>
+        {pieces === 0 ? <p className="warn-text">None of these have pieces in stock, so there's nothing to move.</p> : <>
           <div className="sheet-section">
             <span className="sheet-label">1. Choose the bin</span>
             {scan ? (
@@ -169,6 +185,7 @@ export default function MoveToBinSheet({ rows, presetBin, onClose, onDone }: {
                 <button className="btn ghost" disabled={busy} onClick={undoStopped}>Put those {stopped.moved.toLocaleString()} back</button>
               </div>
             )}
+            {byTag && tags!.some(t => t.location_id) && <button type="button" className="link-btn self-start" disabled={busy} onClick={takeOut}>Just take {pieces === 1 ? 'it' : 'them'} out of the bin</button>}
             <span className="muted small">Changed your mind? Tap Undo on the note that pops up and each piece goes back to its old bin.</span>
           </div>
         </>}

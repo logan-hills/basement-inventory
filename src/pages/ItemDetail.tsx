@@ -5,20 +5,31 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { ago, loadOnlineLink, loadOnlineListings, setChannelMany, setSellOnline, type OnlineLink, type OnlineListing } from '../lib/onlineStore'
 import { useToast } from '../lib/toast'
+import { shelfPrice } from '../lib/stock'
 import { addUnits, clearVariationPhoto, money, ownPhoto, photoSel, photoUrls, productPhotos, removePhoto, restoreUnit, setVariationPhoto, uploadPhotos, sharePhotoWith, type Photo } from '../lib/data'
 import VariationPhoto from '../components/VariationPhoto'
 import AddVariationSheet, { type AddedVariation } from '../components/AddVariationSheet'
 import DamageSheet from '../components/DamageSheet'
 import CountFixSheet from '../components/CountFixSheet'
 import type { DamageLine } from '../components/DamageQtySheet'
+import Icon from '../components/Icon'
 import SwipeRow from '../components/SwipeRow'
 import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
+import MoveToBinSheet from '../components/MoveToBinSheet'
+import DeleteStockSheet, { type DeleteTarget } from '../components/DeleteStockSheet'
+import MoreActions from '../components/ActionSheet'
+import type { Sibling } from '../lib/locations'
+import { changeReceived, readMoney, renameVariation } from '../lib/editStock'
+import { localDay } from '../lib/dates'
 import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
 
-type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { code: string; name: string } | null }
+type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { id: string; code: string; name: string } | null }
 type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; sell_vip?: boolean; units: UnitRow[] }
 type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: (Photo & { id: string })[] }
+
+/** Pieces shown per variation before Show all. */
+const SHORT_LIST = 8
 
 export default function ItemDetail() {
   const { id } = useParams()
@@ -49,13 +60,28 @@ export default function ItemDetail() {
   const [addVar, setAddVar] = useState(params.get('add') === 'variation')
   const [justAdded, setJustAdded] = useState<string | null>(null)
 
+  // Moving exact pieces to a bin, deleting something made by mistake, and long tag lists.
+  const [moveTags, setMoveTags] = useState<Sibling[] | null>(null)
+  const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
+  const [allTags, setAllTags] = useState<Set<string>>(new Set())
+  // Bumped when a typed value can't be saved, so the box goes back to what is really saved.
+  const [redo, setRedo] = useState(0)
+  const refuse = (msg: string) => { toast(msg, { kind: 'bad' }); setRedo(n => n + 1) }
+
+  const [gone, setGone] = useState(false)
   const load = useCallback(async () => {
+    setGone(false)
     const { data, error } = await supabase
       .from('items')
-      .select(`*, variants(*, units(id,tag_code,status,removed_reason, location:locations(code,name))), photos:item_photos(${await photoSel()})`)
+      .select(`*, variants(*, units(id,tag_code,status,removed_reason, location:locations(id,code,name))), photos:item_photos(${await photoSel()})`)
       .eq('id', id!)
       .single()
-    if (error) { toast(error.message, { kind: 'bad' }); return }
+    if (error) {
+      // no such item (deleted, or an old link): say so instead of loading forever
+      if (error.code === 'PGRST116' || error.code === '22P02') setGone(true)
+      else toast(error.message, { kind: 'bad' })
+      return
+    }
     const it = data as any as ItemRow
     it.photos.sort((a, b) => a.sort - b.sort)
     it.variants.sort((a, b) => a.label.localeCompare(b.label))
@@ -113,8 +139,8 @@ export default function ItemDetail() {
   })
 
   const saveMoney = track(async (v: VariantRow, field: 'price' | 'cost', raw: string) => {
-    const val = raw.trim() === '' ? null : Number(raw.replace(/[$,]/g, ''))
-    if (val !== null && Number.isNaN(val)) return
+    const val = readMoney(raw)
+    if (val === undefined) { refuse('Type an amount, like 12 or 12.50'); return }
     if (val === v[field]) return
     const { error } = await supabase.from('variants').update({ [field]: val }).eq('id', v.id)
     if (error) toast(error.message, { kind: 'bad' })
@@ -123,7 +149,7 @@ export default function ItemDetail() {
 
   const saveWeight = track(async (v: VariantRow, raw: string) => {
     const val = raw.trim() === '' ? null : Number(raw)
-    if (val !== null && Number.isNaN(val)) return
+    if (val !== null && (Number.isNaN(val) || val < 0)) { refuse('Type a weight in pounds, like 1.2'); return }
     if (val === v.weight_lb) return
     const { error } = await supabase.from('variants').update({ weight_lb: val }).eq('id', v.id)
     if (error) toast(error.message, { kind: 'bad' })
@@ -140,18 +166,46 @@ export default function ItemDetail() {
 
   const saveVariant = track(async (v: VariantRow, field: 'sku' | 'sale_price', raw: string) => {
     let val: string | number | null = raw.trim() === '' ? null : raw.trim()
-    if (field === 'sale_price' && val !== null) { val = Number(String(val).replace(/[$,]/g, '')); if (Number.isNaN(val)) return }
+    if (field === 'sale_price' && val !== null) { const n = readMoney(raw); if (n === undefined) { refuse('Type a sale price, like 9 or 9.99'); return } val = n }
     if (val === (v[field] ?? null)) return
     const { error } = await supabase.from('variants').update({ [field]: val }).eq('id', v.id)
     if (error) toast(fieldError(error.message), { kind: 'bad' })
     else { toast(field === 'sku' ? (val ? `SKU saved: ${val}` : 'SKU cleared') : (val == null ? 'Sale price cleared' : `Sale price saved: ${money(val as number)}`), { kind: 'ok' }); load() }
   })
 
+  const saveLabel = track(async (v: VariantRow, raw: string) => {
+    const label = raw.trim()
+    if (label === v.label) return
+    if (!label) { refuse('Give this one a name, like Medium or Red. One size is fine too.'); return }
+    if (item?.variants.some(x => x.id !== v.id && x.label.trim().toLowerCase() === label.toLowerCase())) { refuse(`${item.name} already has a variation called ${label}.`); return }
+    try { await renameVariation(v.id, label); toast(`Now called ${label}. Its Live # and tags stay the same.`, { kind: 'ok' }); load() }
+    catch (e: any) { refuse(e?.message ?? 'Could not rename it. Try again.') }
+  })
+
+  const saveReceived = track(async (day: string) => {
+    if (!item || !day || day === localDay(new Date(item.created_at))) return
+    if (day > localDay()) { refuse('Pick today or an earlier day.'); return }
+    try { await changeReceived(item, item.variants.map(v => v.id), day); toast('Received date saved', { kind: 'ok' }) }
+    catch (e: any) { refuse(e?.message ?? 'Could not save the date. Try again.') }
+    load()
+  })
+
+  /** Puts a product photo first, so it is the one Stock, labels and lives show. */
+  async function makeMain(p: Photo & { id: string }) {
+    const first = Math.min(...productPhotos(item?.photos).map(x => x.sort))
+    const { error } = await supabase.from('item_photos').update({ sort: first - 1 }).eq('id', p.id)
+    if (error) { toast(error.message, { kind: 'bad' }); return }
+    setPhoto(0); toast('This is the main photo now', { kind: 'ok' }); load()
+  }
+
+  const pickedUnits = () => (item?.variants ?? []).flatMap(v => v.units.filter(u => u.status === 'in_stock' && reprint.has(u.tag_code)))
+  const asTags = (us: UnitRow[]): Sibling[] => us.map(u => ({ id: u.id, tag_code: u.tag_code, location_id: u.location?.id ?? null, location: u.location ? { code: u.location.code } : null }))
+
   function saveText(field: string, raw: string, label: string) {
     if (!item) return
     const val = raw.trim() || null
     if (val === ((item as any)[field] ?? null)) return
-    if (field === 'name' && !val) return
+    if (field === 'name' && !val) { refuse('Every item needs a name.'); return }
     saveItem({ [field]: val }, val ? `${label} saved` : `${label} cleared`)
   }
 
@@ -225,6 +279,8 @@ export default function ItemDetail() {
     }
   }
 
+  const fixCount = (v: VariantRow, n: number) => setFixLine([{ variantId: v.id, itemId: item!.id, name: item!.name, label: v.label, live: showLive(v.live_number), inStock: n }])
+
   async function onPhotos(files: FileList | null) {
     if (!shop || !item || !files?.length) return
     toast('Uploading photos…')
@@ -256,6 +312,13 @@ export default function ItemDetail() {
     setPhotoBusy(null)
   }
 
+  if (gone) return (
+    <div className="card empty">
+      <h2>This item isn't in your stock anymore</h2>
+      <p className="muted">It may have been deleted, or the link is old.</p>
+      <Link className="btn" to="/inventory">Back to Stock</Link>
+    </div>
+  )
   if (!item) return <p className="muted">Loading…</p>
   // The big gallery: product photos first, then each variation's own photo (named on its thumbnail).
   const product = productPhotos(item.photos)
@@ -277,7 +340,10 @@ export default function ItemDetail() {
         </div>
         {mainPhoto && (mainPhoto.variant_id
           ? <span className="muted small">Photo of {labelOf(mainPhoto.variant_id)}{item.variants.filter(v => ownPhoto(item.photos, v.id)?.path === mainPhoto.path).length > 1 ? ' (and more variations)' : ''}</span>
-          : <button className="link-btn muted" style={{ alignSelf: 'flex-start' }} onClick={async () => { await removePhoto(mainPhoto.id, mainPhoto.path); setPhoto(0); toast('Photo removed', { kind: 'ok' }); load() }}>Remove this photo</button>)}
+          : <div className="row-gap">
+            {product.length > 1 && product[0].id !== mainPhoto.id && <button className="link-btn" onClick={() => makeMain(mainPhoto as Photo & { id: string })}>Make this the main photo</button>}
+            <button className="link-btn muted" onClick={async () => { await removePhoto(mainPhoto.id, mainPhoto.path); setPhoto(0); toast('Photo removed', { kind: 'ok' }); load() }}>Remove this photo</button>
+          </div>)}
         <div className="thumb-strip">
           {gallery.map((p, i) => (
             <button key={p.id} className={`thumb-btn ${i === photo ? 'on' : ''}`} onClick={() => setPhoto(i)} aria-label={p.variant_id ? `Photo of ${labelOf(p.variant_id)}` : `Photo ${i + 1}`}>
@@ -286,7 +352,7 @@ export default function ItemDetail() {
             </button>
           ))}
           <label className="thumb-btn add" aria-label="Add photos">
-            <input type="file" accept="image/*" capture="environment" multiple hidden onChange={e => { onPhotos(e.target.files); e.target.value = '' }} />+
+            <input type="file" accept="image/*" multiple hidden onChange={e => { onPhotos(e.target.files); e.target.value = '' }} />+
           </label>
         </div>
       </section>
@@ -297,15 +363,21 @@ export default function ItemDetail() {
           <h1>{item.name}</h1>
           {item.description && <p className="muted">{item.description}</p>}
           <span className="muted small">Received {new Date(item.created_at).toLocaleDateString()} · {Math.floor((Date.now() - new Date(item.created_at).getTime()) / 86400000)} days in stock</span>
-          {item.variants.length > 1 && <div className="row-gap" style={{ marginTop: 10 }}><Link to={`/labels?item=${item.id}`} className="btn gold">Print all tags</Link></div>}
+          <div className="row-gap" style={{ marginTop: 10 }}>
+            {item.variants.length > 1 && <Link to={`/labels?item=${item.id}`} className="btn gold">Print all tags</Link>}
+            <button type="button" className="btn outline-gold" onClick={() => setAddVar(true)}>+ Add a new variation</button>
+          </div>
         </div>
 
         <div className="card stack">
           <div className="row2">
-            <label>Item name<input defaultValue={item.name} onBlur={e => saveText('name', e.target.value, 'Name')} /></label>
+            <label>Item name<input key={`name-${redo}`} defaultValue={item.name} onBlur={e => saveText('name', e.target.value, 'Name')} /></label>
             <label>Brand<input defaultValue={item.brand ?? ''} placeholder="Optional" onBlur={e => saveText('brand', e.target.value, 'Brand')} /></label>
           </div>
-          <label>Category<CategorySelect value={item.category ?? ''} onChange={v => saveItem({ category: v || null }, 'Category saved')} options={settings.categories} /></label>
+          <div className="row2">
+            <label>Category<CategorySelect value={item.category ?? ''} onChange={v => saveItem({ category: v || null }, 'Category saved')} options={settings.categories} /></label>
+            <label>Received on<input key={`rec-${item.created_at}-${redo}`} type="date" max={localDay()} defaultValue={localDay(new Date(item.created_at))} onBlur={e => saveReceived(e.target.value)} /></label>
+          </div>
           <div className="stack tight-gap"><span className="label-text">Tags</span><TagPicker value={item.tags ?? []} onChange={tags => saveItem({ tags }, 'Tags saved')} options={settings.itemTags} /></div>
         </div>
 
@@ -337,7 +409,22 @@ export default function ItemDetail() {
               <div className="variant-head">
                 <span className="live-num">#{showLive(v.live_number)}</span>
                 <div className="hit-text"><b>{v.label}</b><span className="muted">{isFree(v.live_number) ? <span className="free-badge">🎁 FREE</span> : money(v.price)} · {inStock.length} in stock</span></div>
-                <div className="row-gap"><Link to={`/labels?variant=${v.id}`} className="btn ghost">Print tags</Link><Link to={`/labels?variant=${v.id}&style=sale`} className="btn ghost sale-link">Sale tags</Link></div>
+              </div>
+              <div className="variant-actions">
+                <Link to={`/labels?variant=${v.id}`} className="btn gold">Print tags</Link>
+                <button type="button" className="btn outline-gold" disabled={!inStock.length} onClick={() => setMoveTags(asTags(inStock))}>Move to bin</button>
+                <MoreActions title={`#${showLive(v.live_number)} · ${v.label}`} items={[
+                  { label: 'Print yellow sale tags', hint: 'Tags that show the sale price', icon: 'tag', tone: 'sale', to: `/labels?variant=${v.id}&style=sale` },
+                  ...(isFree(v.live_number)
+                    ? [{ label: 'Stop making it free', hint: 'Give it a price and its own Live #', icon: 'gift', onClick: () => { setLiveChanged(null); setFreeEdit({ id: v.id, mode: 'stop' as const, price: '', live: '', note: '', busy: false }) } }]
+                    : [
+                      { label: 'Change Live #', hint: 'Use a number your buyers already know', icon: 'tag', onClick: () => { setLiveChanged(null); setLiveEdit({ id: v.id, value: '', note: '', bad: false, busy: false }) } },
+                      { label: '🎁 Make it free', hint: '$0, with the shared Live # 100', icon: 'gift', onClick: () => { setLiveChanged(null); setFreeEdit({ id: v.id, mode: 'make' as const, price: '', live: '', note: '', busy: false }) } },
+                    ]),
+                  { label: 'Fix the count', hint: 'Type how many you really have. Never counts as damage', icon: 'audit', onClick: () => fixCount(v, inStock.length) },
+                  { label: 'Damage out several', hint: 'Broken, stained or missing pieces', icon: 'damaged', tone: 'danger', disabled: !inStock.length, onClick: () => setBulk({ units: inStock.map(u => ({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` })), choose: true }) },
+                  ...(!isTeam && item.variants.length > 1 ? [{ label: 'Delete this variation', hint: 'Only for one made by mistake', icon: 'damaged', tone: 'danger' as const, onClick: () => setDeleting({ itemId: item.id, name: `${item.name} · ${v.label}`, variantId: v.id, variantIds: [v.id] }) }] : []),
+                ]} />
               </div>
               {item.variants.length > 1 && (() => {
                 const own = ownPhoto(item.photos, v.id)
@@ -371,10 +458,7 @@ export default function ItemDetail() {
                   {freeEdit.note && <span className="danger-text" role="status">✗ {freeEdit.note}</span>}
                 </div>
               ) : isFree(v.live_number) ? (
-                <div className="row-gap">
-                  <span className="free-text">🎁 Free item · Live # 100</span>
-                  <button className="link-btn live-change" onClick={() => { setLiveChanged(null); setFreeEdit({ id: v.id, mode: 'stop', price: '', live: '', note: '', busy: false }) }}>Stop making it free</button>
-                </div>
+                <span className="free-text">🎁 Free item · Live # 100</span>
               ) : liveEdit?.id === v.id ? (
                 <div className="live-edit">
                   <b>Use your own Live Number</b>
@@ -391,12 +475,7 @@ export default function ItemDetail() {
                   {liveEdit.note && <span className={liveEdit.bad ? 'danger-text' : 'muted'} role="status">{liveEdit.bad ? '✗ ' : ''}{liveEdit.note}</span>}
                   {v.units.length > 0 && <span className="muted small">Heads up: the {v.units.length} tag{v.units.length === 1 ? '' : 's'} for this variation will be renamed to the new number (like {v.live_number}-001 becomes NEW-001). Print new tags and swap them on, because the old tags won't scan after the change.</span>}
                 </div>
-              ) : (
-                <div className="row-gap">
-                  <button className="link-btn live-change" onClick={() => { setLiveChanged(null); setLiveEdit({ id: v.id, value: '', note: '', bad: false, busy: false }) }}>Change Live # {v.live_number}</button>
-                  <button className="btn outline-gold" onClick={() => { setLiveChanged(null); setFreeEdit({ id: v.id, mode: 'make', price: '', live: '', note: '', busy: false }) }}>🎁 Make it free</button>
-                </div>
-              )}
+              ) : null}
               {liveChanged === v.id && <Link to={`/labels?variant=${v.id}`} className="btn gold">Print the new tags for #{showLive(v.live_number)}</Link>}
               {online && !isFree(v.live_number) && (() => {
                 const l = listings[v.id]
@@ -422,18 +501,24 @@ export default function ItemDetail() {
                   </label>
                 </>)
               })()}
-              <div className="row3">
+              <div className="qv-edit">
+                <label>Size, color or scent<input key={`l-${v.label}-${redo}`} defaultValue={v.label} maxLength={80} onBlur={e => saveLabel(v, e.target.value)} /></label>
                 {isFree(v.live_number) ? <label>Price<input value="FREE" readOnly className="free-price" /></label> : <label>Price
-                  <input inputMode="decimal" defaultValue={v.price ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'price', e.target.value)} />
+                  <input key={`p-${v.price}-${redo}`} inputMode="decimal" defaultValue={v.price ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'price', e.target.value)} />
+                </label>}
+                {!isFree(v.live_number) && <label>Sale price
+                  <input key={`s-${v.sale_price}-${redo}`} inputMode="decimal" defaultValue={v.sale_price ?? ''} placeholder="Not on sale" onBlur={e => saveVariant(v, 'sale_price', e.target.value)} />
                 </label>}
                 <label>Cost (paid)
-                  <input inputMode="decimal" defaultValue={v.cost ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'cost', e.target.value)} />
+                  <input key={`c-${v.cost}-${redo}`} inputMode="decimal" defaultValue={v.cost ?? ''} placeholder="0.00" onBlur={e => saveMoney(v, 'cost', e.target.value)} />
                 </label>
-                <div className="margin-box">
-                  <span className="label-text">Profit each</span>
-                  {v.price != null && v.cost != null ? <b className={v.price - v.cost >= 0 ? 'ok-text' : 'danger-text'}>{money(v.price - v.cost)}{v.price > 0 ? ` · ${Math.round(((v.price - v.cost) / v.price) * 100)}%` : ''}</b> : <span className="muted">Add a cost</span>}
-                </div>
               </div>
+              {(() => {
+                // Profit at the price it really sells for, so a sale price counts.
+                if (v.price == null || v.cost == null) return <span className="muted small">Add a price and a cost to see your profit on each one.</span>
+                const sells = shelfPrice(v), made = sells - Number(v.cost)
+                return <span>Profit each{sells < Number(v.price) ? ' on sale' : ''}: <b className={made >= 0 ? 'ok-text' : 'danger-text'}>{money(made)}{sells > 0 ? ` · ${Math.round((made / sells) * 100)}%` : ''}</b></span>
+              })()}
               <div className="add-pieces">
                 <b>Got more of these?</b>
                 <div className="qv-stepper-row">
@@ -444,20 +529,17 @@ export default function ItemDetail() {
                   </div>
                   <button className="btn primary" onClick={() => addMore(v)}>Add {addQty[v.id] ?? 1}</button>
                 </div>
-                {inStock.length > 0 && <button type="button" className="link-btn fix-link" onClick={() => setFixLine([{ variantId: v.id, itemId: item.id, name: item.name, label: v.label, live: showLive(v.live_number), inStock: inStock.length }])}>Typed too many? <b>Fix the count</b> (not damage)</button>}
+                {<button type="button" className="link-btn fix-link" onClick={() => fixCount(v, inStock.length)}>Count is wrong? <b>Fix the count</b> (not damage)</button>}
                 {(newTags[v.id]?.length ?? 0) > 0 && <Link className="btn gold" to={`/labels?tags=${newTags[v.id].join(',')}`}>Print the {newTags[v.id].length} new tag{newTags[v.id].length === 1 ? '' : 's'}</Link>}
               </div>
-              <details className="variant-more" open={v.sale_price != null || !!v.sku || !!v.upc}>
-                <summary>More details <span className="muted small">weight, sale price, SKU, UPC</span></summary>
+              <details className="variant-more" open={v.weight_lb != null || !!v.sku || !!v.upc}>
+                <summary>More details <span className="muted small">weight, SKU, UPC</span></summary>
               <div className="row2">
                 <label>Weight per item (optional)
                   <span className="input-suffix">
-                    <input inputMode="decimal" defaultValue={v.weight_lb ?? ''} placeholder="0.0" onBlur={e => saveWeight(v, e.target.value)} />
+                    <input key={`w-${v.weight_lb}-${redo}`} inputMode="decimal" defaultValue={v.weight_lb ?? ''} placeholder="0.0" onBlur={e => saveWeight(v, e.target.value)} />
                     <span>lb</span>
                   </span>
-                </label>
-                <label>Sale price (yellow sale tag)
-                  <input inputMode="decimal" defaultValue={v.sale_price ?? ''} placeholder="Optional" onBlur={e => saveVariant(v, 'sale_price', e.target.value)} />
                 </label>
                 <label>Your SKU (optional)
                   <input defaultValue={v.sku ?? ''} placeholder="Optional" onBlur={e => saveVariant(v, 'sku', e.target.value)} />
@@ -468,25 +550,25 @@ export default function ItemDetail() {
               </div>
               </details>
               <div className="unit-list">
-                <div className="row-between">
-                  <span className="eyebrow">Each piece's tag · tick to reprint or damage out</span>
+                <div className="unit-head">
+                  <div className="hit-text"><b>Each piece</b><span className="muted small">{inStock.length ? 'Tap a bin to move that piece. Tick pieces to print, move or damage them out.' : 'None in stock.'}</span></div>
                   {inStock.length > 1 && (
-                    <div className="row-gap">
+                    <>
                       <button className="link-btn" onClick={() => setReprint(r => { const n = new Set(r); const all = inStock.every(u => n.has(u.tag_code)); inStock.forEach(u => (all ? n.delete(u.tag_code) : n.add(u.tag_code))); return n })}>{inStock.every(u => reprint.has(u.tag_code)) ? 'Unselect all' : 'Select all'}</button>
-                      <button className="link-btn danger-text" onClick={() => setBulk({ units: inStock.map(u => ({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` })), choose: true })}>Damage out several</button>
-                    </div>
+                    </>
                   )}
                 </div>
-                {inStock.map(u => (
+                {(allTags.has(v.id) ? inStock : inStock.slice(0, SHORT_LIST)).map(u => (
                   <SwipeRow key={u.id} leftLabel="Damage out" onSwipeLeft={() => setDamage({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` })}>
                     <div className="unit-row">
-                      <input type="checkbox" aria-label={`Reprint ${u.tag_code}`} checked={reprint.has(u.tag_code)} onChange={() => toggleReprint(u.tag_code)} />
+                      <input type="checkbox" aria-label={`Select ${u.tag_code}`} checked={reprint.has(u.tag_code)} onChange={() => toggleReprint(u.tag_code)} />
                       <span className="mono">{u.tag_code}</span>
-                      <span className="muted">{u.location ? [u.location.name, spotText(layout, u.location.code)].filter(Boolean).join(' · ') : 'No bin yet'}</span>
-                      <button className="link-btn danger-text" onClick={() => setDamage({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` })}>Damage out</button>
+                      <button type="button" className={`unit-bin${u.location ? '' : ' none'}`} aria-label={`Move ${u.tag_code}. ${u.location ? `Now in ${u.location.name}` : 'No bin yet'}`} onClick={() => setMoveTags(asTags([u]))}>{u.location ? [u.location.name, spotText(layout, u.location.code)].filter(Boolean).join(' · ') : 'No bin'}</button>
+                      <button className="link-btn danger-text" aria-label={`Damage out ${u.tag_code}`} onClick={() => setDamage({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` })}><span className="unit-dmg-text">Damage out</span><Icon name="damaged" size={22} className="unit-dmg-icon" /></button>
                     </div>
                   </SwipeRow>
                 ))}
+                {inStock.length > SHORT_LIST && !allTags.has(v.id) && <button type="button" className="link-btn self-start" onClick={() => setAllTags(s => new Set(s).add(v.id))}>Show all {inStock.length} pieces</button>}
                 {removed.map(u => (
                   <div key={u.id} className="unit-row removed">
                     <span aria-hidden="true" />
@@ -506,22 +588,25 @@ export default function ItemDetail() {
         </div>
         <button type="button" className="btn primary big save-back" disabled={leaving} onClick={saveAndBack}>{leaving ? 'Saving…' : '✓ Save and back to Stock'}</button>
         <p className="muted small center-text">Changes save as you go. This button finishes up and takes you back to your Stock list.</p>
+        {!isTeam && <button type="button" className="link-btn danger-text self-center" onClick={() => setDeleting({ itemId: item.id, name: item.name, variantId: null, variantIds: item.variants.map(v => v.id) })}>Delete this item</button>}
       </section>
 
       {reprint.size > 0 && (
         <div className="action-bar floating">
-          <span><b className="gold">{reprint.size}</b> tag{reprint.size === 1 ? '' : 's'} picked</span>
+          <span><b className="gold">{reprint.size}</b> piece{reprint.size === 1 ? '' : 's'} picked · <button className="link-btn" onClick={() => setReprint(new Set())}>Clear</button></span>
           <div className="row-gap">
             <Link className="btn gold" to={`/labels?tags=${[...reprint].join(',')}`}>Reprint {reprint.size === 1 ? 'this tag' : 'these tags'}</Link>
+            <button className="btn outline-gold" onClick={() => setMoveTags(asTags(pickedUnits()))}>Move to bin</button>
             <button className="btn outline-gold" onClick={() => setFixTags(item.variants.flatMap(v => v.units.filter(u => u.status === 'in_stock' && reprint.has(u.tag_code)).map(u => ({ id: u.id, tag_code: u.tag_code }))))}>Entered by mistake</button>
             <button className="btn danger" onClick={() => setBulk({ units: item.variants.flatMap(v => v.units.filter(u => u.status === 'in_stock' && reprint.has(u.tag_code)).map(u => ({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` }))), choose: false })}>Damage out {reprint.size}</button>
-            <button className="link-btn" onClick={() => setReprint(new Set())}>Clear</button>
           </div>
         </div>
       )}
 
       <AddVariationSheet item={item} open={addVar} productPhoto={productUrl}
         onClose={() => { setAddVar(false); if (params.get('add')) setParams({}, { replace: true }) }} onAdded={onVariationAdded} />
+      <MoveToBinSheet tags={moveTags} onClose={() => setMoveTags(null)} onDone={() => { setMoveTags(null); setReprint(new Set()); load() }} />
+      <DeleteStockSheet target={deleting} onClose={() => setDeleting(null)} onDeleted={t => { setDeleting(null); if (t.variantId) load(); else navigate('/inventory') }} />
       <DamageSheet unit={damage} onClose={() => setDamage(null)} onChanged={load} />
       <CountFixSheet lines={fixLine} tags={fixTags} onClose={() => { setFixLine(null); setFixTags(null) }} onChanged={() => { setReprint(new Set()); load() }} />
       <DamageSheet units={bulk?.units ?? null} chooseQty={bulk?.choose} onClose={() => setBulk(null)} onChanged={() => { setReprint(new Set()); load() }} />

@@ -215,7 +215,7 @@ export class PartialMoveError extends Error {
 }
 
 /** Sends tags back to where each one was, in batches. */
-async function putBack(shopId: string, moved: Sibling[], fromBin: string) {
+async function putBack(shopId: string, moved: Sibling[], fromBin: string | null) {
   const byFrom = new Map<string | null, string[]>()
   for (const u of moved) byFrom.set(u.location_id, [...(byFrom.get(u.location_id) ?? []), u.id])
   for (const [from, all] of byFrom) {
@@ -229,7 +229,7 @@ async function putBack(shopId: string, moved: Sibling[], fromBin: string) {
 /** Puts several tags (any number, even thousands) into one bin and records each move, in safe batches with retries.
     Returns an undo that sends each back where it was. If it stops partway it throws PartialMoveError,
     which can undo the part that moved, and running it again simply finishes the rest. */
-export async function moveUnitsTogether(shopId: string, units: Sibling[], toBin: string, onProgress?: (done: number, total: number) => void): Promise<() => Promise<void>> {
+export async function moveUnitsTogether(shopId: string, units: Sibling[], toBin: string | null, onProgress?: (done: number, total: number) => void): Promise<() => Promise<void>> {
   const seen = new Set<string>()
   const moving = units.filter(u => u.location_id !== toBin && !seen.has(u.id) && seen.add(u.id))
   const done: Sibling[] = []

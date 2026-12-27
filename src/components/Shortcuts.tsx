@@ -63,11 +63,11 @@ export function ShortcutGrid({ items, onPick, className = '' }: { items: Shortcu
 }
 
 /** The "Jump right in" tiles at the top of a landing page. */
-export default function Shortcuts({ area, title = 'Jump right in' }: { area: ShortcutArea; title?: string }) {
+export default function Shortcuts({ area, title = 'Jump right in', slim }: { area: ShortcutArea; title?: string; /** One short line each, for pages where the list below matters most. */ slim?: boolean }) {
   return (
     <section className="stack tight-gap no-print" aria-label={title}>
       <h2 className="shortcuts-title">{title}</h2>
-      <ShortcutGrid items={SHORTCUTS[area]} />
+      <ShortcutGrid items={SHORTCUTS[area]} className={slim ? 'slim' : ''} />
     </section>
   )
 }
