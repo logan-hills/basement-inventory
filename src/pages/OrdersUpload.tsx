@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { useSession } from '../lib/session'
 import { toCsv, downloadFile } from '../lib/csv'
 import { readSheetFile, SHEET_ACCEPT, fixZip, headerRowIndex } from '../lib/sheetFile'
@@ -66,6 +67,8 @@ type Draft = {
   lines: { live: string; desc: string; qty: number; price: number | null; variantId: string | null; itemName: string | null; key: string | null }[]
 }
 
+const allCustomers = () => selectAll<ExistingCustomer>((from, to) => supabase.from('customers').select('*').order('id').range(from, to))
+
 export default function OrdersUpload() {
   const { shop } = useSession()
   const [headers, setHeaders] = useState<string[]>([])
@@ -98,10 +101,15 @@ export default function OrdersUpload() {
       const times = grid.slice(1).map(r => Date.parse(blankish(r[guessed.created] ?? ''))).filter(t => !Number.isNaN(t))
       if (times.length) setLiveDate(new Date(Math.min(...times)).toLocaleDateString('en-CA'))
     }
-    let { data: vs, error: vErr } = await supabase.from('variants').select('id,live_number,label,upc, item:items(name)')
-    if (vErr) ({ data: vs } = await supabase.from('variants').select('id,live_number,label, item:items(name)') as any)
+    // Every variation and customer, past the 1,000-row limit. If they can't be read, stop: a guess would skip real sales.
+    const allVariants = (cols: string) => selectAll<any>((from, to) => supabase.from('variants').select(cols).order('id').range(from, to))
+    let vs: any[], cs: ExistingCustomer[]
+    try {
+      vs = await allVariants('id,live_number,label,upc, item:items(name)').catch(() => allVariants('id,live_number,label, item:items(name)'))
+      cs = await allCustomers()
+    } catch { setData([]); setMap(null); setErr('Your inventory didn’t load, so the file wasn’t read. Check your internet and choose the file again.'); return }
     const m = new Map<string, { id: string; name: string }>()
-    for (const v of (vs ?? []) as any[]) {
+    for (const v of vs) {
       // Free items share #100: a "sold 100" never means one exact product. The seller picks it from the replay.
       if (v.live_number === FREE_LIVE) continue
       const name = v.item?.name ?? ''
@@ -111,8 +119,7 @@ export default function OrdersUpload() {
       m.set(`title:${rec.name.toLowerCase()}`, rec)
     }
     setVariants(m)
-    const { data: cs } = await supabase.from('customers').select('*')
-    setExisting((cs ?? []) as ExistingCustomer[])
+    setExisting(cs)
   }
 
   // Claims for a number that isn't in your inventory aren't real sales: they're left out, and listed so nothing vanishes.
@@ -187,12 +194,12 @@ export default function OrdersUpload() {
     ;(async () => {
       const cols = 'id,status,customer_id,total'
       let keyed = true
-      let { data, error }: { data: any; error: any } = await supabase.from('orders').select(`${cols}, lines:order_lines(live_number,description,qty,sale_key)`).eq('live_date', liveDate)
-      if (error && /sale_key/.test(error.message)) {
-        keyed = false
-        ;({ data } = await supabase.from('orders').select(`${cols}, lines:order_lines(live_number,description,qty)`).eq('live_date', liveDate))
+      const onDate = (line: string) => selectAll<any>((from, to) => supabase.from('orders').select(`${cols}, lines:order_lines(${line})`).eq('live_date', liveDate).order('id').range(from, to))
+      let list: any[] = []
+      try { list = await onDate('live_number,description,qty,sale_key') }
+      catch (e: any) {
+        if (/sale_key/.test(e.message)) { keyed = false; list = await onDate('live_number,description,qty').catch(() => []) }
       }
-      const list = ((data ?? []) as any[]).slice()
       if (keyed && fileKeys.length) {
         const have = new Set(list.map(o => o.id))
         for (let i = 0; i < fileKeys.length; i += 150) {
@@ -256,8 +263,7 @@ export default function OrdersUpload() {
     const ids: string[] = []
     let added = 0
     try {
-      const { data: fresh } = await supabase.from('customers').select('id,name,handle,email')
-      const custs = (fresh ?? []) as any[]
+      const custs: any[] = await allCustomers()
       const uploadId = crypto.randomUUID()
       for (const d of toAdd) {
         const f = split.get(d.key)!
@@ -301,8 +307,7 @@ export default function OrdersUpload() {
       setDone({ ids, lines: lineCount, needs: needCount, isNew: newCount, skipped, added })
       setData([]); setMap(null)
       setPriorTick(t => t + 1)
-      const { data: cs } = await supabase.from('customers').select('*')
-      setExisting((cs ?? []) as ExistingCustomer[])
+      setExisting(await allCustomers())
     } catch (e: any) {
       setErr(`Stopped after ${ids.length} order(s): ${e.message ?? e}`)
       if (ids.length) setDone({ ids, lines: 0, added })

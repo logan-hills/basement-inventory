@@ -158,6 +158,7 @@ function CountBin({ binId }: { binId: string }) {
   const toast = useToast()
   const navigate = useNavigate()
   const [bin, setBin] = useState<Bin | null>(null)
+  const [gone, setGone] = useState(false)
   const [groups, setGroups] = useState<AuditGroup[] | null>(null)
   const [found, setFound] = useState<Set<string>>(new Set())
   const [extras, setExtras] = useState<AuditExtra[]>([])
@@ -177,7 +178,10 @@ function CountBin({ binId }: { binId: string }) {
   useScanFocus(inputRef)
 
   const load = useCallback(async () => {
-    const { data: b } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('id', binId).single()
+    const { data: b, error } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('id', binId).maybeSingle()
+    // Deleted, or a link that isn't one of your bins.
+    if (!b && (!error || error.code === '22P02')) { setGone(true); return [] }
+    if (error) throw error
     setBin(b as Bin)
     const g = await loadBinContents(binId)
     setGroups(g)
@@ -345,6 +349,7 @@ function CountBin({ binId }: { binId: string }) {
     toast('Starting this count over')
   }
 
+  if (gone) return <div className="empty card"><b>That bin isn't here anymore</b><span className="muted">It may have been deleted. Pick another bin to count.</span><Link to="/audit" className="btn ghost">Bin audit</Link></div>
   if (!bin || !groups) return <p className="muted">Loading the bin…</p>
 
   if (done) {

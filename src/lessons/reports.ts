@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Numbers aren't scary when they're your own. Your reports tell you what to buy, what to clear and what's really paying you. Let's read them together, calmly.",
     signoff: "Hold a money meeting with yourself once a month. Thirty minutes with your numbers will make you a smarter buyer than any trend report.",
   },
-  covers: ['src/pages/Reports.tsx', 'src/pages/Home.tsx'], updated: '2026-12-17',
+  covers: ['src/pages/Reports.tsx', 'src/pages/Home.tsx'], updated: '2026-12-27',
   slides: [
     { chapter: 'The big numbers', kind: 'learn', title: 'Why numbers, honestly', nova: 'Don\'t worry, no accounting degree needed. Just a few numbers that tell you the truth.',
       text: 'A live can feel amazing and still lose money. Another can feel slow and be your most profitable night. Reports (the Money button, or the Money tile on Home) tells you which is which, so you decide with facts instead of feelings.',
@@ -31,7 +31,7 @@ const lesson: Lesson = {
         ['Crown and Empire', 'Plus sales reports: Sales, Top categories, Sales by live, Best sellers, Top customers'],
       ] },
       tip: 'Claimed value on the bot reports only counts pieces with a price in Stock. On Bot Only, use the sales report download for your full totals.' },
-    { kind: 'learn', title: 'Sales numbers', text: 'Pick a date range at the top (Last 30 days, Last 90 days, Last 12 months, All time). Big numbers shows how that time went, with the Sales by live and Stock age charts under it. Every other report has its own page: tap it in the More reports list, and ‹ Reports brings you back.',
+    { kind: 'learn', title: 'Sales numbers', text: 'Pick a date range at the top (Last 30 days, Last 90 days, Last 12 months, All time). Every order in that time is counted, even when you have thousands. Big numbers shows how that time went, with the Sales by live and Stock age charts under it. Every other report has its own page: tap it in the More reports list, and ‹ Reports brings you back.',
       table: { head: ['Number', 'Plain words'], rows: [
         ['Sales', 'All the money buyers paid for pieces'],
         ['Gross profit', 'Sales minus what you paid for those pieces'],
