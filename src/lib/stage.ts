@@ -247,6 +247,12 @@ export async function createLiveCode(stageId: string, name: string): Promise<str
   codeError(error)
   return data as string
 }
+/** Sellers on this owner's Pages, codes waiting, and how many sellers her Enterprise size allows (null = no limit). */
+export type PageSeats = { used: number; waiting: number; seat_limit: number | null }
+export async function loadPageSeats(stageId: string): Promise<PageSeats | null> {
+  const { data } = await supabase.rpc('page_seats', { p_stage: stageId })
+  return (data as PageSeats | null) ?? null
+}
 export async function cancelLiveCode(code: string) { codeError((await supabase.rpc('cancel_live_code', { p_code: code })).error) }
 
 /** Join a Page with its code. Returns the Page's id. */

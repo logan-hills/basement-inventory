@@ -3557,7 +3557,8 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .host-who li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border-strong); overflow-wrap: anywhere; }
 .host-free-add { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .host-free-add label { flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
-.host-free-add input { min-height: 52px; }
+.host-free-add label { min-width: 0; }
+.host-free-add input, .host-free-add select { min-height: 52px; width: 100%; min-width: 0; text-overflow: ellipsis; }
 .host-setup { border-color: var(--gold); }
 
 /* Join buttons for sellers: a class seat or a booked 1:1, from 15 minutes before */
@@ -4364,6 +4365,11 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 .enterprise-card { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 28px; align-items: center; border: 2px solid var(--gold); }
 .enterprise-card h2 { font-family: Fraunces, Georgia, serif; font-size: 1.7rem; }
 .enterprise-list { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.enterprise-prices { list-style: none; margin: 0 0 6px; padding: 0; }
+.enterprise-prices li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border-strong); }
+.enterprise-prices li:last-child { border-bottom: 0; }
+.enterprise-prices b { white-space: nowrap; }
+.enterprise-prices small { font-weight: 400; }
 .enterprise-act .btn { justify-content: center; min-height: 52px; }
 @media (max-width: 760px) { .enterprise-card { grid-template-columns: 1fr; gap: 18px; } }
 .live-code-page { max-width: 560px; margin-inline: auto; width: 100%; }

@@ -7,7 +7,8 @@
    Reports open on every plan and show the reports for that plan's tools (Logan, 2026-12-11).
      empire  = + Dazzle University business courses (premium)
      enterprise = + sharing her own Facebook Page with other sellers through Facebook Live Codes (Logan, 2026-12-27).
-               Sold only by contacting sales; a Founder host turns it on from the Host desk (supabase/054).
+               Its own kind of subscription, priced by how many sellers share the Page (ENTERPRISE_SIZES). Sold only by
+               contacting sales; a Founder host turns it on from the Host desk (supabase/054 + 055).
    'founder' = Dynamic Dazzle's own shop (LaVerne, the creator) and her team: every feature, free forever.
    Only the platform owner (Supabase SQL editor) or the Queen's hosts (Host desk) can set it: supabase/020_founder_plan + 021 + 029.
    null = a shop from before plans existed, which 020 turns into founder; until that update runs we treat it the same way. */
@@ -41,6 +42,14 @@ export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
   crown: { month: 24.99, quarter: 67.47, year: 239.90 },
   empire: { month: 29.99, quarter: 80.97, year: 287.90 },
 }
+/** Enterprise is monthly, priced by how many sellers share the Page (Logan, 2026-12-27). The owner doesn't count.
+    More than the biggest size = our team gives her a quote. supabase/055 holds each shop's seller limit. */
+export const ENTERPRISE_SIZES = [
+  { sellers: 5, month: 99.99 },
+  { sellers: 15, month: 249.99 },
+  { sellers: 40, month: 499.99 },
+]
+export const ENTERPRISE_MAX = ENTERPRISE_SIZES[ENTERPRISE_SIZES.length - 1].sellers
 /** How much each billing period saves against paying monthly. No first-subscription or founding discount (Logan removed it). */
 export const SAVINGS: Record<Billing, number> = { month: 0, quarter: 0.1, year: 0.2 }
 export const TRIAL_DAYS = 7

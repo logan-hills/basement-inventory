@@ -9,7 +9,7 @@ import { useSession } from '../lib/session'
 import { teamLimit } from '../lib/team'
 import { MANAGE_URL, appleBilling, appleProducts, buyWithApple, productId, restoreApple } from '../lib/appStore'
 import {
-  BILLING_NAMES, CHECKOUT_LINKS, WEB_BILLING, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
+  BILLING_NAMES, CHECKOUT_LINKS, WEB_BILLING, ENTERPRISE_MAX, ENTERPRISE_SIZES, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
   type Billing, type PaidPlan, type Plan,
 } from '../lib/plan'
 
@@ -150,7 +150,11 @@ export default function Plans() {
           </ul>
         </div>
         <div className="stack tight-gap enterprise-act">
-          <b className="big-text">{mine === 'enterprise' || isFounder(shop ? mine : 'stream') ? 'Ready to share' : 'Set up with our team'}</b>
+          <b className="big-text">Priced by sellers on your Page</b>
+          <ul className="enterprise-prices">
+            {ENTERPRISE_SIZES.map(s => <li key={s.sellers}><span>Up to {s.sellers} sellers</span><b>${s.month.toFixed(2)}<small> a month</small></b></li>)}
+            <li><span>More than {ENTERPRISE_MAX}</span><b>Get a quote</b></li>
+          </ul>
           {mine === 'enterprise' || isFounder(shop ? mine : 'stream')
             ? <Link className="btn gold" to="/shared-page">Open Shared Page</Link>
             : session ? <button type="button" className="btn gold" onClick={() => setSales(true)}>Contact sales</button>

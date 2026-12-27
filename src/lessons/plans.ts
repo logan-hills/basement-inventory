@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want you to pay for what helps you sell, and not a penny more. Some of you only need to go live. Some of you need the bot tonight and the stock system next month. This lesson walks you through every plan so you can choose with a clear head and a happy budget.",
     signoff: "Start where you are. Use what you pay for, all the way. When your plan starts to feel too small for your shop, that's a good sign, and moving up is one tap away. I'm proud of you for running this like the business it is.",
   },
-  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql', 'src/lib/appStore.ts', 'supabase/041_apple_subscriptions.sql', 'supabase/functions/revenuecat-webhook/index.ts', 'supabase/functions/stan-membership/index.ts', 'supabase/042_stan_memberships.sql'], updated: '2026-12-27',
+  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql', 'src/lib/appStore.ts', 'supabase/041_apple_subscriptions.sql', 'supabase/functions/revenuecat-webhook/index.ts', 'supabase/functions/stan-membership/index.ts', 'supabase/042_stan_memberships.sql'], updated: '2026-12-27',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Five plans, one ladder', kind: 'learn', title: 'A ladder, not a maze', nova: 'Let\'s find the step that fits you today.',
@@ -56,7 +56,7 @@ const lesson: Lesson = {
         ['Crown', 'Live prep, orders, pick and pack, customers, sales reports', '2', '$24.99'],
         ['Empire', 'The Queen\'s business courses and certificates', '5', '$29.99'],
       ] } },
-    { kind: 'learn', title: 'Enterprise: share your own Page', text: 'One more card, Enterprise, is for a seller whose Facebook Page other sellers go live on. It adds Facebook Live Codes to everything in Empire, through Contact sales. Joining with someone\'s code works on every plan.' },
+    { kind: 'learn', title: 'Enterprise: share your own Page', text: 'One more card, Enterprise, is for a seller whose Facebook Page other sellers go live on. It adds Facebook Live Codes to everything in Empire. The price goes by how many sellers are on your Page: $99.99 a month for up to 5, $249.99 for up to 15, $499.99 for up to 40. Tap Contact sales to start. Joining with someone\'s code works on every plan.' },
     { kind: 'scenario', title: 'Which plan for Renee?', situation: 'Renee has been going live twice a week for a year. She tags every piece, keeps her stock in bins in the garage, packs 30 boxes after each live and her niece helps her pack. She isn\'t interested in courses right now.',
       options: [
         { text: 'Crown', best: true, feedback: 'Yes. She needs the stock system and bins (Gem), plus pick and pack and shipping for all those boxes, and 2 team spots covers her niece. Courses can wait until she wants Empire.' },

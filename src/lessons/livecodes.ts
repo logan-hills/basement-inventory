@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "When sellers share a stage, everybody's crowd gets bigger. But sharing only works when the rules are clear and the keys stay in the right hands. This lesson shows you how to be a good guest on someone's Page, and how to be a good host on yours.",
     signoff: "Treat another owner's Page like you'd want yours treated. Show up on time, honor her rules and look after her shoppers. That's how you get invited back.",
   },
-  covers: ['src/components/LiveCodes.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/functions/fb-page-connect/index.ts', 'src/pages/SharedPage.tsx', 'src/lib/stage.ts'],
+  covers: ['src/components/LiveCodes.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql', 'supabase/functions/fb-page-connect/index.ts', 'src/pages/SharedPage.tsx', 'src/lib/stage.ts'],
   updated: '2026-12-27',
   slides: [
     { chapter: 'Module 1 · How sharing a Page works', kind: 'learn', title: 'One Page, many sellers, no password', nova: 'Two sellers, one stage, zero drama. Let me show you how.',
@@ -58,6 +58,7 @@ const lesson: Lesson = {
       table: { head: ['What it says', 'What happened', 'What to do'], rows: [
         ['Code was not found', 'A letter or number is off, or the owner cancelled it', 'Check it against the message, then ask the owner'],
         ['Already used or has expired', 'Someone used it, or 14 days went by', 'Ask the owner for a new code'],
+        ['This Page is full right now', 'Every seller spot is taken', 'Ask the owner to make room, then try the same code again'],
         ['Isn\'t taking new sellers right now', 'The owner\'s Enterprise account is not active', 'Ask the owner. Your own account is fine'],
         ['Shared Pages are for shop owners', 'You\'re signed in as a team member', 'Ask the shop owner to enter it'],
       ] } },
@@ -67,10 +68,11 @@ const lesson: Lesson = {
       { text: 'Book a slot in your name and let her use it', feedback: 'Your bookings are for you. Letting someone else go live on your time breaks the Terms, and the owner thinks it\'s you.' },
     ] },
 
-    { chapter: 'Module 3 · Share your own Page', kind: 'learn', title: 'Enterprise is for Page owners', text: 'If other sellers go live on a Facebook Page you own, or you\'d like them to, that\'s what Enterprise is for. It includes everything in Empire, and adds your own live calendar for your own Page, Facebook Live Codes, and Host tools to run it all. Enterprise isn\'t sold at checkout. You contact sales, talk through what you need, and our team turns it on for your shop. The sellers you invite do not need Enterprise. They can use the free Basic plan, or any plan they already have.',
+    { chapter: 'Module 3 · Share your own Page', kind: 'learn', title: 'Enterprise is for Page owners', text: 'If other sellers go live on a Facebook Page you own, or you\'d like them to, that\'s what Enterprise is for. It includes everything in Empire, and adds your own live calendar for your own Page, Facebook Live Codes, and Host tools to run it all. Enterprise is its own kind of subscription. You pay by the month for the number of sellers on your Page, and you don\'t count as one of them. You contact sales, pick your size, and our team turns it on. The sellers you invite do not need Enterprise. They can use free Basic, or any plan they already have.',
+      table: { head: ['Sellers on your Page', 'Monthly price'], rows: [['Up to 5', '$99.99'], ['Up to 15', '$249.99'], ['Up to 40', '$499.99'], ['More than 40', 'Ask for a quote']] },
       visual: { type: 'compare', style: 'plain', caption: 'Who needs what.', left: { title: 'You own the Page', items: ['Enterprise account', 'Connect Facebook once', 'Make a code for each seller', 'Set the guidelines'] }, right: { title: 'You sell on her Page', items: ['Any plan, Basic included', 'Type the code once', 'Agree to her guidelines', 'Book, sell and end on time'] } } },
     { kind: 'howto', title: 'Set up your Page', text: 'Plan about ten quiet minutes at a computer or on your phone. You need to be an admin of the Facebook Page.', steps: [
-      { title: 'Contact sales', detail: 'Open Plans and find the Enterprise card, or go to the bottom of Shared Page. Tap Contact sales, add your Page\'s name and how many sellers would use it, then tap Send to sales. The team reaches out by email or phone.' },
+      { title: 'Contact sales', detail: 'Open Plans and find the Enterprise card, or go to the bottom of Shared Page. Tap Contact sales, add your Page\'s name, tap how many sellers would use it, then tap Send to sales. The team reaches out by email or phone.' },
       { title: 'Tap Set up my Page', detail: 'Once your Enterprise account is on, reopen NovaScan and go to Shared Page. At the bottom, Contact sales has changed to Set up my Page. Type your Page\'s name and tap Set it up.' },
       { title: 'Connect Facebook', detail: 'Host tools opens on your new calendar. Tap Connect Facebook Page, sign in to Facebook, allow every permission it asks for, then pick your Page from the list.', screen: { title: 'Host tools', rows: ['Facebook Page: not connected'], buttons: ['Connect Facebook Page', 'Make a code'], highlight: 'Connect Facebook Page' } },
       { title: 'Write your guidelines', detail: 'Type your rules in Seller guidelines and tap Save settings. Leave the box empty and sellers see a short set of simple rules.' },
@@ -81,7 +83,7 @@ const lesson: Lesson = {
       { title: 'Type who it\'s for', detail: 'This note is just for you and your hosts. It helps when you have a few codes waiting.', example: 'Keisha, handbags' },
       { title: 'Tap Make a code', detail: 'The new code shows up in the list with the last day it works.' },
       { title: 'Tap Copy invite', detail: 'You get a ready-made message with your Page\'s name, the code and a link. Paste it in a private text or message to that seller.', screen: { title: 'Facebook Live Codes', rows: ['ABCD-2345 · For Keisha, handbags'], buttons: ['Copy invite', 'Cancel', 'Make a code'], highlight: 'Copy invite' } },
-      { title: 'Watch your Sellers list', detail: 'When she joins, her name moves into Sellers and the code leaves the list. Sent it to the wrong person? Tap Cancel and it stops working right away.' },
+      { title: 'Watch your Sellers list', detail: 'When she joins, her name moves into Sellers and the code leaves the list. The line above your codes counts your spots, like 3 of 5 seller spots used. A waiting code holds a spot too. When you\'re full, cancel a code, remove a seller, or tap Contact sales for more spots. Sent it to the wrong person? Tap Cancel and it stops working right away.' },
     ], queen: "Send a code to one person, in private. Never post it in a group. Your Page is your storefront, and a code is a key to the front door." },
     { kind: 'order', title: 'Put it in order', prompt: 'You own a Page and want Keisha to sell on it. Tap the steps in order.', steps: ['Contact sales and get Enterprise turned on', 'Tap Set up my Page and name it', 'Connect your Facebook Page', 'Make a code for Keisha', 'Tap Copy invite and message it to her', 'See her name in your Sellers list'] },
 
@@ -118,7 +120,7 @@ const lesson: Lesson = {
     { kind: 'recap', title: 'Key takeaways', points: [
       'A Facebook Live Code adds one seller to one Page\'s live calendar. It works once and expires in 14 days.',
       'Codes share the calendar only. Stock, customers, orders and sales stay private in every shop.',
-      'Joining a Page with a code works on any plan. Sharing your own Page takes an Enterprise account, through Contact sales.',
+      'Joining a Page with a code works on any plan. Sharing your own Page takes Enterprise, priced by how many sellers are on it.',
       'On more than one Page? Check Which Page? before you book.',
       'Owners: connect Facebook once, make a code for each seller, and send it in private.',
       'Your guidelines show on every visit. Keep them short and clear about invoices, shipping and time.',

@@ -6,8 +6,8 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { prettyCode } from '../lib/team'
 import {
-  cancelLiveCode, createLiveCode, friendlySlotError, joinWithCode, liveCodeInvite, loadLiveCodes, maySharePages, tidyCode,
-  type LiveCode, type Stage, type StageMember,
+  cancelLiveCode, createLiveCode, friendlySlotError, joinWithCode, liveCodeInvite, loadLiveCodes, loadPageSeats, maySharePages, tidyCode,
+  type LiveCode, type PageSeats, type Stage, type StageMember,
 } from '../lib/stage'
 
 /* Facebook Live Codes. A Page owner with an Enterprise account makes a one-time code for each seller; the seller
@@ -41,16 +41,20 @@ export function JoinCode({ start, onJoined, onBack }: { start: string; onJoined:
 }
 
 /** Page owner side, inside Host tools: make, copy and cancel codes. */
-export function LiveCodes({ stage }: { stage: Stage }) {
+export function LiveCodes({ stage, sellers }: { stage: Stage; sellers: number }) {
   const toast = useToast()
   const [codes, setCodes] = useState<LiveCode[]>([])
+  const [seats, setSeats] = useState<PageSeats | null>(null)
+  const [sales, setSales] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const load = useCallback(async () => {
+    loadPageSeats(stage.id).then(setSeats, () => setSeats(null))
     try { setCodes(await loadLiveCodes(stage.id)); setNote('') } catch (e: any) { setNote(e.message) }
   }, [stage.id])
-  useEffect(() => { load() }, [load])
+  // Again when a seller joins or is removed, so the spots stay right.
+  useEffect(() => { load() }, [load, sellers])
 
   async function make() {
     setBusy(true)
@@ -66,13 +70,19 @@ export function LiveCodes({ stage }: { stage: Stage }) {
     try { await cancelLiveCode(code); await load() } catch (e: any) { toast(e.message, { kind: 'bad' }) }
   }
 
+  const limit = seats?.seat_limit ?? null
+  const full = seats && limit !== null && seats.used + seats.waiting >= limit
   return (
     <div className="stack tight-gap">
       <h3>Facebook Live Codes</h3>
       <p className="muted small">Make one code for each seller you want on your Page. It works once and expires in 14 days. She sees this calendar, never your shop.</p>
+      {seats && limit !== null && <p className="live-seats" role="status"><b>{seats.used} of {limit} seller spots used</b>{seats.waiting > 0 && ` · ${seats.waiting} ${seats.waiting === 1 ? 'code' : 'codes'} waiting`}</p>}
+      {full && <div className="stack tight-gap"><p className="small">Every spot is taken or has a code waiting. Cancel a code, remove a seller, or move up to a bigger size.</p>
+        <button type="button" className="btn outline-gold small self-start" onClick={() => setSales(true)}>Contact sales for more spots</button></div>}
+      {sales && <EnterpriseRequest start={{ page: stage.fb_page_name || stage.name, more: `I have room for ${limit} sellers now and I'd like more.` }} onClose={() => setSales(false)} />}
       <form className="live-code-make" onSubmit={e => { e.preventDefault(); make() }}>
         <label>Who is it for? (optional)<input value={name} onChange={e => setName(e.target.value)} maxLength={80} /></label>
-        <button className="btn gold" disabled={busy}>{busy ? 'Making…' : 'Make a code'}</button>
+        <button className="btn gold" disabled={busy || !!full}>{busy ? 'Making…' : 'Make a code'}</button>
       </form>
       {note && <p className="danger-text small">{note}</p>}
       {codes.map(c => (
