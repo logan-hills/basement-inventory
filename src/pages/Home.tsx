@@ -120,7 +120,7 @@ export default function Home() {
       const [{ data }, { data: ord }] = await Promise.all([
         // Only tags on the shelf, every one of them (past the 1,000-row limit), so big stock totals stay right.
         selectAll<any>((from, to) => supabase.from('units').select('status, location_id, created_at, variant:variants!inner(price,cost,sale_price)').eq('status', 'in_stock').order('id').range(from, to)).then(data => ({ data }), () => ({ data: [] as any[] })),
-        supabase.from('orders').select('status,total,live_date,created_at'),
+        selectAll<any>((from, to) => supabase.from('orders').select('status,total,live_date,created_at').order('id').range(from, to)).then(data => ({ data }), () => ({ data: [] as any[] })),
       ])
       const rows = (data ?? []) as any[]
       const inStock = rows.filter(r => r.status === 'in_stock')

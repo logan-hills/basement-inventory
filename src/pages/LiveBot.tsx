@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { recomputeOrderTotal } from '../lib/orders'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
@@ -33,9 +34,10 @@ const CLAIM_SELECT = 'id,live_number,variant_id,buyer_fb_id,buyer_name,qty,state
 const PASS_SELECT = `${CLAIM_SELECT},passed_at,pass_text`
 
 async function loadClaims(liveId: string) {
-  const r = await supabase.from('live_claims').select(PASS_SELECT).eq('live_id', liveId).order('commented_at')
-  if (!r.error || !/passed_at|pass_text/.test(r.error.message)) return r
-  return supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', liveId).order('commented_at')
+  const read = (cols: string) => selectAll<Claim>((from, to) => supabase.from('live_claims').select(cols).eq('live_id', liveId).order('commented_at').order('id').range(from, to))
+    .then(data => ({ data, error: null }), (error: Error) => ({ data: null, error }))
+  const r = await read(PASS_SELECT)
+  return r.error && /passed_at|pass_text/.test(r.error.message) ? read(CLAIM_SELECT) : r
 }
 
 /** A buyer passed on a piece that's already on their order. Takes it off, if it isn't picked yet. False = check by hand. */
@@ -111,7 +113,8 @@ export default function LiveBot() {
     setLive(r?.live ?? null)
     if (!r) return
     // Every Live # the shop has. Tonight's list sets how many are for sale; anything else uses what's on the shelf.
-    const { data: vs } = await supabase.from('variants').select('id,live_number,label,price, item:items(name), units(status)')
+    const vs = await selectAll<any>((from, to) => supabase.from('variants').select('id,live_number,label,price, item:items(name), units(status)').order('id').range(from, to)).catch(() => null)
+    if (!vs) setConnectErr('Your items didn’t load. Check your internet and open this page again before you turn the bot on.')
     const map = new Map<string, Product>()
     // Free items all share #100. They pool into one "Free item" spot: "sold 100" holds one for the buyer,
     // and the seller picks which free piece they get after watching the replay.
@@ -428,6 +431,7 @@ export default function LiveBot() {
   /** Activate bot: only while you're live on the Page. Practice and preview work any time. */
   async function startFacebook() {
     setConnectErr('')
+    await dropPractice()
     // Testing with a Page token from Facebook's developer tools: any live video, by its link.
     if (manualToken.trim()) {
       const vid = parseVideoId(videoInput)
@@ -470,6 +474,7 @@ export default function LiveBot() {
   async function checkReplay() {
     setConnectErr(''); setCatching(true)
     try {
+      await dropPractice()
       let list: BotComment[]
       let vid: string | null = null
       if (slotId && !manualToken.trim()) list = await readAllComments({ slotId })
@@ -532,16 +537,23 @@ export default function LiveBot() {
     feedbackOk()
   }
 
+  /** Pretend buyers go away before real comments are read, so only real shoppers are in line. */
+  async function dropPractice() {
+    if (!claimsRef.current.some(c => c.source === 'practice' && !c.order_id)) return
+    const { error } = await supabase.from('live_claims').delete().eq('live_id', id!).eq('source', 'practice').is('order_id', null)
+    if (!error) setAllClaims(claimsRef.current.filter(c => c.source !== 'practice' || c.order_id))
+  }
   async function clearPractice() {
     if (!window.confirm('Remove all practice claims from this live?')) return
-    await supabase.from('live_claims').delete().eq('live_id', id!).eq('source', 'practice').is('order_id', null)
+    await dropPractice()
     load()
   }
 
   // ---- Turning claims into orders -----------------------------------------------------------------------------
   const winners = [...alloc.values()].filter(a => a.won > 0)
   // A claimed number that isn't in your inventory isn't a real sale: it never goes on an order (Logan's rule).
-  const toOrder = winners.filter(a => !a.claim.order_id && products.has(a.claim.live_number))
+  // Practice claims are pretend: they never become orders or count as sales.
+  const toOrder = winners.filter(a => a.claim.source !== 'practice' && !a.claim.order_id && products.has(a.claim.live_number))
   const notOnFile = winners.filter(a => !a.claim.order_id && !products.has(a.claim.live_number))
   const buyersToOrder = new Set(toOrder.map(a => a.claim.buyer_name.trim().toLowerCase()))
   const salesTotal = winners.reduce((s, a) => s + a.won * (products.get(a.claim.live_number)?.price ?? 0), 0)
@@ -618,9 +630,9 @@ export default function LiveBot() {
     const desc = (n: string) => { const p = products.get(n); return p ? `${p.name} ${p.label === 'One size' ? '' : p.label}`.trim() : '' }
     const price = (n: string) => { const p = products.get(n); return p ? p.price.toFixed(2) : '' }
     const row = (status: string, c: Claim, qty: number) => rows.push([status, c.buyer_name, c.buyer_name, c.buyer_fb_id ?? '', c.live_number, desc(c.live_number), String(qty), price(c.live_number), new Date(c.commented_at).toLocaleTimeString(), c.comment_text ?? ''])
-    for (const a of winners) row('Won', a.claim, a.won)
-    for (const b of board) b.waiting.forEach((a, i) => row(`Backup ${i + 1}`, a.claim, a.waiting))
-    for (const b of board) for (const c of b.passed) if (c.state === 'passed') row(`Passed: ${c.pass_text ?? ''}`.trim(), c, c.qty)
+    for (const a of winners) if (a.claim.source !== 'practice') row('Won', a.claim, a.won)
+    for (const b of board) b.waiting.filter(a => a.claim.source !== 'practice').forEach((a, i) => row(`Backup ${i + 1}`, a.claim, a.waiting))
+    for (const b of board) for (const c of b.passed) if (c.state === 'passed' && c.source !== 'practice') row(`Passed: ${c.pass_text ?? ''}`.trim(), c, c.qty)
     downloadFile(`${(live?.title ?? 'live').replace(/[^\w$ -]+/g, '').trim().replace(/\s+/g, '-')}${live ? `-${localDay(live.starts_at)}-${localTimeTag(live.starts_at)}` : ''}-sales.csv`, toCsv(rows) + '\r\n')
   }
 

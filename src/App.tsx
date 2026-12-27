@@ -181,8 +181,23 @@ function StreamShell() {
   )
 }
 
+/** Shown when the shop can't be loaded. It keeps trying by itself and opens the app as soon as it gets through. */
+function Reconnect() {
+  const { refreshShop } = useSession()
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="center-page">
+      <div className="card stack center" role="status">
+        <h1>We can't reach your shop right now</h1>
+        <p>Your shop and everything in it is safe. Check your internet. We'll keep trying, and open your shop as soon as we get through.</p>
+        <button className="btn gold big" disabled={busy} onClick={async () => { setBusy(true); await refreshShop(); setBusy(false) }}>{busy ? 'Trying…' : 'Try again'}</button>
+      </div>
+    </div>
+  )
+}
+
 function Shell() {
-  const { session, shop, loading, profile, isTeam } = useSession()
+  const { session, shop, loading, offline, profile, isTeam } = useSession()
   const host = useIsHost()
   const platformOwner = useIsPlatformOwner()
   const [menu, setMenu] = useState(false)
@@ -203,6 +218,8 @@ function Shell() {
   if (loading) return <div className="center-page"><div className="brand-mark pulse"><Crown size={40} /></div></div>
   if (!session) return pathname === '/plans' ? <main className="content solo"><Plans /><p className="center"><a href="#/">Sign in or join free</a></p><BrandFooter /></main> : <Login />
   if (recovering) return <NewPassword />
+  // The shop couldn't be read (weak internet). Never mistake that for someone who has no shop yet.
+  if (offline) return <Reconnect />
   // profile === undefined means the profiles table isn't set up yet; carry on as before.
   if (profile === null) return <FinishSignup />
   // Important Terms change: existing members agree once more (the Terms pages stay readable).
@@ -305,6 +322,7 @@ function Shell() {
           <Route path="/box-audit/:code" element={<PlanGate need="toolkit"><BoxAudit /></PlanGate>} />
           <Route path="/customers" element={<PlanGate need="toolkit"><Customers /></PlanGate>} />
           <Route path="/customers/import" element={<PlanGate need="toolkit"><CustomersImport /></PlanGate>} />
+          <Route path="*" element={<div className="empty card"><b>We couldn't find that page</b><span className="muted">The link may be old or mistyped.</span><NavLink to="/" className="btn gold">Go to Home</NavLink></div>} />
         </Routes>
       </main>
 

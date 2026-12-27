@@ -103,13 +103,13 @@ export default function Reports() {
     const uid = session?.user.id
     if (uid) supabase.from('live_slots').select('id,title,starts_at,ends_at,status,went_live_at,ended_at').eq('user_id', uid).order('starts_at', { ascending: false })
       .then(({ data }) => setSlots((data ?? []) as Slot[]))
-    if (shop && has('bot')) supabase.from('live_claims').select('live_id,buyer_name,buyer_fb_id,qty,state, variant:variants(price), live:lives(title,starts_at)').neq('source', 'practice')
-      .then(({ data }) => setClaims((data ?? []) as any))
+    if (shop && has('bot')) selectAll<any>((from, to) => supabase.from('live_claims').select('live_id,buyer_name,buyer_fb_id,qty,state, variant:variants(price), live:lives(title,starts_at)').neq('source', 'practice').order('id').range(from, to))
+      .then(rows => setClaims(rows as any), () => setClaims([]))
     if (!shop) { setStock([]); return }
     if (has('inventory')) loadStock().then(setStock).catch(() => setStock([])); else setStock([])
     if (!has('toolkit') && !has('inventory')) return
-    supabase.from('orders').select('id,status,total,live_date,created_at,customer_id, customer:customers(name), lines:order_lines(qty,price,picked,short,variant_id,live_number,description, variant:variants(cost,label, item:items(name,category)))')
-      .then(({ data }) => { if (has('toolkit')) setOrders((data ?? []) as any) })
+    selectAll<any>((from, to) => supabase.from('orders').select('id,status,total,live_date,created_at,customer_id, customer:customers(name), lines:order_lines(qty,price,picked,short,variant_id,live_number,description, variant:variants(cost,label, item:items(name,category)))').order('id').range(from, to))
+      .then(rows => { if (has('toolkit')) setOrders(rows as any) }, () => setOrders([]))
     if (has('inventory')) selectAll<Removed>((from, to) => supabase.from('units').select('removed_reason,removed_at, variant:variants(price,cost)').eq('status', 'removed').order('id').range(from, to)).then(setRemoved, () => setRemoved([]))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop?.id, plan, session?.user.id])

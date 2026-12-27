@@ -84,10 +84,10 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'A full pack session, click by click', text: 'Here is a real session: 22 paid orders, 41 pieces, from Thursday\'s live. Plan about an hour the first time.',
       steps: [
         { title: 'Open Orders and print customer labels', detail: 'In Orders, tap Print customer labels. Stick one on each mailer and line them up in label order.', example: '22 labels, 22 mailers in a row along the folding table.' },
-        { title: 'Grab a basket and tap Pick', detail: 'The first piece fills the screen with its photo, Live # and Aisle, Section, Shelf, Bin. Walk to it.' },
+        { title: 'Grab a basket and tap Pick', detail: 'The first piece fills the screen with its photo, Live # and Aisle, Section, Shelf, Bin. Walk to it. Two of you picking? If a helper already packed that piece, the app says so and you put yours back.' },
         { title: 'Scan the bin, then the item tag', detail: 'Or tap Use camera if you have no scanner. If several buyers need this piece, the screen shows how many to grab.', example: 'Gold hoops, 4 buyers: she takes 4 pairs from Bin 03 in one stop.' },
         { title: 'Keep walking the list', detail: 'Tap Picked it as you go. Empty bin? Tap Can\'t find it. Want to come back later? Tap Skip for now.' },
-        { title: 'At the boxes: item, then box', detail: 'Scan a piece, then the box label it belongs in. If you scan the wrong box, the app buzzes and shows the right one. No scanner? Tap the box under No scanner? Tap the box.' },
+        { title: 'At the boxes: item, then box', detail: 'Scan a piece, then the box label it belongs in. Slow internet? Keep going: your scans wait their turn, in order. If you scan the wrong box, the app buzzes and shows the right one. No scanner? Tap the box under No scanner? Tap the box.' },
         { title: 'Pack each finished box', detail: 'Tissue, card, shake test, seal. When every piece in an order is in, the order moves to Packed on its own.' },
         { title: 'Follow up on anything short', detail: 'Message those buyers today with a similar piece or a refund, so their boxes still ship on time.' },
       ],
