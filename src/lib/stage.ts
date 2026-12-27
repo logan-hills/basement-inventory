@@ -1,4 +1,6 @@
 import { supabase } from './supabase'
+import { SITE_URL } from './site'
+import { prettyCode } from './team'
 
 export type Stage = {
   id: string; name: string; fb_page_id: string | null; fb_page_name: string | null
@@ -131,10 +133,16 @@ export function chime(times = 2) {
 export const SHARED_SLOT_MIN = 90
 const SHARED_SLOT_MS = SHARED_SLOT_MIN * 60000
 
-/** The shared Page this seller books on (the first one they belong to), or null if they're on none. */
-export async function myBookingStage(): Promise<Stage | null> {
-  const mine = await loadMyStages().catch(() => [])
-  return mine[0]?.stage ?? null
+/** The shared Page this seller picked last on this device. Remembered so every booking screen opens on the same one. */
+const PAGE_KEY = 'shared-page-pick'
+export const pickedStageId = () => { try { return localStorage.getItem(PAGE_KEY) } catch { return null } }
+export const rememberStage = (id: string) => { try { localStorage.setItem(PAGE_KEY, id) } catch { /* private mode */ } }
+
+/** Every shared Page this seller can book on, the one they used last first. */
+export async function myBookingStages(): Promise<Stage[]> {
+  const mine = (await loadMyStages().catch(() => [])).map(m => m.stage)
+  const last = pickedStageId()
+  return [...mine.filter(s => s.id === last), ...mine.filter(s => s.id !== last)]
 }
 
 /** The shortest live on the shared Page: a 30-minute mini show. */
@@ -209,3 +217,46 @@ export async function extendSlot(slotId: string, minutes = 30): Promise<string> 
   }
   return data as string
 }
+
+// ---- Facebook Live Codes (Enterprise, supabase/054) -------------------------------------------------------------
+// A Page owner with an Enterprise account makes a one-time code for each seller. The seller types it and can book
+// time and go live on that Page. Codes share the calendar only: never stock, customers, orders or sales.
+
+export type LiveCode = { code: string; name: string | null; created_at: string; expires_at: string }
+
+const needs054 = (m: string) => /live_code|may_share_pages/.test(m) && /does not exist|schema cache|could not find/i.test(m)
+function codeError(e: { message: string } | null) {
+  if (e) throw new Error(needs054(e.message) ? 'Facebook Live Codes need one quick update on the server first (supabase/054_live_codes.sql).' : e.message)
+}
+
+/** May this account share its own Facebook Page? (Enterprise and Founder shop owners.) */
+export async function maySharePages(): Promise<boolean> {
+  const { data } = await supabase.rpc('may_share_pages')
+  return data === true
+}
+
+/** Codes nobody has used yet, newest first. Only a Page's hosts get any back. */
+export async function loadLiveCodes(stageId: string): Promise<LiveCode[]> {
+  const { data, error } = await supabase.from('live_codes').select('code,name,created_at,expires_at').eq('stage_id', stageId)
+    .is('used_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
+  codeError(error)
+  return (data ?? []) as LiveCode[]
+}
+export async function createLiveCode(stageId: string, name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('create_live_code', { p_stage: stageId, p_name: name.trim() || null })
+  codeError(error)
+  return data as string
+}
+export async function cancelLiveCode(code: string) { codeError((await supabase.rpc('cancel_live_code', { p_code: code })).error) }
+
+/** Join a Page with its code. Returns the Page's id. */
+export async function joinWithCode(code: string): Promise<string> {
+  const { data, error } = await supabase.rpc('join_stage', { p_code: tidyCode(code) })
+  codeError(error)
+  return data as string
+}
+export const tidyCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+/** The message a Page owner sends a seller, with a link that opens the app with the code filled in. */
+export const liveCodeInvite = (page: string, code: string) =>
+  `You're invited to go live on ${page}! Your Facebook Live Code is ${prettyCode(code)}. Open ${SITE_URL}#/shared-page?code=${code} and sign in, or join free, then tap Join this Page. The code works once and expires in 14 days.`

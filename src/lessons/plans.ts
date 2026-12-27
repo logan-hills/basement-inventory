@@ -4,7 +4,7 @@ const lesson: Lesson = {
   id: 'plans', title: 'Choose the plan that fits your shop', track: 'Start here', icon: 'sparkle',
   why: 'Know exactly what each plan gives you, what it costs monthly, every 3 months or yearly, and how to move up only when your shop is ready.',
   outcomes: [
-    'Name the five plans and the one thing each plan adds',
+    'Name the five plans and the one thing each plan adds, and know who Enterprise is for',
     'Match a plan to how a seller works today: just going live, just the bot, stock, the full toolkit or business school',
     'Work out what you pay and save on monthly, every 3 months and yearly billing',
     'Open the Plans page, compare plans side by side and start a free trial',
@@ -16,11 +16,11 @@ const lesson: Lesson = {
     welcome: "I want you to pay for what helps you sell, and not a penny more. Some of you only need to go live. Some of you need the bot tonight and the stock system next month. This lesson walks you through every plan so you can choose with a clear head and a happy budget.",
     signoff: "Start where you are. Use what you pay for, all the way. When your plan starts to feel too small for your shop, that's a good sign, and moving up is one tap away. I'm proud of you for running this like the business it is.",
   },
-  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql', 'src/lib/appStore.ts', 'supabase/041_apple_subscriptions.sql', 'supabase/functions/revenuecat-webhook/index.ts', 'supabase/functions/stan-membership/index.ts', 'supabase/042_stan_memberships.sql'], updated: '2026-12-11',
+  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql', 'src/lib/appStore.ts', 'supabase/041_apple_subscriptions.sql', 'supabase/functions/revenuecat-webhook/index.ts', 'supabase/functions/stan-membership/index.ts', 'supabase/042_stan_memberships.sql'], updated: '2026-12-27',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Five plans, one ladder', kind: 'learn', title: 'A ladder, not a maze', nova: 'Let\'s find the step that fits you today.',
-      text: 'There are five plans, and they stack like the steps of a ladder. Each step keeps everything from the step below it and adds one new thing. That makes the choice simple: find the tool you need most, and the plan that first includes it is your plan. You never have to buy a bundle of things you won\'t use just to get the one thing you need. And because every plan is a flat monthly price, there is never a percentage of your sales taken out, no matter how big your lives get. Some live-selling tools charge a monthly fee and then take 4 to 6 percent of every sale on top. Here, a $2,000 live costs you the same as a $200 live.',
+      text: 'There are five plans, and they stack like the steps of a ladder. Each step keeps everything from the step below it and adds one new thing. That makes the choice simple: find the tool you need most, and the plan that first includes it is your plan. And because every plan is a flat monthly price, there is never a percentage of your sales taken out, no matter how big your lives get. Here, a $2,000 live costs you the same as a $200 live.',
       term: { word: 'Plan', meaning: 'The set of tools your shop pays for. Your plan belongs to the shop, so your team members use the tools on the owner\'s plan. You can change it any time, and nothing you\'ve saved is ever lost when you do.' },
       visual: { type: 'flow', caption: 'Each plan keeps everything below it and adds one thing.', steps: [
         { label: 'Basic (free)', note: 'Go live on the shared Page' },
@@ -29,7 +29,7 @@ const lesson: Lesson = {
         { label: 'Crown', note: '+ the full app toolkit' },
         { label: 'Empire', note: '+ business school' },
       ] } },
-    { kind: 'learn', title: 'The monthly prices', text: 'Here is what each plan costs when you pay month to month. Notice the steps: after Bot Only, each plan is just $5 more than the one before it. That\'s on purpose. It means moving up is never a big jump, so you can grow your tools at the same pace you grow your shop.',
+    { kind: 'learn', title: 'The monthly prices', text: 'Here is what each plan costs when you pay month to month. Notice the steps: after Bot Only, each plan is just $5 more than the one before it. It means moving up is never a big jump, so you can grow your tools at the same pace you grow your shop.',
       visual: { type: 'bars', prefix: '$', caption: 'Monthly price of each plan. Basic is free forever.', bars: [
         { label: 'Basic', value: 0, note: 'Free' },
         { label: 'Bot Only', value: 14.99 },
@@ -38,7 +38,7 @@ const lesson: Lesson = {
         { label: 'Empire', value: 29.99, hl: true, note: 'Everything' },
       ] },
       tip: 'Prices shown in the app are always the current ones. If this lesson and the Plans page ever disagree, the Plans page wins.' },
-    { kind: 'quiz', q: 'You\'re on Gem and move up to Crown. What happens to your stock and bins?', options: ['They\'re deleted and you start over', 'Everything stays; you just get more tools', 'They move to a new shop'], answer: 1, why: 'Each plan keeps everything below it. Moving up only adds tools, and moving down only hides them. Your saved stock, bins and customers always stay.' },
+    { kind: 'quiz', q: 'You\'re on Gem and move up to Crown. What happens to your stock and bins?', options: ['They\'re deleted and you start over', 'Everything stays; you just get more tools', 'They move to a new shop'], answer: 1, why: 'Each plan keeps everything below it. Your saved stock, bins and customers always stay.' },
 
     // ---------- Module 2 ----------
     { chapter: 'Module 2 · What each plan gives you', kind: 'learn', title: 'Basic: go live, free', text: 'Basic is free forever. It gives you a seller profile, the shared live calendar where you book your time slots, the On Air screen for going live on the shared Page, and giveaways on your lives. You also get all of Orientation: every app lesson, the live classes on Mondays and Wednesdays and 1:1 coaching booking. Basic is perfect if you\'re brand new, testing the waters, or you already keep track of your stock and orders your own way and just want a stage to sell on.',
@@ -56,6 +56,7 @@ const lesson: Lesson = {
         ['Crown', 'Live prep, orders, pick and pack, customers, sales reports', '2', '$24.99'],
         ['Empire', 'The Queen\'s business courses and certificates', '5', '$29.99'],
       ] } },
+    { kind: 'learn', title: 'Enterprise: share your own Page', text: 'One more card, Enterprise, is for a seller whose Facebook Page other sellers go live on. It adds Facebook Live Codes to everything in Empire, through Contact sales. Joining with someone\'s code works on every plan.' },
     { kind: 'scenario', title: 'Which plan for Renee?', situation: 'Renee has been going live twice a week for a year. She tags every piece, keeps her stock in bins in the garage, packs 30 boxes after each live and her niece helps her pack. She isn\'t interested in courses right now.',
       options: [
         { text: 'Crown', best: true, feedback: 'Yes. She needs the stock system and bins (Gem), plus pick and pack and shipping for all those boxes, and 2 team spots covers her niece. Courses can wait until she wants Empire.' },
@@ -65,7 +66,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Which is the first plan that includes pick and pack?', options: ['Bot Only', 'Gem', 'Crown'], answer: 2, why: 'Gem adds stock, tags, scanning and bins. Pick and pack, box labels and shipping come with Crown.' },
 
     // ---------- Module 3 ----------
-    { chapter: 'Module 3 · Monthly, every 3 months or yearly', kind: 'learn', title: 'Three ways to pay', text: 'Every paid plan can be paid monthly or yearly, and in the iPhone app also every 3 months. Monthly is the most flexible: you pay each month and can change any time. Every 3 months, on iPhone, saves you 10 percent. Yearly saves you 20 percent. These are the only discounts, and they\'re the same for everyone, whether you joined on day one or next year. The longer you commit, the less you pay per month. A good rule: pay monthly while you\'re still deciding, then switch to yearly once you know a plan is right for you.',
+    { chapter: 'Module 3 · Monthly, every 3 months or yearly', kind: 'learn', title: 'Three ways to pay', text: 'Every paid plan can be paid monthly or yearly, and in the iPhone app also every 3 months. Monthly is the most flexible: you pay each month and can change any time. Every 3 months, on iPhone, saves you 10 percent. Yearly saves you 20 percent. These are the only discounts, and they\'re the same for everyone, whether you joined on day one or next year.',
       table: { head: ['Plan', 'Monthly', 'Every 3 months', 'Yearly'], rows: [
         ['Bot Only', '$14.99', '$40.47 (about $13.49 a month)', '$143.90 (about $11.99 a month)'],
         ['Gem', '$19.99', '$53.97 (about $17.99 a month)', '$191.90 (about $15.99 a month)'],
@@ -112,7 +113,7 @@ const lesson: Lesson = {
       visual: { type: 'bars', caption: 'Team members you can invite on each plan.', bars: [
         { label: 'Basic', value: 0 }, { label: 'Bot Only', value: 0 }, { label: 'Gem', value: 1 }, { label: 'Crown', value: 2 }, { label: 'Empire', value: 5, hl: true },
       ] } },
-    { kind: 'learn', title: 'App lessons and business courses', text: 'Dazzle University has two parts, and they work differently on each plan. The app lessons, like this one, teach you how to use each tool. All of Orientation is open on every plan, Basic included: every app lesson, the live classes on Mondays and Wednesdays, 1:1 coaching booking, the Resource desk and your Orientation certificates. That way you can learn a tool before you ever pay for it. Only the business courses come with Empire. Those are the Queen\'s tips and tricks: what worked for her and what didn\'t, from organizing to pricing and marketing.',
+    { kind: 'learn', title: 'App lessons and business courses', text: 'Dazzle University has two parts, and they work differently on each plan. The app lessons, like this one, teach you how to use each tool. All of Orientation is open on every plan, Basic included: every app lesson, the live classes on Mondays and Wednesdays, 1:1 coaching booking, the Resource desk and your Orientation certificates. Only the business courses come with Empire. Those are the Queen\'s tips and tricks: what worked for her and what didn\'t, from organizing to pricing and marketing.',
       visual: { type: 'compare', style: 'plain', caption: 'How the University opens up by plan.', left: { title: 'Every plan', items: ['Every app lesson', 'Live classes and 1:1 coaching', 'Resource desk', 'Orientation certificates'] }, right: { title: 'Empire', items: ['The Queen\'s business courses', 'Her tips on organizing, pricing, marketing', 'Course and school certificates'] } },
       term: { word: 'App lesson vs business course', meaning: 'An app lesson teaches a tool in this app, like bin audits or the bot. A business course teaches how to run and grow your business, like taxes, branding or hiring. App lessons are open on every plan; business courses come with Empire.' } },
     { kind: 'quiz', q: 'Tasha is on the free Basic plan. Which can she take?', options: ['The pick and pack app lesson and the Monday orientation class', 'The Queen\'s pricing business course', 'Nothing until she pays'], answer: 0, why: 'All of Orientation is open on every plan, so she can learn any tool before she buys it. The Queen\'s business courses come with Empire.' },
