@@ -16,12 +16,12 @@ const lesson: Lesson = {
     welcome: "Your regulars are the heart of your business. When you know them, their sizes, their favorites, their birthdays, you can treat them like family. That's what this lesson is about.",
     signoff: "Thank them, remember them, and reach out when they go quiet. People shop where they feel known.",
   },
-  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts', 'src/lib/buyerLink.ts', 'src/pages/BuyerRegister.tsx'], updated: '2026-12-19',
+  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts', 'src/lib/buyerLink.ts', 'src/pages/BuyerRegister.tsx'], updated: '2026-12-27',
   slides: [
     { chapter: 'Your list builds itself', kind: 'learn', title: 'Built for you', nova: 'Every name on this page is a real person who chose YOU. Let\'s treat them that way.',
       text: 'Every sale you bring in adds or updates the customer: name, Facebook name, email, phone, address, and everything they\'ve bought. You never have to type a customer list.' },
     { kind: 'quiz', q: 'How do customers get into the app?', options: ['Automatically, from your sales', 'You type each one in'], answer: 0, why: 'Uploading sales (or the comment bot) creates and updates them.' },
-    { kind: 'learn', title: 'Four ways to look', text: 'The Sort menu answers four different questions. Search finds anyone by name, Facebook name, email or phone.',
+    { kind: 'learn', title: 'Four ways to look', text: 'The Sort menu answers four different questions. Search finds anyone by name, Facebook name, email or phone. The list holds every buyer you have, even past 1,000.',
       table: { head: ['Sort', 'Answers', 'Use it to'], rows: [
         ['Top spenders', 'Who spends the most?', 'Pick VIPs and thank your biggest fans'],
         ['Most orders', 'Who comes back the most?', 'Find your most loyal regulars'],

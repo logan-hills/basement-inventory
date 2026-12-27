@@ -89,7 +89,7 @@ export default function Scan() {
 
   // USB and Bluetooth scanners type the code and press Enter, so keep the box focused.
   useEffect(() => {
-    const refocus = () => { if (!document.querySelector('.sheet-panel')) inputRef.current?.focus() }
+    const refocus = () => { if (!document.querySelector('.sheet-panel')) inputRef.current?.focus({ preventScroll: true }) }
     refocus()
     // After tapping a button (Skip, Done…) focus sits on that button and a scanner's typing would go nowhere,
     // so pull it back to the scan box unless they're typing in some other field.

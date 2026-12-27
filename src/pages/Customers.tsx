@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { money } from '../lib/data'
 import { addressLines, STATUS_LABEL, type Customer } from '../lib/orders'
 import { downloadFile, toCsv } from '../lib/csv'
@@ -37,7 +38,7 @@ export default function Customers() {
   // The details pop-up: editing the open customer, or adding a brand-new one.
   const [editing, setEditing] = useState<'edit' | 'new' | null>(null)
 
-  const load = () => supabase.from('customers').select('*, orders(id,code,status,total,live_date,created_at)').then(({ data }) => setRows((data ?? []) as any))
+  const load = () => selectAll<any>((from, to) => supabase.from('customers').select('*, orders(id,code,status,total,live_date,created_at)').order('id').range(from, to)).then(list => setRows(list as any), () => setRows(r => r ?? []))
   useEffect(() => { load() }, [])
   // Opened from the comment bot's Buyers list: /customers?id=…
   const openId = params.get('id')
