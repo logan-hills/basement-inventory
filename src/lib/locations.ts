@@ -91,13 +91,14 @@ export async function loadBins(): Promise<Bin[]> {
   return [...all.filter(b => !isSimpleBin(b)), ...simple]
 }
 
-/** Makes `count` new no-aisle bins with the seller's name for them. Gives back the new bins. */
-export async function createSimpleBins(shopId: string, existing: Pick<Bin, 'code'>[], name: string, count: number): Promise<Bin[]> {
+/** Makes `count` new no-aisle bins with the seller's name for them. Gives back the new bins.
+    `numberFrom` always numbers the names from there ("Shelf 1 bin 4"), for adding to a spot that already has some. */
+export async function createSimpleBins(shopId: string, existing: Pick<Bin, 'code'>[], name: string, count: number, numberFrom?: number): Promise<Bin[]> {
   const start = nextSimpleBinNumber(existing)
   const base = name.trim()
   const rows = Array.from({ length: count }, (_, i) => {
     const n = start + i
-    return { shop_id: shopId, kind: 'bin', code: simpleBinCode(n), name: base ? (count > 1 ? `${base} ${i + 1}` : base) : `Bin ${n}` }
+    return { shop_id: shopId, kind: 'bin', code: simpleBinCode(n), name: base ? (count > 1 || numberFrom ? `${base} ${(numberFrom ?? 1) + i}` : base) : `Bin ${n}` }
   })
   const { data, error } = await supabase.from('locations').insert(rows).select('id,code,name,aisle,section,level,bin_no')
   if (error) throw error
@@ -246,4 +247,38 @@ export async function moveUnitsTogether(shopId: string, units: Sibling[], toBin:
     onProgress?.(done.length, moving.length)
   }
   return () => putBack(shopId, done, toBin)
+}
+
+/** What's inside a set of bins right now: every in-stock tag, read in batches so big bins are never cut short. */
+export async function loadBinUnits(shopId: string, binIds: string[]): Promise<Sibling[]> {
+  const out: Sibling[] = []
+  for (const ids of batches(binIds, 100)) {
+    const { data, error } = await allPages<Sibling>(() => supabase.from('units').select(SIBLING_SEL)
+      .eq('shop_id', shopId).in('location_id', ids).eq('status', 'in_stock').order('id'))
+    if (error) throw error
+    out.push(...data)
+  }
+  return out
+}
+
+/** Deletes bins for good. The pieces inside are never deleted: they go to `toBin`, or, with null, they're left with
+    no bin (Stock lists them under "need a bin"). The contents are read again right here, so a piece put away a
+    second ago is moved too. If it stops partway, the bins are still there and running it again finishes the job. */
+export async function deleteBins(shopId: string, bins: Pick<Bin, 'id' | 'code'>[], toBin: string | null, onProgress?: (done: number, total: number) => void): Promise<{ pieces: number }> {
+  const ids = bins.map(b => b.id)
+  if (toBin && ids.includes(toBin)) throw new Error('Pick a bin you are keeping.')
+  const units = await loadBinUnits(shopId, ids)
+  if (toBin) await moveUnitsTogether(shopId, units, toBin, onProgress)
+  else {
+    // The bin row is about to go, so the history line keeps its code in words.
+    const codeOf = new Map(bins.map(b => [b.id, b.code]))
+    let done = 0
+    for (const group of batches(units)) {
+      await withRetry(() => supabase.from('units').update({ location_id: null }).in('id', group.map(u => u.id)))
+      await withRetry(() => supabase.from('movements').insert(group.map(u => ({ shop_id: shopId, unit_id: u.id, from_location: u.location_id, to_location: null, action: `bin_deleted:${codeOf.get(u.location_id ?? '') ?? ''}` })))).catch(() => null)
+      onProgress?.(done += group.length, units.length)
+    }
+  }
+  for (const group of batches(ids)) await withRetry(() => supabase.from('locations').delete().eq('shop_id', shopId).eq('kind', 'bin').in('id', group))
+  return { pieces: units.length }
 }

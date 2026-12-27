@@ -91,7 +91,7 @@ const lesson: Lesson = {
         { title: 'Put heavy pieces low', detail: 'Boots, heavy bags and anything glass go at knee-to-waist height, never overhead.' },
         { title: 'Check the Map', detail: 'The Map shades bins by how full they are. The rack by your packing table should now look the busiest.' },
       ],
-      tip: 'Reprint any faded bin labels while you are there. Select the bins in the List view and tap Reprint labels.' },
+      tip: 'Reprint any faded bin labels while you are there. Select the bins in the List view and tap Print labels.' },
 
     { chapter: '5S your stock room', queen: "Do your 5S reset on the same day each month. Tidy spaces stay tidy when it's routine.", kind: 'learn', title: 'The five S\'s', nova: 'This one comes from Japanese factories, and it works in a basement just as well.',
       text: '5S is a method for keeping a workspace organized so problems show up right away. The American Society for Quality (ASQ) teaches it as five steps, each starting with S.',

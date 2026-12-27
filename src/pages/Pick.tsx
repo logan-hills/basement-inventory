@@ -10,6 +10,9 @@ import { feedbackBad, feedbackOk } from '../lib/feedback'
 import FreeChooser from '../components/FreeChooser'
 import { boxCodeOf, chooseFreeItem, isBoxCode, isOpenFreeLine, labelFits, lineRemaining, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, orderRemaining, orderUnits, type OpenBox, type Order, type OrderLine } from '../lib/orders'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
+import { useLayout } from '../lib/useLayout'
+import { BinOnMap } from '../components/FloorMap'
+import Sheet from '../components/Sheet'
 import { isShownCode } from '../lib/shown'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
@@ -62,6 +65,10 @@ export default function Pick() {
   const [extra, setExtra] = useState<Record<string, Extra>>({})
   const [focus, setFocus] = useState(0)
   const [choosing, setChoosing] = useState<{ order: Order; line: OrderLine } | null>(null)
+  // The layout map, if this shop drew one: "Show me on the map" lights up the shelf the bin sits on.
+  const layout = useLayout()
+  const [mapFor, setMapFor] = useState<string | null>(null)
+  const onMap = (code?: string) => layout?.bins.find(b => b.code === code && b.pieceId)
   const inputRef = useRef<HTMLInputElement>(null)
   const quietKb = useQuietKeyboard(inputRef)
   const heldRef = useRef<Held | null>(null)
@@ -435,6 +442,7 @@ export default function Pick() {
                   {(() => { const nm = t.bins.find(b => b.code === (held?.fromBin ?? t.bins[0].code))?.name; return nm && <span className="pick-binname"><small>Look for</small><b>{nm}</b></span> })()}
                 </div>
               ) : <p className="pick-nobin">{t.bins[0] ? (isShownCode(held?.fromBin ?? t.bins[0].code) ? 'In your shown box (the sample from the live)' : `Location: ${t.bins[0].code}`) : 'Not in a bin yet. Check the "No bin" pile.'}</p>}
+              {onMap(held?.fromBin ?? t.bins[0]?.code) && <button className="link-btn self-start" onClick={() => setMapFor(held?.fromBin ?? t.bins[0].code)}>Show me on the map</button>}
               {t.bins.length > 1 && <span className="muted small">Also in: {t.bins.slice(1).map(b => isShownCode(b.code) ? `your shown box (${b.n})` : b.code).join(', ')}</span>}
               {t.line.price != null && <span className="pick-price">{Number(t.line.price) === 0 ? 'Free' : `${money(t.line.price)} each`}</span>}
               {x.upc && <div className="pick-upc"><UpcBars value={x.upc} /><span>UPC {x.upc}</span></div>}
@@ -543,6 +551,9 @@ export default function Pick() {
           })}
         </div>
       </div>
+      <Sheet open={!!mapFor && !!onMap(mapFor)} onClose={() => setMapFor(null)} title={mapFor ?? ''}>
+        {layout && mapFor && onMap(mapFor) && <BinOnMap layout={layout} binId={onMap(mapFor)!.id} bare />}
+      </Sheet>
     </div>
   )
 }

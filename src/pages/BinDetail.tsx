@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import DeleteBinsSheet from '../components/DeleteBinsSheet'
+import { BinOnMap } from '../components/FloorMap'
+import { useLayout } from '../lib/useLayout'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { allPages, isSimpleBin, moveUnit, renameBin, type Bin } from '../lib/locations'
@@ -25,13 +28,8 @@ export default function BinDetail() {
     catch (e: any) { toast(e.message, { kind: 'bad' }) }
   }
 
-  async function removeBin() {
-    if (!bin || (units ?? []).length) return
-    const { error } = await supabase.from('locations').delete().eq('id', bin.id)
-    if (error) { toast(error.message, { kind: 'bad' }); return }
-    toast(`Removed bin ${bin.code}`, { kind: 'ok' })
-    navigate('/locations')
-  }
+  const [deleting, setDeleting] = useState<Bin[] | null>(null)
+  const layout = useLayout()
 
   const load = useCallback(async () => {
     const [b, u] = await Promise.all([
@@ -81,7 +79,7 @@ export default function BinDetail() {
         <div className="stat"><span>Retail value</span><b className="gold">{money(value).replace('.00', '')}</b></div>
       </div>
       {units && units.length === 0 ? (
-        <div className="empty card"><b>This bin is empty</b><span className="muted">Tap "Put items here" and scan tags, or tap "Fill from Stock" to tick many pieces from your list and move them all in at once.</span><button className="link-btn danger-text" onClick={removeBin}>Remove this bin</button></div>
+        <div className="empty card"><b>This bin is empty</b><span className="muted">Tap "Put items here" and scan tags, or tap "Fill from Stock" to tick many pieces from your list and move them all in at once.</span></div>
       ) : (
         <div className="card unit-list">
           <span className="eyebrow">Tags in this bin · swipe left to take one out</span>
@@ -96,6 +94,9 @@ export default function BinDetail() {
           ))}
         </div>
       )}
+      {layout && <BinOnMap layout={layout} binId={bin.id} />}
+      <button className="link-btn danger-text self-start" onClick={() => setDeleting([bin])}>Delete this bin</button>
+      <DeleteBinsSheet bins={deleting} onClose={() => setDeleting(null)} onDone={() => navigate('/locations')} />
       <Sheet open={renaming} onClose={() => setRenaming(false)} title="Rename this bin">
         <div className="stack">
           <label>What do you call it?
