@@ -23,6 +23,7 @@ import Damaged from './pages/Damaged'
 import BulkReceive from './pages/BulkReceive'
 import Warehouse from './pages/Warehouse'
 import UpdateBar from './components/UpdateBar'
+import LayoutMap from './pages/LayoutMap'
 import BinDetail from './pages/BinDetail'
 import BinAudit from './pages/BinAudit'
 import BinLabels from './pages/BinLabels'
@@ -258,6 +259,7 @@ function Shell() {
           <Route path="/scan" element={<PlanGate need="inventory"><Scan /></PlanGate>} />
           <Route path="/damaged" element={<PlanGate need="inventory"><Damaged /></PlanGate>} />
           <Route path="/locations" element={<PlanGate need="inventory"><Warehouse /></PlanGate>} />
+          <Route path="/layout" element={<PlanGate need="inventory"><LayoutMap /></PlanGate>} />
           <Route path="/bin/:id" element={<PlanGate need="inventory"><BinDetail /></PlanGate>} />
           <Route path="/audit" element={<PlanGate need="inventory"><BinAudit /></PlanGate>} />
           <Route path="/audit/:id" element={<PlanGate need="inventory"><BinAudit /></PlanGate>} />

@@ -18,7 +18,7 @@ const lesson: Lesson = {
     welcome: "Your inventory is your money sitting on shelves. When you can find any piece in seconds, you prep faster, sell more and stop buying things you already own.",
     signoff: "Ten minutes a week keeps your stock honest. Do the weekly tidy, count a little often, and your shelves will always tell you the truth.",
   },
-  covers: ['src/pages/Inventory.tsx', 'src/components/BulkEditSheet.tsx', 'src/components/CategoryRail.tsx', 'src/lib/itemFields.ts', 'src/pages/ItemDetail.tsx', 'src/components/StockQuickView.tsx', 'src/components/VariationPhoto.tsx', 'src/lib/stock.ts', 'src/components/MoveToBinSheet.tsx'], updated: '2026-12-17',
+  covers: ['src/pages/Inventory.tsx', 'src/components/BulkEditSheet.tsx', 'src/components/CategoryRail.tsx', 'src/lib/itemFields.ts', 'src/pages/ItemDetail.tsx', 'src/components/StockQuickView.tsx', 'src/components/VariationPhoto.tsx', 'src/lib/stock.ts', 'src/components/MoveToBinSheet.tsx'], updated: '2026-12-27',
   slides: [
     { chapter: 'Your stock at a glance', kind: 'learn', title: 'Why this screen matters', nova: 'This is your shop floor. Let\'s make it work for you, not the other way around.',
       text: 'Inventory is every piece you own, in one list. Big stores win because they always know what they have, where it is, and how long it has been sitting. You can have the same superpower with a phone and a few habits. Every minute you don\'t spend hunting is a minute you spend selling.',
@@ -42,7 +42,7 @@ const lesson: Lesson = {
       tip: 'Check Sold out before you shop a haul. Your best reorders are the pieces that sold out fast.' },
     { kind: 'quiz', q: 'You want a list of what to buy more of. Which view?', options: ['In stock', 'Sold out', 'Everything'], answer: 1, why: 'Sold out shows what\'s gone. Sort it by Newest first and the fastest sellers jump out.' },
 
-    { chapter: 'Everyday jobs in one tap', queen: "Don't let a piece leave your hands until it has a tag and a home. Tag it, bin it, then pick up the next one.", kind: 'learn', title: 'The quick view', text: 'Tap any piece (or scan its tag) and a pop-up opens with the jobs you do most. You see the Live #, price, how many are in stock, which bin, and how long it has been on the shelf. Then big buttons do the work, so you rarely need the full item page.',
+    { chapter: 'Everyday jobs in one tap', queen: "Don't let a piece leave your hands until it has a tag and a home. Tag it, bin it, then pick up the next one.", kind: 'learn', title: 'The quick view', text: 'Tap any piece (or scan its tag) and a pop-up opens with the jobs you do most. You see the Live #, price, how many are in stock, which bin (and which shelf, if you drew your space in the Room builder), and how long it has been on the shelf. Then big buttons do the work, so you rarely need the full item page.',
       table: { head: ['In the pop-up', 'What it does'], rows: [
         ['Print tags', 'Prints a tag for every piece of that Live # in stock'],
         ['Add a price', 'Shows up when a piece has no price. Type it and Save'],

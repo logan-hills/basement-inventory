@@ -5,6 +5,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { binCode, binName, createSimpleBins, isSimpleBin, loadBins, nextSimpleBinNumber, simpleBinCode, type Bin, allPages } from '../lib/locations'
 import Sheet from '../components/Sheet'
+import DeleteBinsSheet from '../components/DeleteBinsSheet'
 import { isDue, countedWhen, loadLastAudits, type LastAudit } from '../lib/audit'
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -21,6 +22,12 @@ export default function Warehouse() {
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+
+  // Select mode: tap bins to tick them, then print or delete them together.
+  const [selecting, setSelecting] = useState(false)
+  const [deleting, setDeleting] = useState<Bin[] | null>(null)
+  const stopSelecting = () => { setSelecting(false); setSel(new Set()) }
+  const openBin = (id: string) => (selecting ? toggle(id) : navigate(`/bin/${id}`))
 
   // generator form
   const [aisleFrom, setAisleFrom] = useState('1')
@@ -152,6 +159,7 @@ export default function Warehouse() {
         <div className="row-gap">
           {bins && bins.length > 0 && <Link className="btn outline-gold" to="/audit">Bin audit{dueCount ? ` · ${dueCount} due` : ''}</Link>}
           {bins && bins.length > 0 && <Link className="btn ghost" to="/bin-labels">Print bin labels</Link>}
+          {bins && bins.length > 0 && <Link className="btn ghost" to="/layout">Room builder</Link>}
           <button className="btn primary" onClick={openNewBin}>+ New bin</button>
         </div>
       </div>
@@ -161,9 +169,13 @@ export default function Warehouse() {
           <b>Make your first bin</b>
           <span className="muted">A bin is any spot you keep stock: a tote, a box, a rack, a corner shelf. Give it a name you'll know, like <b>Blue tote by the door</b>. The app gives it a short code like <b className="gold mono">BIN-001</b> to print and scan. No map or aisles needed.</span>
           <button className="btn primary big" onClick={openNewBin}>Make a bin</button>
+          <Link className="link-btn" to="/layout">Rather draw your space first? Open the room builder</Link>
           <button className="link-btn" onClick={openLayout}>Have neat rows of shelves? Lay out aisles instead (optional)</button>
         </div>
       )}
+
+      {bins && bins.length > 0 && !selecting && <button className="link-btn self-start" onClick={() => setSelecting(true)}>Select bins to delete or print</button>}
+      {selecting && <p className="muted">Tap each bin you want, then choose what to do at the bottom of the screen.</p>}
 
       {simpleBins.length > 0 && (
         <section className="stack">
@@ -176,7 +188,7 @@ export default function Warehouse() {
             {simpleShown.map(b => {
               const n = counts[b.id] ?? 0
               return (
-                <button key={b.id} className={`bin-tile ${n ? 'full' : ''}`} onClick={() => navigate(`/bin/${b.id}`)} aria-label={`${b.name}, ${b.code}, ${n} pieces`}>
+                <button key={b.id} className={`bin-tile ${n ? 'full' : ''}${sel.has(b.id) ? ' ticked' : ''}`} onClick={() => openBin(b.id)} aria-pressed={selecting ? sel.has(b.id) : undefined} aria-label={`${b.name}, ${b.code}, ${n} pieces`}>
                   <span className="bin-tile-code mono">{b.code}</span>
                   <b className="bin-tile-name">{b.name}</b>
                   <span className="muted small">{n ? `${n} piece${n === 1 ? '' : 's'}` : 'Empty'}</span>
@@ -213,8 +225,8 @@ export default function Warehouse() {
                             {list.map(b => {
                               const n = counts[b.id] ?? 0
                               return (
-                                <button key={b.id} className={`bin-cell ${n ? 'full' : ''}`} style={n ? { ['--fill' as any]: String(0.25 + 0.75 * (n / maxCount)) } : undefined}
-                                  onClick={() => navigate(`/bin/${b.id}`)} title={`${b.name} · ${n} units`} aria-label={`${b.name}, ${n} units`}>
+                                <button key={b.id} className={`bin-cell ${n ? 'full' : ''}${sel.has(b.id) ? ' ticked' : ''}`} aria-pressed={selecting ? sel.has(b.id) : undefined} style={n ? { ['--fill' as any]: String(0.25 + 0.75 * (n / maxCount)) } : undefined}
+                                  onClick={() => openBin(b.id)} title={`${b.name} · ${n} units`} aria-label={`${b.name}, ${n} units`}>
                                   <span>{String(b.bin_no).padStart(2, '0')}</span>
                                   {n > 0 && <small>{n}</small>}
                                 </button>
@@ -235,21 +247,12 @@ export default function Warehouse() {
           {view === 'list' && (
             <>
               <input type="search" className="search" placeholder="Search bin code, like A3-S2" value={q} onChange={e => setQ(e.target.value)} />
-              {sel.size > 0 && (
-                <div className="action-bar">
-                  <span><b className="gold">{sel.size}</b> bin{sel.size === 1 ? '' : 's'} selected</span>
-                  <div className="row-gap">
-                    <Link className="btn gold" to={`/bin-labels?ids=${[...sel].join(',')}`}>Reprint labels</Link>
-                    <button className="link-btn" onClick={() => setSel(new Set())}>Clear</button>
-                  </div>
-                </div>
-              )}
               <div className="table-box">
                 <table className="data-table clickable">
                   <thead><tr><th><input type="checkbox" aria-label="Select all" checked={shown.length > 0 && shown.every(b => sel.has(b.id))} onChange={e => setSel(e.target.checked ? new Set(shown.map(b => b.id)) : new Set())} /></th><th>Code</th><th>Aisle</th><th>Section</th><th>Level</th><th>Bin</th><th>Units</th></tr></thead>
                   <tbody>
                     {shown.map(b => (
-                      <tr key={b.id} onClick={() => navigate(`/bin/${b.id}`)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') navigate(`/bin/${b.id}`) }}>
+                      <tr key={b.id} onClick={() => openBin(b.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') openBin(b.id) }}>
                         <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${b.code}`} checked={sel.has(b.id)} onChange={() => toggle(b.id)} /></td>
                         <td className="mono gold">{b.code}</td><td>{b.aisle}</td><td>{b.section}</td><td>{b.level}</td><td>{b.bin_no}</td><td>{counts[b.id] ?? 0}</td>
                       </tr>
@@ -271,6 +274,19 @@ export default function Warehouse() {
           <button className="btn ghost" onClick={openLayout}>{aisleBins.length ? 'Edit aisle layout' : 'Lay out aisles'}</button>
         </div>
       )}
+
+      {(selecting || sel.size > 0) && (
+        <div className="action-bar floating">
+          <span><b className="gold">{sel.size}</b> bin{sel.size === 1 ? '' : 's'} selected</span>
+          <div className="row-gap">
+            {sel.size > 0 && <Link className="btn ghost" to={`/bin-labels?ids=${[...sel].join(',')}`}>Print labels</Link>}
+            {sel.size > 0 && <button className="btn danger" onClick={() => setDeleting((bins ?? []).filter(b => sel.has(b.id)))}>Delete</button>}
+            <button className="link-btn" onClick={stopSelecting}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      <DeleteBinsSheet bins={deleting} onClose={() => setDeleting(null)} onDone={() => { setDeleting(null); stopSelecting(); load().catch(e => toast(e.message, { kind: 'bad' })) }} />
 
       <Sheet open={making} onClose={() => setMaking(false)} title={made ? 'Your bin is ready' : 'New bin'}>
         {made ? (

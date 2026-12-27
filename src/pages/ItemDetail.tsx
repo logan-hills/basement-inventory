@@ -1,3 +1,4 @@
+import { spotText, useLayout } from '../lib/useLayout'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -15,7 +16,7 @@ import { CategorySelect, TagPicker } from '../components/Pickers'
 import { EXTRA_FIELDS, fieldError, type ItemExtra } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
 
-type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { name: string } | null }
+type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { code: string; name: string } | null }
 type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; sell_vip?: boolean; units: UnitRow[] }
 type ItemRow = ItemExtra & { id: string; name: string; brand: string | null; category: string | null; description: string | null; tags?: string[]; created_at: string; variants: VariantRow[]; photos: (Photo & { id: string })[] }
 
@@ -24,6 +25,7 @@ export default function ItemDetail() {
   const { shop, settings, isTeam } = useSession()
   const toast = useToast()
   const [item, setItem] = useState<ItemRow | null>(null)
+  const layout = useLayout()
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [photo, setPhoto] = useState(0)
   const [reprint, setReprint] = useState<Set<string>>(new Set())
@@ -50,7 +52,7 @@ export default function ItemDetail() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('items')
-      .select(`*, variants(*, units(id,tag_code,status,removed_reason, location:locations(name))), photos:item_photos(${await photoSel()})`)
+      .select(`*, variants(*, units(id,tag_code,status,removed_reason, location:locations(code,name))), photos:item_photos(${await photoSel()})`)
       .eq('id', id!)
       .single()
     if (error) { toast(error.message, { kind: 'bad' }); return }
@@ -480,7 +482,7 @@ export default function ItemDetail() {
                     <div className="unit-row">
                       <input type="checkbox" aria-label={`Reprint ${u.tag_code}`} checked={reprint.has(u.tag_code)} onChange={() => toggleReprint(u.tag_code)} />
                       <span className="mono">{u.tag_code}</span>
-                      <span className="muted">{u.location?.name ?? 'No bin yet'}</span>
+                      <span className="muted">{u.location ? [u.location.name, spotText(layout, u.location.code)].filter(Boolean).join(' · ') : 'No bin yet'}</span>
                       <button className="link-btn danger-text" onClick={() => setDamage({ id: u.id, tag_code: u.tag_code, label: `${item.name} · ${v.label}` })}>Damage out</button>
                     </div>
                   </SwipeRow>

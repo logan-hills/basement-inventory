@@ -22,6 +22,7 @@ export const SHORTCUTS = {
   stock: [
     { to: '/scan', label: 'Scan', hint: 'Find a piece or put it away', icon: 'scan' },
     { to: '/locations', label: 'Warehouse', hint: 'Your bins and shelves', icon: 'warehouse' },
+    { to: '/layout', label: 'Room builder', hint: 'Draw your space and shelves', icon: 'dashboard' },
     { to: '/audit', label: 'Bin audit', hint: 'Count a bin, find what\'s missing', icon: 'audit' },
     { to: '/leftovers', label: 'Put away leftovers', hint: 'Unsold live samples back in their bins', icon: 'scan' },
     { to: '/bin-labels', label: 'Bin labels', hint: 'Print labels for your shelves', icon: 'print' },
