@@ -14,11 +14,13 @@ import { isShownCode } from '../lib/shown'
 import { can } from '../lib/plan'
 import { cancelSlotsFor, fmtDay, fmtTime, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
 import GoLiveNow from '../components/GoLiveNow'
+import { useTools } from '../lib/tools'
 
 export default function LiveDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { shop, settings, isTeam } = useSession()
+  const { on } = useTools()
   const toast = useToast()
   const [live, setLive] = useState<Live | null | undefined>(undefined)
   const [items, setItems] = useState<LiveItem[]>([])
@@ -105,10 +107,10 @@ export default function LiveDetail() {
           ]} />
           {kit && live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
           {kit && <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>}
-          <Link className="btn ghost" to={`/lives/${live.id}/bot${slot ? `?slot=${slot.id}` : ''}`}>Comment bot</Link>
+          {(on('bot') || slot || !inv) && <Link className="btn ghost" to={`/lives/${live.id}/bot${slot ? `?slot=${slot.id}` : ''}`}>Comment bot</Link>}
         </div>
       </div>
-      {live.status === 'planned' && !isTeam && slot !== undefined && (
+      {live.status === 'planned' && !isTeam && slot !== undefined && (slot || on('shared')) && (
         <section className={`card stack go-live-card ${slot && ['live', 'ready'].includes(slot.status) ? 'on' : ''}`} aria-label="Go live">
           {slot ? <>
             <span className="eyebrow">Go live · {STATUS_LABEL[slot.status] ?? slot.status}</span>

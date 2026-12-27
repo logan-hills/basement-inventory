@@ -19,7 +19,7 @@ const lesson: Lesson = {
   },
   covers: ['src/pages/LiveBot.tsx', 'src/pages/LiveDetail.tsx', 'src/pages/OnAir.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts', 'src/components/ClaimWords.tsx', 'src/components/CommentDock.tsx', 'src/lib/liveComments.ts', 'supabase/functions/fb-register/index.ts', 'src/lib/buyerLink.ts'], updated: '2026-12-27',
   slides: [
-    { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the On Air screen takes you straight there.',
+    { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the On Air screen takes you straight there. No Comment bot button? Turn the bot on in Settings, Add more tools.',
       screen: { title: '$2 Tuesday', buttons: ['More', 'Add items', 'Comment bot'], highlight: 'Comment bot' } },
     { kind: 'learn', title: 'How buyers claim', text: 'Viewers comment the Live # they want. The bot understands all of these:',
       points: ['DD7384 or DD 7384 (a claim word and the Live #, with or without a space)', 'Duo7384 or Duo 7384 (any claim word you add in Settings, Claim and pass words)', 'Pass 7384 or Pass7384 (changed their mind: the next person in line gets it)', 'sold 4821', '4821', 'Wanted 4821 or Claim 4821 (the same words Loyal Shops uses)', 'Sold 4821 Blue M (extra words like a color or size are fine)', 'Sold #4821 x2 or Sold 4821 Q2 (two of them)', 'mine 4821 please', 'sold 100 (free items share Live # 100: it holds a free spot, and you pick which piece from the replay)'],

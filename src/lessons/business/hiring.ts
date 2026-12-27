@@ -28,7 +28,7 @@ const lesson: Lesson = {
     welcome: "Hiring your first helper is a big step, and I'm proud of you for thinking about it. It means your shop is growing. In this course I'll walk you through it the way I'd want you to do it: with your numbers, a fair tryout, the right paperwork and a real training plan.",
     signoff: "Start with one job, hire slowly, train patiently, and give your helper their own sign-in. Your first hire is the first brick in the team that will carry your business further than you could alone.",
   },
-  covers: ['src/components/TeamSettings.tsx'], legal: 'hiring', updated: '2026-12-11',
+  covers: ['src/components/TeamSettings.tsx'], legal: 'hiring', updated: '2026-12-27',
   slides: [
     { chapter: 'Are you ready?', kind: 'learn', title: 'Signs it\'s time', nova: "Feeling stretched thin? That might be a growth signal, not a failure. Let's check.",
       text: "You don't need to be a big business to hire. You need a clear job, enough profit to pay for it, and a little time to train.",
