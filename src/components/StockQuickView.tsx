@@ -1,3 +1,4 @@
+import { spotText, useLayout } from '../lib/useLayout'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Sheet from './Sheet'
@@ -22,6 +23,7 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
   const [newTags, setNewTags] = useState<string[]>([])
   const [bins, setBins] = useState<Bin[] | null>(null)
   const [bin, setBin] = useState('')
+  const layout = useLayout()
   const [priceText, setPriceText] = useState('')
   const [freeAsk, setFreeAsk] = useState(false)
   const [freeTags, setFreeTags] = useState(false)
@@ -117,6 +119,9 @@ export default function StockQuickView({ row, photo, onClose, onChanged, onDamag
           <div><span className="qv-big qv-bin">{r.bins.length ? r.bins.join(', ') : '—'}</span><span className="muted small">{r.bins.length > 1 ? 'bins' : 'bin'}</span></div>
           <div><span className="qv-big">{r.ageDays}</span><span className="muted small">{r.ageDays === 1 ? 'day' : 'days'} on the shelf</span></div>
         </div>
+        {r.bins.map(code => ({ code, at: spotText(layout, code), id: layout?.bins.find(b => b.code === code)?.id })).filter(x => x.at).slice(0, 4).map(x => (
+          <Link key={x.code} className="lm-hit" to={`/layout?bin=${x.id}`}><b className="gold mono">{x.code}</b><span>{x.at}</span></Link>
+        ))}
 
         <div className="qv-actions">
           <Link className="btn gold big" to={`/labels?variant=${r.id}`}><Icon name="print" size={20} />Print tags</Link>
