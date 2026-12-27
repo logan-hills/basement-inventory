@@ -2,6 +2,8 @@ import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-do
 import TermsUpdate from './components/TermsUpdate'
 import { TERMS_VERSION } from './lib/profile'
 import BrandFooter from './components/BrandFooter'
+import { BrandLogo, BrandName } from './components/Brand'
+import { useTools } from './lib/tools'
 import AskNova from './components/AskNova'
 import { useEffect, useState } from 'react'
 import Sheet from './components/Sheet'
@@ -95,11 +97,12 @@ const AREAS: Shortcut[] = [
   { to: '/settings', label: 'Settings', hint: 'Your shop and printers', icon: 'settings' },
 ]
 /** Seller-only extras. Team members (employees) don't see these in the menu. */
-const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/ambassadors', '/blacq'])
+const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/settings/tools', '/ambassadors', '/blacq'])
 const EXTRAS = [
   { to: '/profile', label: 'My profile', icon: 'users' },
   { to: '/consult', label: 'Time with the Queen', icon: 'sparkle' },
   { to: '/ambassadors', label: 'Nova Ambassadors', icon: 'gift' },
+  { to: '/settings/tools', label: 'Add more tools', icon: 'plus' },
   { to: '/settings/team', label: 'Team members', icon: 'users' },
   { to: '/gear', label: 'Recommended gear', icon: 'scan' },
   { to: '/plans', label: 'Plans and prices', icon: 'gift' },
@@ -148,13 +151,13 @@ function StreamShell() {
     <div className="shell">
       <ScrollTop />
       <header className="topnav no-print" aria-label="Main menu">
-        <NavLink to="/" className="topnav-brand" aria-label="Home"><span className="dock-logo small"><Crown size={20} /></span><b>Dynamic Dazzle<span className="tm">™</span></b></NavLink>
+        <NavLink to="/" className="topnav-brand" aria-label="Home"><BrandLogo /><BrandName /></NavLink>
         <nav className="topnav-links">
           {STREAM_NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className="topnav-link"><Icon name={n.icon} size={20} /><span>{n.label}</span></NavLink>)}
         </nav>
       </header>
       <header className="mobile-top no-print">
-        <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
+        <NavLink to="/" className="brand"><BrandLogo /><span className="brand-text"><BrandName /></span></NavLink>
         <span className="row-gap"><NavLink to="/gear" className="btn ghost small">Gear</NavLink><NavLink to="/plans" className="btn ghost small">Plans</NavLink></span>
       </header>
       <main className="content">
@@ -199,6 +202,7 @@ function Reconnect() {
 function Shell() {
   const { session, shop, loading, offline, profile, isTeam } = useSession()
   const host = useIsHost()
+  const { shows } = useTools()
   const platformOwner = useIsPlatformOwner()
   const [menu, setMenu] = useState(false)
   const { pathname } = useLocation()
@@ -231,9 +235,9 @@ function Shell() {
     <div className="shell">
       <ScrollTop />
       <header className="topnav no-print" aria-label="Main menu">
-        <NavLink to="/" className="topnav-brand" aria-label="Home"><span className="dock-logo small"><Crown size={20} /></span><b>Dynamic Dazzle<span className="tm">™</span></b></NavLink>
+        <NavLink to="/" className="topnav-brand" aria-label="Home"><BrandLogo /><BrandName /></NavLink>
         <nav className="topnav-links">
-          {TOP.filter(n => !(isTeam && OWNER_ONLY.has(n.to))).map(n => (
+          {TOP.filter(n => shows(n.to) && !(isTeam && OWNER_ONLY.has(n.to))).map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={() => `topnav-link${n.fit ? ` fit-${n.fit}` : ''}${top === n.area ? ' active' : ''}`}>
               <Icon name={n.icon} size={20} /><span>{n.label}</span>
             </NavLink>
@@ -246,7 +250,7 @@ function Shell() {
       </header>
 
       <header className="mobile-top no-print">
-        <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
+        <NavLink to="/" className="brand"><BrandLogo /><span className="brand-text"><BrandName /></span></NavLink>
         <button className="btn ghost small" onClick={() => setMenu(true)} aria-label="Open menu"><Icon name="menu" size={18} /> Menu</button>
       </header>
       <Sheet open={menu} onClose={() => setMenu(false)} title="Where to?">

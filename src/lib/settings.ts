@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { BotRules } from './livebot'
+import type { PlatformKey, ToolKey } from './tools'
 
 export type BotColumn = { key: string; header: string }
 
@@ -15,6 +16,10 @@ export type Settings = {
   monthlyGoal: number
   /** Comment bot: which words count as a claim or a cancel. */
   botRules?: BotRules
+  /** Where this shop sells, from the sign-up question (see lib/tools). */
+  platforms?: PlatformKey[]
+  /** Tools tucked out of the menus. Missing = every tool shows (shops from before the sign-up questions). */
+  toolsOff?: ToolKey[]
 }
 
 /** Every field the live-sale bot CSV can include. */

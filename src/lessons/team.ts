@@ -59,7 +59,7 @@ const lesson: Lesson = {
         { label: 'They sign up', note: 'Own email, Full seller app' },
         { label: "I'm joining a team", note: 'Type the code, join' },
       ] } },
-    { kind: 'learn', title: 'What your helper does', text: 'Your helper downloads the app (or opens the website), taps Create account with their own email, and fills in their profile. When it asks how they\'ll use the app, they pick Full seller app. On the Name your shop screen, they tap "I\'m joining a team" and type your code. That\'s it: they land in your shop.',
+    { kind: 'learn', title: 'What your helper does', text: 'Your helper downloads the app (or opens the website), taps Create account with their own email, and fills in their profile. When it asks how they\'ll use the app, they pick Full seller app. On the Name your shop screen, they skip the shop questions and tap "I\'m joining a team" and type your code. That\'s it: they land in your shop.',
       tip: 'If the code says it has expired, make a new one. Old codes can\'t be reused, which keeps a forwarded text from letting a stranger in.' },
     { kind: 'order', title: 'Put the invite in order', prompt: 'Tap the steps in the order they happen.', steps: [
       'You open Settings → Team members',
