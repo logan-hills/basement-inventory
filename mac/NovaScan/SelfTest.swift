@@ -93,9 +93,9 @@ enum SelfTest {
         try await pause(1)
         let data = try Data(contentsOf: file)
         log(data, "label.pdf")
-        let pages = PDFDocument(data: data).map { pdf in (0..<pdf.pageCount).compactMap { pdf.page(at: $0) } } ?? []
-        let count = pages.count == 2, corners = count && pages.allSatisfy(showsCorners)
-        print("CHECK \(count ? "ok  " : "FAIL") labelPages (\(pages.count) of 2)")
+        let pdf = PDFDocument(data: data), pages = pdf?.pageCount ?? 0
+        let count = pages == 2, corners = count && (0..<pages).allSatisfy { pdf?.page(at: $0).map(showsCorners) ?? false }
+        print("CHECK \(count ? "ok  " : "FAIL") labelPages (\(pages) of 2)")
         print("CHECK \(corners ? "ok  " : "FAIL") labelCorners")
         return corners
     }
