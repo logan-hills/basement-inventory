@@ -18,7 +18,7 @@ const lesson: Lesson = {
     signoff: "The button is the easy part. Your light, your voice and your energy are what make buyers stay. Check your camera early, start on time, and have fun with your people.",
   },
   covers: ['src/components/GoLiveStudio.tsx', 'src/lib/studio.ts', 'supabase/functions/live-studio/index.ts', 'src/pages/OnAir.tsx', 'src/components/OnAirBar.tsx', 'src/components/StreamSetup.tsx', 'src/pages/StudioLayout.tsx'],
-  updated: '2026-12-17',
+  updated: '2026-12-28',
   slides: [
     { chapter: 'Module 1: Meet your built-in camera', kind: 'learn', title: 'Go live right inside NovaScan', text: 'You don\'t need another app to go live on the shared Page. The On Air screen for your slot has your camera built in: a big preview so you can see yourself, a Flip camera button, a Mic button, and one gold button, Go live on Facebook. Tap it and NovaScan sends your camera and voice to your slot\'s live on the Page. There is nothing to copy and nothing to paste. It works in the iPhone app, the Android app, and in Chrome, Safari or Edge on a computer with a webcam.',
       visual: { type: 'flow', caption: 'What happens when you tap Go live on Facebook.', steps: [
@@ -88,7 +88,7 @@ const lesson: Lesson = {
       term: { word: 'Stream key', meaning: 'A private code that tells Facebook which live a video belongs to. The built-in Go live button uses it for you behind the scenes. If you use another app, you paste it there. Anyone with the key could stream in your place, so keep it to yourself.' } },
     { chapter: 'Module 6: When something goes wrong', kind: 'learn', title: 'Quick fixes', text: 'Most problems have a one-minute fix. Read this once now, so you stay calm if it happens on the night.',
       table: { head: ['What you see', 'What it means', 'What to do'], rows: [
-        ['NovaScan isn\'t allowed to use your camera or microphone', 'You tapped Don\'t Allow once', 'iPhone: Settings, NovaScan, turn on Camera and Microphone. Android: Settings, Apps, NovaScan, Permissions. Computer: click the camera icon in the address bar'],
+        ['NovaScan isn\'t allowed to use your camera or microphone', 'You tapped Don\'t Allow once', 'iPhone: Settings, NovaScan, turn on Camera and Microphone. Android: Settings, Apps, NovaScan, Permissions. Website on a computer: click the camera icon in the address bar. Mac app: System Settings, Privacy & Security, Camera and Microphone, turn on NovaScan'],
         ['Go live opens at your start time', 'It is more than 5 minutes before your slot', 'Use the time to check your look. The button opens by itself'],
         ['Your connection dropped', 'Wi-Fi hiccup, a call, or the app left the screen', 'Tap Go live on Facebook again'],
         ['Your video stopped reaching Facebook', 'Facebook closed the live after your video paused. The app makes a fresh one for you', 'Tap Go live on Facebook again'],
