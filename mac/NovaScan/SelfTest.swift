@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import PDFKit
 import WebKit
 
 /// Runs on GitHub's Mac (.github/workflows/mac.yml), never in the store build: opens the app with `-selftest`, checks that
@@ -12,12 +13,12 @@ enum SelfTest {
             do {
                 main.window.setContentSize(NSSize(width: 1360, height: 860))
                 try await pause(6)
-                let failed = try await checks(main.web)
+                var failed = try await checks(main.web)
                 try await picture(main.web, "sign-in")
                 main.open(route: "/plans")
                 try await pause(3)
                 try await picture(main.web, "plans")
-                try await testLabel(main)
+                if try await !testLabel(main) { failed = true }
                 print(failed ? "SELFTEST FAILED" : "SELFTEST OK")
                 exit(failed ? 1 : 0)
             } catch {
@@ -69,15 +70,16 @@ enum SelfTest {
         log(jpg, name + ".jpg")
     }
 
-    /// Prints two 2 x 1 in labels into a PDF, laid out like the app's own labels and through the same code as the real
-    /// print window. It should come out as two pages, each with all four corners showing.
-    private static func testLabel(_ main: MainWindow) async throws {
+    /// Prints two 2 x 1 in labels into a PDF, laid out like the app's own label page and through the same code as the
+    /// real print window. True when it comes out as exactly two label-size pages, each with all four corners showing.
+    private static func testLabel(_ main: MainWindow) async throws -> Bool {
         _ = try await main.web.callAsyncJavaScript("""
-        const corner = at => `<i style="position:absolute;width:.12in;height:.12in;background:#000;${at}"></i>`
-        const label = n => `<div class="sheet" style="position:relative;width:2in;height:1in;background:#fff;color:#000">
+        const corner = at => `<i style="position:absolute;width:.12in;height:.12in;background:#000;-webkit-print-color-adjust:exact;${at}"></i>`
+        const label = n => `<div class="sheet" style="position:relative;width:2in;height:1in">
           ${corner('left:.05in;top:.05in')}${corner('right:.05in;top:.05in')}${corner('left:.05in;bottom:.05in')}${corner('right:.05in;bottom:.05in')}
           <b style="position:absolute;left:.4in;top:.3in;font:700 .3in Arial">#482${n}</b></div>`
-        document.body.innerHTML = `<div class="print-area">${label(1)}${label(2)}</div>`
+        document.body.innerHTML = `<div class="shell"><div class="content"><style>@page { size: 2in 1in; margin: 0; }</style>
+          <div class="print-area">${label(1)}${label(2)}</div></div></div>`
         """, contentWorld: .page)
         try await pause(1)
         let op = Bridge.operation(for: main.web, name: "Test label", width: 2, height: 1)
@@ -89,7 +91,29 @@ enum SelfTest {
         op.runModal(for: main.window, delegate: nil, didRun: nil, contextInfo: nil)
         for _ in 0..<20 where !FileManager.default.fileExists(atPath: file.path) { try await pause(0.5) }
         try await pause(1)
-        log(try Data(contentsOf: file), "label.pdf")
+        let data = try Data(contentsOf: file)
+        log(data, "label.pdf")
+        let pages = PDFDocument(data: data).map { pdf in (0..<pdf.pageCount).compactMap { pdf.page(at: $0) } } ?? []
+        let count = pages.count == 2, corners = count && pages.allSatisfy(showsCorners)
+        print("CHECK \(count ? "ok  " : "FAIL") labelPages (\(pages.count) of 2)")
+        print("CHECK \(corners ? "ok  " : "FAIL") labelCorners")
+        return corners
+    }
+
+    /// The middle of each corner square is 0.11 in from both edges of the label.
+    private static func showsCorners(_ page: PDFPage) -> Bool {
+        let size = page.bounds(for: .mediaBox).size
+        guard size == NSSize(width: 144, height: 72),
+              let bits = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 288, pixelsHigh: 144, bitsPerSample: 8, samplesPerPixel: 4,
+                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: bits)?.cgContext else { return false }
+        context.setFillColor(.white)
+        context.fill(CGRect(x: 0, y: 0, width: 288, height: 144))
+        context.scaleBy(x: 2, y: 2)
+        page.draw(with: .mediaBox, to: context)
+        context.flush()
+        let dark = { (x: Int, y: Int) in (bits.colorAt(x: x, y: y)?.redComponent ?? 1) < 0.3 }
+        return dark(16, 16) && dark(271, 16) && dark(16, 127) && dark(271, 127) && !dark(144, 16)
     }
 
     private static func log(_ data: Data, _ name: String) {
