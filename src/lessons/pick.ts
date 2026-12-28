@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",
   },
-  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/lib/orders.ts', 'supabase/051_customer_labels.sql', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-27',
+  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/lib/orders.ts', 'supabase/051_customer_labels.sql', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-28',
   slides: [
     { chapter: 'Why scan twice', kind: 'learn', title: 'The grocery store way', nova: 'This is the part that makes buyers trust you. Let\'s make it foolproof.',
       text: 'At the grocery store, every item gets scanned at the register, so you pay for exactly what\'s in your cart. Pick and pack works the same way: scan the piece, then scan the buyer\'s box. The two scans together prove the right piece went to the right person.',
@@ -95,6 +95,9 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Your scanner battery died. How do you keep picking?', options: ['Tap Picked it, then tap her box', 'Stop until it charges', 'Type every tag by hand'], answer: 0, why: 'Picked it works without any scanner.' },
     { kind: 'learn', title: 'Can\'t find it', text: 'Can\'t find a piece? Tap Can\'t find it. It\'s marked short so you know to follow up, and the rest of the order keeps moving.' },
     { kind: 'tap', title: 'Practice', prompt: 'The list says Keisha\'s hoops, but the bin is empty. Tap…', screen: { title: 'Picking', rows: ['#4821 Gold hoops → Keisha J.'], buttons: ['Picked it', 'Can\'t find it', 'Delete order'] }, answer: 'Can\'t find it', hint: 'Can\'t find it marks it short so you can follow up with her.' },
+    { kind: 'learn', title: 'Cancel an order the right way', text: 'A buyer changed their mind on the whole order? Open the order and tap Cancel order. Anything already in the box goes back in stock with no bin, so take it out and put it away like new stock. If the order came from a live, the comment bot lets go of those claims too, and the next person in line shows up under Make orders on that live. Tapped it by mistake? Tap Undo in the message right away and everything goes back the way it was.',
+      screen: { title: 'Order DD-7K3P9Q', rows: ['#4821 Quilted Crossbody Bag · packed'], buttons: ['Print receipt', 'Cancel order'], highlight: 'Cancel order' },
+      example: 'Ann cancels her scarf. The scarf is back in stock, and Bea, who was waiting in line for it, is ready for Make orders. One more sale instead of a piece lost in a box.' },
     { kind: 'scenario', title: 'After Can\'t find it', situation: 'You marked Keisha\'s hoops short. Her box has two other pieces ready.',
       options: [
         { text: 'Ship the two pieces and hope she doesn\'t notice', feedback: 'She will notice, and she paid for three. Tell her first.' },

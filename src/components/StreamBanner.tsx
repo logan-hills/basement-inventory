@@ -8,6 +8,7 @@ import { DEFAULT_BOT_RULES } from '../lib/livebot'
 import { bestPhoto, money, photoSel } from '../lib/data'
 import { can } from '../lib/plan'
 import { SHOWN_CODE } from '../lib/shown'
+import { livePrice } from '../lib/lives'
 import { setCameraPaused } from '../lib/studio'
 import {
   DEFAULT_PAUSE_TEXT, DEFAULT_ROOM_RULES, loadStreamCard, lookupFeatured, priceText, setRoomRules, setStreamCard, showNum, toLiveNumber,
@@ -25,7 +26,7 @@ type Piece = { live_number: string; name: string; label: string; price: number |
 /** Tonight's list as a catalog, in planned order, with photos and which samples are pulled (Pull samples). */
 async function loadCatalog(shopId: string, liveId: string, withStock: boolean): Promise<Piece[]> {
   const { data } = await supabase.from('live_items')
-    .select(`sort,sale_price, variant:variants(id,live_number,label,price, item:items(name, photos:item_photos(${await photoSel('path,sort')})))`)
+    .select(`sort,sale_price, variant:variants(id,live_number,label,price,sale_price, item:items(name, photos:item_photos(${await photoSel('path,sort')})))`)
     .eq('live_id', liveId).order('sort').order('created_at')
   const rows = ((data ?? []) as any[]).filter(r => r.variant?.live_number)
   // Pulled samples: pieces moved into the shown box for this live that are still there (or already sold).
@@ -50,7 +51,7 @@ async function loadCatalog(shopId: string, liveId: string, withStock: boolean): 
   }
   return rows.map((r, i) => ({
     live_number: r.variant.live_number, name: r.variant.item?.name ?? 'Item', label: r.variant.label ?? '',
-    price: r.sale_price ?? r.variant.price ?? null, photo: paths[i] ? signed.get(paths[i]!) ?? null : null, pulled: pulled.has(r.variant.id),
+    price: r.sale_price == null && r.variant.price == null ? null : livePrice(r), photo: paths[i] ? signed.get(paths[i]!) ?? null : null, pulled: pulled.has(r.variant.id),
   }))
 }
 
@@ -126,7 +127,7 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
     if (!live_number) { toast('Type the Live # (1 to 4 numbers), like 4821', { kind: 'bad' }); return false }
     setBusy(true)
     try {
-      const f = await lookupFeatured(shop.id, live_number, claimWord)
+      const f = await lookupFeatured(shop.id, live_number, claimWord, liveId)
       if (!f) { toast(`Live # ${showNum(live_number)} isn't in your stock. Check the number and try again.`, { kind: 'bad' }); return false }
       await setStreamCard(shop.id, f)
       setCurrent({ ...f, at: new Date().toISOString() }); setNum(''); setPicked(null)

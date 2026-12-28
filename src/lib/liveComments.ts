@@ -7,24 +7,32 @@ export type LiveComment = { id: string; name: string; text: string; at: string; 
 let list: LiveComment[] = []
 const subs = new Set<(l: LiveComment[]) => void>()
 
-export const liveComments = () => list
-export function onLiveComments(f: (l: LiveComment[]) => void) { subs.add(f); return () => { subs.delete(f) } }
-
-/** Adds comments (any order); repeats are skipped. Keeps the newest 300. */
-export function addLiveComments(fresh: LiveComment[]) {
-  if (!fresh.length) return
-  const seen = new Set(list.map(c => c.id))
-  const add = fresh.filter(c => !seen.has(c.id))
-  if (!add.length) return
-  list = [...list, ...add].sort((a, b) => a.at.localeCompare(b.at)).slice(-300)
-  subs.forEach(f => f(list))
-}
-
-export function clearLiveComments() { list = []; subs.forEach(f => f(list)) }
-
 /** Which live the comments belong to: switching to another live starts a fresh list. */
 let scope: string | null = null
 export function liveCommentsFor(id: string | null | undefined) {
   if (!id || id === scope) return
   scope = id; clearLiveComments()
 }
+
+export const liveComments = () => list
+export function onLiveComments(f: (l: LiveComment[]) => void) { subs.add(f); return () => { subs.delete(f) } }
+
+/**
+ * Adds comments (any order); repeats are skipped, but a comment that turns out to be a claim gets marked.
+ * Keeps the newest 300. `from` is the live they belong to: comments from a live that isn't on screen are left out.
+ */
+export function addLiveComments(fresh: LiveComment[], from?: string) {
+  if (!fresh.length || (from && scope && from !== scope)) return
+  const have = new Map(list.map(c => [c.id, c]))
+  let changed = false
+  for (const c of fresh) {
+    const old = have.get(c.id)
+    if (old && (old.claim || !c.claim)) continue
+    have.set(c.id, c); changed = true
+  }
+  if (!changed) return
+  list = [...have.values()].sort((a, b) => a.at.localeCompare(b.at)).slice(-300)
+  subs.forEach(f => f(list))
+}
+
+export function clearLiveComments() { list = []; subs.forEach(f => f(list)) }

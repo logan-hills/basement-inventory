@@ -30,7 +30,7 @@ export default function LivePlan() {
   const timer = useRef<number>(0)
 
   useEffect(() => {
-    supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price))').eq('id', id!).maybeSingle()
+    supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price,sale_price))').eq('id', id!).maybeSingle()
       .then(({ data }) => { setLive((data as any) ?? null); setPlan(((data as any)?.plan ?? {}) as Plan) })
   }, [id])
 

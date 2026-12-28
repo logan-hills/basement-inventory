@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { chime, fmtCountdown, fmtTime, loadMyNextSlot, type Slot } from '../lib/stage'
 import { StudioPreview, useStudio } from './GoLiveStudio'
+import { useRunningBot } from '../lib/botEngine'
 
 const WARN_MS = 5 * 60000
 
@@ -15,6 +16,7 @@ export default function OnAirBar() {
   const [now, setNow] = useState(Date.now())
   const warned = useRef<string>('')
   const studio = useStudio()
+  const bot = useRunningBot()
 
   useEffect(() => {
     let alive = true
@@ -41,7 +43,17 @@ export default function OnAirBar() {
     </Link>
   ) : null
 
-  if (!slot || onPage || now >= end || now < start - 30 * 60000) return mini
+  // The comment bot keeps counting on every screen, so say so on every screen (the bot's own page already shows it).
+  const botHere = !!bot && !onPage && pathname !== `/lives/${bot.liveId}/bot`
+  const claimed = botHere ? [...bot.allocation().values()].reduce((n, a) => n + a.won, 0) : 0
+  const botBar = botHere ? (
+    <Link to={`/lives/${bot.liveId}/bot`} className={`onair-bar bot-bar no-print ${bot.state.status?.s === 'error' ? 'wrap' : ''}`}>
+      <span><b>🤖 {bot.state.status?.s === 'error' ? 'Bot is having trouble' : bot.over ? 'Bot is watching your replay' : 'Bot is on'}</b> {claimed} claimed</span>
+      <span className="onair-bar-go">Open the bot ›</span>
+    </Link>
+  ) : null
+
+  if (!slot || onPage || now >= end || now < start - 30 * 60000) return <>{mini}{botBar}</>
   const live = now >= start
   const streaming = slot.status === 'live' && !!slot.went_live_at
   return (
@@ -53,6 +65,7 @@ export default function OnAirBar() {
         : <span><b>Your slot</b> starts in {fmtCountdown(start - now)} · {slot.title}</span>}
       <span className="onair-bar-go">Open On Air ›</span>
     </Link>
+    {botBar}
     </>
   )
 }
