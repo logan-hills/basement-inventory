@@ -8,10 +8,13 @@ import { downloadFile, toCsv } from '../lib/csv'
 import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
 import { BarList, ColumnChart, SegmentBar } from '../components/Charts'
 import Icon from '../components/Icon'
+import { allocate, availability, type Claim as BotClaim } from '../lib/livebot'
+import { livePrice } from '../lib/lives'
 import { localDay } from '../lib/dates'
 import { can, FEATURE_PLAN, PLAN_NAMES, type Feature } from '../lib/plan'
 
 type OrderRow = { id: string; status: string; total: number | null; live_date: string | null; created_at: string; customer_id: string | null; customer: { name: string } | null; lines: { qty: number; price: number | null; picked: number; short: number; variant_id: string | null; live_number: string | null; description: string | null; variant: { cost: number | null; label: string; item: { name: string; category: string | null } } | null }[] }
+type TonightItem = { live_id: string; qty: number; sale_price: number | null; variant: { live_number: string; price: number | null; sale_price: number | null } | null }
 type Removed = { removed_reason: string | null; removed_at: string | null; variant: { price: number | null; cost: number | null } | null }
 
 /** Every report a seller can print, in page order. Every plan gets Reports; `need` says which plan's tools a report
@@ -32,7 +35,7 @@ const REPORTS = [
   { k: 'damage', icon: 'damaged', label: 'Damage by reason', hint: 'What went wrong most', need: 'inventory' },
 ] as const satisfies readonly { k: string; label: string; hint: string; icon: string; need: Feature }[]
 type Slot = { id: string; title: string; starts_at: string; ends_at: string; status: string; went_live_at: string | null; ended_at: string | null }
-type Claim = { live_id: string; buyer_name: string; buyer_fb_id: string | null; qty: number; state: string; variant: { price: number | null } | null; live: { title: string; starts_at: string } | null }
+type Claim = BotClaim & { live_id: string; live: { title: string; starts_at: string } | null }
 type ReportKey = typeof REPORTS[number]['k']
 
 const RANGES = [{ k: '30', label: 'Last 30 days' }, { k: '90', label: 'Last 90 days' }, { k: '365', label: 'Last 12 months' }, { k: 'all', label: 'All time' }]
@@ -85,6 +88,7 @@ export default function Reports() {
   const [removed, setRemoved] = useState<Removed[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
   const [claims, setClaims] = useState<Claim[]>([])
+  const [tonight, setTonight] = useState<TonightItem[]>([])
 
   // Print only the chosen reports: hide the rest, open the print window, then put the page back.
   useEffect(() => {
@@ -103,8 +107,10 @@ export default function Reports() {
     const uid = session?.user.id
     if (uid) supabase.from('live_slots').select('id,title,starts_at,ends_at,status,went_live_at,ended_at').eq('user_id', uid).order('starts_at', { ascending: false })
       .then(({ data }) => setSlots((data ?? []) as Slot[]))
-    if (shop && has('bot')) selectAll<any>((from, to) => supabase.from('live_claims').select('live_id,buyer_name,buyer_fb_id,qty,state, variant:variants(price), live:lives(title,starts_at)').neq('source', 'practice').order('id').range(from, to))
+    if (shop && has('bot')) selectAll<any>((from, to) => supabase.from('live_claims').select('id,live_id,live_number,variant_id,buyer_name,buyer_fb_id,qty,state,commented_at,comment_text,comment_id,source,order_id, live:lives(title,starts_at)').neq('source', 'practice').order('id').range(from, to))
       .then(rows => setClaims(rows as any), () => setClaims([]))
+    if (shop && has('inventory')) selectAll<TonightItem>((from, to) => supabase.from('live_items').select('live_id,qty,sale_price, variant:variants(id,live_number,price,sale_price)').order('id').range(from, to) as any)
+      .then(setTonight, () => setTonight([]))
     if (!shop) { setStock([]); return }
     if (has('inventory')) loadStock().then(setStock).catch(() => setStock([])); else setStock([])
     if (!has('toolkit') && !has('inventory')) return
@@ -183,12 +189,28 @@ export default function Reports() {
   const SLOT_STATUS: Record<string, string> = { booked: 'Booked', preparing: 'Getting ready', ready: 'Ready', live: 'Live now', ending: 'Ending', ended: 'Went live', missed: 'Missed' }
   // Bot Only: what the bot caught.
   const myClaims = claims.filter(c => c.state === 'active' && c.live && new Date(c.live.starts_at).getTime() >= since)
-  const claimValue = (c: Claim) => c.qty * Number(c.variant?.price ?? 0)
+  // Who really won each piece, worked out the same way the bot does it: someone still waiting in line hasn't bought anything.
+  const wonBy = new Map<string, { pieces: number; value: number }>()
+  for (const liveId of new Set(myClaims.map(c => c.live_id))) {
+    const list = myClaims.filter(c => c.live_id === liveId)
+    const base = new Map<string, number>(), price = new Map<string, number>()
+    for (const r of stock ?? []) { base.set(r.live_number, r.inStock + (base.get(r.live_number) ?? 0)); price.set(r.live_number, shelfPrice(r)) }
+    for (const c of list) if (c.order_id && base.has(c.live_number)) base.set(c.live_number, base.get(c.live_number)! + c.qty)
+    const listed = new Set<string>()
+    for (const li of tonight) if (li.live_id === liveId && li.variant) {
+      const n = li.variant.live_number
+      base.set(n, (listed.has(n) ? base.get(n) ?? 0 : 0) + li.qty); listed.add(n) // free items share #100: their counts add up
+      price.set(n, livePrice(li))
+    }
+    for (const a of allocate(list, availability(base, list, !has('inventory'))).values()) wonBy.set(a.claim.id, { pieces: a.won, value: a.won * (price.get(a.claim.live_number) ?? 0) })
+  }
+  const claimPieces = (c: Claim) => wonBy.get(c.id)?.pieces ?? 0
+  const claimValue = (c: Claim) => wonBy.get(c.id)?.value ?? 0
   const botByLive = new Map<string, { title: string; when: string; claims: number; pieces: number; buyers: Set<string>; value: number }>()
-  for (const c of myClaims) { const v = botByLive.get(c.live_id) ?? { title: c.live!.title, when: c.live!.starts_at, claims: 0, pieces: 0, buyers: new Set(), value: 0 }; v.claims++; v.pieces += c.qty; v.buyers.add(c.buyer_fb_id ?? c.buyer_name); v.value += claimValue(c); botByLive.set(c.live_id, v) }
+  for (const c of myClaims) { const v = botByLive.get(c.live_id) ?? { title: c.live!.title, when: c.live!.starts_at, claims: 0, pieces: 0, buyers: new Set(), value: 0 }; v.claims++; v.pieces += claimPieces(c); v.buyers.add(c.buyer_fb_id ?? c.buyer_name); v.value += claimValue(c); botByLive.set(c.live_id, v) }
   const botBuyers = new Map<string, { name: string; claims: number; pieces: number; lives: Set<string>; value: number }>()
-  for (const c of myClaims) { const k = c.buyer_fb_id ?? c.buyer_name; const v = botBuyers.get(k) ?? { name: c.buyer_name, claims: 0, pieces: 0, lives: new Set(), value: 0 }; v.claims++; v.pieces += c.qty; v.lives.add(c.live_id); v.value += claimValue(c); botBuyers.set(k, v) }
-  const botPieces = myClaims.reduce((a, c) => a + c.qty, 0)
+  for (const c of myClaims) { const k = c.buyer_fb_id ?? c.buyer_name; const v = botBuyers.get(k) ?? { name: c.buyer_name, claims: 0, pieces: 0, lives: new Set(), value: 0 }; v.claims++; v.pieces += claimPieces(c); v.lives.add(c.live_id); v.value += claimValue(c); botBuyers.set(k, v) }
+  const botPieces = myClaims.reduce((a, c) => a + claimPieces(c), 0)
   const botValue = myClaims.reduce((a, c) => a + claimValue(c), 0)
 
   const dmg = new Map<string, number>()

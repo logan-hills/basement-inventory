@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "A freebie is a thank-you, not a giveaway of your profit. Give it with a plan, track it like real stock, and every free piece will bring somebody back to your next live.",
     signoff: "Keep your freebies on one number, keep your tags on every piece, and watch the replay before you pack. That's how a free item stays a blessing and never turns into a headache.",
   },
-  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-27',
+  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-28',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Why free items share #100', kind: 'learn', title: 'One number for every freebie', nova: 'Free items are fun. Let\'s keep them simple too.',
@@ -64,7 +64,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Find it on Stock', detail: 'Tap the item to open its pop-up.' },
         { title: 'Tap 🎁 Make it free', detail: 'It\'s at the bottom of the pop-up, next to Yellow sale tags. A green box asks "Make it free?"', screen: { title: 'Croc mini wallet', rows: ['#2290 · $18.00', '4 in stock'], buttons: ['Print tags', '🎁 Make it free'], highlight: '🎁 Make it free' } },
-        { title: 'Tap Yes, make it free', detail: 'The price becomes $0 and the Live # becomes 100. Its tags get new free tag numbers.', example: 'The 4 wallets were 2290-001 to 2290-004. Now they\'re 0100-007 to 0100-010.' },
+        { title: 'Tap Yes, make it free', detail: 'The price becomes $0 and the Live # becomes 100. Its tags get new free tag numbers.', example: 'The 4 wallets were 2290-001 to 2290-004. Now they\'re 0100-007 to 0100-010. If a shopper already claimed #2290, her claim moves to #100 with it.' },
         { title: 'Print the new tags right away', detail: 'Tap Print the new tags and swap them onto the pieces. The old tags won\'t scan any more, because those tag numbers are gone.' },
       ],
       tip: 'On the item page, each variation has its own 🎁 Make it free under More. Use it when only one color or size should be free.' },

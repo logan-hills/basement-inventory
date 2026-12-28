@@ -265,6 +265,11 @@ export default function OrdersUpload() {
     try {
       const custs: any[] = await allCustomers()
       const uploadId = crypto.randomUUID()
+      // Tie these orders to the live they came from, so the comment bot and the live see the same sales.
+      // Two lives on one day? Then we can't tell which, and the date alone is used, like before.
+      const from = new Date(`${liveDate}T00:00`), to = new Date(from); to.setDate(to.getDate() + 1)
+      const { data: thatDay } = liveDate ? await supabase.from('lives').select('id').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).neq('status', 'cancelled').limit(2) : { data: null }
+      const liveId = thatDay?.length === 1 ? thatDay[0].id as string : null
       for (const d of toAdd) {
         const f = split.get(d.key)!
         const lines = f.fresh
@@ -288,7 +293,7 @@ export default function OrdersUpload() {
           order = f.openOrder
         } else {
           const { data: made, error: oErr } = await supabase.from('orders')
-            .insert({ shop_id: shop.id, customer_id: cust.id, external_ref: d.ref || null, live_date: liveDate || null, total, upload_id: uploadId })
+            .insert({ shop_id: shop.id, customer_id: cust.id, external_ref: d.ref || null, live_date: liveDate || null, live_id: liveId, total, upload_id: uploadId })
             .select('id').single()
           if (oErr) throw oErr
           order = made

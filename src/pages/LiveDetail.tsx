@@ -8,7 +8,8 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
-import { durationText, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { durationText, livePrice, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { shelfPrice } from '../lib/stock'
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
 import { can } from '../lib/plan'
@@ -79,7 +80,7 @@ export default function LiveDetail() {
   if (live === null) return <div className="empty card"><b>That live wasn't found</b><Link className="btn ghost" to="/calendar">Calendar</Link></div>
 
   const units = items.reduce((s, i) => s + i.qty, 0)
-  const total = items.reduce((s, i) => s + i.qty * Number(i.sale_price ?? i.variant.price ?? 0), 0)
+  const total = items.reduce((s, i) => s + i.qty * livePrice(i), 0)
   const cost = items.reduce((s, i) => s + i.qty * Number(i.variant.cost ?? 0), 0)
   const missingCost = items.some(i => i.variant.cost == null)
   const short = items.filter(i => i.variant.units.filter(u => u.status === 'in_stock').length < i.qty)
@@ -168,10 +169,10 @@ export default function LiveDetail() {
               <span className="live-num small-live">#{showLive(li.variant.live_number)}</span>
               <div className="hit-text grow">
                 <Link to={`/item/${li.variant.item.id}`}><b>{li.variant.item.name}</b></Link>{li.variant.label !== 'One size' && <span className="variant-badge">{li.variant.label}</span>}
-                <span className="muted small"><b className="shelf-count">{stock.length - shown} on shelf</b>{bins.length ? ` · ${bins.join(', ')}` : ''}{shown ? ` · ${shown} in your shown box` : ''} · regular {money(li.variant.price)}</span>
+                <span className="muted small"><b className="shelf-count">{stock.length - shown} on shelf</b>{bins.length ? ` · ${bins.join(', ')}` : ''}{shown ? ` · ${shown} in your shown box` : ''} · regular {money(li.variant.price)}{shelfPrice(li.variant) !== Number(li.variant.price ?? 0) ? ` · on sale ${money(shelfPrice(li.variant))}` : ''}</span>
               </div>
               <label className="mini-field">Qty<input inputMode="numeric" defaultValue={li.qty} onBlur={e => { const n = parseInt(e.target.value, 10); if (n > 0 && n !== li.qty) setItem(li, { qty: n }) }} /></label>
-              <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? Number(li.variant.price).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); const n = v === '' ? null : Number(v); if (n === null || !Number.isNaN(n)) setItem(li, { sale_price: n }) }} /></label>
+              <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? shelfPrice(li.variant).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); const n = v === '' ? null : Number(v); if (n === null || !Number.isNaN(n)) setItem(li, { sale_price: n }) }} /></label>
               <button className="icon-btn danger-text" aria-label="Remove from live" onClick={() => removeItem(li)}>×</button>
             </div>
           )

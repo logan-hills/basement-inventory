@@ -1,68 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
-import { selectAll } from '../lib/selectAll'
-import { recomputeOrderTotal } from '../lib/orders'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { downloadFile, toCsv } from '../lib/csv'
 import { feedbackOk, tap } from '../lib/feedback'
-import { loadLive, liveWhen, type Live } from '../lib/lives'
-import { findPageLive, getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from '../lib/fbcomments'
-import { fmtTime, loadSlot, SLOT_FIELDS, type Slot } from '../lib/stage'
+import { liveWhen } from '../lib/lives'
+import { fmtTime } from '../lib/stage'
 import { localDay, localTimeTag } from '../lib/dates'
-import { FREE_LINE, FREE_LIVE, showLive } from '../lib/liveNumbers'
+import { showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
-import { loadStreamCard, setRoomRules } from '../lib/streamBanner'
 import CommentDock from '../components/CommentDock'
-import { addLiveComments, liveCommentsFor } from '../lib/liveComments'
-import { can, PLAN_NAMES } from '../lib/plan'
+import { liveCommentsFor } from '../lib/liveComments'
+import { PLAN_NAMES } from '../lib/plan'
 import { customerMissing } from '../lib/customers'
 import { findCustomer, loadShopCustomers, saveLink, type LinkCustomer } from '../lib/buyerLink'
-import {
-  type Allocation, allocate, alreadyCounted, applyComment, availability, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, movedUp, parseComment, passWords, practiceComments,
-  type BotComment, type BotRules, type Claim, type Parsed,
-} from '../lib/livebot'
-
-type Product = { variantId: string; liveNumber: string; name: string; label: string; price: number; available: number; onList: boolean }
-type FeedRow = { c: BotComment; parsed: Parsed; note: string }
-
-const CLAIM_SELECT = 'id,live_number,variant_id,buyer_fb_id,buyer_name,qty,state,commented_at,comment_text,comment_id,source,order_id'
-// Who passed and when (supabase/032). Before that update is run, the bot still works and passes save as cancelled.
-const PASS_SELECT = `${CLAIM_SELECT},passed_at,pass_text`
-
-async function loadClaims(liveId: string) {
-  const read = (cols: string) => selectAll<Claim>((from, to) => supabase.from('live_claims').select(cols).eq('live_id', liveId).order('commented_at').order('id').range(from, to))
-    .then(data => ({ data, error: null }), (error: Error) => ({ data: null, error }))
-  const r = await read(PASS_SELECT)
-  return r.error && /passed_at|pass_text/.test(r.error.message) ? read(CLAIM_SELECT) : r
-}
-
-/** A buyer passed on a piece that's already on their order. Takes it off, if it isn't picked yet. False = check by hand. */
-async function releaseFromOrder(claim: Claim, won: number): Promise<boolean> {
-  if (!claim.order_id || won <= 0) return true
-  const { data: o } = await supabase.from('orders').select('id,status,total').eq('id', claim.order_id).maybeSingle()
-  if (!o || !['open', 'picking'].includes(o.status)) return false
-  const { data: lines } = await supabase.from('order_lines').select('id,qty,picked,price').eq('order_id', o.id).eq('live_number', claim.live_number).order('created_at', { ascending: false })
-  const free = ((lines ?? []) as { id: string; qty: number; picked: number; price: number | null }[]).filter(l => !l.picked)
-  if (free.reduce((n, l) => n + l.qty, 0) < won) return false // already in the box: the seller sorts it out
-  let left = won, total = Number(o.total ?? 0)
-  for (const l of free) {
-    if (!left) break
-    const take = Math.min(l.qty, left)
-    const { error } = take === l.qty
-      ? await supabase.from('order_lines').delete().eq('id', l.id)
-      : await supabase.from('order_lines').update({ qty: l.qty - take }).eq('id', l.id)
-    if (error) return false
-    left -= take; total -= take * Number(l.price ?? 0)
-  }
-  const { count } = await supabase.from('order_lines').select('id', { count: 'exact', head: true }).eq('order_id', o.id)
-  // Nothing left on the order: it's cancelled, so nobody packs an empty box.
-  await supabase.from('orders').update({ total: Math.max(0, Math.round(total * 100) / 100), ...(count ? {} : { status: 'cancelled' }) }).eq('id', o.id)
-  return true
-}
+import { useBot } from '../lib/botEngine'
+import { groupBuyers, makeOrders, type MadeOrders } from '../lib/botOrders'
+import { allocate, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, passWords, type Allocation, type BotRules, type Claim } from '../lib/livebot'
 
 export default function LiveBot() {
   const { id } = useParams()
@@ -72,18 +29,13 @@ export default function LiveBot() {
   const toast = useToast()
   const rules: BotRules = useMemo(() => ({ ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }), [settings.botRules])
 
-  const [live, setLive] = useState<Live | null | undefined>(undefined)
+  // The bot itself runs outside this page (lib/botEngine), so it keeps going when you open On Air or anything else.
+  const bot = useBot(id, params.get('slot'))!
+  const { live, products, claims, feed, mode, status, slot, pageLive, replayEnded, connectErr, watchErr, replyErr } = bot.state
   // The comment dock shows this live's comments only.
-  useEffect(() => { if (live?.id) liveCommentsFor(live.id) }, [live?.id])
-  const [products, setProducts] = useState<Map<string, Product>>(new Map())
-  const [claims, setClaims] = useState<Claim[]>([])
-  const claimsRef = useRef<Claim[]>([])
-  const [feed, setFeed] = useState<FeedRow[]>([])
-  const [mode, setMode] = useState<'idle' | 'facebook' | 'practice'>('idle')
-  const [status, setStatus] = useState<{ s: StreamStatus; detail?: string } | null>(null)
+  useEffect(() => { liveCommentsFor(id) }, [id])
   const [videoInput, setVideoInput] = useState(params.get('video') ?? '')
   const [manualToken, setManualToken] = useState('')
-  const [connectErr, setConnectErr] = useState('')
   const [rulesOpen, setRulesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [filter, setFilter] = useState<'all' | 'claims'>('all')
@@ -96,74 +48,9 @@ export default function LiveBot() {
   const [linkQ, setLinkQ] = useState('')
   const loadCusts = useCallback(() => { if (shop?.id) loadShopCustomers(shop.id).then(setCusts).catch(() => {}) }, [shop?.id])
   useEffect(() => { loadCusts() }, [loadCusts])
-  const stopRef = useRef<(() => void) | null>(null)
-  const queue = useRef<Promise<void>>(Promise.resolve())
-  const foundSlotRef = useRef<string | null>(null)
 
   // Bot Only shops keep no stock in the app, and orders come with Crown.
-  const inv = can(shop?.plan, 'inventory')
-  const kit = can(shop?.plan, 'toolkit')
-
-  const setAllClaims = (list: Claim[]) => { claimsRef.current = list; setClaims(list) }
-  /** Adds a comment to the feed, replacing the same comment if it's already there (say, shown before the bot was on). */
-  const pushFeed = (row: FeedRow) => setFeed(f => [row, ...f.filter(x => x.c.id !== row.c.id)].slice(0, 300))
-
-  const load = useCallback(async () => {
-    const r = await loadLive(id!).catch(() => null)
-    setLive(r?.live ?? null)
-    if (!r) return
-    // Every Live # the shop has. Tonight's list sets how many are for sale; anything else uses what's on the shelf.
-    const vs = await selectAll<any>((from, to) => supabase.from('variants').select('id,live_number,label,price, item:items(name), units(status)').order('id').range(from, to)).catch(() => null)
-    if (!vs) setConnectErr('Your items didn’t load. Check your internet and open this page again before you turn the bot on.')
-    const map = new Map<string, Product>()
-    // Free items all share #100. They pool into one "Free item" spot: "sold 100" holds one for the buyer,
-    // and the seller picks which free piece they get after watching the replay.
-    const free: Product = { variantId: '', liveNumber: FREE_LIVE, name: 'Free item', label: 'You pick from the replay', price: 0, available: 0, onList: false }
-    for (const v of (vs ?? []) as any[]) {
-      if (v.live_number === FREE_LIVE) {
-        free.available += (v.units ?? []).filter((u: any) => u.status === 'in_stock').length
-        map.set(FREE_LIVE, free)
-        continue
-      }
-      map.set(v.live_number, {
-        variantId: v.id, liveNumber: v.live_number, name: v.item?.name ?? 'Item', label: v.label, price: Number(v.price ?? 0),
-        available: (v.units ?? []).filter((u: any) => u.status === 'in_stock').length, onList: false,
-      })
-    }
-    const freeOnList = r.items.filter(li => li.variant.live_number === FREE_LIVE)
-    if (freeOnList.length) Object.assign(free, { available: freeOnList.reduce((n, li) => n + li.qty, 0), onList: true })
-    for (const li of r.items) {
-      if (li.variant.live_number === FREE_LIVE) continue
-      const p = map.get(li.variant.live_number)
-      if (p) Object.assign(p, { available: li.qty, onList: true, price: Number(li.sale_price ?? li.variant.price ?? 0) })
-    }
-    // "sold 100" always counts as a free-item claim, even before any free pieces are in stock
-    // (they wait in line until the seller has a free piece for them).
-    if (!map.has(FREE_LIVE)) map.set(FREE_LIVE, free)
-    setProducts(map)
-    const { data: cs, error } = await loadClaims(id!)
-    if (error) setConnectErr(error.message.includes('live_claims') ? 'The bot’s database table isn’t set up yet (run supabase/008_live_bot.sql).' : error.message)
-    setAllClaims((cs ?? []) as Claim[])
-  }, [id])
-  useEffect(() => { load() }, [load])
-
-  // Everyone helping with the live (host's phone, a helper's laptop) sees the same claims as they happen.
-  useEffect(() => {
-    if (!id) return
-    let t: ReturnType<typeof setTimeout> | null = null
-    const refresh = () => {
-      if (t) clearTimeout(t)
-      t = setTimeout(async () => {
-        const { data } = await loadClaims(id)
-        if (data) setAllClaims(data as Claim[])
-      }, 400)
-    }
-    const ch = supabase.channel(`claims-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_claims', filter: `live_id=eq.${id}` }, refresh)
-      .subscribe()
-    return () => { if (t) clearTimeout(t); supabase.removeChannel(ch) }
-  }, [id])
-  useEffect(() => () => stopRef.current?.(), [])
+  const { inv, kit } = bot
 
   // Shoppers signing up through REGISTER, updating as they answer in Messenger.
   type Reg = { id: string; fb_name: string | null; name: string | null; step: string; error: string | null; updated_at: string }
@@ -179,449 +66,85 @@ export default function LiveBot() {
     return () => { supabase.removeChannel(ch) }
   }, [id])
 
-  const known = useMemo(() => new Set(products.keys()), [products])
-  const base = useMemo(() => new Map([...products.values()].map(p => [p.liveNumber, p.available])), [products])
-  // No stock in the app (Bot Only): each Live # is one piece. The first comment wins, the rest wait in line
-  // as backups, like 1st / 2nd / 3rd in a sales sheet.
-  const available = useMemo(() => availability(base, claims, !inv), [base, claims, inv])
+  const available = useMemo(() => bot.available(claims), [bot, claims, products, inv]) // eslint-disable-line react-hooks/exhaustive-deps
   const alloc = useMemo(() => allocate(claims, available), [claims, available])
 
-  // ---- REGISTER: private sign-up in Messenger ---------------------------------------------------------------
-  const asked = useRef<Set<string>>(new Set())
-  const registerShopper = useCallback(async (commentId: string): Promise<string> => {
-    if (asked.current.has(commentId)) return 'Already messaged privately'
-    asked.current.add(commentId)
-    const slot = params.get('slot') ?? foundSlotRef.current
-    const { data, error } = await supabase.functions.invoke('fb-register', { body: { comment_id: commentId, live_id: id, slot_id: slot } })
-    if (error) {
-      const msg = (await (error as any).context?.json?.().catch(() => null))?.error ?? error.message
-      return `Couldn’t message them: ${msg}`
-    }
-    return data?.status === 'already' ? 'Already messaged privately' : 'Sent a private message to sign them up 💌'
-  }, [id, params])
-
-  // RULES: the rules note pops open on the video for everyone (at most once a minute),
-  // and the Page sends that shopper the rules in one private message (a Facebook video can't be tapped).
-  const lastPop = useRef(0)
-  const popRules = useCallback(async () => {
-    if (!shop || Date.now() - lastPop.current < 60000) return
-    lastPop.current = Date.now()
-    const { rules: r } = await loadStreamCard(shop.id).catch(() => ({ rules: null }))
-    if (r?.on && r.lines?.length) await setRoomRules(shop.id, { ...r, openAt: new Date().toISOString() }).catch(() => null)
-  }, [shop])
-  const sendRules = useCallback(async (commentId: string): Promise<string> => {
-    if (asked.current.has(commentId)) return 'Already sent the rules privately'
-    asked.current.add(commentId)
-    popRules()
-    const slot = params.get('slot') ?? foundSlotRef.current
-    const { data, error } = await supabase.functions.invoke('fb-register', { body: { comment_id: commentId, live_id: id, slot_id: slot, kind: 'rules' } })
-    if (error) {
-      const msg = (await (error as any).context?.json?.().catch(() => null))?.error ?? error.message
-      return `Couldn’t send the rules: ${msg}`
-    }
-    return data?.status === 'already' ? 'Already sent the rules privately' : data?.status === 'replied' ? 'Replied under their comment with the rules link 📝' : data?.replied ? 'Sent the rules privately and replied with the link 📝' : 'Sent them the room rules privately 📝'
-  }, [id, params, popRules])
-
-  // ---- Claim replies: the Page answers under the comment so the shopper knows where they stand -----------------
-  // "You snagged it", "Sorry, it's taken, you're 2nd in line", "Got it, you passed", and "Someone passed, it's yours".
-  const replied = useRef<Set<string>>(new Set())
-  const [replyErr, setReplyErr] = useState<string | null>(null)
-  const claimReply = useCallback((commentId: string | null | undefined, event: 'won' | 'waiting' | 'passed' | 'moved_up', liveNumber: string, position = 1) => {
-    if (!commentId || commentId.startsWith('practice') || !id) return
-    const key = `${commentId}:${event}:${liveNumber}`
-    if (replied.current.has(key)) return
-    replied.current.add(key)
-    const slot = params.get('slot') ?? foundSlotRef.current
-    supabase.functions.invoke('fb-register', {
-      body: { comment_id: commentId, live_id: id, slot_id: slot, kind: 'claim', event, live_number: showLive(liveNumber), title: products.get(liveNumber)?.name ?? '', position },
-    }).then(async ({ error }) => {
-      if (!error) return setReplyErr(null)
-      const msg = (await (error as any).context?.json?.().catch(() => null))?.error ?? error.message
-      setReplyErr(String(msg))
-    })
-  }, [id, params, products])
-
-  /** Where a waiting claim stands in line for its Live # (1 = next to get it). */
-  const lineSpot = (list: Claim[], a: Map<string, Allocation>, claim: Claim) =>
-    list.filter(x => x.live_number === claim.live_number && (a.get(x.id)?.waiting ?? 0) > 0)
-      .sort((x, y) => x.commented_at.localeCompare(y.commented_at) || x.id.localeCompare(y.id))
-      .findIndex(x => x.id === claim.id) + 1
-
-  // ---- Passes: "Pass 7384" hands the piece to the next person in line, during the live or after it ------------
-  const pass = useCallback(async (c: BotComment, ids: string[], source: 'facebook' | 'practice'): Promise<string> => {
-    const now = claimsRef.current
-    const before = allocate(now, availability(base, now, !inv))
-    const mine = now.filter(x => ids.includes(x.id))
-    // Already on an order: take it off (if it isn't picked yet). If it's already in the box, flag it for the seller.
-    const stuck = new Set<string>()
-    for (const x of mine) if (x.order_id && !(await releaseFromOrder(x, before.get(x.id)?.won ?? 0))) stuck.add(x.id)
-    const done = ids.filter(i => !stuck.has(i))
-    const mark = { passed_at: c.at, pass_text: c.text }
-    if (done.length) {
-      const r = await supabase.from('live_claims').update({ state: 'passed', ...mark }).in('id', done)
-      if (r.error) await supabase.from('live_claims').update({ state: 'cancelled' }).in('id', done) // before supabase/032
-    }
-    if (stuck.size) await supabase.from('live_claims').update(mark).in('id', [...stuck])
-    const next = now.map(x => done.includes(x.id) ? { ...x, state: 'passed' as const, ...mark } : stuck.has(x.id) ? { ...x, ...mark } : x)
-    setAllClaims(next)
-    const nums = new Set(mine.map(x => x.live_number))
-    const up = movedUp(before, allocate(next, availability(base, next, !inv)), nums)
-    const which = [...nums].map(n => `#${showLive(n)}`).join(', ')
-    if (source === 'facebook' && !stuck.size) {
-      for (const n of nums) claimReply(c.id, 'passed', n)
-      for (const a of up) claimReply(a.claim.comment_id, 'moved_up', a.claim.live_number)
-    }
-    if (stuck.size) return `Passed on ${which}, but it’s already picked or packed. Check by hand.`
-    const after = Date.parse(live?.starts_at ?? '') + (live?.duration_min || 90) * 60000 < Date.parse(c.at) ? ' (after the show)' : ''
-    if (up.length) return `Passed on ${which}${after}. Next in line gets it: ${up.map(a => a.claim.buyer_name).join(', ')}${kit && mine.some(x => x.order_id) ? '. Tap Make orders to add it to their order.' : ''}`
-    return `Passed on ${which}${after}. Nobody is waiting, so it’s open again.`
-  }, [base, inv, kit, live, claimReply])
-
-  // ---- Reading comments -------------------------------------------------------------------------------------
-  /** Reads comments in order. Resolves with how many made new claims and how many were already counted. */
-  const handleComments = useCallback((list: BotComment[], source: 'facebook' | 'practice', videoId: string | null) => {
-    const stats = { fresh: 0, counted: 0, passes: 0 }
-    const run = queue.current.then(async () => {
-      for (const c of list) {
-       try {
-        // Already saved as a claim (say, the bot read it during the live): never count it twice.
-        if (alreadyCounted(c, claimsRef.current)) { stats.counted++; continue }
-        // REGISTER: the Page messages them privately in Messenger. Nobody watching sees it.
-        if (/\bregister(ed|ing)?\b/i.test(c.text)) {
-          let note = 'Practice: on a real live they get a private message asking for name, email and phone'
-          if (source === 'facebook') note = kit ? await registerShopper(c.id) : `Wants to sign up. REGISTER sign-ups come with ${PLAN_NAMES.crown}.`
-          addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
-          pushFeed({ c, parsed: { kind: 'none' } as Parsed, note })
-          continue
-        }
-        // RULES (any case, like "rules", "Rules?" or "what are the rules"): the room rules in a private message.
-        if (/\brules\b|^\W*rule\W*$/i.test(c.text)) {
-          const note = source === 'facebook' ? await sendRules(c.id) : 'Practice: on a real live they get your room rules in a private message'
-          addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
-          pushFeed({ c, parsed: { kind: 'none' } as Parsed, note })
-          continue
-        }
-        const parsed = parseComment(c.text, rules, known)
-        const { add, cancel } = applyComment(c, parsed, claimsRef.current)
-        let note = ''
-        if (add.length) {
-          const rows = add.map(a => ({
-            shop_id: shop!.id, live_id: id!, fb_video_id: videoId, comment_id: c.id, comment_text: c.text, commented_at: c.at,
-            buyer_fb_id: c.fromId, buyer_name: c.fromName, live_number: a.live_number, variant_id: products.get(a.live_number)?.variantId || null,
-            qty: a.qty, source,
-          }))
-          const { data, error } = await supabase.from('live_claims').insert(rows).select(CLAIM_SELECT)
-          if (error && error.code !== '23505') note = `Not saved: ${error.message}`
-          else if (data) {
-            setAllClaims([...claimsRef.current, ...(data as Claim[])]); feedbackOk(); stats.fresh += data.length
-            if (source === 'facebook') {
-              const all = claimsRef.current
-              const a = allocate(all, availability(base, all, !inv))
-              for (const cl of data as Claim[]) {
-                const got = a.get(cl.id)
-                if (!got) continue
-                if (got.won > 0) claimReply(cl.comment_id, 'won', cl.live_number)
-                else if (got.waiting > 0) claimReply(cl.comment_id, 'waiting', cl.live_number, lineSpot(all, a, cl))
-              }
-            }
-          }
-          if (error?.code === '23505') stats.counted++
-          if (!note) note = add.map(a => `#${showLive(a.live_number)}${a.qty > 1 ? ` ×${a.qty}` : ''}${known.has(a.live_number) || !inv ? '' : ' (not in inventory)'}`).join(', ')
-        } else if (cancel.length) {
-          note = await pass(c, cancel, source)
-          stats.passes++
-        } else if (parsed.kind === 'claim') note = 'Already claimed'
-        else if (parsed.kind === 'cancel') {
-          const who = buyerKey({ buyer_fb_id: c.fromId, buyer_name: c.fromName, comment_id: c.id })
-          const nums = new Set(parsed.items.map(i => i.liveNumber))
-          note = claimsRef.current.some(x => x.passed_at && buyerKey(x) === who && nums.has(x.live_number)) ? 'Pass already counted' : 'Pass, but they had no claim on that Live #'
-          if (note === 'Pass already counted') stats.counted++
-        }
-        addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at, claim: parsed.kind === 'claim' }])
-        pushFeed({ c, parsed, note })
-       } catch (e: any) {
-        // One comment going wrong never stops the bot: show it and keep reading.
-        addLiveComments([{ id: c.id, name: c.fromName, text: c.text, at: c.at }])
-        pushFeed({ c, parsed: { kind: 'none' } as Parsed, note: `Couldn’t handle this one: ${e?.message ?? e}` })
-       }
-      }
-    })
-    queue.current = run.catch(() => {})
-    return run.then(() => stats)
-  }, [rules, known, products, shop, id, registerShopper, sendRules, inv, kit, pass, base, claimReply])
-
-  // The bot is linked to the Page by itself: it finds the booked Shared Page slot this live runs in (the one
-  // from On Air, or the newest slot linked to this live) and keeps checking whether that slot is on air.
-  // Opening the bot after the live still finds the slot, so the replay's comments can be read.
-  const [slot, setSlot] = useState<Slot | null>(null)
-  useEffect(() => {
-    if (!id) return
-    let alive = true
-    const wanted = params.get('slot')
-    async function find() {
-      let s: Slot | null = null
-      if (wanted) s = await loadSlot(wanted).catch(() => null)
-      else {
-        const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', id!).neq('status', 'cancelled').order('starts_at', { ascending: false }).limit(1)
-        s = ((data as any)?.[0] as Slot) ?? null
-        // Not linked to this live? Use YOUR slot that's on the Page right now (or starting soon), and link it,
-        // so the bot never needs a pasted link: the Page is already connected.
-        if (!s) {
-          const { data: u } = await supabase.auth.getUser()
-          if (u.user) {
-            const soon = new Date(Date.now() + 15 * 60000).toISOString()
-            const { data: mine } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('user_id', u.user.id)
-              .in('status', ['ready', 'live']).lt('starts_at', soon).gt('ends_at', new Date().toISOString()).order('starts_at').limit(1)
-            s = ((mine as any)?.[0] as Slot) ?? null
-            if (s && !s.live_id) await supabase.rpc('link_slot_live', { p_slot: s.id, p_live: id! }).then(() => null, () => null)
-          }
-        }
-      }
-      if (alive) setSlot(s)
-    }
-    find()
-    const t = setInterval(find, 10000)
-    return () => { alive = false; clearInterval(t) }
-  }, [id, params])
-  const slotId = slot?.id ?? null
-  useEffect(() => { foundSlotRef.current = slotId }, [slotId])
-  const [replayEnded, setReplayEnded] = useState(false)
-
-  // A host can also be live on the Page without a booked slot: then the bot finds the Page's current live.
-  const [pageLive, setPageLive] = useState<{ videoId: string; title: string; token: string } | null>(null)
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t) }, [])
   const slotOnAir = !!slot && slot.status === 'live' && !!slot.fb_live_video_id && Date.parse(slot.ends_at) > now
   const slotPreview = !!slot && slot.status === 'ready'
-  // Facebook has a live video for this slot (the private preview or the public live): its comments can be read.
-  const slotReadable = !!slot && !!slot.fb_live_video_id && ['ready', 'live'].includes(slot.status) && Date.parse(slot.ends_at) > now
-  useEffect(() => {
-    if (slotReadable || mode !== 'idle') return
-    let alive = true
-    const look = () => findPageLive().then(l => { if (alive) setPageLive(l) })
-    look()
-    const t = setInterval(look, 20000)
-    return () => { alive = false; clearInterval(t) }
-  }, [slotReadable, mode])
-  const onAir = slotReadable || !!pageLive
+  const onAir = bot.slotReadable || !!pageLive
 
-  // Bot off but you're live: still show every comment as it comes in (claims are counted once you tap Activate,
-  // and the bot then catches up on the ones it missed, so nothing is lost).
-  const [watchErr, setWatchErr] = useState('')
-  useEffect(() => {
-    if (mode !== 'idle' || (!slotReadable && !pageLive)) { setWatchErr(''); return }
-    const show = (cs: BotComment[]) => {
-      addLiveComments(cs.map(c => ({ id: c.id, name: c.fromName, text: c.text, at: c.at })))
-      setFeed(f => {
-        const have = new Set(f.map(x => x.c.id))
-        const add = cs.filter(c => !have.has(c.id)).map(c => {
-          const parsed = parseComment(c.text, rules, known)
-          return { c, parsed, note: parsed.kind === 'none' ? '' : 'Bot is off: tap Activate bot to count this' }
-        })
-        return [...add.reverse(), ...f].slice(0, 300)
-      })
-    }
-    const onStat = (s: StreamStatus, detail?: string) => setWatchErr(s === 'error' ? detail ?? 'Facebook didn’t answer' : '')
-    const stopWatch = slotReadable && slotId
-      ? listenToSlot(slotId, cs => show(cs), onStat)
-      : listenToComments(pageLive!.videoId, pageLive!.token, show, onStat)
-    return () => stopWatch()
-  }, [mode, slotReadable, slotId, pageLive, rules, known])
-
-  /** Activate bot: only while you're live on the Page. Practice and preview work any time. */
-  async function startFacebook() {
-    setConnectErr('')
-    await dropPractice()
-    // Testing with a Page token from Facebook's developer tools: any live video, by its link.
-    if (manualToken.trim()) {
-      const vid = parseVideoId(videoInput)
-      if (!vid) { setConnectErr('Paste the link to the live video (or its number) from Facebook.'); return }
-      stopRef.current?.()
-      setMode('facebook')
-      stopRef.current = listenToComments(vid, manualToken.trim(), cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
-      return
-    }
-    if (slotId && (slotReadable || liveOver)) {
-      // A booked slot on the shared Page: the app's server reads the comments for us.
-      stopRef.current?.()
-      setMode('facebook')
-      stopRef.current = listenToSlot(slotId, (cs, vid) => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }), setReplayEnded)
-      return
-    }
-    if (pageLive) {
-      const vid = pageLive.videoId
-      stopRef.current?.()
-      setMode('facebook')
-      stopRef.current = listenToComments(vid, pageLive.token, cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
-      return
-    }
-    if (liveOver && parseVideoId(videoInput)) {
-      // After the show, without a booked slot: a host can still watch the replay by its link.
-      const vid = parseVideoId(videoInput)!
-      const token = await getPageToken()
-      if (!token) { setConnectErr('Facebook isn’t connected to the app yet, so the bot can’t read the replay.'); return }
-      stopRef.current?.()
-      setMode('facebook')
-      stopRef.current = listenToComments(vid, token, cs => { handleComments(cs, 'facebook', vid) }, (s, detail) => setStatus({ s, detail }))
-      return
-    }
-    setConnectErr('The app can’t find a live on your connected Facebook Page yet. Start your live from On Air (or go live on the Page), then tap Activate bot again.')
-  }
+  const startFacebook = () => bot.start({ token: manualToken, video: videoInput })
 
   // ---- Replay shopping: buyers keep claiming in the comments after the live ends ------------------------------
   const [catching, setCatching] = useState(false)
   const [caught, setCaught] = useState<{ fresh: number; counted: number; passes: number; read: number; at: Date } | null>(null)
   async function checkReplay() {
-    setConnectErr(''); setCatching(true)
-    try {
-      await dropPractice()
-      let list: BotComment[]
-      let vid: string | null = null
-      if (slotId && !manualToken.trim()) list = await readAllComments({ slotId })
-      else {
-        vid = parseVideoId(videoInput)
-        if (!vid) { setConnectErr('This live wasn’t on a booked time on your Page, so the app can’t find it by itself. Open “This live wasn’t on a booked Page time?” and add its link.'); return }
-        const token = manualToken.trim() || await getPageToken()
-        if (!token) { setConnectErr('Facebook isn’t connected to the app yet, so the bot can’t read the replay. You can still upload your Loyal Shops sales sheet again.'); return }
-        list = await readAllComments({ videoId: vid, token })
-      }
-      const { fresh, counted, passes } = await handleComments(list, 'facebook', vid)
-      setCaught({ fresh, counted, passes, read: list.length, at: new Date() })
-      if (fresh || passes) toast([fresh && `${fresh} new claim${fresh === 1 ? '' : 's'}`, passes && `${passes} pass${passes === 1 ? '' : 'es'}`].filter(Boolean).join(' and ') + ' from the replay', { kind: 'ok' })
-      else toast('No new claims or passes since last time', { kind: 'ok' })
-    } catch (e: any) {
-      setConnectErr(`Couldn’t read the replay: ${e?.message ?? e}`)
-    } finally { setCatching(false) }
+    setCatching(true)
+    const r = await bot.checkReplay({ token: manualToken, video: videoInput })
+    setCatching(false)
+    if (!r) return
+    setCaught(r)
+    const { fresh, passes } = r
+    if (fresh || passes) toast([fresh && `${fresh} new claim${fresh === 1 ? '' : 's'}`, passes && `${passes} pass${passes === 1 ? '' : 'es'}`].filter(Boolean).join(' and ') + ' from the replay', { kind: 'ok' })
+    else toast('No new claims or passes since last time', { kind: 'ok' })
   }
-
-  function startPractice() {
-    stopRef.current?.()
-    setMode('practice'); setStatus(null)
-    const numbers = [...products.values()].filter(p => p.onList).map(p => p.liveNumber)
-    const script = practiceComments(numbers.length ? numbers : [...products.keys()].slice(0, 4))
-    let i = 0
-    const t = setInterval(() => {
-      if (i >= script.length) { clearInterval(t); setMode('idle'); toast('Practice live finished', { kind: 'ok' }); return }
-      const c = script[i++]
-      handleComments([{ ...c, id: `practice-${Date.now()}-${i}`, at: new Date().toISOString() }], 'practice', null)
-    }, 1100)
-    stopRef.current = () => clearInterval(t)
-  }
-
-  function stop() { stopRef.current?.(); stopRef.current = null; setMode('idle'); setStatus(null) }
 
   // ---- Fixing things by hand ----------------------------------------------------------------------------------
   async function unclaim(c: Claim) {
     tap()
-    await supabase.from('live_claims').update({ state: 'cancelled' }).eq('id', c.id)
-    setAllClaims(claimsRef.current.map(x => (x.id === c.id ? { ...x, state: 'cancelled' } : x)))
-    toast(`Took #${showLive(c.live_number)} from ${c.buyer_name}`, {
-      undo: async () => {
-        await supabase.from('live_claims').update({ state: 'active' }).eq('id', c.id)
-        setAllClaims(claimsRef.current.map(x => (x.id === c.id ? { ...x, state: 'active' } : x)))
-      },
-    })
+    try {
+      const undo = await bot.unclaim(c)
+      toast(`Took #${showLive(c.live_number)} from ${c.buyer_name}`, { undo })
+    } catch (e: any) { toast(e.message ?? String(e), { kind: 'bad' }) }
   }
 
   const [manual, setManual] = useState({ name: '', number: '', qty: '1' })
   async function addManual() {
     const n = manual.number.replace(/\D/g, '').padStart(4, '0')
     if (!manual.name.trim() || !/^\d{4}$/.test(n)) return
-    const { data, error } = await supabase.from('live_claims').insert({
-      shop_id: shop!.id, live_id: id!, buyer_name: manual.name.trim(), live_number: n, variant_id: products.get(n)?.variantId || null,
-      qty: Math.max(1, parseInt(manual.qty, 10) || 1), source: 'manual', comment_text: 'Added by hand',
-    }).select(CLAIM_SELECT).single()
-    if (error) { toast(error.message, { kind: 'bad' }); return }
-    setAllClaims([...claimsRef.current, data as Claim])
-    setManual({ name: manual.name, number: '', qty: '1' })
-    feedbackOk()
+    try {
+      await bot.addByHand(manual.name.trim(), n, Math.max(1, parseInt(manual.qty, 10) || 1))
+      setManual({ name: manual.name, number: '', qty: '1' })
+      feedbackOk()
+    } catch (e: any) { toast(e.message ?? String(e), { kind: 'bad' }) }
   }
 
-  /** Pretend buyers go away before real comments are read, so only real shoppers are in line. */
-  async function dropPractice() {
-    if (!claimsRef.current.some(c => c.source === 'practice' && !c.order_id)) return
-    const { error } = await supabase.from('live_claims').delete().eq('live_id', id!).eq('source', 'practice').is('order_id', null)
-    if (!error) setAllClaims(claimsRef.current.filter(c => c.source !== 'practice' || c.order_id))
-  }
   async function clearPractice() {
     if (!window.confirm('Remove all practice claims from this live?')) return
-    await dropPractice()
-    load()
+    await bot.dropPractice()
   }
 
   // ---- Turning claims into orders -----------------------------------------------------------------------------
   const winners = [...alloc.values()].filter(a => a.won > 0)
   // A claimed number that isn't in your inventory isn't a real sale: it never goes on an order (Logan's rule).
   // Practice claims are pretend: they never become orders or count as sales.
-  const toOrder = winners.filter(a => a.claim.source !== 'practice' && !a.claim.order_id && products.has(a.claim.live_number))
-  const notOnFile = winners.filter(a => !a.claim.order_id && !products.has(a.claim.live_number))
-  const buyersToOrder = new Set(toOrder.map(a => a.claim.buyer_name.trim().toLowerCase()))
+  const canOrder = (list: Allocation[], has: typeof products) => list.filter(a => a.won > 0 && a.claim.source !== 'practice' && !a.claim.order_id && !a.claim.passed_at && has.has(a.claim.live_number))
+  const toOrder = canOrder(winners, products)
+  const notOnFile = [...alloc.values()].filter(a => a.claim.source !== 'practice' && !a.claim.order_id && !products.has(a.claim.live_number))
+  const buyersToOrder = groupBuyers(toOrder)
   const salesTotal = winners.reduce((s, a) => s + a.won * (products.get(a.claim.live_number)?.price ?? 0), 0)
 
   async function createOrders() {
-    if (!kit) return
-    if (!shop || !live || !toOrder.length) return
+    if (!kit || !shop || !toOrder.length) return
     setBusy(true)
-    const ids: string[] = []
+    const made: MadeOrders = { ids: [], already: 0 }
     try {
-      const list0 = shop ? await loadShopCustomers(shop.id) : []
-      // A claim added by hand joins the same order as that person's comment claims.
-      const fbByName = new Map(toOrder.filter(a => a.claim.buyer_fb_id).map(a => [a.claim.buyer_name.trim().toLowerCase(), buyerKey(a.claim)]))
-      const groups = new Map<string, typeof toOrder>()
-      for (const a of toOrder) {
-        const k = a.claim.buyer_fb_id ? buyerKey(a.claim) : fbByName.get(a.claim.buyer_name.trim().toLowerCase()) ?? buyerKey(a.claim)
-        groups.set(k, [...(groups.get(k) ?? []), a])
-      }
-      for (const list of groups.values()) {
-        const c0 = list.find(a => a.claim.buyer_fb_id)?.claim ?? list[0].claim
-        const name = c0.buyer_name.trim()
-        const who = { fbId: c0.buyer_fb_id, name, key: buyerKey(c0) }
-        let cust: LinkCustomer | undefined = findCustomer(who, list0, picked)?.cust
-        if (!cust) {
-          const { data, error } = await supabase.from('customers').insert({ shop_id: shop.id, name, handle: name, facebook_id: c0.buyer_fb_id }).select('id').single()
-          if (error) throw error
-          cust = { id: data.id, name, handle: name, facebook_id: c0.buyer_fb_id, email: null, phone: null, address1: null, city: null, state: null, zip: null }
-          list0.push(cust)
-        } else {
-          const err = await saveLink(who, cust, list0)
-          if (err) throw new Error(err)
-        }
-        const lines = list.map(a => {
-          const p = products.get(a.claim.live_number)
-          return {
-            shop_id: shop.id, variant_id: p?.variantId || null, live_number: a.claim.live_number,
-            description: a.claim.live_number === FREE_LIVE ? FREE_LINE : p ? `${p.name}${p.label && p.label !== 'One size' ? ` - ${p.label}` : ''}` : a.claim.comment_text, qty: a.won, price: p?.price ?? null,
-          }
-        })
-        const total = lines.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0)
-        // Bought more from the replay? If their order from this live isn't picked yet, it joins that same box.
-        const { data: open } = await supabase.from('orders').select('id,total')
-          .eq('live_id', live.id).eq('customer_id', cust.id).eq('status', 'open').order('created_at').limit(1)
-        let order: { id: string }
-        if (open?.[0]) {
-          order = open[0]
-        } else {
-          const { data: made, error: oErr } = await supabase.from('orders')
-            .insert({ shop_id: shop.id, customer_id: cust.id, live_id: live.id, live_date: new Date(live.starts_at).toLocaleDateString('en-CA'), source: 'live_bot', total })
-            .select('id').single()
-          if (oErr) throw oErr
-          order = made
-        }
-        ids.push(order.id)
-        const { error: lErr } = await supabase.from('order_lines').insert(lines.map(l => ({ ...l, order_id: order.id })))
-        if (lErr) throw lErr
-        await supabase.from('live_claims').update({ order_id: order.id }).in('id', list.map(a => a.claim.id))
-        // Total from every line on the order, so replay sales add to the live's sales exactly once.
-        await recomputeOrderTotal(order.id)
-      }
+      // Prices, stock and claims as they are this minute, not as they were when this page opened.
+      await bot.load()
+      const { live, products } = bot.state
+      if (!live) return
+      await makeOrders(shop.id, live, products, canOrder([...bot.allocation().values()], products), picked, made)
+      const { ids, already } = made
       loadCusts()
       feedbackOk()
-      toast(`Created ${ids.length} order${ids.length === 1 ? '' : 's'}`, { kind: 'ok' })
-      navigate(`/pick?orders=${ids.join(',')}`)
+      const had = already ? `${already} claim${already === 1 ? ' was' : 's were'} already on an order from your sales sheet` : ''
+      toast(ids.length ? `Orders ready for ${ids.length} buyer${ids.length === 1 ? '' : 's'}${had ? `. ${had}` : ''}` : had || 'Nothing new to order', { kind: 'ok' })
+      if (ids.length) navigate(`/pick?orders=${ids.join(',')}`)
     } catch (e: any) {
-      toast(`Stopped after ${ids.length} order(s): ${e.message ?? e}`, { kind: 'bad' })
-      load()
-    } finally { setBusy(false) }
+      toast(`Stopped after ${made.ids.length} order(s): ${e.message ?? e}`, { kind: 'bad' })
+    } finally { setBusy(false); void bot.load() }
   }
 
   function downloadSales() {
@@ -690,7 +213,7 @@ export default function LiveBot() {
     : mode === 'facebook' && replayEnded && status?.s === 'polling' ? 'Watching the replay’s comments (checks every 30 seconds)'
     : mode === 'facebook' ? (status?.s === 'live' ? 'Listening to comments' : status?.s === 'polling' ? 'Reading comments (checks every few seconds)' : status?.s === 'error' ? `Having trouble: ${status.detail ?? ''}` : 'Connecting to Facebook…')
     : 'Not listening'
-  const liveOver = replayEnded || (slot ? Date.parse(slot.ends_at) < now : Date.parse(live.starts_at) + (live.duration_min || 90) * 60000 < Date.now())
+  const liveOver = bot.over
   const practiceCount = claims.filter(c => c.source === 'practice' && !c.order_id).length
   const shown = filter === 'claims' ? feed.filter(f => f.parsed.kind !== 'none') : feed
 
@@ -722,19 +245,19 @@ export default function LiveBot() {
         <div className={`card bot-go ${onAir ? 'on-air' : ''}`}>
           <div className="row-between">
             <span className={`bot-air ${onAir ? '' : 'off'}`}><span className="bot-dot" />{airText}</span>
-            {mode !== 'idle' && <button className="btn ghost small" onClick={stop}>{mode === 'practice' ? 'Stop practice' : 'Turn bot off'}</button>}
+            {mode !== 'idle' && <button className="btn ghost small" onClick={() => bot.stop()}>{mode === 'practice' ? 'Stop practice' : 'Turn bot off'}</button>}
           </div>
           {mode === 'idle' && <>
             <button className="btn primary activate" disabled={!onAir && !manualToken.trim()} onClick={startFacebook}>{onAir ? '🤖 Activate bot' : '🤖 Activate bot (once you’re live)'}</button>
             <span className="muted small">
               {onAir
-                ? <>The bot reads every comment on your live. When someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that piece. Everyone after waits in line, and <b>Pass 7384</b> hands it to the next person. Only you and your team see who claimed.</>
+                ? <>The bot reads every comment on your live. When someone writes a claim word and the Live #, like <b>{(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384</b>, it gives them that piece. Everyone after waits in line, and <b>Pass 7384</b> hands it to the next person. Once it’s on, it keeps counting while you use On Air or any other screen. Only you and your team see who claimed.</>
                 : slot
                   ? <>The bot is linked to your booked slot on your connected Page. Start your live on <Link to={`/on-air/${slot.id}`}>On Air</Link> and this button lights up by itself. No links to paste.</>
                   : <>The bot works while you’re live on the Page. <Link to={`/shared-page?book=${live.id}`}>Book your time on the Page</Link> to get your Go Live key.</>}
             </span>
             <div className="row-gap">
-              <button className="btn outline-gold" onClick={startPractice}>Practice with pretend buyers</button>
+              <button className="btn outline-gold" onClick={() => bot.startPractice(() => toast('Practice live finished', { kind: 'ok' }))}>Practice with pretend buyers</button>
               <span className="muted small self-start">Works any time, live or not. Practice claims are marked so you can clear them.</span>
             </div>
             {watchErr && <p className="danger-text small">Facebook isn’t sending this live’s comments right now: {watchErr}</p>}
@@ -776,7 +299,7 @@ export default function LiveBot() {
         <div className="card stack bot-connect replay-card">
           <b className="big-text">Shoppers still buying from the replay?</b>
           <span className="muted">Lots of buyers watch the replay after the live and claim in the comments. The bot reads those comments too. Tap <b>Check replay comments</b> any time: it reads every comment again, adds only the <b>new</b> claims, and skips the ones it already counted, so nobody is charged twice. <b>Passes after the show count too:</b> when someone writes Pass 7384 on the replay, it comes off their order (if it isn’t picked yet) and the next person in line gets it.</span>
-          {!slotId && mode === 'idle' && (
+          {!slot && mode === 'idle' && (
             <details className="muted small">
               <summary>This live wasn’t on a booked Page time?</summary>
               <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />
@@ -785,7 +308,7 @@ export default function LiveBot() {
           <div className="row-gap">
             <button className="btn gold" disabled={catching} onClick={checkReplay}>{catching ? 'Reading the replay…' : 'Check replay comments'}</button>
             {mode === 'idle' && <button className="btn outline-gold" onClick={startFacebook}>Keep watching the replay</button>}
-            {mode !== 'idle' && <button className="btn ghost" onClick={stop}>Stop watching</button>}
+            {mode !== 'idle' && <button className="btn ghost" onClick={() => bot.stop()}>Stop watching</button>}
           </div>
           {caught && (
             <div className="replay-result" role="status">
@@ -818,7 +341,7 @@ export default function LiveBot() {
                   <div key={b.key} className="card bot-item">
                     <div className="row-between"><b>{b.name}</b><span className="bot-count">{money(total)}</span></div>
                     {b.lines.map(l => <span key={l.liveNumber} className="small"><span className="gold strong">#{showLive(l.liveNumber)}</span> {l.title}{l.qty > 1 ? ` ×${l.qty}` : ''}</span>)}
-                    {b.waiting.length > 0 && <span className="muted small">In line for {b.waiting.map(n => `#${n}`).join(', ')}</span>}
+                    {b.waiting.length > 0 && <span className="muted small">In line for {b.waiting.map(n => `#${showLive(n)}`).join(', ')}</span>}
                     {(() => {
                       const hit = findCustomer(b, custs, picked)
                       const missing = hit ? customerMissing(hit.cust) : []
@@ -873,7 +396,7 @@ export default function LiveBot() {
                     </div>
                   )}
                   {passed.some(c => c.state === 'passed') && (
-                    <span className="muted small">Passed: {passed.filter(c => c.state === 'passed').map(c => `${c.buyer_name}${live && c.passed_at && Date.parse(c.passed_at) > Date.parse(live.starts_at) + (live.duration_min || 90) * 60000 ? ' (after the show)' : ''}`).join(', ')}</span>
+                    <span className="muted small">Passed: {passed.filter(c => c.state === 'passed').map(c => `${c.buyer_name}${c.passed_at && Date.parse(c.passed_at) > bot.endsAt ? ' (after the show)' : ''}`).join(', ')}</span>
                   )}
                 </div>
               )

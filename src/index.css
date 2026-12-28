@@ -1748,8 +1748,12 @@ html.studio-mode .overlay-root, html.studio-pad .overlay-root { padding-bottom: 
 .reg-list { display: grid; gap: 8px; }
 .reg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-.live-control { display: grid; gap: 16px; }
-@media (min-width: 900px) { .live-control { grid-template-columns: 1fr 1fr; } .live-control > details { grid-column: 1 / -1; } }
+.live-control { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+/* Phones: the bot first, then the pieces, then the comments. Wider screens: bot and comments share the second column. */
+.live-control-side { display: contents; }
+.live-control .bot-connect { order: -1; }
+.live-control-side > :last-child { order: 1; }
+@media (min-width: 900px) { .live-control { grid-template-columns: repeat(2, minmax(0, 1fr)); } .live-control-side { display: grid; gap: 16px; min-width: 0; } .live-control > details { grid-column: 1 / -1; } }
 .num-input { width: 7.5ch; font-size: 1.6rem; font-weight: 800; letter-spacing: 3px; text-align: center; font-variant-numeric: tabular-nums; }
 .mic-btn[aria-pressed="true"] { animation: pulse 1.4s ease-in-out infinite; }
 .now-showing { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; border: 1px solid var(--gold); background: var(--surface-2, var(--surface)); }

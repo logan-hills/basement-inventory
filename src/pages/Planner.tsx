@@ -62,7 +62,7 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
 
   async function load() {
     const now = new Date(); now.setHours(0, 0, 0, 0)
-    const { data } = await supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price))')
+    const { data } = await supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price,sale_price))')
       .gte('starts_at', now.toISOString()).eq('status', 'planned').order('starts_at').limit(12)
     setLives((data ?? []) as any)
   }

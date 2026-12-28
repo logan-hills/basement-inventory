@@ -45,6 +45,12 @@ export function isLiveNumberClash(message: string | undefined) {
   return !!message && /live_number/i.test(message) && /duplicate|unique/i.test(message)
 }
 
+/** The comment bot's claims follow the item to its new Live #, so a shopper who already claimed it keeps their spot. */
+async function moveClaims(variantId: string, live: string) {
+  // Best effort: shops without the bot have no claims to move.
+  await supabase.from('live_claims').update({ live_number: live }).eq('variant_id', variantId)
+}
+
 /**
  * Changes a variation's Live Number and renames its tags to match
  * (4821-001 becomes 1234-001), so scanning keeps working once the new tags are printed.
@@ -55,6 +61,7 @@ export async function changeLiveNumber(shopId: string, variantId: string, newLiv
   if (owner) throw new Error(takenMessage(newLive, owner, false))
   const { error } = await supabase.from('variants').update({ live_number: newLive }).eq('id', variantId)
   if (error) throw new Error(isLiveNumberClash(error.message) ? `Live # ${newLive} was just taken by another item. Pick a different number.` : error.message)
+  await moveClaims(variantId, newLive)
   const { data: units, error: uErr } = await supabase.from('units').select('id,tag_code').eq('variant_id', variantId)
   if (uErr) throw uErr
   let renamed = 0
@@ -119,6 +126,7 @@ export async function makeFree(shopId: string, variantIds: string[]): Promise<{ 
   for (const id of variantIds) {
     const { error } = await supabase.from('variants').update({ price: 0, sale_price: null, live_number: FREE_LIVE }).eq('id', id)
     if (error) throw new Error(needsFreeUpdate(error.message) ? FREE_NEEDS_UPDATE : error.message)
+    await moveClaims(id, FREE_LIVE)
     const { data: units, error: uErr } = await supabase.from('units').select('id,tag_code').eq('variant_id', id).order('tag_code')
     if (uErr) throw uErr
     const mine = (units ?? []).filter(u => !String(u.tag_code).startsWith(`${FREE_LIVE}-`))

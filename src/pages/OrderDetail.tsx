@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import FreeChooser from '../components/FreeChooser'
-import { addressLines, boxCodeOf, loadOpenBoxes, type OpenBox, isOpenFreeLine, lineRemaining, unchooseFreeItem, loadOrderByCode, orderRemaining, STATUS_LABEL, type Order, type OrderLine } from '../lib/orders'
+import { addressLines, boxCodeOf, cancelOrder, loadOpenBoxes, type OpenBox, isOpenFreeLine, lineRemaining, unchooseFreeItem, loadOrderByCode, orderRemaining, orderUnits, STATUS_LABEL, type Order, type OrderLine } from '../lib/orders'
 import { money } from '../lib/data'
 import { isFree, showLive } from '../lib/liveNumbers'
 import CustomerEditor from '../components/CustomerEditor'
@@ -37,6 +37,18 @@ export default function OrderDetail() {
     if (error) { toast(error.message, { kind: 'bad' }); return }
     if (status === 'shipped') await supabase.from('units').update({ status: 'shipped' }).eq('order_id', order.id)
     toast(`Order ${order.code}: ${STATUS_LABEL[status]}`, { kind: 'ok' })
+    load()
+  }
+
+  async function cancel() {
+    if (!order) return
+    const inBox = order.lines.reduce((n, l) => n + l.picked, 0)
+    if (!window.confirm(`Cancel order ${order.code}? ${inBox ? `${inBox} packed piece${inBox === 1 ? ' goes' : 's go'} back in stock with no bin, so take ${inBox === 1 ? 'it' : 'them'} out of the box. ` : ''}If anyone is waiting in line for ${orderUnits(order) === 1 ? 'this piece' : 'these pieces'} on the comment bot, they’re next.`)) return
+    try {
+      const { claims, pieces, undo } = await cancelOrder(order)
+      const did = [pieces && `${pieces} piece${pieces === 1 ? '' : 's'} back in stock, ready to put away`, claims && 'the comment bot let go of their claim, so the next in line is up'].filter(Boolean).join('; ')
+      toast(`Order ${order.code} cancelled${did ? `: ${did}` : ''}`, { kind: 'ok', undo: async () => { await undo(); load() } })
+    } catch (e: any) { toast(e.message ?? String(e), { kind: 'bad' }) }
     load()
   }
 
@@ -144,7 +156,7 @@ export default function OrderDetail() {
             <div className="row-gap">
               {order.status !== 'shipped' && <button className="btn primary" disabled={!tracking.trim()} onClick={() => setStatus('shipped', { tracking: tracking.trim() })}>Mark shipped</button>}
               {order.status === 'shipped' && tracking !== (order.tracking ?? '') && <button className="btn ghost" onClick={() => setStatus('shipped', { tracking: tracking.trim() })}>Save tracking</button>}
-              {order.status !== 'cancelled' && order.status !== 'shipped' && <button className="link-btn danger-text" onClick={() => setStatus('cancelled')}>Cancel order</button>}
+              {order.status !== 'cancelled' && order.status !== 'shipped' && <button className="link-btn danger-text" onClick={cancel}>Cancel order</button>}
             </div>
           </div>
         </div>

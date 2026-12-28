@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Your price tag talks before you do. When the price is right, the markdown is on time and the color tells the story, your buyers trust you and your helpers never have to ask. Let's set up your whole tag system today.",
     signoff: "White sells, yellow clears, green thanks your people. Keep your colors straight, keep your floor in mind, and never be shy about what your pieces are worth.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/components/BulkEditSheet.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-27',
+  covers: ['src/pages/Labels.tsx', 'src/components/BulkEditSheet.tsx', 'src/pages/ItemDetail.tsx'], updated: '2026-12-28',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Price it right', kind: 'learn', title: 'Three numbers behind every tag', nova: "Every tag has a little story behind it. Let's learn to read it.",
@@ -57,7 +57,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'When is a sale price too low?', options: ['When it is under $10', 'When it is below your floor', 'Never, any sale is good'], answer: 1, why: 'Below the floor you pay to give the piece away. If a piece truly won\'t sell above its floor, bundle it, make it a planned free gift, or donate it.' },
 
     // ---------------- Module 3 ----------------
-    { chapter: 'Module 3 · Set sale prices in the app', kind: 'learn', title: 'Where a sale price lives', text: "Each variation can carry a sale price next to its regular price. The regular price never changes, so when the sale ends you just clear the sale price and you are back to normal. The sale price is what prints on a yellow sale tag, big, with the regular price crossed out and the word SALE in a black box. Set it on one item, or on a whole pile at once.",
+    { chapter: 'Module 3 · Set sale prices in the app', kind: 'learn', title: 'Where a sale price lives', text: "Each variation can carry a sale price next to its regular price. The regular price never changes, so when the sale ends you just clear the sale price and you are back to normal. The sale price is what prints on a yellow sale tag, big, with the regular price crossed out and the word SALE in a black box. It is also the price on your live: the banner, the comment bot and the order all use it, unless you type a different live price for that show. Set it on one item, or on a whole pile at once.",
       points: ['One item: tap it on Stock and type the Sale price under Quick edit. It\'s on the item page too, right beside the price', 'Many items: tick them on Stock, Edit, Sale price', 'At print time: pick Each item\'s own sale price, Percent off the regular price, or One price for all'],
       screen: { title: '2×1 sale tag', rows: ['▣  SALE  #4822', '▣  $15', '4822-001   ~~$20~~ Leopard wrap top · M'], buttons: ['Direct print'] } },
     { kind: 'howto', title: 'Mark down a whole pile at once', text: 'This is the Monday markdown in about five minutes. Example: 14 tops that just passed 60 days go to 25% off.',

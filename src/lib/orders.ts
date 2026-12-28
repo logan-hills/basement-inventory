@@ -206,6 +206,33 @@ export async function recomputeOrderTotal(orderId: string) {
   return total
 }
 
+/**
+ * Cancels an order all the way through. The comment bot lets go of its claims, so the next person in line can have the
+ * pieces; anything already packed goes back in stock with no bin (put it away like new stock).
+ * Returns how many claims and pieces that was, and an undo.
+ */
+export async function cancelOrder(order: Pick<Order, 'id' | 'status' | 'lines'>): Promise<{ claims: number; pieces: number; undo: () => Promise<void> }> {
+  const must = <T,>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data }
+  const stamp = () => new Date().toISOString()
+  must(await supabase.from('orders').update({ status: 'cancelled', updated_at: stamp() }).eq('id', order.id))
+  // Best effort: shops without the bot have no claims.
+  const { data: claims } = await supabase.from('live_claims').update({ state: 'cancelled' }).eq('order_id', order.id).eq('state', 'active').select('id')
+  const units = must(await supabase.from('units').select('id,order_line_id').eq('order_id', order.id).eq('status', 'packed')) ?? []
+  const ids = units.map(u => u.id as string)
+  if (ids.length) must(await supabase.from('units').update({ status: 'in_stock', order_id: null, order_line_id: null, location_id: null }).in('id', ids))
+  const picked = order.lines.filter(l => l.picked > 0)
+  for (const l of picked) must(await supabase.from('order_lines').update({ picked: 0 }).eq('id', l.id))
+  return {
+    claims: claims?.length ?? 0, pieces: ids.length,
+    undo: async () => {
+      for (const u of units) await supabase.from('units').update({ status: 'packed', order_id: order.id, order_line_id: u.order_line_id, location_id: null }).eq('id', u.id).eq('status', 'in_stock')
+      for (const l of picked) await supabase.from('order_lines').update({ picked: l.picked }).eq('id', l.id)
+      if (claims?.length) await supabase.from('live_claims').update({ state: 'active' }).in('id', claims.map(c => c.id))
+      must(await supabase.from('orders').update({ status: order.status, updated_at: stamp() }).eq('id', order.id))
+    },
+  }
+}
+
 // ---------- One box per customer until it ships ----------
 /** Orders that are still in the customer's box: not shipped, not cancelled. */
 export const OPEN_BOX = ['open', 'picking', 'packed']
