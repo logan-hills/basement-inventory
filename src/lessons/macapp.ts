@@ -1,0 +1,108 @@
+import type { Lesson } from './types'
+
+const lesson: Lesson = {
+  id: 'macapp', title: 'NovaScan on your Mac', track: 'Start here', icon: 'print',
+  why: 'Your Mac is your print shop and your back office. The Mac app puts NovaScan in its own window, with the big layout and your label printer ready.',
+  outcomes: [
+    'Get NovaScan from the Mac App Store and sign in to the shop you already have',
+    'Move around with the top bar, the menu bar and a few easy shortcuts',
+    'Connect a Bluetooth label printer and print your first tag',
+    'Use the Mac\'s print window with the label size already set',
+    'Find the files you download',
+    'Allow the camera, microphone and Bluetooth, and fix it if you tapped the wrong button',
+    'Know which jobs belong on the Mac and which belong on your phone',
+  ],
+  queen: {
+    welcome: "A shop runs better when every tool has a home. Your phone goes in your hand, and your Mac stays on the desk doing the big jobs. Let's get that desk set up right.",
+    signoff: "Open it, print your batch, close it, and go get ready for your live. That's a back office that works for you.",
+  },
+  covers: ['src/lib/macApp.ts', 'src/lib/airPrint.ts', 'src/lib/directPrint.ts', 'src/components/DirectPrint.tsx', 'mac/NovaScan/AppMenu.swift', 'mac/NovaScan/MainWindow.swift', 'mac/NovaScan/Bridge.swift', 'mac/NovaScan/LabelPrinter.swift'], updated: '2026-12-28',
+  slides: [
+    { chapter: 'Module 1: Meet the Mac app', kind: 'learn', title: 'The same shop, in its own window', nova: 'Same shop, bigger desk. I like it here!',
+      text: 'NovaScan for Mac is the same NovaScan you see at www.novascanapp.com on a computer. It has the wide layout, with your buttons across the top and room to see your stock, your orders and your calendar without squinting. The difference is that it lives on your Mac like any other app. It has its own window and its own icon, so it never gets lost behind thirty browser tabs. You sign in with the email and password you already use, and everything is there: the same items, the same bins, the same customers. Nothing has to be moved or copied, because your shop is saved to your account and not to one device.',
+      points: ['Works on Macs running macOS 13 (Ventura) or newer, with Intel or Apple chips', 'The app is free to download. Your plan is the same plan on every device.', 'Save an item on your phone and it shows up on the Mac', 'If the Mac App Store doesn\'t show NovaScan yet, it\'s still on its way. Use www.novascanapp.com in your browser until then. It has the same screens.'],
+      visual: { type: 'compare', style: 'plain', caption: 'One shop, two good ways to open it on a computer.', left: { title: 'NovaScan for Mac', items: ['Its own window and icon', 'Print window opens at your label size', 'Bluetooth label printers, no browser needed', 'Updates come from the App Store'] }, right: { title: 'The website', items: ['Works on Windows, Chromebooks and Macs', 'Direct print in Chrome or Edge', 'Nothing to download', 'Always the newest version'] } } },
+    { kind: 'howto', title: 'How to: get it and sign in', text: 'This takes about five minutes. Have your NovaScan email and password handy.',
+      steps: [
+        { title: 'Check your Mac', detail: 'Click the Apple in the top left corner of your screen, then About This Mac. Look for the macOS number. If it says 13 or higher, you\'re ready.', example: 'Renee\'s MacBook Air says macOS 15. She\'s good to go.' },
+        { title: 'Open the App Store', detail: 'It\'s the blue icon with a white A, in your Dock or your Applications folder. Type NovaScan in the search box at the top left and press Return. If you see two tabs, stay on Mac Apps.' },
+        { title: 'Get the app', detail: 'Click Get, then Install. Your Mac may ask for your Apple password or your fingerprint. That\'s Apple checking it\'s you. The app itself is free.' },
+        { title: 'Open it and sign in', detail: 'Click Open. Use the same email and password as on your phone. Forgot your password? Click Forgot password? and we\'ll email you a code to type in.', example: 'She signs in and sees the 40 candles she received on her phone this morning.' },
+        { title: 'Keep it in your Dock', detail: 'While NovaScan is open, hold the Control key and click its icon in the Dock. Choose Options, then Keep in Dock. Now it\'s one click away every day.' },
+      ],
+      tip: 'New to NovaScan? You can create your account right on the Mac. We send an email to confirm it. Click the link in that email, then come back to the app and sign in.' },
+    { kind: 'quiz', q: 'You received 12 purses on your phone this morning. Now you open the Mac app for the first time. What do you need to do to see them?', options: ['Send them from your phone', 'Sign in with the same email and password', 'Receive them again on the Mac'], answer: 1, why: 'Your shop is saved to your account. Sign in with the same email on any device and it\'s all there.' },
+
+    { chapter: 'Module 2: Find your way', kind: 'learn', title: 'The menu bar is your helper', queen: "You don't need to learn every shortcut. Learn the two you'd use every day and let the rest wait. Command 3 for Scan, Command P for Print. That's a good start.",
+      text: 'Inside the window, everything works the way it does on the website: click a button at the top and the screen opens. The Mac app adds one more thing, the menu bar along the very top of your screen. Under Go you\'ll find your main screens, each with a shortcut. A shortcut means holding the Command key (the one with ⌘ on it, next to the space bar) and tapping another key. You never have to use them. But when you\'re printing tags with one hand and holding a stack of blouses with the other, they save a lot of reaching.',
+      table: { head: ['Hold ⌘ and tap', 'What happens'], rows: [
+        ['1', 'Home'], ['2', 'Stock'], ['3', 'Scan'], ['4', 'Lives'], ['5', 'Orders'], ['6', 'Customers'], ['7', 'Money'], ['8', 'University'],
+        ['N', 'Receive items'], ['P', 'Print this screen'], ['+ or -', 'Bigger or smaller words'], ['[', 'Go back'],
+      ] },
+      term: { word: 'Menu bar', meaning: 'The thin strip of words at the very top of a Mac screen: the Apple, then NovaScan, File, Edit, View, Go, Window and Help. It changes to match the app you\'re using.' } },
+    { kind: 'learn', title: 'Make the words bigger', text: 'If you\'re leaning toward the screen, the words are too small. Hold Command and tap the plus key, and everything in NovaScan grows a little: words, buttons and pictures together. Tap it again for bigger still. Command and minus makes it smaller, and Command and zero puts it back to normal. The app remembers your choice the next time you open it. You can also find these under View in the menu bar, as Bigger Words and Smaller Words. This changes only the screen. Your tags and labels still print at their true size.',
+      example: 'Miss Dot keeps her laptop on the packing table, a full arm\'s length away. She tapped Command and plus three times, and now she can read the next order without her glasses.',
+      tip: 'If the window gets crowded after you make things bigger, click the green button in the top left corner of the window for full screen. Press the Escape key, or the green button again, to come back.' },
+    { kind: 'tap', title: 'Practice: jump to Scan', prompt: 'You\'re on Reports and a customer calls about a tag in your hand. You want the Scan screen from the menu bar. Which menu do you open?', screen: { title: 'Menu bar', buttons: ['File', 'Edit', 'View', 'Go', 'Help'] }, answer: 'Go', hint: 'You want to go somewhere.' },
+
+    { chapter: 'Module 3: Print your labels', kind: 'learn', title: 'Two ways to print', nova: 'This is why I moved to the desk. Tags!',
+      text: 'Labels print from a computer, and your Mac is a computer, so every kind of label prints here: item tags, yellow sale tags, bin labels and customer box labels. There are two ways to do it, and the kind of printer you own decides which one you use. If you have a Bluetooth thermal label printer, like the Core Innovations, use Direct print. The app talks to the printer by itself and sends the exact label size. If your printer is set up in your Mac\'s System Settings, like a DYMO LabelWriter, a label printer with its own Mac software, or a regular home printer, use the Print button. The Mac\'s print window opens, and NovaScan has already set the paper to your label size.',
+      table: { head: ['Your printer', 'Use', 'Good to know'], rows: [
+        ['Bluetooth thermal label printer', 'Direct print, Connect by Bluetooth', 'Nothing to install. No paper size to set.'],
+        ['DYMO LabelWriter', 'Print', 'Install DYMO\'s software first and plug in the cable'],
+        ['Regular home printer', 'Print, on Avery letter sheets', 'Keep the scale at 100%'],
+        ['Thermal printer by USB cable only', 'Print, after its Mac driver is installed', 'Direct print over a USB cable works on the website in Chrome, not in the Mac app'],
+      ] },
+      tip: 'On Print tags, thermal rolls show Direct print only. That\'s on purpose. It\'s the way that keeps a long run of tags lined up.' },
+    { kind: 'howto', title: 'How to: connect a Bluetooth label printer', text: 'You do this once. After that, the app looks for the same printer each time you open a print screen.',
+      steps: [
+        { title: 'Turn the printer on', detail: 'Set it within a few feet of your Mac and load your roll. If your phone was using this printer, close that app first. Most label printers talk to one device at a time.' },
+        { title: 'Open a print screen', detail: 'Go to Stock, tick the pieces you want, and click Print tags. Under 1. Pick your label, choose your roll.', example: 'Renee picks 2 × 1 in roll, one tag per label.' },
+        { title: 'Click Connect by Bluetooth', detail: 'The first time, your Mac asks if NovaScan may use Bluetooth. Click Allow. The app starts looking, and printers show up as buttons.', screen: { title: 'Direct print (beta)', rows: ['Tap your printer. It may show a model number.'], buttons: ['Stop looking', 'CT-420B', 'Living room TV'], highlight: 'CT-420B' } },
+        { title: 'Click your printer', detail: 'It often shows a model number and not a brand name. Not sure which one is yours? Turn the printer off, look again, and see which name went away. When it connects, you\'ll see its name with a dot beside it.' },
+        { title: 'Print 1 test label', detail: 'Click Print 1 test label. A blank label or two may feed out first while the printer measures your roll. If the tag looks right, click Direct print for the rest.', example: 'One test tag, then Direct print 24 labels.' },
+      ],
+      tip: 'Don\'t pair the printer in your Mac\'s System Settings. NovaScan finds it by itself.' },
+    { kind: 'order', title: 'Practice: first tag', prompt: 'Put the steps for your first Bluetooth tag in order.', steps: ['Turn on the printer and load the roll', 'Open Print tags and pick your label', 'Click Connect by Bluetooth', 'Click your printer in the list', 'Print 1 test label', 'Direct print the rest'] },
+    { kind: 'learn', title: 'The print window, with the size already set', text: 'Print buttons on bin labels, box labels, letter sheets, receipts, reports and certificates open the Mac\'s own print window. In a browser you\'d have to pick the paper size, turn off the margins and hope. In the Mac app, NovaScan fills in the paper size for labels and sets the margins to none. You still choose which printer to use, so look at that first. Then look at the small preview on the side. One label should fill the page, with nothing cut off.',
+      points: ['Printer: pick your label printer, not your home printer', 'Paper Size: already set to your label. If your printer lists the same size by its own name, you can choose that one.', 'Scaling: 100%', 'Want a file to keep? Click the PDF menu at the bottom of the window and choose Save as PDF'],
+      example: 'Tanya printed ten 4 × 4 bin labels. The preview showed one bin code filling each square, so she clicked Print. All ten came out centered.' },
+    { queen: "One test label. Every single time you change a roll. A test costs you a penny, and a bad batch costs you an evening.", kind: 'scenario', title: 'The printer isn\'t on the list', situation: 'You click Connect by Bluetooth and wait. Your neighbor\'s TV shows up, but your label printer doesn\'t. The printer\'s light is on, and this morning you used it with the printer company\'s app on your phone.',
+      options: [
+        { text: 'Buy a new printer', feedback: 'Keep your money. The printer is fine. It\'s just busy talking to something else.' },
+        { text: 'Close the printer\'s app on your phone, turn the printer off and on, then look again', best: true, feedback: 'Right. Most label printers hold on to one device at a time. Once your phone lets go, your Mac can find it.' },
+        { text: 'Click the TV and see what happens', feedback: 'Nothing bad would happen, but the app would tell you that device has no place to send print jobs. Free up your printer first.' },
+      ] },
+
+    { chapter: 'Module 4: Scanners, camera and files', kind: 'learn', title: 'Scan at your desk', text: 'A USB scanner works the moment you plug it in. A Bluetooth scanner works after you pair it in System Settings, under Bluetooth. To your Mac, a scanner is just a very fast keyboard: it types the code and presses Return for you. Open Scan or Pick and pack, make sure the cursor is blinking in the scan box, and pull the trigger. If you get a little box asking you to identify your keyboard, close it. That\'s your Mac noticing a new keyboard, and you can ignore it. Your Mac\'s own camera can scan too. Click Use camera and hold the tag up to it. For a whole box of orders, a handheld scanner is a lot faster.',
+      points: ['Plugged in but nothing types? Click inside the scan box first', 'Codes look scrambled? Scan the US keyboard code in the scanner\'s manual', 'Test any scanner on Recommended gear, under Help in the menu bar'] },
+    { kind: 'learn', title: 'When your Mac asks "Allow?"', text: 'Apple makes every app ask before it uses certain parts of your Mac. NovaScan asks for three things, and only when you click something that needs them. The camera scans tags, takes item photos and shows you on your live. The microphone lets buyers hear you when you go live. Bluetooth finds your label printer. Click Allow for the ones you want. If you click Don\'t Allow by accident, nothing is broken, and the question won\'t pop up again by itself. You turn it on in System Settings.',
+      table: { head: ['What isn\'t working', 'Where to turn it on'], rows: [
+        ['Camera is black or blocked', 'System Settings, Privacy & Security, Camera, turn on NovaScan'],
+        ['Buyers can\'t hear you', 'System Settings, Privacy & Security, Microphone, turn on NovaScan'],
+        ['Can\'t look for printers', 'System Settings, Privacy & Security, Bluetooth, turn on NovaScan'],
+      ] },
+      tip: 'After you flip a switch in System Settings, your Mac may ask to quit and reopen NovaScan. Say yes. Your work is already saved.' },
+    { kind: 'learn', title: 'Where your files go', text: 'When you download something, like a sales spreadsheet, a Pirate Ship file, a poster for your live or your certificate, the Mac app saves it to your Downloads folder and shows a note with the file\'s name. To find it, click the Finder (the blue smiling face in your Dock), then Downloads on the left. If you download the same thing twice, the second one gets a number after its name, so it never covers up the first. To bring a file in, like your sales sheet after a live, click the upload button on that screen and pick it from the window that opens.',
+      example: 'After Friday\'s live, Renee downloads her shipping file. The note says Saved to your Downloads folder: pirate-ship.csv. She opens Pirate Ship in her browser, clicks import, and picks that file from Downloads.' },
+    { kind: 'quiz', q: 'You clicked Don\'t Allow when your Mac asked about Bluetooth. Now NovaScan can\'t look for your printer. What\'s the fix?', options: ['Delete the app and start over', 'System Settings, Privacy & Security, Bluetooth, turn on NovaScan', 'Restart the printer'], answer: 1, why: 'Your Mac remembers your answer. You change it in System Settings, and nothing in your shop is touched.' },
+
+    { chapter: 'Module 5: Run your shop from two places', kind: 'learn', title: 'Phone in your hand, Mac on the desk', text: 'The sellers who have the calmest live nights give each device a job. Your phone goes where the stock is. It receives, scans, puts away and picks. Your Mac stays by the printer. It prints, plans, reads the orders and handles the money. Both are looking at the same shop, so you can hand a job from one to the other without saving or sending anything. Give it a few seconds, or press Command and R on the Mac to refresh, and what you did on the phone is there.',
+      visual: { type: 'flow', caption: 'One box of new stock, start to finish.', steps: [
+        { label: 'Phone: receive', note: 'At the box' }, { label: 'Mac: print tags', note: 'At the desk' }, { label: 'Phone: scan and put away', note: 'At the shelf' }, { label: 'Mac: plan the live', note: 'Back at the desk' },
+      ] },
+      points: ['Some links open in your browser, like checkout, Facebook, meeting links and videos. That\'s normal. NovaScan stays open behind it.', 'Page owners: connect your Facebook Page on the website. Facebook doesn\'t allow its sign-in inside the Mac app. You do it once, and it works everywhere.', 'Sharing the Mac with family? Sign out in Settings when you\'re done'] },
+    { kind: 'learn', title: 'Keep it up to date', text: 'New tools and fixes reach the Mac app through the App Store. Most Macs update apps by themselves overnight. To check, open the App Store, click Updates on the left, and click Update next to NovaScan if you see it. The website gets new things first, and the Mac app follows once Apple has checked the new version. So if a lesson shows a button you don\'t have yet, look for an update. If there isn\'t one, open www.novascanapp.com and use the button there today.',
+      tip: 'Update in the morning, never ten minutes before a live.' },
+    { kind: 'scenario', title: 'Live in two hours', situation: 'It\'s 5 o\'clock and your live is at 7. You have 30 new pieces saved on your phone with no tags. Your Mac and printer are on the desk.',
+      options: [
+        { text: 'Receive the pieces again on the Mac so you can print', feedback: 'That would give you 60 pieces on paper and 30 on the shelf. They\'re already saved.' },
+        { text: 'Open NovaScan on the Mac, go to Stock, tick the 30 pieces and click Print tags', best: true, feedback: 'Right. The items came over by themselves. Print one test tag, then the batch, and you\'ll have time to fix your hair.' },
+        { text: 'Skip the tags and write numbers on tape', feedback: 'You\'d be reading tape on camera and guessing when it\'s time to pack. The tags take five minutes.' },
+      ] },
+    { kind: 'reflect', title: 'Set up your desk', prompt: 'Where will your Mac and label printer sit, and which jobs will you do there each week?', placeholder: 'My desk will be…', example: 'The folding table by the receiving shelf. I\'ll print tags on Tuesday, plan my live on Wednesday, and upload orders Friday night.' },
+    { kind: 'recap', title: 'What to remember', points: ['Same email, same password, same shop', 'Command 3 is Scan. Command P is Print. The rest are under Go.', 'Bluetooth label printer: Direct print. Any printer set up on your Mac: Print.', 'Print one test label each time you change a roll', 'Downloads go to your Downloads folder', 'Clicked Don\'t Allow? System Settings, Privacy & Security'] },
+    { kind: 'checklist', title: 'Your first day on the Mac', prompt: 'Tick these off as you go.', items: ['Get NovaScan and sign in', 'Keep it in the Dock', 'Set the word size so you can read it sitting back', 'Connect your label printer', 'Print one test tag and scan it with your phone', 'Try Command 3 and Command P once'] },
+  ],
+}
+export default lesson

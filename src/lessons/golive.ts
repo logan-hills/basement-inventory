@@ -88,7 +88,7 @@ const lesson: Lesson = {
       term: { word: 'Stream key', meaning: 'A private code that tells Facebook which live a video belongs to. The built-in Go live button uses it for you behind the scenes. If you use another app, you paste it there. Anyone with the key could stream in your place, so keep it to yourself.' } },
     { chapter: 'Module 6: When something goes wrong', kind: 'learn', title: 'Quick fixes', text: 'Most problems have a one-minute fix. Read this once now, so you stay calm if it happens on the night.',
       table: { head: ['What you see', 'What it means', 'What to do'], rows: [
-        ['NovaScan isn\'t allowed to use your camera or microphone', 'You tapped Don\'t Allow once', 'iPhone: Settings, NovaScan, turn on Camera and Microphone. Android: Settings, Apps, NovaScan, Permissions. Computer: click the camera icon in the address bar'],
+        ['NovaScan isn\'t allowed to use your camera or microphone', 'You tapped Don\'t Allow once', 'iPhone: Settings, NovaScan, turn on Camera and Microphone. Android: Settings, Apps, NovaScan, Permissions. Website on a computer: click the camera icon in the address bar. Mac app: System Settings, Privacy & Security, Camera and Microphone, turn on NovaScan'],
         ['Go live opens at your start time', 'It is more than 5 minutes before your slot', 'Use the time to check your look. The button opens by itself'],
         ['Your connection dropped', 'Wi-Fi hiccup, a call, or the app left the screen', 'Tap Go live on Facebook again'],
         ['Your video stopped reaching Facebook', 'Facebook closed the live after your video paused. The app makes a fresh one for you', 'Tap Go live on Facebook again'],

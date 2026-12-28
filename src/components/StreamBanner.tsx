@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { isMacApp } from '../lib/macApp'
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { SITE_URL } from '../lib/site'
 import { supabase } from '../lib/supabase'
@@ -15,8 +16,8 @@ import {
   type Featured, type RoomRules,
 } from '../lib/streamBanner'
 
-// The overlay link must point at the website, even when copied from inside the iPhone app.
-const OVERLAY_BASE = () => Capacitor.isNativePlatform()
+// The overlay link must point at the website, even when copied from inside the iPhone or Mac app.
+const OVERLAY_BASE = () => Capacitor.isNativePlatform() || isMacApp()
   ? `${SITE_URL}#/overlay/`
   : `${window.location.origin}${window.location.pathname}#/overlay/`
 

@@ -316,6 +316,8 @@ button { font: inherit; cursor: pointer; }
   :root, body { background: #fff !important; color: #000; }
   .no-print { display: none !important; }
   .shell { display: block; }
+  /* Safari and the Mac app count a window-high page as paper, which feeds blank labels after the real ones */
+  body, .shell, .center-page { min-height: 0; }
   .content { padding: 0 !important; max-width: none !important; animation: none; }
   .print-area { margin: 0; gap: 0; overflow: visible; }
   .sheet { box-shadow: none; break-after: page; }

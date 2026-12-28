@@ -1,0 +1,273 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AC0000000000000000000200 /* AppDelegate.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000100 /* AppDelegate.swift */; };
+		AC0000000000000000000201 /* AppMenu.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000101 /* AppMenu.swift */; };
+		AC0000000000000000000202 /* AppFiles.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000102 /* AppFiles.swift */; };
+		AC0000000000000000000203 /* MainWindow.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000103 /* MainWindow.swift */; };
+		AC0000000000000000000204 /* Bridge.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000104 /* Bridge.swift */; };
+		AC0000000000000000000205 /* LabelPrinter.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000105 /* LabelPrinter.swift */; };
+		AC0000000000000000000206 /* SelfTest.swift */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000106 /* SelfTest.swift */; };
+		AC0000000000000000000207 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000107 /* Assets.xcassets */; };
+		AC0000000000000000000208 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000108 /* PrivacyInfo.xcprivacy */; };
+		AC0000000000000000000209 /* web */ = {isa = PBXBuildFile; fileRef = AC0000000000000000000109 /* web */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AC0000000000000000000100 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AC0000000000000000000101 /* AppMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMenu.swift; sourceTree = "<group>"; };
+		AC0000000000000000000102 /* AppFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFiles.swift; sourceTree = "<group>"; };
+		AC0000000000000000000103 /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
+		AC0000000000000000000104 /* Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
+		AC0000000000000000000105 /* LabelPrinter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelPrinter.swift; sourceTree = "<group>"; };
+		AC0000000000000000000106 /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
+		AC0000000000000000000107 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AC0000000000000000000108 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AC0000000000000000000109 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = web; sourceTree = "<group>"; };
+		AC000000000000000000010A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AC000000000000000000010B /* NovaScan.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NovaScan.entitlements; sourceTree = "<group>"; };
+		AC0000000000000000000006 /* NovaScan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NovaScan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AC0000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AC0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				AC0000000000000000000005 /* NovaScan */,
+				AC0000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AC0000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AC0000000000000000000006 /* NovaScan.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AC0000000000000000000005 /* NovaScan */ = {
+			isa = PBXGroup;
+			children = (
+				AC0000000000000000000100 /* AppDelegate.swift */,
+				AC0000000000000000000101 /* AppMenu.swift */,
+				AC0000000000000000000102 /* AppFiles.swift */,
+				AC0000000000000000000103 /* MainWindow.swift */,
+				AC0000000000000000000104 /* Bridge.swift */,
+				AC0000000000000000000105 /* LabelPrinter.swift */,
+				AC0000000000000000000106 /* SelfTest.swift */,
+				AC0000000000000000000107 /* Assets.xcassets */,
+				AC0000000000000000000108 /* PrivacyInfo.xcprivacy */,
+				AC0000000000000000000109 /* web */,
+				AC000000000000000000010A /* Info.plist */,
+				AC000000000000000000010B /* NovaScan.entitlements */,
+			);
+			path = NovaScan;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AC0000000000000000000002 /* NovaScan */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AC000000000000000000000B /* Build configuration list for PBXNativeTarget "NovaScan" */;
+			buildPhases = (
+				AC0000000000000000000007 /* Sources */,
+				AC0000000000000000000008 /* Frameworks */,
+				AC0000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NovaScan;
+			productName = NovaScan;
+			productReference = AC0000000000000000000006 /* NovaScan.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AC0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					AC0000000000000000000002 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = AC000000000000000000000A /* Build configuration list for PBXProject "NovaScan" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AC0000000000000000000003;
+			productRefGroup = AC0000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AC0000000000000000000002 /* NovaScan */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AC0000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC0000000000000000000207 /* Assets.xcassets */,
+				AC0000000000000000000208 /* PrivacyInfo.xcprivacy */,
+				AC0000000000000000000209 /* web */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AC0000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC0000000000000000000200 /* AppDelegate.swift */,
+				AC0000000000000000000201 /* AppMenu.swift */,
+				AC0000000000000000000202 /* AppFiles.swift */,
+				AC0000000000000000000203 /* MainWindow.swift */,
+				AC0000000000000000000204 /* Bridge.swift */,
+				AC0000000000000000000205 /* LabelPrinter.swift */,
+				AC0000000000000000000206 /* SelfTest.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AC000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AC000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		AC000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = NovaScan/NovaScan.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NovaScan/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.basementinventory.app;
+				PRODUCT_NAME = NovaScan;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AC000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = NovaScan/NovaScan.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NovaScan/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.basementinventory.app;
+				PRODUCT_NAME = NovaScan;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AC000000000000000000000A /* Build configuration list for PBXProject "NovaScan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC000000000000000000000C /* Debug */,
+				AC000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AC000000000000000000000B /* Build configuration list for PBXNativeTarget "NovaScan" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC000000000000000000000E /* Debug */,
+				AC000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AC0000000000000000000001 /* Project object */;
+}

@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "A home for every piece is the secret of every great warehouse, big or small. Whether you have a closet or a basement, let's give your stock an address.",
     signoff: "Walk your space, label your bins, and keep your best sellers in the golden zone. Now anyone can find anything in seconds, even on your busiest night.",
   },
-  covers: ['src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx', 'src/pages/BinLabels.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-27',
+  covers: ['src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx', 'src/pages/BinLabels.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-28',
   slides: [
     { chapter: 'How bins are named', kind: 'learn', title: 'A home for every piece', nova: "Real warehouses don't search. They know. Let's get you there.",
       text: 'Big warehouses don\'t keep things "somewhere over there." Every spot has an address, and every piece lives at one address. You\'re about to do the same thing in your basement, and it\'s simpler than it sounds. The good news: your space does not have to look like a warehouse. A tote, a rack, a box under the stairs or a corner shelf can all be bins.' },

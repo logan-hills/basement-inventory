@@ -17,7 +17,7 @@ const lesson: Lesson = {
     signoff: "Treat another owner's Page like you'd want yours treated. Show up on time, honor her rules and look after her shoppers. That's how you get invited back.",
   },
   covers: ['src/components/LiveCodes.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql', 'supabase/functions/fb-page-connect/index.ts', 'src/pages/SharedPage.tsx', 'src/lib/stage.ts'],
-  updated: '2026-12-27',
+  updated: '2026-12-28',
   slides: [
     { chapter: 'Module 1 · How sharing a Page works', kind: 'learn', title: 'One Page, many sellers, no password', nova: 'Two sellers, one stage, zero drama. Let me show you how.',
       text: 'Some Facebook Pages have thousands of followers and empty hours on the calendar. Other sellers have great pieces and nobody watching yet. Sharing a Page helps both. In NovaScan, a Page owner with an Enterprise account can invite other sellers to go live on her Facebook Page. She gives each one a Facebook Live Code. The seller types the code once, and that Page\'s live calendar opens up in her own NovaScan account. She books a time, and when her time comes, she goes live on the owner\'s Page from her own phone or computer. The owner connected Facebook once, so the seller never signs in to the Page and never sees its password.',
@@ -74,7 +74,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Set up your Page', text: 'Plan about ten quiet minutes at a computer or on your phone. You need to be an admin of the Facebook Page.', steps: [
       { title: 'Contact sales', detail: 'Open Plans and find the Enterprise card, or go to the bottom of Shared Page. Tap Contact sales, add your Page\'s name, tap how many sellers would use it, then tap Send to sales. The team reaches out by email or phone.' },
       { title: 'Tap Set up my Page', detail: 'Once your Enterprise account is on, reopen NovaScan and go to Shared Page. At the bottom, Contact sales has changed to Set up my Page. Type your Page\'s name and tap Set it up.' },
-      { title: 'Connect Facebook', detail: 'Host tools opens on your new calendar. Tap Connect Facebook Page, sign in to Facebook, allow every permission it asks for, then pick your Page from the list.', screen: { title: 'Host tools', rows: ['Facebook Page: not connected'], buttons: ['Connect Facebook Page', 'Make a code'], highlight: 'Connect Facebook Page' } },
+      { title: 'Connect Facebook', detail: 'Do this one on the website, www.novascanapp.com, not in an app. Host tools opens on your new calendar. Tap Connect Facebook Page, sign in to Facebook, allow every permission it asks for, then pick your Page from the list.', screen: { title: 'Host tools', rows: ['Facebook Page: not connected'], buttons: ['Connect Facebook Page', 'Make a code'], highlight: 'Connect Facebook Page' } },
       { title: 'Write your guidelines', detail: 'Type your rules in Seller guidelines and tap Save settings. Leave the box empty and sellers see a short set of simple rules.' },
       { title: 'Book a test live first', detail: 'Book a 30-minute slot for yourself and go live. Make sure it lands on the right Page before you invite anyone.' },
     ], tip: 'One Facebook Page gets one calendar. If a message says your Page is already connected, disconnect it from the other calendar first.' },
