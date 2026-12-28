@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Receiving is where good habits start. When every piece gets its tag, photo and price the day it arrives, your whole shop runs smoother. Let's make this your calmest job of the week.",
     signoff: "Tag it, photo it, price it, shelve it, the same day. Do that every time, and you'll never dig through a box looking for a piece again.",
   },
-  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-18',
+  covers: ['src/pages/Intake.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Inventory.tsx', 'src/components/SavedNote.tsx', 'src/components/VariationPhoto.tsx'], updated: '2026-12-27',
   slides: [
     { chapter: 'Items, variations, tags', kind: 'learn', title: 'Three words to know', nova: 'Get this part right and everything else in the app just works.',
       text: 'An item is the product (a gold hoop set). A variation is a size or color, and gets a 4-digit Live Number buyers type in comments. Every single piece gets its own tag, like 4821-003.',
@@ -101,7 +101,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'New piece: on Receive items', detail: 'Fill in the variation as usual. In the Live # box under it, type the number you already use. Wait a breath for the note: a green check and "It\'s yours" means go ahead.', example: 'Live # 2447 → ✓ Live # 2447 is free. It\'s yours.' },
         { title: 'If the note is red', detail: 'It names the item that already has that number, like "Live # 2447 is already on Emerald crossbody (Black)." Pick a different number, or clear the box and let the app choose. The Save button waits until every number is OK.' },
-        { title: 'Already in the app: on the item page', detail: 'Open the item from Stock. Under the variation\'s gold Live #, tap Change Live #, type the new number and tap Save number. The same check runs first.' },
+        { title: 'Already in the app: on the item page', detail: 'Open the item from Stock. On that variation, tap More, then Change Live #. Type the new number and tap Save number. The same check runs first.' },
         { title: 'Print the new tags', detail: 'Changing a number also renames that variation\'s tags, so 4821-001 becomes 2447-001. The old printed tags won\'t scan after the change. Tap Print the new tags, then swap them onto the pieces.', example: 'Three pieces in stock: print 2447-001, 002 and 003 and replace the old 4821 tags right away.' },
       ],
       tip: 'Change a number before the piece goes on a live, not during. Claims already typed with the old number stay with the old number.' },
@@ -112,7 +112,7 @@ const lesson: Lesson = {
         { text: 'Type 315 in the Live # box and save once the note shows a green check', best: true, feedback: 'Exactly. The app pads it to 0315, checks no one else has it, and your post still matches.' },
         { text: 'Receive it as two items so both numbers work', feedback: 'That splits one jacket into two records and your stock count goes wrong. One variation, one number.' },
       ] },
-    { kind: 'learn', title: 'More details, only if you want them', text: 'Under More details you can add condition, department, color, material, season, supplier and the date you bought it. All optional. Fill in the ones you\'ll actually search by, and Inventory\'s Sort and filter can then show, say, every emerald piece or everything from one supplier.',
+    { kind: 'learn', title: 'More details, only if you want them', text: 'Under More details you can add condition, department, color, material, season, supplier and the date you bought it. All optional. Fill in the ones you\'ll actually search by, and the filter buttons on Stock can then show, say, every emerald piece or everything from one supplier. Need a category or tag that isn\'t on your list? Add it right from the drop-down.',
       screen: { title: 'Receive items', rows: ['+ More details', 'Condition: New with tags', 'Color: Emerald', 'Supplier: Atlanta market'], buttons: ['Save', 'Save and print 3 tags'] },
       tip: 'Supplier is the one most sellers wish they had started on day one. It tells you which haul actually made money.' },
     { kind: 'learn', title: 'Got a UPC? Add it', text: 'If the product has its own barcode (a UPC), scan or type it on the item page. Pickers can then scan the product\'s barcode instead of the tag, and it shows on the picking screen.' },

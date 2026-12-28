@@ -1,12 +1,13 @@
 import Shortcuts from '../components/Shortcuts'
 import { abc } from '../lib/settings'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SavedNote, { type JustSaved } from '../components/SavedNote'
 import { money, photoUrls } from '../lib/data'
 import { useSession } from '../lib/session'
 import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
-import { CONDITIONS, DEPARTMENTS } from '../lib/itemFields'
+import StockFilters from '../components/StockFilters'
+import { activeKeys, clearKey, isList, labelOf, matches, NO_FILTERS, norm, searchHit, searchText, summary, type Filters, type StockView } from '../lib/stockFilters'
 import { downloadFile, toCsv } from '../lib/csv'
 import { tap } from '../lib/feedback'
 import CategoryRail from '../components/CategoryRail'
@@ -39,15 +40,21 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: 'value', label: 'Shelf value (price × stock)' },
   { key: 'margin', label: 'Best profit margin' },
 ]
-type StockView = 'in' | 'out' | 'all'
-type Missing = '' | 'photo' | 'price' | 'cost' | 'bin' | 'category' | 'weight'
-const MISSING: { key: Missing; label: string }[] = [
-  { key: 'photo', label: 'No photo' }, { key: 'price', label: 'No price' }, { key: 'cost', label: 'No cost' },
-  { key: 'bin', label: 'Not in a bin' }, { key: 'category', label: 'No category' }, { key: 'weight', label: 'No weight' },
+/** Columns a seller can turn on or off in the computer list. */
+type ColKey = 'price' | 'cost' | 'profit' | 'stock' | 'bin' | 'age' | 'category' | 'color' | 'supplier' | 'weight' | 'sku'
+const COLS: { key: ColKey; label: string }[] = [
+  { key: 'price', label: 'Price' }, { key: 'cost', label: 'Cost' }, { key: 'profit', label: 'Profit each' }, { key: 'stock', label: 'Stock' }, { key: 'bin', label: 'Bin' }, { key: 'age', label: 'Age' },
+  { key: 'category', label: 'Category' }, { key: 'color', label: 'Color' }, { key: 'supplier', label: 'Supplier' }, { key: 'weight', label: 'Weight' }, { key: 'sku', label: 'SKU' },
 ]
-type Filters = { brand: string; tag: string; condition: string; department: string; color: string; season: string; supplier: string; bin: string; age: '' | 'old' | 'new'; missing: Missing }
-const NO_FILTERS: Filters = { brand: '', tag: '', condition: '', department: '', color: '', season: '', supplier: '', bin: '', age: '', missing: '' }
-const FILTER_LABEL: Record<keyof Filters, string> = { brand: 'Brand', tag: 'Tag', condition: 'Condition', department: 'Department', color: 'Color', season: 'Season', supplier: 'Supplier', bin: 'Bin', age: 'Age', missing: 'Missing' }
+const FIRST_COLS: ColKey[] = ['price', 'stock', 'bin', 'age']
+const readCols = (): ColKey[] => { try { const x = JSON.parse(localStorage.getItem('invCols') ?? ''); return Array.isArray(x) ? COLS.map(c => c.key).filter(k => x.includes(k)) : FIRST_COLS } catch { return FIRST_COLS } }
+
+/** Filters and search stay put while you open an item and come back, until the app is closed. */
+const KEPT = 'invFilters'
+function keptFilters(shopId?: string): { q: string; f: Filters } {
+  const start = { q: '', f: { ...NO_FILTERS, stock: remember<StockView>('invStock', 'in') } }
+  try { const x = JSON.parse(sessionStorage.getItem(KEPT) ?? ''); return x?.shop === shopId ? { q: x.q ?? '', f: { ...start.f, ...x.f } } : start } catch { return start }
+}
 
 const remember = <T extends string>(key: string, fallback: T): T => { try { return (localStorage.getItem(key) as T) || fallback } catch { return fallback } }
 const save = (key: string, v: string) => { try { localStorage.setItem(key, v) } catch { /* private mode */ } }
@@ -61,10 +68,6 @@ function usePhone() {
   }, [])
   return on
 }
-/** A scanned tag like 2447-003 searches for its Live # (2447). */
-const searchText = (raw: string) => { const t = raw.trim().toLowerCase(); const m = t.match(/^(\d{4})-\d{1,4}$/); return m ? m[1] : t }
-const distinct = (xs: (string | null | undefined)[]) => [...new Set(xs.filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b))
-
 export default function Inventory() {
   const { settings, shop, isTeam } = useSession()
   const toast = useToast()
@@ -83,13 +86,13 @@ export default function Inventory() {
   const [rows, setRows] = useState<StockRow[] | null>(null)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [err, setErr] = useState('')
-  const [q, setQ] = useState('')
-  const [cat, setCat] = useState('')
-  const [stockView, setStockView] = useState<StockView>(() => remember('invStock', 'in'))
+  const [q, setQ] = useState(() => (location.search ? '' : keptFilters(shop?.id).q))
   const [sort, setSort] = useState<Sort>(() => remember('invSort', 'newest'))
   const [view, setView] = useState<'list' | 'grid'>(() => remember('invView', 'list'))
-  const [f, setF] = useState<Filters>(NO_FILTERS)
-  const [showFilters, setShowFilters] = useState(false)
+  // A bin's "Fill from Stock" link starts with a clean list; otherwise pick up where you left off.
+  const [f, setF] = useState<Filters>(() => (location.search ? NO_FILTERS : keptFilters(shop?.id).f))
+  const [cols, setCols] = useState<ColKey[]>(readCols)
+  const [pickCols, setPickCols] = useState(false)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [damage, setDamage] = useState<DamageLine[] | null>(null)
   const [fixing, setFixing] = useState<DamageLine[] | null>(null)
@@ -102,7 +105,9 @@ export default function Inventory() {
   const fillBin = new URLSearchParams(location.search).get('fill')
   const fillCode = new URLSearchParams(location.search).get('code')
 
-  useEffect(() => save('invStock', stockView), [stockView])
+  useEffect(() => save('invStock', f.stock), [f.stock])
+  useEffect(() => { try { sessionStorage.setItem(KEPT, JSON.stringify({ shop: shop?.id, q, f })) } catch { /* private mode */ } }, [shop?.id, q, f])
+  useEffect(() => save('invCols', JSON.stringify(cols)), [cols])
   useEffect(() => save('invSort', sort), [sort])
   useEffect(() => save('invView', view), [view])
 
@@ -117,32 +122,10 @@ export default function Inventory() {
   useEffect(() => { load() }, [load])
 
   const all = useMemo(() => rows ?? [], [rows])
-  const opts = useMemo(() => ({
-    brand: distinct(all.map(r => r.item.brand)),
-    tag: distinct(all.flatMap(r => r.item.tags)),
-    condition: distinct([...CONDITIONS.filter(c => all.some(r => r.item.condition === c)), ...all.map(r => r.item.condition)]),
-    department: distinct([...DEPARTMENTS.filter(c => all.some(r => r.item.department === c)), ...all.map(r => r.item.department)]),
-    color: distinct(all.map(r => r.item.color)),
-    season: distinct(all.map(r => r.item.season)),
-    supplier: distinct(all.map(r => r.item.supplier)),
-    bin: distinct(all.flatMap(r => r.bins)),
-  }), [all])
-
   const oldDays = settings.oldStockDays
   const shown = useMemo(() => {
-    const s = searchText(q)
-    const hay = (r: StockRow) => [isFree(r.live_number) ? 'free 100' : '', r.item.name, r.item.brand, r.item.category, r.live_number, r.label, r.sku, r.upc, r.item.color, r.item.material, r.item.supplier, r.item.season, r.item.condition, r.item.description, ...r.item.tags, ...r.bins].filter(Boolean).join(' ').toLowerCase()
-    const list = all.filter(r =>
-      (stockView === 'all' || (stockView === 'in' ? r.inStock > 0 : r.inStock === 0)) &&
-      (!cat || r.item.category === cat) &&
-      (!s || hay(r).includes(s)) &&
-      (!f.brand || r.item.brand === f.brand) && (!f.tag || r.item.tags.includes(f.tag)) &&
-      (!f.condition || r.item.condition === f.condition) && (!f.department || r.item.department === f.department) &&
-      (!f.color || r.item.color === f.color) && (!f.season || r.item.season === f.season) && (!f.supplier || r.item.supplier === f.supplier) &&
-      (!f.bin || (f.bin === '__none' ? r.inStock > 0 && r.bins.length === 0 : r.bins.includes(f.bin))) &&
-      (!f.age || (f.age === 'old' ? r.ageDays >= oldDays : r.ageDays <= 7)) &&
-      (!f.missing || (f.missing === 'photo' ? !r.item.photo : f.missing === 'price' ? r.price == null : f.missing === 'cost' ? r.cost == null
-        : f.missing === 'bin' ? r.inStock > 0 && r.bins.length === 0 : f.missing === 'category' ? !r.item.category : r.weight_lb == null)))
+    const words = searchText(q).split(/\s+/).filter(Boolean)
+    const list = all.filter(r => matches(r, f, oldDays) && searchHit(r, words))
     const by: Record<Sort, (a: StockRow, b: StockRow) => number> = {
       newest: (a, b) => b.item.created_at.localeCompare(a.item.created_at),
       oldest: (a, b) => b.ageDays - a.ageDays,
@@ -160,7 +143,7 @@ export default function Inventory() {
     const rank = new Map<string, number>()
     list.slice().sort((a, b) => by[sort](a, b) || abc(a.item.name, b.item.name)).forEach((r, i) => { if (!rank.has(r.item.id)) rank.set(r.item.id, i) })
     return list.sort((a, b) => (rank.get(a.item.id)! - rank.get(b.item.id)!) || a.label.localeCompare(b.label, undefined, { numeric: true }))
-  }, [all, q, cat, stockView, f, sort, oldDays])
+  }, [all, q, f, sort, oldDays])
 
   const catStats = useMemo(() => {
     const m = new Map<string, { pieces: number; value: number; photo: string | null }>()
@@ -178,8 +161,14 @@ export default function Inventory() {
   }, [all])
   function onScanned(code: string) {
     setScanning(false)
-    if (isBinCode(code)) { setQ(''); setF(x => ({ ...x, bin: normalizeBinCode(code) ?? code })); setStockView('in') }
-    else { setQ(code); setOpenOne(true) }
+    // A scan looks through everything, so a filter left on can't hide the piece in your hand.
+    if (isBinCode(code)) { setQ(''); showOnly({ bin: [norm(normalizeBinCode(code) ?? code)] }) }
+    else { setQ(code); setF({ ...NO_FILTERS, stock: 'all' }); setOpenOne(true) }
+  }
+  /** Enter in the search box: a scanned tag or bin label acts like a scan; typed words just open a single match. */
+  function onTyped(text: string) {
+    if (isBinCode(text) || /^\d{4}(-\d{1,4})?$/.test(text.trim())) onScanned(text.trim())
+    else setOpenOne(true)
   }
   const toggle = (id: string) => { tap(); setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }) }
   const allShownOn = shown.length > 0 && shown.every(r => sel.has(r.id))
@@ -187,9 +176,10 @@ export default function Inventory() {
   const picked = all.filter(r => sel.has(r.id))
   const pieces = shown.reduce((s, r) => s + r.inStock, 0)
   const value = shown.reduce((s, r) => s + r.inStock * shelfPrice(r), 0)
-  const active = (Object.keys(f) as (keyof Filters)[]).filter(k => f[k])
-  const anyFilter = active.length > 0 || !!q || !!cat || stockView !== 'in'
-  const chipText = (k: keyof Filters) => k === 'age' ? (f.age === 'old' ? `${oldDays}+ days old` : 'New this week') : k === 'missing' ? MISSING.find(m => m.key === f.missing)?.label : k === 'bin' && f.bin === '__none' ? 'Not in a bin' : `${FILTER_LABEL[k]}: ${f[k]}`
+  const active = activeKeys(f)
+  const anyFilter = active.length > 0 || !!q
+  const showOnly = (patch: Partial<Filters>) => setF({ ...NO_FILTERS, ...patch })
+  const cat = f.category.length === 1 ? settings.categories.find(c => norm(c) === f.category[0]) ?? catStats.find(c => norm(c.name) === f.category[0])?.name ?? '' : f.category.length ? '__several' : ''
 
   function exportCsv() {
     const list = picked.length ? picked : shown
@@ -228,6 +218,24 @@ export default function Inventory() {
     ? <><s className="muted">{money(r.price)}</s> <b className="sale-text">{money(r.sale_price)}</b></>
     : money(r.price) || <span className="muted">—</span>
 
+  /** One cell of the computer list, for each column the seller turned on. */
+  function cell(r: StockRow, k: ColKey) {
+    const none = <span className="muted">—</span>
+    switch (k) {
+      case 'price': return <td>{price(r)}</td>
+      case 'cost': return <td>{r.cost == null ? none : money(r.cost)}</td>
+      case 'profit': { const m = r.price == null || r.cost == null ? null : shelfPrice(r) - Number(r.cost); return <td>{m == null ? none : <span className={m < 0 ? 'danger-text' : 'ok-text'}>{money(m)}</span>}</td> }
+      case 'stock': return <td className={r.inStock ? '' : 'muted'}>{r.inStock}</td>
+      case 'bin': return <td>{r.bins.length ? <span className="muted">{r.bins.join(', ')}</span> : r.inStock ? <span className="bin-pill none">No bin</span> : none}</td>
+      case 'age': return <td className={r.ageDays >= oldDays && r.inStock ? 'warn-text' : 'muted'}>{r.ageDays}d</td>
+      case 'category': return <td>{r.item.category ?? none}</td>
+      case 'color': return <td>{r.item.color ?? none}</td>
+      case 'supplier': return <td>{r.item.supplier ?? none}</td>
+      case 'weight': return <td>{r.weight_lb == null ? none : `${r.weight_lb} lb`}</td>
+      case 'sku': return <td>{r.sku ?? none}</td>
+    }
+  }
+
   return (
     <div className="stack inv">
       <div className="page-head">
@@ -243,34 +251,39 @@ export default function Inventory() {
         </div>
       </div>
       {justSaved && <SavedNote saved={justSaved} onClose={() => setJustSaved(null)} />}
-      <Shortcuts area="stock" title="Your stock tools" />
-      {all.length > 0 && <CategoryRail cats={catStats} active={cat} onPick={setCat} money={money} compact={phone} />}
+      <Shortcuts area="stock" title="Your stock tools" slim />
+      {all.length > 0 && <CategoryRail cats={catStats} active={cat} onPick={c => setF(x => ({ ...x, category: c ? [norm(c)] : [] }))} money={money} compact />}
 
-      <div className="toolbar-simple">
-        <div className="search-scan">
-          <input type="search" className="search" placeholder={phone ? 'Search or scan a tag' : 'Search name, Live #, brand, color, bin… or scan a tag'} value={q}
-            onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') setOpenOne(true) }} aria-label="Search inventory" enterKeyHint="search" />
-          <button type="button" className="search-scan-btn" onClick={() => setScanning(true)} aria-label="Scan a tag with the camera"><Icon name="scan" size={22} /></button>
-        </div>
-        <button className={`btn ${active.length || cat || stockView !== 'in' ? 'gold' : 'ghost'}`} onClick={() => setShowFilters(true)}><Icon name="filter" size={18} />{phone ? 'Filter' : 'Sort and filter'}{active.length + (cat ? 1 : 0) ? ` · ${active.length + (cat ? 1 : 0)}` : ''}</button>
+      <div className="search-scan">
+        <input type="search" className="search" placeholder={phone ? 'Search or scan a tag' : 'Search name, Live #, brand, color, bin… or scan a tag'} value={q}
+          onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onTyped(e.currentTarget.value) }} aria-label="Search inventory" enterKeyHint="search" />
+        <button type="button" className="search-scan-btn" onClick={() => setScanning(true)} aria-label="Scan a tag with the camera"><Icon name="scan" size={22} /></button>
       </div>
-      {all.length > 0 && (
-        <div className="sort-quick" role="group" aria-label="Sort the list">
-          <span className="label-text">Sort</span>
-          <div className="seg">
-            <button className={sort === 'newest' ? 'on' : ''} aria-pressed={sort === 'newest'} onClick={() => setSort('newest')}>Last added</button>
-            <button className={sort === 'name' ? 'on' : ''} aria-pressed={sort === 'name'} onClick={() => setSort('name')}>A to Z</button>
-            <button className={sort !== 'newest' && sort !== 'name' ? 'on' : ''} aria-pressed={sort !== 'newest' && sort !== 'name'} onClick={() => setShowFilters(true)}>{sort !== 'newest' && sort !== 'name' ? SORTS.find(x => x.key === sort)?.label : 'More'}</button>
-          </div>
+      {all.length > 0 && <StockFilters rows={all} f={f} onChange={setF} oldDays={oldDays} showing={shown.length} />}
+      {active.length > 0 && (
+        <div className="chip-list filter-chips">
+          {active.flatMap(k => isList(k)
+            ? f[k].map(v => <button key={k + v} className="chip-mini removable" onClick={() => setF(x => ({ ...x, [k]: x[k].filter(y => y !== v) }))}>{labelOf(all, k, v)} ×</button>)
+            : [<button key={k} className="chip-mini removable" onClick={() => setF(x => clearKey(x, k))}>{summary(all, f, k, oldDays)} ×</button>])}
+          <button className="link-btn small" onClick={() => setF(NO_FILTERS)}>Clear all</button>
         </div>
       )}
-
-      {(active.length > 0 || cat || stockView !== 'in') && (
-        <div className="chip-list">
-          {stockView !== 'in' && <button className="chip-mini removable" onClick={() => setStockView('in')}>{stockView === 'out' ? 'Sold out only' : 'In stock and sold out'} ×</button>}
-          {cat && <button className="chip-mini removable" onClick={() => setCat('')}>Category: {cat} ×</button>}
-          {active.map(k => <button key={k} className="chip-mini removable" onClick={() => setF(x => ({ ...x, [k]: '' }))}>{chipText(k)} ×</button>)}
-          <button className="link-btn small" onClick={() => { setF(NO_FILTERS); setCat(''); setStockView('in') }}>Clear all</button>
+      {all.length > 0 && (
+        <div className="sort-quick">
+          <span className="label-text">Sort</span>
+          <div className="seg" role="group" aria-label="Sort the list">
+            <button className={sort === 'newest' ? 'on' : ''} aria-pressed={sort === 'newest'} onClick={() => setSort('newest')}>Last added</button>
+            <button className={sort === 'name' ? 'on' : ''} aria-pressed={sort === 'name'} onClick={() => setSort('name')}>A to Z</button>
+          </div>
+          <select className={`sort-more${sort !== 'newest' && sort !== 'name' ? ' on' : ''}`} aria-label="More ways to sort" value={sort === 'newest' || sort === 'name' ? '' : sort} onChange={e => setSort((e.target.value || 'newest') as Sort)}>
+            <option value="">More sorts</option>
+            {SORTS.filter(x => x.key !== 'newest' && x.key !== 'name').map(x => <option key={x.key} value={x.key}>{x.label}</option>)}
+          </select>
+          <div className="seg sort-layout" role="group" aria-label="Layout">
+            <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+            <button className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>Photos</button>
+          </div>
+          {!phone && view === 'list' && <button type="button" className="btn ghost small" onClick={() => setPickCols(true)}>Columns</button>}
         </div>
       )}
 
@@ -284,8 +297,8 @@ export default function Inventory() {
       {!anyFilter && (tidy.bin > 0 || tidy.price > 0) && (
         <div className="tidy-line">
           <span className="tidy-label"><Icon name="sparkle" size={18} />Tidy up</span>
-          {tidy.bin > 0 && <button className="tidy-chip" onClick={() => setF(x => ({ ...x, missing: 'bin' }))}>{tidy.bin} need{tidy.bin === 1 ? 's' : ''} a bin</button>}
-          {tidy.price > 0 && <button className="tidy-chip" onClick={() => setF(x => ({ ...x, missing: 'price' }))}>{tidy.price} need{tidy.price === 1 ? 's' : ''} a price</button>}
+          {tidy.bin > 0 && <button className="tidy-chip" onClick={() => showOnly({ missing: ['bin'] })}>{tidy.bin} need{tidy.bin === 1 ? 's' : ''} a bin</button>}
+          {tidy.price > 0 && <button className="tidy-chip" onClick={() => showOnly({ missing: ['price'] })}>{tidy.price} need{tidy.price === 1 ? 's' : ''} a price</button>}
         </div>
       )}
 
@@ -293,7 +306,7 @@ export default function Inventory() {
       {!rows ? <div className="skeleton-list"><div /><div /><div /></div> : shown.length === 0 ? (
         <div className="empty card"><b>{all.length ? 'Nothing matches' : 'No inventory yet'}</b>
           <span className="muted">{all.length ? 'Try fewer filters, another word, or a 4-digit Live Number.' : 'Receive your first item to get Live Numbers and tags.'}</span>
-          {all.length > 0 && anyFilter && <button className="btn outline-gold self-center" onClick={() => { setF(NO_FILTERS); setCat(''); setQ(''); setStockView('all') }}>Show everything</button>}
+          {all.length > 0 && anyFilter && <button className="btn outline-gold self-center" onClick={() => { setF({ ...NO_FILTERS, stock: 'all' }); setQ('') }}>Show everything</button>}
           {!all.length && <div className="row-gap"><Link to="/intake" className="btn primary">Add an item</Link><Link to="/receive/bulk" className="btn outline-gold">Bulk upload CSV</Link></div>}
         </div>
       ) : (
@@ -325,7 +338,7 @@ export default function Inventory() {
               <table className="data-table clickable inv-table">
                 <thead><tr>
                   <th className="check-col"><input type="checkbox" aria-label="Select all shown" checked={allShownOn} onChange={e => selectShown(e.target.checked)} /></th>
-                  <th>Item</th><th>Live #</th><th className="hide-xs">Price</th><th>Stock</th><th className="hide-sm">Bin</th><th className="hide-sm">Age</th>
+                  <th>Item</th><th>Live #</th>{COLS.filter(c => cols.includes(c.key)).map(c => <th key={c.key}>{c.label}</th>)}
                 </tr></thead>
                 <tbody>
                   {shown.map(r => (
@@ -337,15 +350,11 @@ export default function Inventory() {
                           <div className="cell-item-text">
                             <b>{r.item.name}</b>
                             <span className="muted small">{[r.label !== 'One size' ? r.label : '', r.item.brand, r.item.condition].filter(Boolean).join(' · ') || r.item.category || ''}</span>
-                            <span className="show-xs small">{price(r)}</span>
                           </div>
                         </div>
                       </td>
                       <td className="gold strong">{showLive(r.live_number)}</td>
-                      <td className="hide-xs">{price(r)}</td>
-                      <td className={r.inStock ? '' : 'muted'}>{r.inStock}</td>
-                      <td className="hide-sm">{r.bins.length ? <span className="muted">{r.bins.join(', ')}</span> : r.inStock ? <span className="bin-pill none">No bin</span> : <span className="muted">—</span>}</td>
-                      <td className={`hide-sm ${r.ageDays >= oldDays && r.inStock ? 'warn-text' : 'muted'}`}>{r.ageDays}d</td>
+                      {cols.map(k => <Fragment key={k}>{cell(r, k)}</Fragment>)}
                     </tr>
                   ))}
                 </tbody>
@@ -372,20 +381,19 @@ export default function Inventory() {
 
       {sel.size > 0 && (
         <div className="action-bar floating inv-actions">
-          <span><b className="gold">{sel.size}</b> selected{sel.size < shown.length && !allShownOn ? <> · <button className="link-btn" onClick={() => selectShown(true)}>Select all {shown.length}</button></> : null}</span>
+          <span><b className="gold">{sel.size}</b> selected{sel.size < shown.length && !allShownOn ? <> · <button className="link-btn" onClick={() => selectShown(true)}>Select all {shown.length}</button></> : null} · <button className="link-btn" onClick={() => setSel(new Set())}>Clear</button></span>
           <div className="row-gap">
             <button className={`btn ${fillBin ? 'gold' : 'outline-gold'}`} onClick={() => setMoving(picked)}><Icon name="box" size={18} />Move to bin</button>
             <Link className={`btn ${fillBin ? 'outline-gold' : 'gold'}`} to={`/labels?variants=${ids}`}><Icon name="print" size={18} />Print tags</Link>
-            <button className="btn outline-gold" onClick={() => setEdit(picked)}>Edit</button>
+            <button className="btn outline-gold" onClick={() => setEdit(picked)}>Edit {sel.size > 1 ? 'all' : 'it'}</button>
             <MoreActions title={`${sel.size} selected`} items={[
               { label: 'Print yellow sale tags', hint: 'Tags that show the sale price', icon: 'tag', tone: 'sale', to: `/labels?variants=${ids}&style=sale` },
               ...(hasWebsite ? [
                 { label: 'Sales channels', hint: 'Website shop, VIP store, or both', icon: 'cart', onClick: () => setChannels({ web: 'keep', vip: 'keep' }) },
               ] : []),
               { label: 'Download as a spreadsheet', hint: 'A CSV of just these items', icon: 'download', onClick: exportCsv },
-              { label: 'Fix the count', hint: 'Typed too many when receiving? Take the extras off (not damage)', icon: 'audit', onClick: () => setFixing(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
+              { label: 'Fix the count', hint: 'Type how many you really have. Never counts as damage', icon: 'audit', onClick: () => setFixing(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
               { label: 'Damage out', hint: 'Take broken or missing pieces out of stock', icon: 'damaged', tone: 'danger', onClick: () => setDamage(picked.map(r => ({ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }))) },
-              { label: 'Clear selection', hint: 'Untick everything', icon: 'plus', onClick: () => setSel(new Set()) },
             ]} />
           </div>
         </div>
@@ -407,70 +415,13 @@ export default function Inventory() {
         </div>}
       </Sheet>
 
-      <Sheet open={showFilters} onClose={() => setShowFilters(false)} title="Sort and filter">
+      <Sheet open={pickCols} onClose={() => setPickCols(false)} title="Choose your columns">
         <div className="stack">
-          <div className="sheet-section"><span className="sheet-label">Show</span>
-            <div className="chips">
-              {([['in', 'In stock'], ['out', 'Sold out'], ['all', 'Everything']] as const).map(([k, l]) => <button key={k} className={`chip ${stockView === k ? 'on' : ''}`} aria-pressed={stockView === k} onClick={() => setStockView(k)}>{l}</button>)}
-            </div>
+          <p className="muted small">Tick what you want to see in the list. The app remembers it on this computer.</p>
+          <div className="filter-options">
+            {COLS.map(c => { const on = cols.includes(c.key); return <button key={c.key} type="button" className={`filter-option${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setCols(x => COLS.map(k => k.key).filter(k => (k === c.key ? !on : x.includes(k))))}><span className="filter-tick">{on ? '✓' : ''}</span><b>{c.label}</b></button> })}
           </div>
-          <div className="sheet-section">
-            <div className="row2">
-              <label>Sort by
-                <select value={sort} onChange={e => setSort(e.target.value as Sort)}>
-                  {SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-                </select>
-              </label>
-              <div className="stack tight-gap"><span className="label-text">Layout</span>
-                <div className="seg" role="group" aria-label="Layout">
-                  <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
-                  <button className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>Photos</button>
-                </div>
-              </div>
-            </div>
-          </div>
-          {catStats.length > 0 && (
-            <div className="sheet-section"><span className="sheet-label">Category</span>
-              <div className="chips">
-                <button className={`chip ${!cat ? 'on' : ''}`} aria-pressed={!cat} onClick={() => setCat('')}>All categories</button>
-                {catStats.map(c => <button key={c.name} className={`chip ${cat === c.name ? 'on' : ''}`} aria-pressed={cat === c.name} onClick={() => setCat(cat === c.name ? '' : c.name)}>{c.name} <span className="muted">· {c.pieces}</span></button>)}
-                <button className={`chip ${f.missing === 'category' ? 'on' : ''}`} aria-pressed={f.missing === 'category'} onClick={() => { setCat(''); setF(x => ({ ...x, missing: x.missing === 'category' ? '' : 'category' })) }}>No category yet</button>
-              </div>
-            </div>
-          )}
-          <div className="sheet-section"><span className="sheet-label">Filter by</span>
-          <div className="row2">
-            {(['brand', 'tag', 'condition', 'department', 'color', 'season', 'supplier'] as const).map(k => (
-              <label key={k}>{FILTER_LABEL[k]}
-                <select value={f[k]} onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} disabled={!opts[k].length}>
-                  <option value="">{opts[k].length ? 'Any' : 'None set yet'}</option>
-                  {opts[k].map(o => <option key={o} value={o}>{o}</option>)}
-                </select>
-              </label>
-            ))}
-            <label>Bin
-              <select value={f.bin} onChange={e => setF(x => ({ ...x, bin: e.target.value }))}>
-                <option value="">Any</option>
-                <option value="__none">Not in a bin yet</option>
-                {opts.bin.map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-            </label>
-          </div>
-          </div>
-          <div className="stack tight-gap"><span className="label-text">Age</span>
-            <div className="chips">
-              {([['', 'Any'], ['new', 'New this week'], ['old', `${oldDays}+ days (old stock)`]] as const).map(([k, l]) => <button key={k} className={`chip ${f.age === k ? 'on' : ''}`} onClick={() => setF(x => ({ ...x, age: k }))}>{l}</button>)}
-            </div>
-          </div>
-          <div className="stack tight-gap"><span className="label-text">Missing info (to tidy up)</span>
-            <div className="chips">
-              {MISSING.map(m => <button key={m.key} className={`chip ${f.missing === m.key ? 'on' : ''}`} onClick={() => setF(x => ({ ...x, missing: x.missing === m.key ? '' : m.key }))}>{m.label}</button>)}
-            </div>
-          </div>
-          <div className="row-between">
-            <button className="link-btn" onClick={() => { setF(NO_FILTERS); setCat(''); setStockView('in') }}>Clear filters</button>
-            <button className="btn primary" onClick={() => setShowFilters(false)}>Show {shown.length}</button>
-          </div>
+          <div className="filter-foot"><button type="button" className="btn ghost" onClick={() => setCols(FIRST_COLS)}>Start over</button><button type="button" className="btn primary" onClick={() => setPickCols(false)}>Done</button></div>
         </div>
       </Sheet>
       <DamageQtySheet lines={damage} onClose={() => setDamage(null)} onChanged={doneWithSelection} />
@@ -479,6 +430,7 @@ export default function Inventory() {
         onDone={() => { setMoving(null); doneWithSelection() }} />
       <BulkEditSheet rows={edit} onClose={() => setEdit(null)} onChanged={doneWithSelection} />
       <StockQuickView row={quick} photo={quick?.item.photo ? urls[quick.item.photo] : undefined} onClose={() => setQuickId(null)} onChanged={load}
+        onFix={r => { setQuickId(null); setFixing([{ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }]) }}
         onDamage={r => { setQuickId(null); setDamage([{ variantId: r.id, itemId: r.item.id, name: r.item.name, label: r.label, live: r.live_number, inStock: r.inStock }]) }} />
       <Sheet open={scanning} onClose={() => setScanning(false)} title="Scan a tag or bin">
         <div className="stack">

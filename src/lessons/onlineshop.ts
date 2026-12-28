@@ -18,7 +18,7 @@ const lesson: Lesson = {
     signoff: "Put your best sellers online and let them work for you while you sleep. Then come back to the live and give the people who show up something special. Both doors, one shelf, no oversold pieces. That's how we grow.",
   },
   covers: ['supabase/functions/online-store-sync/index.ts', 'supabase/035_online_store.sql', 'src/lib/onlineStore.ts', 'src/components/OnlineStoreCard.tsx', 'src/components/OnlinePicker.tsx', 'src/pages/Inventory.tsx', 'supabase/040_vip_store.sql'],
-  updated: '2026-12-11',
+  updated: '2026-12-27',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · One shelf, two doors', kind: 'learn', title: 'Why the website needs the app', nova: 'One shelf, two front doors. I keep them both honest.',
@@ -59,13 +59,13 @@ const lesson: Lesson = {
       ] },
     { kind: 'howto', title: 'Many at once from the Stock page', text: 'Already looking at your Stock list? Tick the pieces right there. This is the quickest way to send a whole new drop online, and only the owner account sees it.',
       steps: [
-        { title: 'Tick the pieces', detail: 'On Stock, tick the box on each piece. Use Select all to grab everything on screen, after a search or a category tap.', example: 'You tap the Handbags tile, then Select all 14.' },
+        { title: 'Tick the pieces', detail: 'On Stock, tick the box on each piece. Use Select all to grab everything on screen, after a search or a category tap.', example: 'You tap the Handbags category, then Select all 14.' },
         { title: 'Tap More, then Sales channels', detail: 'The gold bar at the bottom shows how many you ticked. Open More and choose Sales channels.' },
         { title: 'Choose for each channel', detail: 'For Website shop and for VIP store, pick Leave as is, Sell here, or Stop selling here, then tap Save sales channels. A note says how many changed, and how many were skipped because they are free or have no price yet.', screen: { title: 'Sales channels · 14 selected', rows: ['Website shop: Leave as is · Sell here · Stop selling here', 'VIP store: Leave as is · Sell here · Stop selling here'], buttons: ['Save sales channels'] } },
         { title: 'One piece at a time', detail: 'On an item page (Edit details), each variation has a Where it sells box with two switches: Sell online at dynamicdazzle.com and Sell in the VIP store.' },
       ] },
     { kind: 'quiz', q: 'You want a new handbag that only VIP Blacq members can see. What do you switch on?', options: ['Sell online at dynamicdazzle.com', 'Sell in the VIP store only', 'Both switches'], answer: 1, why: 'VIP store only keeps it off the public website completely. Both would put it on the public shop too.' },
-    { kind: 'tap', title: 'Practice', prompt: 'You want the Tan crossbody on your website. Tap the right control.', screen: { title: '#2290 Tan · 2 in stock', rows: ['Change Live # 2290'], buttons: ['Print tags', 'Sell online at dynamicdazzle.com', '🎁 Make it free'] }, answer: 'Sell online at dynamicdazzle.com', hint: 'The switch with the website name on it.' },
+    { kind: 'tap', title: 'Practice', prompt: 'You want the Tan crossbody on your website. Tap the right control.', screen: { title: '#2290 Tan · 2 in stock', rows: ['Where it sells'], buttons: ['Print tags', 'Move to bin', 'More', 'Sell online at dynamicdazzle.com'] }, answer: 'Sell online at dynamicdazzle.com', hint: 'The switch with the website name on it.' },
     { kind: 'learn', title: 'Take a piece off the website', text: 'Untick the switch. At the next sync the website count for that piece goes to 0, so nobody can buy it, and the listing stays in GoDaddy in case you want it back later. Tick it again any time and the stock comes right back. You might take a piece off before a live where you plan to feature it, then switch it back on the next morning for the leftovers.',
       example: 'Saturday night you untick the Gold chain crossbody so the Tuesday live gets first pick. Wednesday morning you tick it again. Whatever is left on the shelf shows up online by 9:05.' },
     { kind: 'order', title: 'Put it in order', prompt: 'Tap the steps to put a piece on the website.', steps: ['Open the item from Stock or by scanning a tag', 'Check the price and photo', 'Tick Sell online at dynamicdazzle.com', 'Wait for the next sync', 'Check it on dynamicdazzle.com/shop'] },
