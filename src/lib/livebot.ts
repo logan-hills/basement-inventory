@@ -144,9 +144,22 @@ export type Claim = {
 /** Facebook hides some commenters (no id, no name). Each of their comments is its own shopper, so two hidden
  *  shoppers are never mixed up (one can't "already have" the other's piece, or pass it away). */
 export const isHiddenName = (name: string) => /name hidden by facebook/i.test(name)
-export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string; comment_id?: string | null }) =>
+
+/**
+ * A buyer who asked for 2 and got 1 has their claim split when orders are made: the piece they won is ordered, and
+ * the one they still want keeps their place in line. The second half remembers the same comment, marked "~2".
+ */
+export const commentOf = (commentId: string | null | undefined) => commentId?.split('~')[0] ?? null
+export const splitCommentId = (commentId: string | null | undefined, taken: (string | null | undefined)[]) => {
+  const base = commentOf(commentId)
+  if (!base) return null
+  let n = 2
+  while (taken.includes(`${base}~${n}`)) n++
+  return `${base}~${n}`
+}
+export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string; comment_id?: string | null; id?: string }) =>
   c.buyer_fb_id ? `fb:${c.buyer_fb_id}`
-    : isHiddenName(c.buyer_name) ? `comment:${c.comment_id ?? Math.random()}`
+    : isHiddenName(c.buyer_name) ? `comment:${commentOf(c.comment_id) ?? c.id ?? Math.random()}`
     : `name:${c.buyer_name.trim().toLowerCase()}`
 
 export type Allocation = { claim: Claim; won: number; waiting: number }
@@ -154,15 +167,17 @@ export type Allocation = { claim: Claim; won: number; waiting: number }
 /**
  * First come, first served. Each Live # has a number available (from tonight's list, or what's on the shelf).
  * Practice claims always come after real ones, so a pretend buyer never holds a piece a real shopper wants.
- * Claims are filled in comment order; whatever doesn't fit waits in line and moves up when someone drops out.
+ * Claims already on an order are settled: they keep their pieces, whatever happens to the stock afterwards.
+ * The rest are filled in comment order; whatever doesn't fit waits in line and moves up when someone drops out.
  */
 export function allocate(claims: Claim[], available: Map<string, number>): Map<string, Allocation> {
   const left = new Map(available)
   const out = new Map<string, Allocation>()
   const ordered = [...claims].filter(c => c.state === 'active')
-    .sort((a, b) => Number(a.source === 'practice') - Number(b.source === 'practice') || a.commented_at.localeCompare(b.commented_at) || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(!a.order_id) - Number(!b.order_id) || Number(a.source === 'practice') - Number(b.source === 'practice') || a.commented_at.localeCompare(b.commented_at) || a.id.localeCompare(b.id))
   for (const c of ordered) {
     const has = left.get(c.live_number)
+    if (c.order_id) { left.set(c.live_number, Math.max(0, (has ?? 0) - c.qty)); out.set(c.id, { claim: c, won: c.qty, waiting: 0 }); continue }
     if (has === undefined) { out.set(c.id, { claim: c, won: 0, waiting: 0 }); continue } // not a Live # we know
     const won = Math.min(c.qty, has)
     left.set(c.live_number, has - won)
@@ -217,7 +232,7 @@ export function applyComment(
 
 /** True when this comment already made a claim that's saved, so reading it again (replay catch-up) adds nothing. */
 export const alreadyCounted = (comment: BotComment, existing: Claim[]) =>
-  existing.some(c => c.comment_id === comment.id)
+  existing.some(c => commentOf(c.comment_id) === comment.id)
 
 /** A fake live for practice: tonight's Live #s get claimed, a line forms, someone passes and the next person moves up. */
 export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at'>[] {

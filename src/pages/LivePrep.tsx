@@ -9,7 +9,8 @@ import { money, photoUrls } from '../lib/data'
 import { tap } from '../lib/feedback'
 import { useCart } from '../lib/cart'
 import { loadLives, liveWhen, type Live } from '../lib/lives'
-import { loadStock, margin, type StockRow } from '../lib/stock'
+import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
+import { loadOrderUse } from '../lib/liveStock'
 import CategoryRail from '../components/CategoryRail'
 import Icon from '../components/Icon'
 import LiveForm from '../components/LiveForm'
@@ -35,7 +36,7 @@ function ReadyChooser() {
   const [old, setOld] = useState(0)
   useEffect(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0)
-    supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price))')
+    supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,plan, items:live_items(qty,sale_price, variant:variants(price,sale_price))')
       .gte('starts_at', now.toISOString()).eq('status', 'planned').order('starts_at').limit(12)
       .then(({ data }) => setLives((data ?? []) as any))
     loadStock().then(list => setOld(list.filter(r => r.inStock > 0 && r.ageDays >= settings.oldStockDays).length)).catch(() => {})
@@ -100,7 +101,9 @@ function PickItems() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    loadStock().then(async list => {
+    Promise.all([loadStock(), loadOrderUse().then(u => u.promised, () => new Map<string, number>())]).then(async ([all, promised]) => {
+      // Pieces sold on another live or the website that aren't packed yet are still on the shelf, but they're spoken for.
+      const list = all.map(r => (promised.has(r.id) ? { ...r, inStock: Math.max(0, r.inStock - promised.get(r.id)!) } : r))
       setRows(list)
       // Damaged, missing or sold since it went in the cart: only what's still on the shelf can go to a live.
       const byId = new Map(list.map(r => [r.id, r.inStock]))
@@ -156,7 +159,7 @@ function PickItems() {
     shown.forEach(r => { if (!inCart(r.id)) cart.add(cartLine(r), r.inStock, r.inStock) })
     toast(`Added ${shown.length} variations, every piece on the shelf`, { kind: 'ok' })
   }
-  const cartLine = (r: StockRow) => ({ variantId: r.id, name: r.item.name, label: r.label, live: r.live_number, price: r.price, cost: r.cost, inStock: r.inStock })
+  const cartLine = (r: StockRow) => ({ variantId: r.id, name: r.item.name, label: r.label, live: r.live_number, price: r.price == null ? null : shelfPrice(r), cost: r.cost, inStock: r.inStock })
 
   async function checkout() {
     if (!shop || !target || !cart.lines.length) return
@@ -283,7 +286,7 @@ function PickItems() {
           {cart.lines.map(l => (
             <div key={l.variantId} className="cart-line">
               <span className="live-num small-live">#{l.live}</span>
-              <div className="hit-text grow"><b>{l.name}</b><span className="muted small">{l.label !== 'One size' ? `${l.label} · ` : ''}<b className="shelf-count">{l.inStock ?? '?'} on shelf</b> · regular {money(l.price)}</span></div>
+              <div className="hit-text grow"><b>{l.name}</b><span className="muted small">{l.label !== 'One size' ? `${l.label} · ` : ''}<b className="shelf-count">{l.inStock ?? '?'} on shelf</b> · sells for {money(l.price)}</span></div>
               <label className="mini-field">Qty<TypedQty value={l.qty} max={l.inStock ?? 99999} label={`How many of #${l.live}`} onChange={q => cart.set(l.variantId, { qty: q })} /></label>
               <label className="mini-field">Live price<input inputMode="decimal" defaultValue={l.salePrice ?? ''} placeholder={l.price != null ? Number(l.price).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); cart.set(l.variantId, { salePrice: v === '' || Number.isNaN(Number(v)) ? null : Number(v) }) }} /></label>
               <button className="icon-btn" aria-label="Remove" onClick={() => cart.remove(l.variantId)}>×</button>
