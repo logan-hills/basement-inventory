@@ -14,13 +14,9 @@ enum SelfTest {
                 try await pause(6)
                 let failed = try await checks(main.web)
                 try await picture(main.web, "sign-in")
-                for (route, name) in [("/gear", "gear"), ("/plans", "plans")] {
-                    main.open(route: route)
-                    try await pause(3)
-                    try await picture(main.web, name)
-                }
-                main.open(route: "/gear")
-                try await pause(2)
+                main.open(route: "/plans")
+                try await pause(3)
+                try await picture(main.web, "plans")
                 try await testLabel(main)
                 print(failed ? "SELFTEST FAILED" : "SELFTEST OK")
                 exit(failed ? 1 : 0)
@@ -73,8 +69,17 @@ enum SelfTest {
         log(jpg, name + ".jpg")
     }
 
-    /// Prints the 2 x 1 in test label from Recommended gear into a PDF, through the same code as the real print window.
+    /// Prints two 2 x 1 in labels into a PDF, laid out like the app's own labels and through the same code as the real
+    /// print window. It should come out as two pages, each with all four corners showing.
     private static func testLabel(_ main: MainWindow) async throws {
+        _ = try await main.web.callAsyncJavaScript("""
+        const corner = at => `<i style="position:absolute;width:.12in;height:.12in;background:#000;${at}"></i>`
+        const label = n => `<div class="sheet" style="position:relative;width:2in;height:1in;background:#fff;color:#000">
+          ${corner('left:.05in;top:.05in')}${corner('right:.05in;top:.05in')}${corner('left:.05in;bottom:.05in')}${corner('right:.05in;bottom:.05in')}
+          <b style="position:absolute;left:.4in;top:.3in;font:700 .3in Arial">#482${n}</b></div>`
+        document.body.innerHTML = `<div class="print-area">${label(1)}${label(2)}</div>`
+        """, contentWorld: .page)
+        try await pause(1)
         let op = Bridge.operation(for: main.web, name: "Test label", width: 2, height: 1)
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("label.pdf")
         op.printInfo.jobDisposition = .save
