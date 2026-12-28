@@ -1,0 +1,39 @@
+name: Mac app
+# Builds the Mac app on a real Mac and opens it to check that the screens, printing, downloads and server connection work.
+# The store build is archived and uploaded from Xcode by the owner (see mac/README.md), so no Apple keys live here.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['mac/**', '.github/workflows/mac.yml', 'src/lib/macApp.ts', 'src/lib/airPrint.ts']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run mac
+      - name: Build the store version (unsigned, Intel and Apple silicon)
+        working-directory: mac
+        run: |
+          xcodebuild -version
+          xcodebuild -project NovaScan.xcodeproj -scheme NovaScan -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: |BUILD" || true
+          app=build/Build/Products/Release/NovaScan.app
+          lipo -info "$app/Contents/MacOS/NovaScan"
+          test -f "$app/Contents/Resources/web/index.html"
+          ls "$app/Contents/Resources"
+          plutil -p "$app/Contents/Info.plist"
+      - name: Build the test version and open it
+        working-directory: mac
+        run: |
+          xcodebuild -project NovaScan.xcodeproj -scheme NovaScan -configuration Debug -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build | grep -E "error|BUILD" || true
+          app=build/Build/Products/Debug/NovaScan.app
+          codesign -d --entitlements - "$app"
+          perl -e 'alarm 120; exec @ARGV' "$app/Contents/MacOS/NovaScan" -selftest

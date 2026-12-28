@@ -1,6 +1,7 @@
 import { toCanvas } from 'html-to-image'
 import { Capacitor } from '@capacitor/core'
 import { BleClient } from '@capacitor-community/bluetooth-le'
+import { isMacApp, macAsk, toBase64 } from './macApp'
 
 /* Direct print (beta): Chrome and Edge on a computer can talk to a thermal label printer themselves, over a USB cable
    (WebUSB), Bluetooth (Web Bluetooth), or a paired Bluetooth printer that shows up as a serial port (Web Serial).
@@ -9,7 +10,7 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
    never runs past a label and skips the next one.
    Each label is turned into a 203 dpi black and white picture (8 dots per mm) and sent as a TSPL BITMAP.
    In the iPhone and iPad app, Safari's missing Web Bluetooth is replaced by the app's own Bluetooth (CoreBluetooth,
-   through @capacitor-community/bluetooth-le), so the phone sends the very same print jobs as the computer. */
+   through @capacitor-community/bluetooth-le), so the phone sends the very same print jobs as the computer. The Mac app does the same with the Mac's Bluetooth. */
 
 const DPI = 203
 const DOTS_PER_MM = 8
@@ -20,7 +21,7 @@ type Conn = { kind: Link; name: string; write: (data: Uint8Array) => Promise<voi
 const nav = navigator as any
 /** The iPhone or iPad app, which talks Bluetooth itself instead of through the browser. */
 export const nativeBluetooth = () => Capacitor.isNativePlatform()
-export const directPrintSupport = () => nativeBluetooth()
+export const directPrintSupport = () => nativeBluetooth() || isMacApp()
   ? { usb: false, bluetooth: true, serial: false }
   : { usb: !!nav.usb, bluetooth: !!nav.bluetooth, serial: !!nav.serial }
 export const canDirectPrint = () => { const s = directPrintSupport(); return s.usb || s.bluetooth || s.serial }
@@ -57,6 +58,11 @@ async function openUsb(device: any): Promise<Conn> {
 export async function reconnect(): Promise<boolean> {
   if (conn) return true
   try {
+    if (isMacApp()) {
+      const id = localStorage.getItem('macPrinter')
+      if (id) { await connectMacPrinter({ id, name: localStorage.getItem('macPrinterName') || 'Bluetooth printer' }); return true }
+      return false
+    }
     if (nativeBluetooth()) {
       const id = localStorage.getItem('blePrinter')
       if (id) { await BleClient.initialize(); conn = await openNativeBle(id, localStorage.getItem('blePrinterName') || 'Bluetooth printer'); changed(); return true }
@@ -114,6 +120,36 @@ async function openNativeBle(deviceId: string, name: string): Promise<Conn> {
   }
 }
 
+export type FoundPrinter = { id: string; name: string }
+
+/** Mac app: looks for Bluetooth printers that are on, and keeps the list fresh until the returned stop is called. */
+export function searchMacPrinters(onFound: (list: FoundPrinter[]) => void, onProblem: (message: string) => void) {
+  let stopped = false
+  const run = async () => {
+    try {
+      await macAsk('printer-search')
+      while (!stopped) { onFound(await macAsk<FoundPrinter[]>('printer-list')); await sleep(700) }
+    } catch (e: any) { if (!stopped) onProblem(e.message) }
+  }
+  void run()
+  return () => { stopped = true; macAsk('printer-search-stop').catch(() => { /* already stopped */ }) }
+}
+
+/** Mac app: connects to one printer from the list and remembers it for next time. */
+export async function connectMacPrinter(p: FoundPrinter) {
+  await macAsk('printer-connect', { id: p.id })
+  const lost = () => { window.removeEventListener('novascan-printer-off', lost); if (conn === mine) { conn = null; changed() } }
+  const mine: Conn = {
+    kind: 'bluetooth', name: p.name,
+    write: data => macAsk('printer-write', { data: toBase64(data) }),
+    close: async () => { window.removeEventListener('novascan-printer-off', lost); await macAsk('printer-disconnect').catch(() => { /* already off */ }) },
+  }
+  window.addEventListener('novascan-printer-off', lost)
+  conn = mine
+  try { localStorage.setItem('macPrinter', p.id); localStorage.setItem('macPrinterName', p.name) } catch { /* ignore */ }
+  changed()
+}
+
 export async function connectBluetooth() {
   if (nativeBluetooth()) {
     await BleClient.initialize()
@@ -164,7 +200,7 @@ export async function connectSerial() {
 
 export async function disconnect() {
   await conn?.close?.(); conn = null
-  try { localStorage.removeItem('blePrinter') } catch { /* ignore */ }
+  try { localStorage.removeItem('blePrinter'); localStorage.removeItem('macPrinter') } catch { /* ignore */ }
   changed()
 }
 

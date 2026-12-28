@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { canDirectPrint, connectBluetooth, connectSerial, connectUsb, connected, directPrintSupport, disconnect, learnLabel, nativeBluetooth, onConnChange, printDirect, reconnect } from '../lib/directPrint'
+import { isMacApp } from '../lib/macApp'
+import { canDirectPrint, connectBluetooth, connectMacPrinter, connectSerial, connectUsb, connected, directPrintSupport, disconnect, learnLabel, nativeBluetooth, onConnChange, printDirect, reconnect, searchMacPrinters, type FoundPrinter } from '../lib/directPrint'
 
 /** Direct print (beta): print straight to a thermal label printer from Chrome or Edge, with the exact label size
     sent along with every label. No print window, no paper size to set. */
@@ -30,6 +31,14 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
+  // Mac app: our own list of printers to pick from (a browser brings its own).
+  const [looking, setLooking] = useState(false)
+  const [found, setFound] = useState<FoundPrinter[]>([])
+  useEffect(() => {
+    if (!looking) return
+    return searchMacPrinters(setFound, text => { setLooking(false); setMsg({ ok: false, text }) })
+  }, [looking])
+
   if (!canDirectPrint()) {
     const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
     return (
@@ -37,7 +46,7 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
         <b>Direct print <span className="chip-mini">Beta</span></b>
         {iPhone
           ? <span className="small muted">Safari on iPhone and iPad can't reach Bluetooth printers. Open the <b>NovaScan app</b> instead: it prints straight to your Bluetooth label printer, one tag per label. Or tap <b>Save for printer app</b> below.</span>
-          : <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer, or the NovaScan iPhone app. Open this page there, or use Print or Save for printer app below.</span>}
+          : <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer, or the NovaScan app for Mac. Open this page there, or use Print or Save for printer app below.</span>}
       </div>
     )
   }
@@ -70,10 +79,18 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
       <p className="small muted">Prints straight to your thermal label printer at exactly {sizeName}. No print window and no paper size to set.</p>
       {!c ? (
         <div className="row-gap">
-          {sup.bluetooth && <button className="btn gold" disabled={!!busy} onClick={() => run('bt', connectBluetooth)}>Connect by Bluetooth</button>}
+          {sup.bluetooth && <button className="btn gold" disabled={!!busy} onClick={() => { if (isMacApp()) { setMsg(null); setFound([]); setLooking(v => !v) } else run('bt', connectBluetooth) }}>{looking ? 'Stop looking' : 'Connect by Bluetooth'}</button>}
           {nativeBluetooth() && <span className="small muted">Turn your printer on. Pick it from the list (it may show a model number, like the name in your printer's own app). The app remembers it next time. No AirPrint needed.</span>}
           {sup.serial && <button className="btn outline-gold" disabled={!!busy} onClick={() => run('serial', connectSerial)}>Bluetooth printer not listed? Pick it here</button>}
           {sup.usb && <button className="link-btn" disabled={!!busy} onClick={() => run('usb', connectUsb)}>Connect by USB cable (Mac)</button>}
+          {looking && (
+            <div className="stack tight-gap" role="status">
+              <span className="small muted">{found.length ? 'Tap your printer. It may show a model number, like the name in your printer\'s own app.' : 'Looking for printers… Make sure yours is on, close by, and not connected to a phone.'}</span>
+              {found.map(p => (
+                <button key={p.id} className="btn outline-gold" disabled={!!busy} onClick={() => run('bt', async () => { await connectMacPrinter(p); setLooking(false) })}>{busy === 'bt' ? 'Connecting…' : p.name}</button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <>

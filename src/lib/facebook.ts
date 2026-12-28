@@ -1,3 +1,5 @@
+import { isMacApp } from './macApp'
+
 // Facebook Login in the browser, used only by a host to connect the shared Page once.
 // The App ID is public by design (like the Supabase publishable key). The App Secret lives only
 // in Supabase Edge Function secrets.
@@ -12,6 +14,8 @@ let loading: Promise<any> | null = null
 
 export function loadFacebook(): Promise<any> {
   if (!APP_ID) return Promise.reject(new Error('The Facebook app is not set up yet'))
+  // Facebook's sign-in window only opens from a real website address, not from inside an app.
+  if (isMacApp()) return Promise.reject(new Error('Facebook connects from the website. Open www.novascanapp.com in your browser, sign in, and connect your Page there. You only do it once.'))
   const w = window as any
   if (w.FB) return Promise.resolve(w.FB)
   if (loading) return loading
