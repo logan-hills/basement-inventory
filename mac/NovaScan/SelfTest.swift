@@ -4,6 +4,7 @@ import WebKit
 
 /// Runs on GitHub's Mac (.github/workflows/mac.yml), never in the store build: opens the app with `-selftest`, checks that
 /// what the screens need is there, and prints pictures of a few screens and a test label into the log.
+@MainActor
 enum SelfTest {
     static func runIfAsked(_ main: MainWindow) {
         guard CommandLine.arguments.contains("-selftest") else { return }
@@ -32,7 +33,7 @@ enum SelfTest {
 
     private static func pause(_ seconds: Double) async throws { try await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
 
-    @MainActor private static func checks(_ web: WKWebView) async throws -> Bool {
+    private static func checks(_ web: WKWebView) async throws -> Bool {
         let js = """
         const out = {}
         out.screenShown = !!document.querySelector('#root')?.children.length
@@ -65,7 +66,7 @@ enum SelfTest {
         return failed
     }
 
-    @MainActor private static func picture(_ web: WKWebView, _ name: String) async throws {
+    private static func picture(_ web: WKWebView, _ name: String) async throws {
         let image = try await web.takeSnapshot(configuration: nil)
         guard let tiff = image.tiffRepresentation, let bits = NSBitmapImageRep(data: tiff),
               let jpg = bits.representation(using: .jpeg, properties: [.compressionFactor: 0.6]) else { return }
@@ -73,7 +74,7 @@ enum SelfTest {
     }
 
     /// Prints the 2 x 1 in test label from Recommended gear into a PDF, through the same code as the real print window.
-    @MainActor private static func testLabel(_ main: MainWindow) async throws {
+    private static func testLabel(_ main: MainWindow) async throws {
         let op = Bridge.operation(for: main.web, name: "Test label", width: 2, height: 1)
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("label.pdf")
         op.printInfo.jobDisposition = .save

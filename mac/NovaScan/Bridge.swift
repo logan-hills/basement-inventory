@@ -2,6 +2,7 @@ import AppKit
 import WebKit
 
 /// Answers what the page asks for through src/lib/macApp.ts: printing and Bluetooth label printers.
+@MainActor
 final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     static let name = "novascanMac"
     weak var web: WKWebView?
@@ -17,7 +18,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
                                  arguments: ["event": event, "detail": detail], in: nil, in: .page, completionHandler: nil)
     }
 
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler reply: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
         // Only our own screens may ask, never a page inside a frame.
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == AppFiles.scheme,
               let ask = message.body as? [String: Any], let what = ask["do"] as? String else { return reply(nil, "Not allowed.") }

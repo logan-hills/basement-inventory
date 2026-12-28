@@ -1,6 +1,7 @@
 import AppKit
 
 /// The menu bar. Copy, Paste and Print only work from the keyboard when they have a menu item, so every one is here.
+@MainActor
 enum AppMenu {
     static func build() -> NSMenu {
         let bar = NSMenu()
