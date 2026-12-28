@@ -21,22 +21,22 @@ const lesson: Lesson = {
     welcome: "Good tools make hard work feel easy, but you don't need the most expensive tools to run a great shop. Here's the gear I'd pick for you, and how to set it up so it works the first time.",
     signoff: "Start with what you need today, test everything before a big night, and upgrade when your sales tell you to. Now go make those happy beeps.",
   },
-  covers: ['src/pages/Gear.tsx', 'src/lib/gear.ts', 'src/lib/scanner.ts', 'src/lib/printImage.ts', 'src/pages/Receipt.tsx', 'src/lib/printNudge.ts', 'src/components/PrintOnComputer.tsx', 'src/lib/device.ts'], updated: '2026-12-18',
+  covers: ['src/pages/Gear.tsx', 'src/lib/gear.ts', 'src/lib/scanner.ts', 'src/lib/printImage.ts', 'src/pages/Receipt.tsx', 'src/lib/printNudge.ts', 'src/components/PrintOnComputer.tsx', 'src/lib/device.ts'], updated: '2026-12-27',
   slides: [
     { chapter: 'Your starter kit', kind: 'learn', title: 'Three things run the whole warehouse', nova: 'Shopping for gear is the fun part. Let\'s spend smart so every dollar pays you back.',
-      text: 'You need three things to run Dazzle Warehouse like the big stores do: a scanner, one thermal label printer, and the right rolls of labels. Everything on the Recommended gear page has been picked to work smoothly with the app, so you\'re not guessing on Amazon at midnight.',
+      text: 'You need three things to run NovaScan like the big stores do: a scanner, one thermal label printer, and the right rolls of labels. Everything on the Recommended gear page has been picked to work smoothly with the app, so you\'re not guessing on Amazon at midnight.',
       points: ['A scanner, so you never type a code again. Your phone or iPad camera is a free one.', 'One thermal printer for tags, bin labels, box labels and shipping labels (a DYMO you already own works for tags too)', 'Labels in four sizes, each with one job', 'Optional: a receipt printer if you sell at pop-ups and markets'],
       screen: { title: 'Recommended gear', rows: ['Scanners', 'Label printer', 'Labels', 'Selling in person'], buttons: ['View on Amazon', 'Test print'] },
       tip: 'Start with the free camera scanner and the printer. Add a handheld scanner and more rolls as you grow. You don\'t have to buy everything on day one.' },
     { queen: "Your phone camera is a real scanner. Plenty of sellers run their first months on it, and there's no shame in free.", kind: 'learn', title: 'Your free scanner', text: 'The first scanner on Recommended gear costs nothing: the camera on your iPhone, iPad or Android phone. Tap Try it now, or open Scan or Pick and pack and tap Use camera. The first time, your phone asks to use the camera. Tap Allow, and that\'s the whole setup.',
-      points: ['No pairing, no charging, nothing to buy', 'Works for item tags, bin labels and box labels', 'Tapped Don\'t Allow by mistake? iPhone or iPad: Settings, Safari (or Dazzle Warehouse), Camera, Allow. Android: tap the lock by the web address, Permissions, Camera.', 'Ready to go faster? A handheld scanner reads in a blink from farther away'],
+      points: ['No pairing, no charging, nothing to buy', 'Works for item tags, bin labels and box labels', 'Tapped Don\'t Allow by mistake? iPhone or iPad: Settings, Safari (or NovaScan), Camera, Allow. Android: tap the lock by the web address, Permissions, Camera.', 'Ready to go faster? A handheld scanner reads in a blink from farther away'],
       screen: { title: 'Recommended gear · Scanners', rows: ['Your phone or iPad camera · Free, nothing to buy'], buttons: ['Try it now'], highlight: 'Try it now' } },
     { kind: 'quiz', q: 'A new seller has no money for a scanner yet. What do you tell her?', options: ['She can\'t use the app until she buys one', 'Use her phone or iPad camera for free: tap Use camera and Allow', 'Type every code by hand'], answer: 1, why: 'The camera is a real scanner. She can buy a handheld one later, when sales pay for it.' },
     { kind: 'quiz', q: 'You\'re just starting and money is tight. What do you buy first?', options: ['Every item on the list', 'A scanner, the thermal printer and a roll of 2×1 tags', 'Only the receipt printer'], answer: 1, why: 'Tags and a scanner are what you use every single day. Bin labels, shipping rolls and receipts can come next.' },
 
     { chapter: 'Scanners', kind: 'learn', title: 'How a scanner talks to the app', text: 'Every scanner we recommend acts like a keyboard. It reads the barcode, "types" the code faster than any person could, then presses Enter. That\'s why there\'s nothing to install: if your phone or computer has a keyboard, it can use a scanner.',
-      points: ['USB scanners: plug in and go', 'Bluetooth scanners: pair them like headphones, in keyboard (HID) mode', 'The 2.4G kind: plug in the little dongle', 'Android scanner phones: the scanner types into the app\'s scan box', 'Some scanners press Tab instead of Enter. Dazzle Warehouse treats Tab like Enter, so those work too.'],
-      tip: 'If a scanner types into a notes app, it will work in Dazzle Warehouse.' },
+      points: ['USB scanners: plug in and go', 'Bluetooth scanners: pair them like headphones, in keyboard (HID) mode', 'The 2.4G kind: plug in the little dongle', 'Android scanner phones: the scanner types into the app\'s scan box', 'Some scanners press Tab instead of Enter. NovaScan treats Tab like Enter, so those work too.'],
+      tip: 'If a scanner types into a notes app, it will work in NovaScan.' },
     { kind: 'learn', title: 'Three scanners, three budgets', text: 'Pick the one that fits how you work.',
       table: { head: ['Scanner', 'Best for', 'Good to know'], rows: [
         ['Eyoyo Bluetooth pocket scanner', 'iPhone picking. Clip it to your phone.', 'Pairs by Bluetooth. Can hide the iPhone keyboard while paired.'],
@@ -80,7 +80,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Your new scanner fills in the code, but the app doesn\'t look it up until you tap Check. What\'s missing?', options: ['The scanner is broken', 'It isn\'t pressing Enter after each scan', 'You need the camera on'], answer: 1, why: 'Scan the "Add Enter" (carriage return) code in the manual and every scan looks itself up.' },
 
     { chapter: 'Labels', kind: 'learn', title: 'Four sizes, four jobs', nova: 'Here\'s my secret: one printer, different rolls. That\'s it.',
-      text: 'Your 4 inch thermal printer, the Nelko or the Core Innovations from Walmart, takes labels up to 4 inches wide, so it prints every label in your business. Just swap the roll. These are the official sizes for Dazzle Warehouse:',
+      text: 'Your 4 inch thermal printer, the Nelko or the Core Innovations from Walmart, takes labels up to 4 inches wide, so it prints every label in your business. Just swap the roll. These are the official sizes for NovaScan:',
       table: { head: ['Label', 'Size', 'Its job', 'Where in the app'], rows: [
         ['ROLLO 2×1 (white)', '2 × 1 in', 'Item tags', 'Print tags'],
         ['ROLLO-size 2×1 (yellow)', '2 × 1 in', 'Sale tags', 'Print tags, Sale style'],
@@ -111,7 +111,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Your receipt roll is 2¼ inches wide. Which paper do you choose on Print receipt?', options: ['3⅛ in roll (80 mm)', '2¼ in roll (58 mm)', '4×6 label'], answer: 1, why: '2¼ inches is the 58 mm roll. Pick the wrong one and the right side of the receipt gets cut off.' },
     { kind: 'scenario', title: 'Pop-up day', situation: 'You\'re at a Saturday market. A buyer pays with Square and wants a receipt, and another picks up her live order and asks for one too.',
       options: [
-        { text: 'Print the Square receipt from the Square app, and the pickup receipt from the order in Dazzle Warehouse', best: true, feedback: 'Right. Square handles its own sales, and Print receipt on the order covers your live buyers.' },
+        { text: 'Print the Square receipt from the Square app, and the pickup receipt from the order in NovaScan', best: true, feedback: 'Right. Square handles its own sales, and Print receipt on the order covers your live buyers.' },
         { text: 'Write both receipts by hand', feedback: 'It works, but it\'s slow and looks less professional than a printed receipt.' },
         { text: 'Tell them you\'ll email something later', feedback: 'Buyers at a table like to walk away with a receipt in hand. You have the printer, use it.' },
       ] },

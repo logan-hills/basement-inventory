@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import { useSession } from '../lib/session'
 import { tap } from '../lib/feedback'
+import { useTools } from '../lib/tools'
 
 /** A big, friendly button that takes you straight to a page: picture, name, and one line on what it's for. */
 export type Shortcut = { to: string; label: string; hint: string; icon: string; ownerOnly?: boolean }
@@ -46,10 +47,11 @@ export const SHORTCUTS = {
 } satisfies Record<string, Shortcut[]>
 export type ShortcutArea = keyof typeof SHORTCUTS
 
-/** One grid of big tiles. Team members don't see the owner-only ones. */
+/** One grid of big tiles. Team members don't see the owner-only ones, and tools the shop tucked away stay out. */
 export function ShortcutGrid({ items, onPick, className = '' }: { items: Shortcut[]; onPick?: () => void; className?: string }) {
   const { isTeam } = useSession()
-  const list = items.filter(s => !(isTeam && s.ownerOnly))
+  const { shows } = useTools()
+  const list = items.filter(s => shows(s.to) && !(isTeam && s.ownerOnly))
   return (
     <div className={`shortcuts ${className}`} data-count={list.length}>
       {list.map(s => (
@@ -64,6 +66,8 @@ export function ShortcutGrid({ items, onPick, className = '' }: { items: Shortcu
 
 /** The "Jump right in" tiles at the top of a landing page. */
 export default function Shortcuts({ area, title = 'Jump right in', slim }: { area: ShortcutArea; title?: string; /** One short line each, for pages where the list below matters most. */ slim?: boolean }) {
+  const { shows } = useTools()
+  if (!SHORTCUTS[area].some(s => shows(s.to))) return null
   return (
     <section className="stack tight-gap no-print" aria-label={title}>
       <h2 className="shortcuts-title">{title}</h2>

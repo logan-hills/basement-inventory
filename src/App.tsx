@@ -2,6 +2,8 @@ import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-do
 import TermsUpdate from './components/TermsUpdate'
 import { TERMS_VERSION } from './lib/profile'
 import BrandFooter from './components/BrandFooter'
+import { BrandLogo, BrandName } from './components/Brand'
+import { useTools } from './lib/tools'
 import AskNova from './components/AskNova'
 import { useEffect, useState } from 'react'
 import Sheet from './components/Sheet'
@@ -95,11 +97,12 @@ const AREAS: Shortcut[] = [
   { to: '/settings', label: 'Settings', hint: 'Your shop and printers', icon: 'settings' },
 ]
 /** Seller-only extras. Team members (employees) don't see these in the menu. */
-const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/ambassadors', '/blacq'])
+const OWNER_ONLY = new Set(['/lessons', '/consult', '/shared-page', '/settings/team', '/settings/tools', '/ambassadors', '/blacq'])
 const EXTRAS = [
   { to: '/profile', label: 'My profile', icon: 'users' },
   { to: '/consult', label: 'Time with the Queen', icon: 'sparkle' },
   { to: '/ambassadors', label: 'Nova Ambassadors', icon: 'gift' },
+  { to: '/settings/tools', label: 'Add more tools', icon: 'plus' },
   { to: '/settings/team', label: 'Team members', icon: 'users' },
   { to: '/gear', label: 'Recommended gear', icon: 'scan' },
   { to: '/plans', label: 'Plans and prices', icon: 'gift' },
@@ -148,13 +151,13 @@ function StreamShell() {
     <div className="shell">
       <ScrollTop />
       <header className="topnav no-print" aria-label="Main menu">
-        <NavLink to="/" className="topnav-brand" aria-label="Home"><span className="dock-logo small"><Crown size={20} /></span><b>Dynamic Dazzle<span className="tm">™</span></b></NavLink>
+        <NavLink to="/" className="topnav-brand" aria-label="Home"><BrandLogo /><BrandName /></NavLink>
         <nav className="topnav-links">
           {STREAM_NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className="topnav-link"><Icon name={n.icon} size={20} /><span>{n.label}</span></NavLink>)}
         </nav>
       </header>
       <header className="mobile-top no-print">
-        <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
+        <NavLink to="/" className="brand"><BrandLogo /><span className="brand-text"><BrandName /></span></NavLink>
         <span className="row-gap"><NavLink to="/gear" className="btn ghost small">Gear</NavLink><NavLink to="/plans" className="btn ghost small">Plans</NavLink></span>
       </header>
       <main className="content">
@@ -181,9 +184,25 @@ function StreamShell() {
   )
 }
 
+/** Shown when the shop can't be loaded. It keeps trying by itself and opens the app as soon as it gets through. */
+function Reconnect() {
+  const { refreshShop } = useSession()
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="center-page">
+      <div className="card stack center" role="status">
+        <h1>We can't reach your shop right now</h1>
+        <p>Your shop and everything in it is safe. Check your internet. We'll keep trying, and open your shop as soon as we get through.</p>
+        <button className="btn gold big" disabled={busy} onClick={async () => { setBusy(true); await refreshShop(); setBusy(false) }}>{busy ? 'Trying…' : 'Try again'}</button>
+      </div>
+    </div>
+  )
+}
+
 function Shell() {
-  const { session, shop, loading, profile, isTeam } = useSession()
+  const { session, shop, loading, offline, profile, isTeam } = useSession()
   const host = useIsHost()
+  const { shows } = useTools()
   const platformOwner = useIsPlatformOwner()
   const [menu, setMenu] = useState(false)
   const { pathname } = useLocation()
@@ -203,6 +222,8 @@ function Shell() {
   if (loading) return <div className="center-page"><div className="brand-mark pulse"><Crown size={40} /></div></div>
   if (!session) return pathname === '/plans' ? <main className="content solo"><Plans /><p className="center"><a href="#/">Sign in or join free</a></p><BrandFooter /></main> : <Login />
   if (recovering) return <NewPassword />
+  // The shop couldn't be read (weak internet). Never mistake that for someone who has no shop yet.
+  if (offline) return <Reconnect />
   // profile === undefined means the profiles table isn't set up yet; carry on as before.
   if (profile === null) return <FinishSignup />
   // Important Terms change: existing members agree once more (the Terms pages stay readable).
@@ -214,9 +235,9 @@ function Shell() {
     <div className="shell">
       <ScrollTop />
       <header className="topnav no-print" aria-label="Main menu">
-        <NavLink to="/" className="topnav-brand" aria-label="Home"><span className="dock-logo small"><Crown size={20} /></span><b>Dynamic Dazzle<span className="tm">™</span></b></NavLink>
+        <NavLink to="/" className="topnav-brand" aria-label="Home"><BrandLogo /><BrandName /></NavLink>
         <nav className="topnav-links">
-          {TOP.filter(n => !(isTeam && OWNER_ONLY.has(n.to))).map(n => (
+          {TOP.filter(n => shows(n.to) && !(isTeam && OWNER_ONLY.has(n.to))).map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={() => `topnav-link${n.fit ? ` fit-${n.fit}` : ''}${top === n.area ? ' active' : ''}`}>
               <Icon name={n.icon} size={20} /><span>{n.label}</span>
             </NavLink>
@@ -229,7 +250,7 @@ function Shell() {
       </header>
 
       <header className="mobile-top no-print">
-        <NavLink to="/" className="brand"><span className="dock-logo small"><Crown size={20} /></span><span className="brand-text"><b>Dynamic Dazzle<span className="tm">™</span></b></span></NavLink>
+        <NavLink to="/" className="brand"><BrandLogo /><span className="brand-text"><BrandName /></span></NavLink>
         <button className="btn ghost small" onClick={() => setMenu(true)} aria-label="Open menu"><Icon name="menu" size={18} /> Menu</button>
       </header>
       <Sheet open={menu} onClose={() => setMenu(false)} title="Where to?">
@@ -305,6 +326,7 @@ function Shell() {
           <Route path="/box-audit/:code" element={<PlanGate need="toolkit"><BoxAudit /></PlanGate>} />
           <Route path="/customers" element={<PlanGate need="toolkit"><Customers /></PlanGate>} />
           <Route path="/customers/import" element={<PlanGate need="toolkit"><CustomersImport /></PlanGate>} />
+          <Route path="*" element={<div className="empty card"><b>We couldn't find that page</b><span className="muted">The link may be old or mistyped.</span><NavLink to="/" className="btn gold">Go to Home</NavLink></div>} />
         </Routes>
       </main>
 

@@ -13,7 +13,7 @@ import { CLASS_TZ, QUEEN_SESSION, type LiveClass } from '../lessons/classes'
 import { KIND_LABEL, ago, useHostRequests, type HostRequest } from '../lib/requests'
 import { localDay } from '../lib/dates'
 import { supabase } from '../lib/supabase'
-import { PLAN_NAMES, PRICES, type PaidPlan } from '../lib/plan'
+import { ENTERPRISE_SIZES, PLAN_NAMES, PRICES, type PaidPlan } from '../lib/plan'
 
 /* The Queen's Host desk: everything she runs, in one place.
    1. Up next: her classes and booked 1:1s with a big Start button that opens her meeting.
@@ -371,28 +371,38 @@ function FreeTeam() {
  *  after she pays or starts her free trial. Uses set_shop_plan from supabase/029_novascan_plans.sql. */
 function SetPlan() {
   const [email, setEmail] = useState('')
-  const [plan, setPlan] = useState<PaidPlan | 'stream'>('gem')
+  const [plan, setPlan] = useState<PaidPlan | 'stream' | 'enterprise'>('gem')
+  const [size, setSize] = useState(String(ENTERPRISE_SIZES[0].sellers))
+  const [custom, setCustom] = useState('')
+  const sellers = plan !== 'enterprise' ? null : Number(size === 'custom' ? custom : size)
+  const sizeOk = sellers === null || (Number.isInteger(sellers) && sellers >= 1 && sellers <= 1000)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   async function go() {
     setBusy(true); setMsg(null)
-    const { data, error } = await supabase.rpc('set_shop_plan', { p_email: email.trim(), p_plan: plan })
+    const { data, error } = await supabase.rpc('set_shop_plan', { p_email: email.trim(), p_plan: plan, ...(sellers === null ? {} : { p_sellers: sellers }) })
     setBusy(false)
-    if (error) { setMsg({ ok: false, text: /set_shop_plan/.test(error.message) ? 'Ask Logan to run 029_novascan_plans.sql in Supabase first.' : error.message }); return }
+    if (error) { setMsg({ ok: false, text: /p_sellers/.test(error.message) ? 'Enterprise sizes need one quick update on the server first (supabase/055_enterprise_sizes.sql).' : /set_shop_plan/.test(error.message) ? 'Ask Logan to run 029_novascan_plans.sql in Supabase first.' : error.message }); return }
     if (!Number(data ?? 0)) { setMsg({ ok: false, text: 'No shop found for that email. Ask her to sign up and create her shop first.' }); return }
-    setMsg({ ok: true, text: `Done! Her shop is on ${PLAN_NAMES[plan]} now. She may need to close and reopen the app.` }); setEmail('')
+    setMsg({ ok: true, text: `Done! Her shop is on ${PLAN_NAMES[plan]} now${sellers ? `, with room for ${sellers} sellers` : ''}. She may need to close and reopen the app.` }); setEmail('')
   }
   return (
     <section className="stack">
       <h2 className="section-title">Turn on a seller's plan</h2>
-      <p className="muted">Card checkout is coming. Until then, when a seller messages you to start a plan, put her sign-in email here and pick the plan she chose. Choose Basic to take her back to the free plan.</p>
+      <p className="muted">Card checkout is coming. Until then, when a seller messages you to start a plan, put her sign-in email here and pick the plan she chose. Choose Basic to take her back to the free plan. Enterprise is for a seller who owns a Facebook Page and has agreed her terms with you: it adds Facebook Live Codes, so other sellers can go live on her Page. Its price depends on how many sellers she wants. To change her size later, turn on Enterprise again with the new one.</p>
       <div className="host-free-add">
         <label>Her sign-in email<input type="email" value={email} onChange={e => { setEmail(e.target.value); setMsg(null) }} placeholder="name@email.com" /></label>
-        <label>Plan<select value={plan} onChange={e => setPlan(e.target.value as PaidPlan | 'stream')}>
+        <label>Plan<select value={plan} onChange={e => setPlan(e.target.value as PaidPlan | 'stream' | 'enterprise')}>
           {(['bot', 'gem', 'crown', 'empire'] as PaidPlan[]).map(p => <option key={p} value={p}>{PLAN_NAMES[p]} (${PRICES[p].month.toFixed(2)} a month)</option>)}
+          <option value="enterprise">{PLAN_NAMES.enterprise} (shares her Page)</option>
           <option value="stream">{PLAN_NAMES.stream}</option>
         </select></label>
-        <button type="button" className="btn gold" disabled={busy || !/\S+@\S+\.\S+/.test(email)} onClick={go}>Turn on plan</button>
+        {plan === 'enterprise' && <label>Sellers on her Page<select value={size} onChange={e => { setSize(e.target.value); setMsg(null) }}>
+          {ENTERPRISE_SIZES.map(s => <option key={s.sellers} value={s.sellers}>Up to {s.sellers} (${s.month.toFixed(2)} a month)</option>)}
+          <option value="custom">Another number (your quote)</option>
+        </select></label>}
+        {plan === 'enterprise' && size === 'custom' && <label>How many sellers?<input type="number" inputMode="numeric" min={1} max={1000} value={custom} onChange={e => { setCustom(e.target.value); setMsg(null) }} /></label>}
+        <button type="button" className="btn gold" disabled={busy || !sizeOk || !/\S+@\S+\.\S+/.test(email)} onClick={go}>Turn on plan</button>
       </div>
       {msg && <p className={msg.ok ? 'sched-ok' : 'danger-text'}>{msg.text}</p>}
     </section>
@@ -408,7 +418,7 @@ function Requests({ r, onBook }: { r: ReturnType<typeof useHostRequests>; onBook
     <section className="stack">
       <div className="row-between"><h2 className="section-title">Requests {r.fresh.length > 0 && <span className="host-badge">{r.fresh.length} new</span>}</h2>
         {r.list.length > r.fresh.length && <button type="button" className="link-btn" onClick={() => setShowDone(x => !x)}>{showDone ? 'Hide handled' : 'Show handled'}</button>}</div>
-      {shown.length === 0 ? <p className="muted">No new requests. When a seller asks for 1:1 coaching or time with you, it shows up here.</p> : (
+      {shown.length === 0 ? <p className="muted">No new requests. When a seller asks for 1:1 coaching, time with you or an Enterprise account, it shows up here.</p> : (
         <ul className="host-list">
           {shown.map(q => (
             <li key={q.id} className={`host-row host-req${q.status === 'new' ? ' new' : ''}`}>
@@ -422,7 +432,7 @@ function Requests({ r, onBook }: { r: ReturnType<typeof useHostRequests>; onBook
               <div className="host-row-actions">
                 {q.kind === 'queen' && q.status === 'new' && <button type="button" className="btn gold small" onClick={() => onBook(q)}>Book her session</button>}
                 {q.phone && <a className="btn ghost small" href={`tel:${q.phone}`}>Call</a>}
-                {q.email && <a className="btn ghost small" href={`mailto:${q.email}?subject=${encodeURIComponent(q.kind === 'queen' ? 'Your time with the Queen' : 'Your 1:1 coaching')}`}>Email her</a>}
+                {q.email && <a className="btn ghost small" href={`mailto:${q.email}?subject=${encodeURIComponent(q.kind === 'queen' ? 'Your time with the Queen' : q.kind === 'enterprise' ? 'Your NovaScan Enterprise account' : 'Your 1:1 coaching')}`}>Email her</a>}
                 {q.status === 'new'
                   ? <button type="button" className="btn ghost small" onClick={() => r.setStatus(q.id, 'handled')}>✓ Handled</button>
                   : <button type="button" className="link-btn" onClick={() => r.setStatus(q.id, 'new')}>Mark new</button>}

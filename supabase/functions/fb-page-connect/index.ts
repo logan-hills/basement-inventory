@@ -62,6 +62,9 @@ Deno.serve(async req => {
     if (action === 'connect') {
       const page = list.find(p => p.id === page_id)
       if (!page) return reply({ error: 'That Page was not found on this Facebook account' }, 404)
+      // One calendar per Facebook Page, or two sellers could be booked on it at the same time.
+      const { data: taken } = await admin.from('stages').select('id').eq('fb_page_id', page.id).neq('id', stage_id).limit(1)
+      if (taken?.length) return reply({ error: 'That Facebook Page is already connected to another shared Page in NovaScan. Disconnect it there first.' }, 409)
       const perms = await get('me/permissions', { access_token: long.access_token })
       const scopes = (perms.data ?? []).filter((p: { status: string }) => p.status === 'granted').map((p: { permission: string }) => p.permission)
       const { error } = await admin.from('stage_page_tokens').upsert({ stage_id, page_token: page.access_token, scopes, connected_by: u.user.id, connected_at: new Date().toISOString() })

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { useSession } from '../lib/session'
 import { downloadFile, toCsv } from '../lib/csv'
 import { readSheetFile, SHEET_ACCEPT, fixZip, headerRowIndex } from '../lib/sheetFile'
@@ -81,8 +82,9 @@ export default function CustomersImport() {
     const h = headerRowIndex(grid, ALL_HINTS)
     if (grid.length < h + 2) { setErr('That file has no customers under the header row.'); return }
     setHeaders(grid[h]); setRows(grid.slice(h + 1)); setMap(guessMap(grid[h]))
-    const { data } = await supabase.from('customers').select('*')
-    setExisting((data ?? []) as Existing[])
+    // Everyone already saved, past the 1,000-row limit. If that list can't be read, stop: guessing would make doubles.
+    try { setExisting(await selectAll<Existing>((from, to) => supabase.from('customers').select('*').order('id').range(from, to))) }
+    catch { setRows([]); setMap(null); setErr('Your customer list didn’t load, so nothing was matched. Check your internet and choose the file again.') }
   }
 
   /** One person per email (or Facebook name, or name). A Loyal Shops sales export lists a buyer once per sale. */

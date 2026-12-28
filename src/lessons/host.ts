@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want every one of you in the room with me, not stuck looking for a link. This lesson shows you how to get into class with one tap, and how my team and I run it on our side.",
     signoff: "Save your seat, put it on your calendar, and come with your questions. When that Join button lights up, tap it. I'll be right there waiting for you.",
   },
-  covers: ['src/pages/HostDesk.tsx', 'src/lib/meetings.ts', 'src/components/JoinNow.tsx', 'supabase/020_host_desk.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/requests.ts', 'src/components/CoachingRequest.tsx', 'supabase/022_founder_host_desk_and_requests.sql'], updated: '2026-12-11',
+  covers: ['src/pages/HostDesk.tsx', 'src/lib/meetings.ts', 'src/components/JoinNow.tsx', 'supabase/020_host_desk.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/requests.ts', 'src/components/CoachingRequest.tsx', 'supabase/022_founder_host_desk_and_requests.sql', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql'], updated: '2026-12-27',
   slides: [
     /* ---------- Module 1: how it fits together ---------- */
     { chapter: 'Module 1 · How live classes work', kind: 'learn', title: 'One link, saved once, used every week', nova: 'Hey love! Ever had a class start while you were still digging through email for the link? Not here. Let me show you.',
@@ -117,7 +117,7 @@ const lesson: Lesson = {
     ] },
     { kind: 'order', title: 'Practice: class night, in order', prompt: 'Put the host\'s steps in order.', steps: ['Check Who\'s coming', 'Tap Start', 'Welcome people in', 'Teach the topics', 'Take questions', 'Share the next date and end the call'] },
     { kind: 'howto', title: 'Answer a request', text: 'Sellers never open an email app to reach you. They fill in a short form in the app (Book 1:1 coaching on the Help desk and Live classes page, or Send my request on Time with the Queen) and it lands at the top of your Host desk.', steps: [
-      { title: 'Read the request', detail: 'Each card shows what she wants (1:1 coaching or Time with the Queen), when she sent it, her shop, her best time, and her topics. Tap Read her request for the full note. Orientation sign-ups land here too, marked Orientation (2 hours), and say FREE with code or Paying $99: for paid ones, collect the $99 before you set the time.', example: 'Time with the Queen · 30 min ago · Tasha Green · Evening · 1 hr · Money and pricing' },
+      { title: 'Read the request', detail: 'Each card shows what she wants (1:1 coaching or Time with the Queen), when she sent it, her shop, her best time, and her topics. Tap Read her request for the full note. Orientation sign-ups land here too, marked Orientation (2 hours), and say FREE with code or Paying $99: for paid ones, collect the $99 before you set the time. Enterprise requests are from a seller who wants to share her own Facebook Page: call or email her, agree on the terms, then turn on Enterprise under Turn on a seller\'s plan.', example: 'Time with the Queen · 30 min ago · Tasha Green · Evening · 1 hr · Money and pricing' },
       { title: 'Reach out', detail: 'Tap Call if she left a phone number, or Email her to reply from your own email. Offer a time and, for a paid session, how to pay the deposit.' },
       { title: 'Book it when the deposit is in', detail: 'On a Time with the Queen request, tap Book her session. Her name, email, phone, length and topics are filled in for you. Pick the date and time and tap Book it. The request is marked handled for you.' },
       { title: 'Mark coaching handled', detail: 'For 1:1 coaching, tap ✓ Handled once you\'ve set the time. Show handled brings old ones back if you need them.' },
@@ -144,7 +144,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Open the Host desk', detail: 'Open the menu and tap ♛ Host desk, then scroll to Turn on a seller\'s plan.' },
         { title: 'Type her sign-in email', detail: 'Copy it from her message so there are no typos.', example: 'renee.shop@email.com' },
-        { title: 'Pick the plan she chose', detail: 'Bot Only, Gem, Crown or Empire, each with its monthly price. Pick Basic to take her back to the free plan.' },
+        { title: 'Pick the plan she chose', detail: 'Bot Only, Gem, Crown or Empire, each with its monthly price, or Enterprise for a Page owner who agreed on terms with you. For Enterprise, also pick how many sellers she\'s paying for: up to 5, 15 or 40, or type the number from your quote. Pick Basic to take her back to the free plan.' },
         { title: 'Tap Turn on plan', detail: 'You\'ll see Done! Her shop is on Crown now. Tell her to close and reopen the app. If it says no shop was found, she needs to sign up and create her shop first.' },
       ],
       tip: 'Write the date on your calendar when you turn on a trial, so you remember to check in with her on day seven. Founder shops are left alone here; use Free for you and your team for those.' },
