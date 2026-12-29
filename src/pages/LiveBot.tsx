@@ -12,6 +12,7 @@ import { fmtTime } from '../lib/stage'
 import { localDay, localTimeTag } from '../lib/dates'
 import { showLive } from '../lib/liveNumbers'
 import StreamBanner from '../components/StreamBanner'
+import ClaimWords from '../components/ClaimWords'
 import CommentDock from '../components/CommentDock'
 import { liveCommentsFor } from '../lib/liveComments'
 import { PLAN_NAMES } from '../lib/plan'
@@ -19,10 +20,15 @@ import { customerMissing } from '../lib/customers'
 import { findCustomer, loadShopCustomers, saveLink, type LinkCustomer } from '../lib/buyerLink'
 import { useBot } from '../lib/botEngine'
 import { groupBuyers, makeOrders, type MadeOrders } from '../lib/botOrders'
-import { allocate, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, passWords, type Allocation, type BotRules, type Claim } from '../lib/livebot'
+import { allocate, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, type Allocation, type BotRules, type Claim } from '../lib/livebot'
 
-export default function LiveBot() {
-  const { id } = useParams()
+/**
+ * The comment bot's screen. On Air shows the same thing under the camera (`embed`): the claims, buyers, sign-ups and
+ * orders, without the parts On Air already has (turning the bot on, Sell an item and the comments).
+ */
+export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: string } }) {
+  const page = useParams()
+  const id = embed?.liveId ?? page.id
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { shop, settings, updateSettings } = useSession()
@@ -30,7 +36,7 @@ export default function LiveBot() {
   const rules: BotRules = useMemo(() => ({ ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }), [settings.botRules])
 
   // The bot itself runs outside this page (lib/botEngine), so it keeps going when you open On Air or anything else.
-  const bot = useBot(id, params.get('slot'))!
+  const bot = useBot(id, embed?.slotId ?? params.get('slot'))!
   const { live, products, claims, feed, mode, status, slot, pageLive, replayEnded, connectErr, watchErr, replyErr } = bot.state
   // The comment dock shows this live's comments only.
   useEffect(() => { liveCommentsFor(id) }, [id])
@@ -141,7 +147,8 @@ export default function LiveBot() {
       feedbackOk()
       const had = already ? `${already} claim${already === 1 ? ' was' : 's were'} already on an order from your sales sheet` : ''
       toast(ids.length ? `Orders ready for ${ids.length} buyer${ids.length === 1 ? '' : 's'}${had ? `. ${had}` : ''}` : had || 'Nothing new to order', { kind: 'ok' })
-      if (ids.length) navigate(`/pick?orders=${ids.join(',')}`)
+      // Mid-live on On Air you stay with your camera; the orders wait in Pick and pack.
+      if (ids.length && !(embed && !bot.over)) navigate(`/pick?orders=${ids.join(',')}`)
     } catch (e: any) {
       toast(`Stopped after ${made.ids.length} order(s): ${e.message ?? e}`, { kind: 'bad' })
     } finally { setBusy(false); void bot.load() }
@@ -226,9 +233,19 @@ export default function LiveBot() {
     : 'Not live yet'
 
   return (
-    <div className="stack wide-gap has-comment-dock">
-      <Link to={`/lives/${live.id}`} className="back-link">‹ {live.title}</Link>
-      <div className="page-head">
+    <div className={embed ? 'stack live-claims' : 'stack wide-gap has-comment-dock'}>
+      {embed && (
+        <div className="row-between">
+          <h2 className="big-text">🛍️ Claims and buyers</h2>
+          <div className="row-gap">
+            {!liveOver && mode === 'idle' && <button className="btn ghost small" onClick={() => bot.startPractice(() => toast('Practice live finished', { kind: 'ok' }))}>Practice with pretend buyers</button>}
+            {mode === 'practice' && <button className="btn ghost small" onClick={() => bot.stop()}>Stop practice</button>}
+            <button className="btn ghost small" onClick={() => setRulesOpen(true)}>Bot settings</button>
+          </div>
+        </div>
+      )}
+      {!embed && <Link to={`/lives/${live.id}`} className="back-link">‹ {live.title}</Link>}
+      {!embed && <div className="page-head">
         <div>
           <span className="eyebrow">Comment bot · {liveWhen(live)}</span>
           <h1>{live.title}</h1>
@@ -239,9 +256,9 @@ export default function LiveBot() {
           {slot && !liveOver && <Link className="btn ghost" to={`/on-air/${slot.id}`}>On Air</Link>}
           <button className="btn ghost" onClick={() => setRulesOpen(true)}>Bot settings</button>
         </div>
-      </div>
+      </div>}
 
-      {!liveOver && (
+      {!embed && !liveOver && (
         <div className={`card bot-go ${onAir ? 'on-air' : ''}`}>
           <div className="row-between">
             <span className={`bot-air ${onAir ? '' : 'off'}`}><span className="bot-dot" />{airText}</span>
@@ -277,7 +294,7 @@ export default function LiveBot() {
         </div>
       )}
 
-      {!liveOver && <StreamBanner liveId={live.id} claimed={claimedByNum} />}
+      {!embed && !liveOver && <StreamBanner liveId={live.id} claimed={claimedByNum} />}
 
       {regs.length > 0 && (
         <div className="card stack">
@@ -323,10 +340,10 @@ export default function LiveBot() {
         </div>
       )}
 
-      <div className="bot-layout">
+      <div className={embed && !liveOver ? 'stack' : 'bot-layout'}>
         <section className="stack">
           <div className="row-between">
-            <h2>{view === 'items' ? 'Who got what' : 'Buyers'}</h2>
+            <h2 className={embed ? 'eyebrow' : ''}>{view === 'items' ? 'Who got what' : 'Buyers'}</h2>
             <div className="seg-mini">
               <button className={view === 'items' ? 'on' : ''} onClick={() => setView('items')}>Items ({board.length})</button>
               <button className={view === 'buyers' ? 'on' : ''} onClick={() => setView('buyers')}>Buyers ({buyers.length})</button>
@@ -435,7 +452,7 @@ export default function LiveBot() {
           </details>
         </section>
 
-        <aside className="stack">
+        {(!embed || liveOver) && <aside className="stack">
           <div className="row-between">
             <h2>Comments</h2>
             <div className="seg-mini">
@@ -453,7 +470,7 @@ export default function LiveBot() {
               </div>
             ))}
           </div>
-        </aside>
+        </aside>}
       </div>
 
       <div className="card stack bot-finish">
@@ -471,8 +488,8 @@ export default function LiveBot() {
         {practiceCount > 0 && <button className="link-btn self-start" onClick={clearPractice}>Remove {practiceCount} practice claim{practiceCount === 1 ? '' : 's'}</button>}
       </div>
 
-      {rulesOpen && <RulesSheet open rules={rules} onClose={() => setRulesOpen(false)} onSave={r => { updateSettings({ botRules: r }); setRulesOpen(false); toast('Saved', { kind: 'ok' }) }} />}
-      <CommentDock />
+      {rulesOpen && <RulesSheet open rules={rules} onClose={() => setRulesOpen(false)} onWords={r => updateSettings({ botRules: r })} onSave={r => { updateSettings({ botRules: r }); setRulesOpen(false); toast('Saved', { kind: 'ok' }) }} />}
+      {!embed && <CommentDock />}
     </div>
   )
 }
@@ -483,17 +500,15 @@ const REG_STEP: Record<string, string> = {
   done: 'Registered ✓', failed: 'Couldn’t message', stopped: 'Stopped',
 }
 
-function RulesSheet({ open, rules, onClose, onSave }: { open: boolean; rules: BotRules; onClose: () => void; onSave: (r: BotRules) => void }) {
+function RulesSheet({ open, rules, onClose, onWords, onSave }: { open: boolean; rules: BotRules; onClose: () => void; onWords: (r: BotRules) => void; onSave: (r: BotRules) => void }) {
   const [message, setMessage] = useState(rules.message ?? DEFAULT_BUYER_MESSAGE)
-  const up = (l: string[] | undefined) => (l ?? []).map(w => w.toUpperCase()).join(', ') || 'none'
   return (
-    <Sheet open={open} onClose={onClose} title="Bot settings">
+    <Sheet open={open} onClose={onClose} title="Bot settings" wide>
       <div className="stack">
-        <div className="card stack tight-gap">
-          <b>Claim and pass words</b>
-          <span className="small">Claim words: <b>{up(rules.prefixes)}</b> (like {(rules.prefixes?.[0] ?? 'DD').toUpperCase()}7384) · Pass words: <b>{up(passWords(rules))}</b></span>
-          <Link className="btn outline-gold small self-start" to="/settings/claims" onClick={onClose}>Change them in Settings</Link>
-        </div>
+        <details className="card stack bot-more">
+          <summary>Claim and pass words</summary>
+          <ClaimWords rules={rules} onChange={onWords} />
+        </details>
         <label>Thank-you message for each buyer<textarea rows={6} value={message} onChange={e => setMessage(e.target.value)} /></label>
         <span className="muted small">These fill in for each buyer: {'{first}'} first name, {'{name}'} full name, {'{items}'} what they got, {'{count}'} how many pieces, {'{total}'} their total, {'{live}'} the live’s title.</span>
         <button className="btn gold" onClick={() => onSave({ ...rules, message: message.trim() || DEFAULT_BUYER_MESSAGE })}>Save</button>

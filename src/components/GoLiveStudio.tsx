@@ -118,7 +118,7 @@ export default function GoLiveStudio({ slotId, open, publicAt, endsAt, streaming
           {beforeStart
             ? `Test live: see yourself the way shoppers will, with your banner on top. Make an item active below (or in the bot) to see its banner, and practice with the bot. Nothing goes to Facebook. Go live unlocks at exactly ${fmtTime(publicAt)}.`
             : 'Tap Go live and you’re on the Page in a few seconds. No links, no other apps.'}
-          {' '}Keep NovaScan open while you’re live. You can open the comment bot and other screens; your camera keeps going.
+          {' '}Keep NovaScan open while you’re live. Your bot, comments and claims are on this page too, and your camera keeps going if you open another screen.
         </p>
       )}
     </div>

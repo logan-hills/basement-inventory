@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import StreamSetup from '../components/StreamSetup'
 import GoLiveStudio, { useStudio } from '../components/GoLiveStudio'
 import { endLive, setStudioEnd, studioReady } from '../lib/studio'
 import LiveControl from '../components/LiveControl'
+import LiveBot from './LiveBot'
 import CommentDock from '../components/CommentDock'
 import { liveCommentsFor } from '../lib/liveComments'
 import { supabase } from '../lib/supabase'
@@ -19,16 +20,19 @@ import {
 const EXTEND_MS = 30 * 60000
 
 /** The seller's screen for one slot: stream key, countdown, wrap-up warning, hard stop. */
+/** The slot whose bot should turn itself on as soon as its video reaches Facebook (survives a reload). */
+const WAIT_KEY = 'nova-bot-wait'
+
 export default function OnAir() {
   const { id = '' } = useParams()
   const { session, shop } = useSession()
-  const navigate = useNavigate()
   const toast = useToast()
   const [linking, setLinking] = useState(false)
   const [slot, setSlot] = useState<Slot | null | undefined>(undefined)
   const mySlot = !!slot && slot.user_id === session?.user.id
+  const hasBot = can(shop?.plan, 'bot')
   // The same bot as the comment bot screen: turn it on here or there, it keeps going either way.
-  const bot = useBot(mySlot && slot.status !== 'cancelled' && can(shop?.plan, 'bot') ? slot.live_id : null, slot?.id)
+  const bot = useBot(mySlot && slot.status !== 'cancelled' && hasBot ? slot.live_id : null, slot?.id)
   const dockScope = slot ? (slot.live_id ?? slot.id) : ''
   useEffect(() => { if (dockScope) liveCommentsFor(dockScope) }, [dockScope])
   const [stage, setStage] = useState<Stage | null>(null)
@@ -99,27 +103,58 @@ export default function OnAir() {
     if (isOver && studio.slotId === id && studio.step !== 'off') endLive()
   }, [isOver, studio.slotId, studio.step, id])
 
-  /** Opens the comment bot for this slot. A slot booked without one of your lives gets one first. */
-  async function openBot() {
-    if (!slot || !shop) return
-    if (slot.live_id) { navigate(`/lives/${slot.live_id}/bot?slot=${slot.id}`); return }
-    setLinking(true)
-    try {
+  /**
+   * The live this slot's claims are saved on. A slot booked by itself gets one the first time the bot is needed:
+   * the show you already planned for this time when there is exactly one, else a new live with the slot's title.
+   */
+  async function ensureLive(): Promise<string | null> {
+    if (!slot || !shop) return null
+    if (slot.live_id) return slot.live_id
+    const at = Date.parse(slot.starts_at), near = 45 * 60000
+    const { data: planned } = await supabase.from('lives').select('id').eq('shop_id', shop.id).eq('status', 'planned')
+      .gte('starts_at', new Date(at - near).toISOString()).lte('starts_at', new Date(at + near).toISOString()).limit(2)
+    let liveId = planned?.length === 1 ? planned[0].id as string : null
+    if (liveId) {
+      const { data: taken } = await supabase.from('live_slots').select('id').eq('live_id', liveId).neq('status', 'cancelled').limit(1)
+      if (taken?.length) liveId = null
+    }
+    const made = !liveId
+    if (!liveId) {
       const { data: l, error } = await supabase.from('lives').insert({
         shop_id: shop.id, title: slot.title, starts_at: slot.starts_at,
         duration_min: Math.round((Date.parse(slot.ends_at) - Date.parse(slot.starts_at)) / 60000),
       }).select('id').single()
       if (error) throw error
-      const { error: linkErr } = await supabase.rpc('link_slot_live', { p_slot: slot.id, p_live: l.id })
-      if (linkErr) {
-        await supabase.from('lives').delete().eq('id', l.id)
-        throw new Error(/link_slot_live|schema cache|function/i.test(linkErr.message) ? 'The bot needs a quick database update first (supabase/045_link_slot_live.sql).' : linkErr.message)
-      }
-      navigate(`/lives/${l.id}/bot?slot=${slot.id}`)
-    } catch (e: any) {
-      toast(e?.message ?? String(e), { kind: 'bad' })
-    } finally { setLinking(false) }
+      liveId = l.id as string
+    }
+    const { error: linkErr } = await supabase.rpc('link_slot_live', { p_slot: slot.id, p_live: liveId })
+    if (linkErr) {
+      if (made) await supabase.from('lives').delete().eq('id', liveId)
+      throw new Error(/link_slot_live|schema cache|function/i.test(linkErr.message) ? 'The bot needs a quick database update first (supabase/045_link_slot_live.sql).' : linkErr.message)
+    }
+    setSlot(x => x && { ...x, live_id: liveId })
+    return liveId
   }
+
+  /** Runs `then` once this slot has a live, one tap at a time. */
+  async function withLive(then: (liveId: string) => void) {
+    if (linking) return
+    setLinking(true)
+    try { const l = await ensureLive(); if (l) then(l) } catch (e: any) { toast(e?.message ?? String(e), { kind: 'bad' }) } finally { setLinking(false) }
+  }
+
+  // Activate bot works at any time: before your video reaches Facebook it waits, then turns itself on.
+  const [waiting, setWaiting] = useState(() => localStorage.getItem(WAIT_KEY) === id)
+  function wait(on: boolean) {
+    setWaiting(on)
+    if (on) localStorage.setItem(WAIT_KEY, id); else if (localStorage.getItem(WAIT_KEY) === id) localStorage.removeItem(WAIT_KEY)
+  }
+  const canStart = !!bot && bot.slotReadable && bot.state.mode !== 'facebook'
+  useEffect(() => {
+    if (!waiting || !bot) return
+    if (bot.state.mode === 'facebook') { wait(false); return }
+    if (canStart) void bot.start().catch((e: any) => toast(e?.message ?? String(e), { kind: 'bad' })).finally(() => wait(false))
+  }, [waiting, bot, canStart, bot?.state.mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (slot === undefined) return <div className="center-page"><p className="muted">Loading…</p></div>
   if (slot === null) return <div className="stack"><h1>Slot not found</h1><Link to="/shared-page">Back to Shared Page lives</Link></div>
@@ -157,8 +192,37 @@ export default function OnAir() {
   else if (slot.status === 'live' && slot.went_live_at) { phase = wrap ? 'wrap' : 'live'; big = fmtCountdown(left); sub = wrap ? 'Wrap it up! Last call, thank your buyers, and say goodbye.' : `left. Hard stop at ${fmtTime(end)}.` }
   else { phase = 'waiting'; big = fmtCountdown(left); sub = `It's your time! ${inApp === false ? 'Paste your key into your streaming app and start.' : 'Tap Go live on Facebook below.'} You go live the moment your video arrives. Running late? You can still go live any time until ${fmtTime(end)}.` }
 
+  // Your camera (or your streaming app's key). It sits beside the bot and the comments, so one screen runs the whole live.
+  const camera = (
+    <>
+      {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && inApp !== false && (
+        <div className="card stack onair-go">
+          <h2>{before ? 'Test live' : 'Go live now'}</h2>
+          <GoLiveStudio slotId={slot.id} open={keyOpen && !!key} publicAt={slot.starts_at} endsAt={slot.ends_at} streaming={slot.status === 'live' && !!slot.went_live_at} />
+          <details className="other-app">
+            <summary>Use a different streaming app instead (Prism, OBS)</summary>
+            <StreamSetup url={keyOpen ? key : null} />
+          </details>
+        </div>
+      )}
+      {!after && slot.status !== 'cancelled' && (inApp === false || slot.user_id !== session?.user.id) && keyOpen && (
+        <div className="card stack onair-go">
+          <h2>Go live now</h2>
+          <StreamSetup url={key} />
+        </div>
+      )}
+      {!after && slot.status !== 'cancelled' && (inApp === false || slot.user_id !== session?.user.id) && !keyOpen && (
+        <div className="card stack">
+          <h2>Get your streaming app ready</h2>
+          <p className="muted">Your Go Live key unlocks 5 minutes before your start time, only on the night you booked, for a private test. You go public at your exact start time. Set up your app now so you just paste and go.</p>
+          <StreamSetup url={null} />
+        </div>
+      )}
+    </>
+  )
+
   return (
-    <div className={`stack wide-gap onair has-comment-dock phase-${phase}`}>
+    <div className={`stack wide-gap onair has-comment-dock ${mySlot && !after ? 'has-side-comments' : ''} phase-${phase}`}>
       <div className="page-head">
         <div>
           <span className="eyebrow">{stage?.name ?? 'Shared Page'} · {fmtDay(slot.starts_at)}</span>
@@ -183,37 +247,15 @@ export default function OnAir() {
         )}
       </div>
 
-      {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && inApp !== false && (
-        <div className="card stack onair-go">
-          <h2>{before ? 'Test live' : 'Go live now'}</h2>
-          <GoLiveStudio slotId={slot.id} open={keyOpen && !!key} publicAt={slot.starts_at} endsAt={slot.ends_at} streaming={slot.status === 'live' && !!slot.went_live_at} />
-          <details className="other-app">
-            <summary>Use a different streaming app instead (Prism, OBS)</summary>
-            <StreamSetup url={keyOpen ? key : null} />
-          </details>
-        </div>
-      )}
-      {!after && slot.status !== 'cancelled' && (inApp === false || slot.user_id !== session?.user.id) && keyOpen && (
-        <div className="card stack onair-go">
-          <h2>Go live now</h2>
-          <StreamSetup url={key} />
-        </div>
-      )}
-      {!after && slot.status !== 'cancelled' && (inApp === false || slot.user_id !== session?.user.id) && !keyOpen && (
-        <div className="card stack">
-          <h2>Get your streaming app ready</h2>
-          <p className="muted">Your Go Live key unlocks 5 minutes before your start time, only on the night you booked, for a private test. You go public at your exact start time. Set up your app now so you just paste and go.</p>
-          <StreamSetup url={null} />
-        </div>
-      )}
+      {mySlot && !after && slot.status !== 'cancelled' ? (
+        <LiveControl slotId={slot.id} liveId={slot.live_id ?? null} active={keyOpen && !!slot.fb_live_video_id} bot={bot}
+          hasBot={hasBot} onActivate={() => withLive(() => wait(true))} onCancel={() => wait(false)} waiting={waiting} opening={linking}>
+          {camera}
+        </LiveControl>
+      ) : camera}
 
-      {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && (
-        <LiveControl slotId={slot.id} liveId={slot.live_id ?? null} active={keyOpen && !!slot.fb_live_video_id} bot={bot} onOpenBot={can(shop?.plan, 'bot') ? openBot : undefined} opening={linking} />
-      )}
-
-      {slot.live_id && slot.fb_live_video_id && after && (
-        <Link className="btn outline-gold" to={`/lives/${slot.live_id}/bot?slot=${slot.id}`}>Open live comments and claims</Link>
-      )}
+      {/* After the show, the claims stay right here: check the replay, message buyers and make the orders. */}
+      {after && bot && slot.live_id && slot.fb_live_video_id && <LiveBot embed={{ liveId: slot.live_id, slotId: slot.id }} />}
       <CommentDock />
     </div>
   )

@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { isMacApp } from '../lib/macApp'
 import { SITE_URL } from '../lib/site'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import GiveawayStage from '../components/GiveawayStage'
 import Sheet from '../components/Sheet'
 import { supabase } from '../lib/supabase'
@@ -20,7 +21,7 @@ const OVERLAY_BASE = () => Capacitor.isNativePlatform() || isMacApp()
 const when = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 /** Live giveaways: the slot wheel, lucky number, countdown and mystery boxes, shown on stream. */
-export default function Giveaways() {
+export default function Giveaways({ embed }: { embed?: boolean }) {
   const toast = useToast()
   const [show, setShowState] = useState<Show>(loadShow)
   const [winners, setWinners] = useState<WinnerLog[]>(loadWinners)
@@ -161,11 +162,11 @@ export default function Giveaways() {
   return (
     <div className="stack wide-gap giveaways">
       <div className="page-head">
-        <div>
+        {embed ? <p className="muted">Runs right on your video. Your camera and your bot keep going.</p> : <div>
           <span className="script">Make it a party</span>
           <h1>Live <em>giveaways</em></h1>
           <p className="muted">Spin a wheel, draw a number, run a countdown or open mystery boxes, right on your live.</p>
-        </div>
+        </div>}
         <div className="row-gap">
           <button type="button" className={`chip ${sound ? 'on' : ''}`} onClick={() => setSound(v => !v)} aria-pressed={sound}>{sound ? '🔊 Sound on' : '🔈 Sound off'}</button>
           <button type="button" className="btn gold" onClick={() => setFull(true)}>⛶ Full screen</button>
@@ -347,7 +348,7 @@ export default function Giveaways() {
           </div>
       </Sheet>
 
-      {full && (
+      {full && createPortal(
         <div className="gw-fullscreen" ref={fullRef}>
           <GiveawayStage show={view} variant="full" sound={sound} onSpin={show.game === 'wheel' && !busy && entrants.length ? () => spinNow() : undefined} onOpenBox={show.game === 'boxes' ? openBox : undefined} />
           <div className="gw-full-bar">
@@ -355,7 +356,7 @@ export default function Giveaways() {
             {show.game === 'wheel' && spinWinner && !busy && <button type="button" className="btn glass" onClick={() => spinNow(spinWinner.id)}>Take winner off, spin again</button>}
             <button type="button" className="btn glass" onClick={() => setFull(false)}>Exit full screen</button>
           </div>
-        </div>
+        </div>, document.body,
       )}
     </div>
   )

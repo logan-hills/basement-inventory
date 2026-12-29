@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "I wanted going live to be as easy as picking up your phone. Now it is. No more juggling apps and copying codes: you open your slot, you see yourself, you tap Go live, and you sell.",
     signoff: "The button is the easy part. Your light, your voice and your energy are what make buyers stay. Check your camera early, start on time, and have fun with your people.",
   },
-  covers: ['src/components/LiveControl.tsx', 'src/components/GoLiveStudio.tsx', 'src/lib/studio.ts', 'supabase/functions/live-studio/index.ts', 'src/pages/OnAir.tsx', 'src/components/OnAirBar.tsx', 'src/components/StreamSetup.tsx', 'src/pages/StudioLayout.tsx'],
+  covers: ['src/pages/LiveBot.tsx', 'src/components/LiveControl.tsx', 'src/components/GoLiveStudio.tsx', 'src/lib/studio.ts', 'supabase/functions/live-studio/index.ts', 'src/pages/OnAir.tsx', 'src/components/OnAirBar.tsx', 'src/components/StreamSetup.tsx', 'src/pages/StudioLayout.tsx'],
   updated: '2026-12-29',
   slides: [
     { chapter: 'Module 1: Meet your built-in camera', kind: 'learn', title: 'Go live right inside NovaScan', text: 'You don\'t need another app to go live on the shared Page. The On Air screen for your slot has your camera built in: a big preview so you can see yourself, a Flip camera button, a Mic button, and one gold button, Go live on Facebook. Tap it and NovaScan sends your camera and voice to your slot\'s live on the Page. There is nothing to copy and nothing to paste. It works in the iPhone app, the Android app, and in Chrome, Safari or Edge on a computer with a webcam.',
@@ -66,8 +66,8 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Use the comment bot while you are live', text: 'You don\'t have to choose between your camera and your tools. NovaScan keeps your camera going while you move around the app.',
       steps: [
         { title: 'Go live first', detail: 'Tap Go live on Facebook and wait for You\'re live on the Page.', example: 'The badge at the top says ON AIR.' },
-        { title: 'Tap Activate bot', detail: 'It is lower on the same On Air screen, and it turns on right there, so you never leave your camera. The card shows how many pieces are claimed, your sales so far and the last few winners.', example: 'The card says On, with a red dot.' },
-        { title: 'Sell as usual', detail: 'Read claims, put pieces up with Sell an item, check buyers. Tap Open the bot for the full list. Your video and the bot both keep going, and a small picture of your camera floats in the corner.', example: 'Type 4821, tap Make active, and say it out loud.' },
+        { title: 'Tap Activate bot', detail: 'It is beside your camera on a computer, and just under it on a phone. It turns on right there, so you never leave your camera. Tapped it before going live? It waits and turns itself on when your video reaches Facebook. The card shows how many pieces are claimed, your sales so far and the last few winners.', example: 'The card says On, with a red dot.' },
+        { title: 'Sell as usual', detail: 'Read claims, put pieces up with Sell an item, check buyers. Everything is on this one screen: comments, Sell an item, Run a giveaway, and Claims and buyers with the waiting line, Add a claim by hand, Copy message and Make orders. If you do open another screen, your video and the bot keep going, and a small picture of your camera floats in the corner.', example: 'Type 4821, tap Make active, and say it out loud.' },
         { title: 'Tap the floating picture to come back', detail: 'It takes you right back to On Air, with your camera tools and the countdown.', example: 'Back on On Air in one tap.' },
       ],
       tip: 'Don\'t leave NovaScan or lock your phone while live: the phone pauses the camera for any app that is not on screen. Use a second device if you want Messenger or other apps open.',
