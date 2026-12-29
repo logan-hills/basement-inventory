@@ -11,7 +11,7 @@ import { useSession, type Shop } from './session'
 import { findPageLive, getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from './fbcomments'
 import { loadSlot, SLOT_FIELDS, type Slot } from './stage'
 import { loadStreamCard, setRoomRules } from './streamBanner'
-import { addLiveComments } from './liveComments'
+import { dropPracticeComments, addLiveComments } from './liveComments'
 import {
   allocate, alreadyCounted, applyComment, availability, buyerKey, commentOf, DEFAULT_BOT_RULES, movedUp, parseComment, practiceComments,
   type Allocation, type BotComment, type BotRules, type Claim, type Parsed,
@@ -568,6 +568,8 @@ export class LiveBotEngine {
 
   /** Pretend buyers go away before real comments are read, so only real shoppers are in line. */
   async dropPractice() {
+    dropPracticeComments()
+    if (this.state.feed.some(f => f.c.id.startsWith('practice-'))) this.set({ feed: this.state.feed.filter(f => !f.c.id.startsWith('practice-')) })
     if (!this.state.claims.some(c => c.source === 'practice' && !c.order_id)) return
     const { error } = await supabase.from('live_claims').delete().eq('live_id', this.liveId).eq('source', 'practice').is('order_id', null)
     if (!error) this.setClaims(this.state.claims.filter(c => c.source !== 'practice' || c.order_id))

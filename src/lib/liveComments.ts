@@ -36,3 +36,11 @@ export function addLiveComments(fresh: LiveComment[], from?: string) {
 }
 
 export function clearLiveComments() { list = []; subs.forEach(f => f(list)) }
+
+/** Pretend comments from a practice live never sit among real ones. */
+export function dropPracticeComments() {
+  const left = list.filter(c => !c.id.startsWith('practice-'))
+  if (left.length === list.length) return
+  list = left
+  subs.forEach(f => f(list))
+}

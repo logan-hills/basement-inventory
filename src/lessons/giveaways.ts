@@ -18,12 +18,12 @@ const lesson: Lesson = {
     welcome: "A giveaway is a thank-you to your community and a reason for new folks to stay. Done fairly and legally, it grows your live. Let's do it right.",
     signoff: "Keep it fair, say the rules out loud, follow Facebook's rules, and never charge for a chance to win. Then have fun with it.",
   },
-  covers: ['src/pages/Giveaways.tsx', 'src/components/GiveawayStage.tsx', 'src/lib/giveaway.ts', 'src/pages/Overlay.tsx'], updated: '2026-12-28',
+  covers: ['src/components/LiveControl.tsx', 'src/pages/Giveaways.tsx', 'src/components/GiveawayStage.tsx', 'src/lib/giveaway.ts', 'src/pages/Overlay.tsx'], updated: '2026-12-29',
   slides: [
     { chapter: 'Why giveaways work', kind: 'learn', title: 'The fun part of the live', nova: 'Ooh, this is my favorite part of the night. Let\'s make it sparkle!',
       text: 'Facebook shows a live to more people when viewers stay and comment. Nothing keeps people watching like a prize they could win at the end. A giveaway turns watchers into talkers, and talkers into buyers.',
       points: ['People stay longer, waiting for the spin', 'Comments go up, so Facebook shows your live to more people', 'New faces have a reason to follow you', 'Regulars feel thanked and come back next week'] },
-    { kind: 'learn', title: 'Four games, one screen', text: 'Tap Lives, then the big Giveaways tile on the Live Planner. Pick a game at the top. Everything you see in the big box is exactly what your viewers see.',
+    { kind: 'learn', title: 'Four games, one screen', text: 'While you\'re live, tap Run a giveaway on On Air: the games open right over your show, and your camera and bot keep going. To set up ahead of time, tap Lives, then the big Giveaways tile on the Live Planner. Pick a game at the top. Everything you see in the big box is exactly what your viewers see.',
       table: { head: ['Game', 'How it works', 'Best for'], rows: [
         ['Spin the wheel', 'Each person gets room on the wheel for every slot they bought', 'Slot giveaways and big prizes'],
         ['Lucky number', 'You draw a number, the closest comment wins', 'Free giveaways, any time'],
@@ -112,7 +112,7 @@ const lesson: Lesson = {
       tip: 'Post the winner on your Page after the live: "Congrats to Tasha B. on tonight\'s Coach crossbody! Next wheel is Friday at 7." It proves real people win, and reminds everyone to come back.' },
     { kind: 'reflect', title: 'Plan your first giveaway', prompt: 'Which game will you run first, what\'s the prize, and when in the live will you do it?', placeholder: 'Game: … Prize: … When: …', example: 'Lucky number, 1 to 100, for a $5 scarf, 10 minutes before the end of Friday\'s live. Countdown first: "Comment a number!"' },
     { kind: 'checklist', title: 'Before your next giveaway', prompt: 'Tick each step.', items: [
-      'Open Giveaways and type the headline and prize',
+      'Tap Run a giveaway on On Air (or open Giveaways) and type the headline and prize',
       'Add my overlay link to my streaming app, or plan to use Full screen',
       'Check the way people enter is inside Facebook\'s rules',
       'Practice one spin before the live',

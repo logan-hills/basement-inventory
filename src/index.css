@@ -1751,11 +1751,31 @@ html.studio-mode .overlay-root, html.studio-pad .overlay-root { padding-bottom: 
 .reg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .live-control { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-/* Phones: the bot first, then the pieces, then the comments. Wider screens: bot and comments share the second column. */
-.live-control-side { display: contents; }
+/* Phones: camera, bot, pieces, comments (the comment bar at the bottom always shows the newest). */
+.live-control-main, .live-control-side { display: contents; }
+.live-control .onair-go { order: -2; }
 .live-control .bot-connect { order: -1; }
 .live-control-side > :last-child { order: 1; }
-@media (min-width: 900px) { .live-control { grid-template-columns: repeat(2, minmax(0, 1fr)); } .live-control-side { display: grid; gap: 16px; min-width: 0; } .live-control > details { grid-column: 1 / -1; } }
+.live-claims { min-width: 0; scroll-margin-top: 90px; }
+.live-claims .bot-board { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.bot-connect .bot-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bot-connect .stat b { font-size: 1.45rem; }
+.comment time { white-space: nowrap; opacity: .8; }
+/* Wider screens: camera and pieces on the left; the bot and the comments stay in view on the right while you scroll. */
+@media (min-width: 900px) {
+  .live-control { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); }
+  /* The clock takes one row, so the camera and Activate bot are on screen without scrolling. */
+  .has-side-comments .onair-hero { flex-flow: row wrap; justify-content: center; gap: 10px 22px; padding: 16px 22px; text-align: left; }
+  .has-side-comments .onair-clock { font-size: 3.6rem; }
+  .has-side-comments .onair-error { max-width: 60ch; }
+  .live-control-main { display: grid; gap: 16px; min-width: 0; }
+  .live-control-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; position: sticky; top: 84px; max-height: calc(100vh - 100px); }
+  .live-control-side > .bot-connect { flex: none; }
+  .live-control-side > :last-child { flex: 0 1 auto; min-height: 220px; }
+  .live-control-side .comment-feed { max-height: none; flex: 1; min-height: 0; }
+  .has-side-comments .comment-dock { display: none; }
+  .onair.has-side-comments { padding-bottom: 0; }
+}
 .num-input { width: 7.5ch; font-size: 1.6rem; font-weight: 800; letter-spacing: 3px; text-align: center; font-variant-numeric: tabular-nums; }
 .mic-btn[aria-pressed="true"] { animation: pulse 1.4s ease-in-out infinite; }
 .now-showing { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; border: 1px solid var(--gold); background: var(--surface-2, var(--surface)); }

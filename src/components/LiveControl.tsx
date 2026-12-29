@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import Sheet from './Sheet'
 import StreamBanner from './StreamBanner'
+import Giveaways from '../pages/Giveaways'
+import LiveBot from '../pages/LiveBot'
 import { addLiveComments, liveComments, onLiveComments, type LiveComment } from '../lib/liveComments'
 import { listenToSlot } from '../lib/fbcomments'
 import { useSession } from '../lib/session'
-import { useToast } from '../lib/toast'
 import { loadStreamCard, setRoomRules } from '../lib/streamBanner'
 import { DEFAULT_BOT_RULES, parseComment, type BotRules } from '../lib/livebot'
 import type { LiveBotEngine } from '../lib/botEngine'
@@ -19,16 +21,23 @@ const looksLikeClaim = (text: string, rules: BotRules) =>
  * for the stream (type the next Live # and press Enter), and the Facebook comments in real time.
  * It shows the same bot as the comment bot screen, so turning it on here or there is the same thing.
  */
-export default function LiveControl({ slotId, liveId, active, bot, onOpenBot, opening }: {
+export default function LiveControl({ slotId, liveId, active, bot, hasBot, onActivate, onCancel, waiting, opening, children }: {
   slotId: string; liveId: string | null; active: boolean
   /** This live's comment bot (null when the slot isn't tied to one of your lives yet, or the plan has no bot). */
   bot: LiveBotEngine | null
-  /** Opens the bot (making the live first if the slot has none). Missing when the plan has no bot. */
-  onOpenBot?: () => void
+  /** The plan comes with the comment bot. */
+  hasBot: boolean
+  /** Turns the bot on now, or as soon as the video reaches Facebook. `waiting` is that second case; `onCancel` calls it off. */
+  onActivate: () => void
+  onCancel: () => void
+  waiting: boolean
   opening?: boolean
+  /** Your camera: it leads the main column. */
+  children?: ReactNode
 }) {
   const { shop, settings } = useSession()
   const [comments, setComments] = useState<LiveComment[]>(liveComments())
+  const [gift, setGift] = useState(false)
   const [note, setNote] = useState('')
   const shopId = shop?.id
   const rules = useMemo<BotRules>(() => ({ ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }), [settings.botRules])
@@ -56,50 +65,55 @@ export default function LiveControl({ slotId, liveId, active, bot, onOpenBot, op
 
   return (
     <div className="live-control">
-      <StreamBanner liveId={liveId} claimed={claimed} />
+      <div className="live-control-main">
+        {children}
+        <StreamBanner liveId={liveId} claimed={claimed} />
+        <div className="card row-between live-gift">
+          <span><b>🎁 Giveaway</b> <span className="muted small">Wheel, lucky number, countdown or mystery boxes on your video.</span></span>
+          <button className="btn outline-gold" onClick={() => setGift(true)}>Run a giveaway</button>
+        </div>
+        {bot && liveId && <div className="card live-claims-card"><LiveBot embed={{ liveId, slotId }} /></div>}
+      </div>
       <div className="live-control-side">
-        {onOpenBot && <BotPanel bot={bot} won={won} onOpen={onOpenBot} opening={!!opening} />}
+        {hasBot && <BotPanel bot={bot} won={won} onActivate={onActivate} onCancel={onCancel} waiting={waiting} opening={!!opening} />}
         <div className="card stack">
-          <h2>Live comments</h2>
+          <div className="row-between"><h2>💬 Live comments</h2>{comments.length > 0 && <span className="muted small">{comments.length}</span>}</div>
           {trouble && <p className="muted small">{trouble}</p>}
-          {!active && <p className="muted small">Comments appear here while you are live.</p>}
+          {!active && <p className="muted small">Comments show here as soon as your test or your live reaches Facebook, even with the bot off.</p>}
+          {active && !trouble && !comments.length && <p className="muted small">No comments yet. They pop up here the moment someone types.</p>}
           <div className="comment-feed" aria-live="polite">
             {[...comments].reverse().map(c => (
               <div key={c.id} className={`comment ${c.claim ? 'claim' : ''}`}>
-                <b>{c.name}</b> <span>{c.text}</span>
+                <b>{c.name}</b> <span>{c.text}</span> <time className="muted small">{new Date(c.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>
               </div>
             ))}
           </div>
         </div>
       </div>
+      <Sheet open={gift} onClose={() => setGift(false)} title="🎁 Giveaway" wide><Giveaways embed /></Sheet>
     </div>
   )
 }
 
 /** The comment bot, right on the On Air screen: turn it on, and see who got what without leaving your camera. */
-function BotPanel({ bot, won, onOpen, opening }: { bot: LiveBotEngine | null; won: { claim: { id: string; buyer_name: string; live_number: string; commented_at: string }; won: number }[]; onOpen: () => void; opening: boolean }) {
-  const toast = useToast()
-  const [busy, setBusy] = useState(false)
+function BotPanel({ bot, won, onActivate, onCancel, waiting, opening }: { bot: LiveBotEngine | null; won: { claim: { id: string; buyer_name: string; live_number: string; commented_at: string }; won: number }[]; onActivate: () => void; onCancel: () => void; waiting: boolean; opening: boolean }) {
   const on = bot?.state.mode === 'facebook'
   const ready = !!bot?.slotReadable
   const trouble = on && bot.state.status?.s === 'error' ? bot.state.status.detail ?? 'Facebook didn’t answer' : ''
   const sales = bot ? won.reduce((s, a) => s + a.won * (bot.state.products.get(a.claim.live_number)?.price ?? 0), 0) : 0
   const last = [...won].sort((a, b) => b.claim.commented_at.localeCompare(a.claim.commented_at)).slice(0, 4)
-  async function turnOn() {
-    if (!bot) return
-    setBusy(true)
-    try { await bot.start() } catch (e: any) { toast(e?.message ?? String(e), { kind: 'bad' }) } finally { setBusy(false) }
-  }
   return (
     <div className={`card stack bot-connect ${on ? 'on-air' : ''}`}>
       <div className="row-between">
         <b className="big-text">🤖 Your comment bot</b>
-        <span className={`bot-status ${on ? 'facebook' : 'idle'}`}><span className="bot-dot" />{on ? (trouble ? 'On, having trouble' : 'On') : 'Off'}</span>
+        <span className={`bot-status ${on ? 'facebook' : 'idle'}`}><span className="bot-dot" />{on ? (trouble ? 'On, having trouble' : 'On') : waiting ? (ready ? 'Turning on…' : 'Waiting for your live') : 'Off'}</span>
       </div>
       <span className="muted">{on ? 'It’s counting claims right here, and keeps going on any screen you open.'
+        : waiting ? 'You’re set. The bot turns itself on the moment your test or your live reaches Facebook. Keep this screen open.'
         : ready ? 'Turn it on and it reads every comment on this live and gives each claim to the first person in line. You stay right here with your camera.'
-        : 'It can turn on as soon as your test or your live reaches Facebook. You can open it and practice any time before then.'}</span>
+        : 'Tap Activate bot any time. If you’re not on Facebook yet, it waits and turns itself on when your live starts.'}</span>
       {trouble && <p className="danger-text small">Facebook isn’t answering: {trouble}. The bot keeps trying and catches up on every comment.</p>}
+      {on && bot.state.replyErr && <p className="muted small">Replies under claims aren’t posting yet: {bot.state.replyErr}. The bot still counts every claim.</p>}
       {bot?.state.connectErr && <p className="danger-text small">{bot.state.connectErr}</p>}
       {(on || won.length > 0) && (
         <div className="bot-stats">
@@ -109,8 +123,9 @@ function BotPanel({ bot, won, onOpen, opening }: { bot: LiveBotEngine | null; wo
       )}
       {last.map(a => <span key={a.claim.id} className="small"><b className="gold">#{showLive(a.claim.live_number)}</b> {a.claim.buyer_name}{a.won > 1 ? ` ×${a.won}` : ''}</span>)}
       <div className="row-gap">
-        {ready && !on && <button className="btn gold" disabled={busy} onClick={turnOn}>{busy ? 'Turning on…' : '🤖 Activate bot'}</button>}
-        <button className={`btn ${ready && !on ? 'ghost' : 'outline-gold'}`} disabled={opening} onClick={onOpen}>{opening ? 'Opening…' : 'Open the bot'}</button>
+        {!on && !waiting && <button className="btn gold" disabled={opening} onClick={onActivate}>{opening ? 'One moment…' : '🤖 Activate bot'}</button>}
+        {!on && waiting && <button className="btn ghost" onClick={onCancel}>Don’t turn it on</button>}
+        {bot && <button className="btn outline-gold" onClick={() => document.querySelector('.live-claims')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Claims and buyers</button>}
         {on && <button className="btn ghost" onClick={() => bot.stop()}>Turn bot off</button>}
       </div>
     </div>
