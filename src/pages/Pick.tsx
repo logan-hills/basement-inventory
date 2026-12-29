@@ -4,12 +4,16 @@ import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import FreeCameraTip from '../components/FreeCameraTip'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { bestPhoto, findUnit, photoSel, photoUrls, UNIT_SELECT, type UnitInfo } from '../lib/data'
 import JsBarcode from 'jsbarcode'
 import { feedbackBad, feedbackOk } from '../lib/feedback'
 import FreeChooser from '../components/FreeChooser'
-import { boxCodeOf, chooseFreeItem, isBoxCode, isOpenFreeLine, labelFits, lineRemaining, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, orderRemaining, orderUnits, type OpenBox, type Order, type OrderLine } from '../lib/orders'
+import { addPicked, batchesOf, boxCodeOf, chooseFreeItem, isBoxCode, isOpenFreeLine, labelFits, lineRemaining, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, orderRemaining, orderUnits, type OpenBox, type Order, type OrderLine } from '../lib/orders'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
+import { useLayout } from '../lib/useLayout'
+import { BinOnMap } from '../components/FloorMap'
+import Sheet from '../components/Sheet'
 import { isShownCode } from '../lib/shown'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
@@ -52,8 +56,10 @@ export default function Pick() {
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [stock, setStock] = useState<Record<string, { code: string; n: number; name?: string }[]>>({})
   // Every piece in your hand, all the same item: a buyer who got 2 gets both scanned, then her box once.
-  const [hand, setHand] = useState<Held[]>([])
+  const [hand, showHand] = useState<Held[]>([])
   const held = hand[0] ?? null
+  // The refs change right away, so the very next scan already knows what's in your hand.
+  const setHand = (list: Held[]) => { handRef.current = list; heldRef.current = list[0] ?? null; showHand(list) }
   const setHeld = (h: Held | null) => setHand(h ? [h] : [])
   const [msg, setMsg] = useState<Msg>({ kind: 'info', text: 'Go to the bin shown. Scan the bin label to check it, then scan the tag (or tap "Picked it").' })
   const [manual, setManual] = useState('')
@@ -62,6 +68,10 @@ export default function Pick() {
   const [extra, setExtra] = useState<Record<string, Extra>>({})
   const [focus, setFocus] = useState(0)
   const [choosing, setChoosing] = useState<{ order: Order; line: OrderLine } | null>(null)
+  // The layout map, if this shop drew one: "Show me on the map" lights up the shelf the bin sits on.
+  const layout = useLayout()
+  const [mapFor, setMapFor] = useState<string | null>(null)
+  const onMap = (code?: string) => layout?.bins.find(b => b.code === code && b.pieceId)
   const inputRef = useRef<HTMLInputElement>(null)
   const quietKb = useQuietKeyboard(inputRef)
   const heldRef = useRef<Held | null>(null)
@@ -86,21 +96,27 @@ export default function Pick() {
   /** Orders that go in the box with this label: her CU-… label, or an older DD-… label already on her box. */
   const inBox = (list: Order[] | null, code: string) => (list ?? []).filter(o => labelFits(o, code, boxesRef.current))
 
+  const loadNo = useRef(0)
   const load = useCallback(async () => {
+    const no = ++loadNo.current
+    const stale = () => no !== loadNo.current // a newer load started: its answer is the right one
     const list = ids ? await loadOrdersWithBoxmates(ids) : await loadOrders({ status: ['open', 'picking'] })
     // Boxes show in the same order as your Pick and pack list (and your printed labels); her other orders sit with her.
     const firstOf = new Map<string, number>()
     list.forEach(o => { const i = ids?.indexOf(o.id) ?? -1; const k = o.customer?.id ?? o.id; if (i >= 0 && !firstOf.has(k)) firstOf.set(k, i) })
     const rank = (o: Order) => (firstOf.get(o.customer?.id ?? o.id) ?? 1e6) + (ids?.includes(o.id) ? 0 : 0.5)
     const active = list.filter(o => o.status !== 'cancelled' && o.status !== 'shipped').sort((a, b) => (ids ? rank(a) - rank(b) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
+    if (stale()) return
     setOrders(active)
     loadOpenBoxes(active.map(o => o.customer?.id)).then(setBoxes)
     const variantIds = [...new Set(active.flatMap(o => o.lines.filter(l => l.variant_id && lineRemaining(l) > 0).map(l => l.variant_id!)))]
     if (variantIds.length) {
-      const { data } = await supabase.from('units').select('variant_id, location:locations(code,name)').eq('status', 'in_stock').in('variant_id', variantIds)
+      const data: any[] = []
+      for (const some of batchesOf(variantIds)) data.push(...await selectAll<any>((from, to) => supabase.from('units').select('variant_id, location:locations(code,name)').eq('status', 'in_stock').in('variant_id', some).order('id').range(from, to)).catch(() => []))
+      if (stale()) return
       const map: Record<string, Record<string, number>> = {}
       const names: Record<string, string> = {}
-      for (const u of (data ?? []) as any[]) {
+      for (const u of data) {
         const code = u.location?.code ?? 'No bin'
         if (u.location?.name) names[code] = u.location.name
         map[u.variant_id] ??= {}
@@ -108,8 +124,12 @@ export default function Pick() {
       }
       setStock(Object.fromEntries(Object.entries(map).map(([v, m]) => [v, Object.entries(m).map(([code, n]) => ({ code, n, name: names[code] as string | undefined })).sort((a, b) => Number(isShownCode(a.code)) - Number(isShownCode(b.code)) || a.code.localeCompare(b.code))])))
       const ph = await photoSel('path,sort')
-      let { data: vs, error } = await supabase.from('variants').select(`id,upc, item:items(photos:item_photos(${ph}))`).in('id', variantIds)
-      if (error) ({ data: vs } = await supabase.from('variants').select(`id, item:items(photos:item_photos(${ph}))`).in('id', variantIds) as any)
+      const vs: any[] = []
+      for (const some of batchesOf(variantIds)) {
+        let { data: got, error } = await supabase.from('variants').select(`id,upc, item:items(photos:item_photos(${ph}))`).in('id', some)
+        if (error) ({ data: got } = await supabase.from('variants').select(`id, item:items(photos:item_photos(${ph}))`).in('id', some) as any)
+        vs.push(...(got ?? []))
+      }
       // The scent, size or color's own photo when it has one, so the picker grabs the right one.
       const firstPhoto = (v: any) => bestPhoto(v.item?.photos, v.id)
       const urls = await photoUrls([...new Set(((vs ?? []) as any[]).map(firstPhoto).filter(Boolean))] as string[])
@@ -121,7 +141,7 @@ export default function Pick() {
 
   useEffect(() => { try { localStorage.setItem('scanCamera', camera ? 'on' : 'off') } catch { /* ignore */ } }, [camera])
   useEffect(() => {
-    const refocus = () => { if (!document.querySelector('.sheet-panel')) inputRef.current?.focus() }
+    const refocus = () => { if (!document.querySelector('.sheet-panel')) inputRef.current?.focus({ preventScroll: true }) }
     refocus()
     const id = window.setInterval(() => { if (document.activeElement === document.body) refocus() }, 800)
     return () => clearInterval(id)
@@ -161,7 +181,19 @@ export default function Pick() {
     return out
   }
 
-  async function handle(raw: string) {
+  // Scans are handled one at a time, in order. On slow internet a tag can still be looking itself up when the box
+  // is scanned: the box waits its turn instead of being missed.
+  const scanLine = useRef<Promise<void>>(Promise.resolve())
+  const scanNow = useRef<(raw: string) => Promise<void>>(async () => {})
+  function handle(raw: string) {
+    scanLine.current = scanLine.current.then(async () => {
+      try { await scanNow.current(raw) }
+      catch { feedbackBad(); setMsg({ kind: 'bad', text: `${raw.trim()} didn’t go through. Check your internet and scan it again.` }) }
+      await new Promise(r => setTimeout(r, 30)) // let the screen catch up before the next scan
+    })
+  }
+  scanNow.current = readScan
+  async function readScan(raw: string) {
     const code = raw.trim().toUpperCase()
     if (!code) return
     if (isBoxCode(code)) return scanBox(code)
@@ -291,16 +323,27 @@ export default function Pick() {
     const go = pieces.slice(0, Math.max(1, lineRemaining(line)))
     const left = pieces.slice(go.length)
     const packed: Held[] = []
-    for (const h of go) {
-      const { error } = await supabase.from('units').update({ status: 'packed', order_id: order.id, order_line_id: line.id, location_id: null }).eq('id', h.unit.id).eq('status', 'in_stock')
-      if (error) { feedbackBad(); setMsg({ kind: 'bad', text: error.message }); break }
-      await supabase.from('movements').insert({ shop_id: shop.id, unit_id: h.unit.id, from_location: h.fromBinId, to_location: null, action: `pick:${order.code}` })
-      packed.push(h)
-    }
-    if (!packed.length) return
+    let finished = false
+    try {
+      // Save the spot on the order first. If another helper already packed it, nothing leaves the shelf twice.
+      const spots = await addPicked(line.id, go.length)
+      if (!spots) { setHand([]); stop(`Another helper already packed #${showLive(go[0].unit.variant.live_number)} for ${order.customer?.name ?? order.code}. Put yours back.`); load(); return }
+      let failed = ''
+      for (const h of go.slice(0, spots)) {
+        const { data: moved, error } = await supabase.from('units').update({ status: 'packed', order_id: order.id, order_line_id: line.id, location_id: null }).eq('id', h.unit.id).eq('status', 'in_stock').select('id')
+        if (error) { failed = error.message; break }
+        if (!moved?.length) { failed = `Tag ${h.unit.tag_code} was just taken by another helper. Grab a different one.`; continue }
+        await supabase.from('movements').insert({ shop_id: shop.id, unit_id: h.unit.id, from_location: h.fromBinId, to_location: null, action: `pick:${order.code}` })
+        packed.push(h)
+      }
+      if (packed.length < spots) await addPicked(line.id, packed.length - spots)
+      if (!packed.length) { setHand([]); feedbackBad(); setMsg({ kind: 'bad', text: failed }); load(); return }
+      const { data: now } = await supabase.from('order_lines').select('qty,picked,short').eq('order_id', order.id)
+      finished = !!now && now.every(l => l.qty - l.picked - l.short <= 0)
+    } catch (e: any) { feedbackBad(); setMsg({ kind: 'bad', text: e.message ?? 'That didn’t save. Try again.' }); load(); return }
     const n = packed.length
-    await supabase.from('order_lines').update({ picked: line.picked + n }).eq('id', line.id)
-    const finished = orderRemaining(order) - n === 0
+    // Show it as packed right away, so the next scan counts from here.
+    setOrders(list => (list ?? []).map(o => o.id !== order.id ? o : { ...o, lines: o.lines.map(l => l.id === line.id ? { ...l, picked: l.picked + n } : l) }))
     // Her box is only complete when every live she bought from is in it.
     const moreHere = (orders ?? []).some(x => x.id !== order.id && x.customer && x.customer.id === order.customer?.id && orderRemaining(x) > 0)
     // Her box may also hold an order from another live that isn't in this pick list.
@@ -324,7 +367,7 @@ export default function Pick() {
           await supabase.from('units').update({ status: 'in_stock', order_id: null, order_line_id: null, location_id: h.fromBinId }).eq('id', h.unit.id)
           await supabase.from('movements').insert({ shop_id: shop.id, unit_id: h.unit.id, to_location: h.fromBinId, action: `unpick:${order.code}` })
         }
-        await supabase.from('order_lines').update({ picked: line.picked }).eq('id', line.id)
+        await addPicked(line.id, -n)
         await supabase.from('orders').update({ status: 'picking' }).eq('id', order.id)
         setDone(d => d.filter(c => c !== order.code))
         load()
@@ -435,6 +478,7 @@ export default function Pick() {
                   {(() => { const nm = t.bins.find(b => b.code === (held?.fromBin ?? t.bins[0].code))?.name; return nm && <span className="pick-binname"><small>Look for</small><b>{nm}</b></span> })()}
                 </div>
               ) : <p className="pick-nobin">{t.bins[0] ? (isShownCode(held?.fromBin ?? t.bins[0].code) ? 'In your shown box (the sample from the live)' : `Location: ${t.bins[0].code}`) : 'Not in a bin yet. Check the "No bin" pile.'}</p>}
+              {onMap(held?.fromBin ?? t.bins[0]?.code) && <button className="link-btn self-start" onClick={() => setMapFor(held?.fromBin ?? t.bins[0].code)}>Show me on the map</button>}
               {t.bins.length > 1 && <span className="muted small">Also in: {t.bins.slice(1).map(b => isShownCode(b.code) ? `your shown box (${b.n})` : b.code).join(', ')}</span>}
               {t.line.price != null && <span className="pick-price">{Number(t.line.price) === 0 ? 'Free' : `${money(t.line.price)} each`}</span>}
               {x.upc && <div className="pick-upc"><UpcBars value={x.upc} /><span>UPC {x.upc}</span></div>}
@@ -543,6 +587,9 @@ export default function Pick() {
           })}
         </div>
       </div>
+      <Sheet open={!!mapFor && !!onMap(mapFor)} onClose={() => setMapFor(null)} title={mapFor ?? ''}>
+        {layout && mapFor && onMap(mapFor) && <BinOnMap layout={layout} binId={onMap(mapFor)!.id} bare />}
+      </Sheet>
     </div>
   )
 }

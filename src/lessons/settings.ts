@@ -10,18 +10,19 @@ const lesson: Lesson = {
     'Build before, during and after checklists so lives run calm',
     'Match your bot\'s CSV columns',
     'Choose how the app greets you, privately',
+    'Keep only the tools you use in your menus',
   ],
   route: { to: '/settings', label: 'Open Settings' },
   queen: {
     welcome: "Settings is where you make this app speak your language. Ten quiet minutes here saves you hours of typing later, so pour a cup of something nice and let's set it up together.",
     signoff: "Your lists, goals and checklists are set. Revisit them every season, because your shop will grow and your settings should grow with it.",
   },
-  covers: ['src/pages/Settings.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-15',
+  covers: ['src/pages/Settings.tsx', 'src/lib/tools.ts', 'src/components/ToolPicker.tsx', 'src/components/Brand.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-27',
   slides: [
     { chapter: 'Your lists', kind: 'learn', title: 'Your lists, your words', nova: 'Ten minutes here saves you hours later. Promise.',
       text: 'Settings holds the lists the whole app uses. It opens as a short list; tap a row to open just that page, and ‹ Settings brings you back. Add, rename or remove anything.',
       points: ['Categories (Jewelry, Bags, Apparel…)', 'Item tags (Holiday, Plus size, New arrival…)', 'Live themes and hosts', 'Bot CSV columns', 'Team members (helpers with their own sign-in, see the Team members lesson)', 'Online shop (the Dynamic Dazzle shop only: keeps dynamicdazzle.com stock in step, see the Online shop lesson)'],
-      screen: { title: 'Settings', rows: ['Your shop', 'Team members', 'Categories and tags', 'Live themes and hosts', 'Live checklists', 'Goals, alerts and defaults', 'Bot CSV columns'], buttons: ['Categories and tags'], highlight: 'Categories and tags' } },
+      screen: { title: 'Settings', rows: ['Your shop', 'Add more tools', 'Team members', 'Categories and tags', 'Live themes and hosts', 'Live checklists', 'Goals, alerts and defaults', 'Bot CSV columns'], buttons: ['Categories and tags'], highlight: 'Categories and tags' } },
     { queen: "Keep categories few and simple, like the signs over store aisles. Tags can be as many and as fun as you like.", kind: 'learn', title: 'Categories vs tags', text: 'Every piece gets ONE category: what kind of thing it is. It can have MANY tags: extra labels that help you find and plan. Mixing them up is the most common setup mistake.',
       table: { head: ['', 'Category', 'Tags'], rows: [
         ['Question it answers', 'What is it?', 'What else is true about it?'],
@@ -111,6 +112,11 @@ const lesson: Lesson = {
         { text: 'Try to remember better next time', feedback: 'Memory is the first thing to go on a busy live day. Write it down once and let the checklist remember.' },
       ] },
     { kind: 'reflect', title: 'What you always forget', prompt: 'Write the three things you most often forget before or after a live. Then add them to your checklist in Settings.', placeholder: '1. … 2. … 3. …', example: '1. Plug in my phone. 2. Read the payment rules at the end. 3. Post a thank-you after.' },
+    { chapter: 'Only the tools you use', kind: 'learn', title: 'Add more tools, or tuck some away', nova: "A tidy counter makes a calm seller. Keep out what you use, tuck away the rest.",
+      text: 'When you open a new shop, two questions decide what shows in your menus: where you sell, and what you want help with. A Whatnot seller never has to look at the Facebook comment bot. Everything else waits in Settings, under Add more tools. Shops from before the questions still have every tool.',
+      points: ['A gold tick means the tool is in your menus. Tap the row to change it', 'Tucking a tool away never deletes anything you saved', 'Home, Stock, Scan, Lives, Orders and Settings always stay', 'A small note shows if a tool needs a bigger plan', 'Your team sees the tools you picked; only you can change them'],
+      screen: { title: 'Add more tools', rows: ['✓ Warehouse and bins', 'Damaged pieces', '✓ Get ready for live', 'Giveaways', '✓ Shipping'], buttons: ['Giveaways'], highlight: 'Giveaways' },
+      tip: 'The Where you sell list at the bottom tells us which platforms to build for next. TikTok Shop and Whatnot do not allow prize wheels, so keep giveaway games for lives elsewhere.' },
     { chapter: 'How the app greets you', kind: 'learn', title: 'Good morning, your way', nova: "I want to greet you the way that feels right to you. You tell me, I'll remember.",
       text: 'Nova and the Home screen talk to you like a friend. Not everyone wants to be called Queen, so the app asks once, "How should we greet you?" This one lives in My profile, not Settings. It\'s optional: at sign-up, or on a small card on Home if you joined earlier (tap Not now to skip). Change it any time in My profile.',
       points: [
@@ -127,6 +133,7 @@ const lesson: Lesson = {
     { kind: 'recap', title: 'Make the app speak your language', points: [
         'Settings is a short list of pages. Tap one, change it, and ‹ Settings brings you back. Changes save as you make them.',
         'One category per piece (what it is), as many tags as you like (everything else), one spelling each. Categories always sort A to Z on their own.',
+        'Add more tools decides what shows in your menus. Tucking a tool away never deletes anything.',
         'Themes and hosts you add here appear when you schedule a live.',
         'How should we greet you? (in My profile) is optional and private: Woman gets Queen, Man gets King, everyone else a warm, neutral hello.',
         'Work your monthly goal out from lives × buyers × average order, plus a stretch, and pick your old-stock days.',

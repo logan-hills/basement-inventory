@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { money, restoreUnit } from '../lib/data'
+import { DAMAGE_REASONS, money, restoreUnit } from '../lib/data'
 import { selectAll } from '../lib/selectAll'
 import { clearDamageTypos, putTagsBack, shortList } from '../lib/countFix'
 import Sheet from '../components/Sheet'
@@ -15,6 +15,10 @@ export default function Damaged() {
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [typo, setTypo] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Look for one piece, or one reason. Totals follow what is showing.
+  const [q, setQ] = useState('')
+  const [why, setWhy] = useState('')
+  const [edit, setEdit] = useState<{ ids: string[]; reason: string; note: string | null } | null>(null)
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   async function putBackSelected() {
@@ -40,8 +44,25 @@ export default function Damaged() {
   useEffect(() => { load() }, [load])
 
   // Same rule as Reports: what a damaged piece cost you, or its price when no cost was entered.
-  const lost = (rows ?? []).reduce((s, r) => s + Number(r.variant.cost ?? r.variant.price ?? 0), 0)
-  const retail = (rows ?? []).reduce((s, r) => s + (Number(r.variant.price) || 0), 0)
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const shown = (rows ?? []).filter(r => (!why || r.removed_reason === why) && words.every(w => [r.tag_code, r.variant.item.name, r.variant.label, r.removed_reason, r.removed_note].filter(Boolean).join(' ').toLowerCase().includes(w)))
+  const reasons = [...new Set((rows ?? []).map(r => r.removed_reason).filter(Boolean) as string[])].sort()
+  const allOn = shown.length > 0 && shown.every(r => sel.has(r.id))
+  async function saveEdit() {
+    if (!edit) return
+    setBusy(true)
+    const patch = { removed_reason: edit.reason, ...(edit.note === null ? {} : { removed_note: edit.note.trim() || null }) }
+    let bad = ''
+    for (let i = 0; i < edit.ids.length && !bad; i += 200) {
+      const { error } = await supabase.from('units').update(patch).in('id', edit.ids.slice(i, i + 200)).eq('status', 'removed')
+      if (error) bad = error.message
+    }
+    setBusy(false)
+    if (bad) { toast(bad, { kind: 'bad' }); return }
+    toast('Saved', { kind: 'ok' }); setEdit(null); setSel(new Set()); load()
+  }
+  const lost = shown.reduce((s, r) => s + Number(r.variant.cost ?? r.variant.price ?? 0), 0)
+  const retail = shown.reduce((s, r) => s + (Number(r.variant.price) || 0), 0)
 
   async function clearTypos() {
     if (!shop || !sel.size) return
@@ -62,24 +83,30 @@ export default function Damaged() {
     <div className="stack">
       <div className="page-head">
         <div><h1>Damaged</h1></div>
-        {rows && rows.length > 0 && <span className="muted">{rows.length} removed · {money(lost)} lost{retail !== lost ? ` · ${money(retail)} retail` : ''}</span>}
+        {rows && rows.length > 0 && <span className="muted">{shown.length} removed · {money(lost)} lost{retail !== lost ? ` · ${money(retail)} retail` : ''}</span>}
       </div>
       {!rows ? <p className="muted">Loading…</p> : rows.length === 0 ? (
         <div className="empty card"><b>Nothing damaged out</b><span className="muted">When you remove a tag from stock, it shows up here so you can track losses or put it back.</span></div>
       ) : (
         <>
         <p className="muted small">To damage out several items at once with a quantity for each, tick them in <Link to="/inventory">Inventory</Link> and tap Damage out.</p>
+        <input type="search" className="search" placeholder="Find an item, tag or note" aria-label="Find a damaged piece" value={q} onChange={e => { setQ(e.target.value); setSel(new Set()) }} />
+        {reasons.length > 1 && (
+          <div className="filter-options" role="group" aria-label="Show one reason">
+            {['', ...reasons].map(r => <button key={r} type="button" className={`filter-option${why === r ? ' on' : ''}`} aria-pressed={why === r} onClick={() => { setWhy(r); setSel(new Set()) }}><span className="filter-tick">{why === r ? '✓' : ''}</span><b>{r || 'Every reason'}</b><span className="filter-count">{r ? rows.filter(x => x.removed_reason === r).length : rows.length}</span></button>)}
+          </div>
+        )}
         {sel.size > 0 && (
           <div className="action-bar">
             <span><b className="gold">{sel.size}</b> selected</span>
-            <div className="row-gap"><button className="btn gold" onClick={putBackSelected}>Put back {sel.size}</button><button className="btn outline-gold" onClick={() => setTypo(true)}>Was a typo</button><button className="link-btn" onClick={() => setSel(new Set())}>Clear</button></div>
+            <div className="row-gap"><button className="btn gold" onClick={putBackSelected}>Put back {sel.size}</button><button className="btn outline-gold" onClick={() => setEdit({ ids: [...sel], reason: rows.find(r => sel.has(r.id))?.removed_reason ?? 'Damaged', note: sel.size === 1 ? rows.find(r => sel.has(r.id))?.removed_note ?? '' : null })}>Change reason</button><button className="btn outline-gold" onClick={() => setTypo(true)}>Was a typo</button><button className="link-btn" onClick={() => setSel(new Set())}>Clear</button></div>
           </div>
         )}
         <div className="table-box">
           <table className="data-table">
-            <thead><tr><th className="check-col"><input type="checkbox" aria-label="Select all" checked={rows.length > 0 && rows.every(r => sel.has(r.id))} onChange={e => setSel(e.target.checked ? new Set(rows.map(r => r.id)) : new Set())} /></th><th>Tag</th><th>Item</th><th>Reason</th><th>Note</th><th>When</th><th /></tr></thead>
+            <thead><tr><th className="check-col"><input type="checkbox" aria-label="Select all" checked={allOn} onChange={e => setSel(e.target.checked ? new Set(shown.map(r => r.id)) : new Set())} /></th><th>Tag</th><th>Item</th><th>Reason</th><th>Note</th><th>When</th><th /></tr></thead>
             <tbody>
-              {rows.map(r => (
+              {shown.map(r => (
                 <tr key={r.id}>
                   <td className="check-col"><input type="checkbox" aria-label={`Select ${r.tag_code}`} checked={sel.has(r.id)} onChange={() => toggle(r.id)} /></td>
                   <td className="mono gold">{r.tag_code}</td>
@@ -87,14 +114,24 @@ export default function Damaged() {
                   <td className="danger-text">{r.removed_reason}</td>
                   <td className="muted">{r.removed_note ?? ''}</td>
                   <td className="muted">{r.removed_at ? new Date(r.removed_at).toLocaleDateString() : ''}</td>
-                  <td><button className="link-btn" onClick={async () => { if (shop) { await restoreUnit(shop.id, r.id); toast(`${r.tag_code} is back in stock`, { kind: 'ok' }); load() } }}>Put back</button></td>
+                  <td className="damaged-acts"><button className="link-btn" onClick={() => setEdit({ ids: [r.id], reason: r.removed_reason ?? 'Damaged', note: r.removed_note ?? '' })}>Edit</button><button className="link-btn" onClick={async () => { if (shop) { await restoreUnit(shop.id, r.id); toast(`${r.tag_code} is back in stock`, { kind: 'ok' }); load() } }}>Put back</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {!shown.length && <p className="muted">Nothing matches. Try another word or reason.</p>}
         </>
       )}
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit && edit.ids.length > 1 ? `Change ${edit.ids.length} pieces` : 'Change this one'}>
+        {edit && <div className="stack">
+          <div className="chips" role="radiogroup" aria-label="Reason">
+            {DAMAGE_REASONS.map(r => <button key={r} type="button" role="radio" aria-checked={edit.reason === r} className={`chip ${edit.reason === r ? 'on danger' : ''}`} onClick={() => setEdit({ ...edit, reason: r })}>{r}</button>)}
+          </div>
+          <label>Note<input value={edit.note ?? ''} placeholder={edit.note === null ? 'Leave empty to keep each note' : 'Optional'} onChange={e => setEdit({ ...edit, note: e.target.value || (edit.ids.length > 1 ? null : '') })} /></label>
+          <button className="btn primary big" disabled={busy} onClick={saveEdit}>{busy ? 'Saving…' : 'Save'}</button>
+        </div>}
+      </Sheet>
       <Sheet open={typo} onClose={() => setTypo(false)} title="Not damage, a typo">
         <div className="stack">
           <p>Did you damage these out only because you typed too many when receiving? Clear them and they stop counting as damage.</p>

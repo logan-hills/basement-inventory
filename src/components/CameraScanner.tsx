@@ -91,7 +91,7 @@ export default function CameraScanner({ onCode, repeatDelay = 2000 }: Props) {
         <b>The camera needs your OK</b>
         <p>Your camera is a free scanner. It just needs permission once:</p>
         <ol>
-          <li><b>iPhone or iPad:</b> open Settings, then Safari (or Dazzle Warehouse if you use the app), then Camera, and pick Allow.</li>
+          <li><b>iPhone or iPad:</b> open Settings, then Safari (or NovaScan if you use the app), then Camera, and pick Allow.</li>
           <li><b>Android:</b> tap the lock next to the web address, then Permissions, then Camera, and pick Allow.</li>
           <li>Come back here and tap Use camera again.</li>
         </ol>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 type Toast = { id: number; text: string; undo?: () => void | Promise<void>; kind?: 'ok' | 'bad' }
 type Show = (text: string, opts?: { undo?: Toast['undo']; kind?: Toast['kind'] }) => void
@@ -14,6 +14,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts(t => [...t.slice(-2), { id, text, ...opts }])
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), opts?.undo ? 5000 : 3000)
   }, [])
+
+  // The Mac app saves downloads by itself (no browser download bar), so say where the file went.
+  useEffect(() => {
+    const saved = (e: Event) => show(`Saved to your Downloads folder: ${(e as CustomEvent<string>).detail}`, { kind: 'ok' })
+    window.addEventListener('novascan-saved', saved)
+    return () => window.removeEventListener('novascan-saved', saved)
+  }, [show])
 
   return (
     <ToastContext.Provider value={show}>

@@ -1,14 +1,14 @@
 import { Capacitor } from '@capacitor/core'
+import { isMacApp } from '../lib/macApp'
 import { COPYRIGHT_LINE } from '../lib/legal'
 import { SITE_URL } from '../lib/site'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { friendly, setRecovering, smsAvailable, toE164 } from '../lib/recovery'
-import { Crown } from '../App'
 
-// In the iPhone app, email links must open the website (the app's own address only exists inside the app).
+// In the iPhone and Mac apps, email links must open the website (the app's own address only exists inside the app).
 // Sign in with Apple needs Apple's native sign-in there, so the app shows email sign-in only for now.
-const NATIVE = Capacitor.isNativePlatform()
+const NATIVE = Capacitor.isNativePlatform() || isMacApp()
 const HOME_URL = () => NATIVE ? SITE_URL : window.location.origin + window.location.pathname
 
 const SPARKS = Array.from({ length: 14 }, (_, i) => i)
@@ -23,9 +23,9 @@ export function SignInShell({ children }: { children: ReactNode }) {
       </div>
       <div className="signin-wrap">
         <header className="signin-brand">
-          <span className="auth-crown"><Crown size={30} /></span>
-          <h1 className="signin-title">Dynamic <em>Dazzle</em><span className="tm">™</span></h1>
-          <span className="signin-sub">Bargain Basement</span>
+          <img className="nova-logo" src="./icon-192.png" alt="" width={84} height={84} />
+          <h1 className="signin-title">Nova<em>Scan</em></h1>
+          <span className="signin-sub">By Dynamic Dazzle</span>
         </header>
         {children}
         <p className="signin-legal">By continuing you agree to our <a href="#/terms">Terms of Use</a> and <a href="#/privacy">Privacy Policy</a>.<br />{COPYRIGHT_LINE}</p>

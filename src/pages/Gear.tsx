@@ -62,7 +62,7 @@ function ScannerTest() {
           {fromScanner ? <span className="scan-test-ok">It works! Your scanner typed that in a flash and pressed {res.ending}. You're ready to scan.</span>
             : res.avgMs == null ? <span className="muted">Got it. Scan once more to check the speed.</span>
             : <span className="muted">That looks hand-typed. Try scanning with your scanner to test it.</span>}
-          {res.ending === 'Tab' && <span className="muted small">Your scanner presses Tab after each scan. That's fine here: Dazzle Warehouse treats it like Enter.</span>}
+          {res.ending === 'Tab' && <span className="muted small">Your scanner presses Tab after each scan. That's fine here: NovaScan treats it like Enter.</span>}
         </div>
       )}
       <details>
@@ -98,7 +98,7 @@ function TestLabel({ size }: { size: TestSize }) {
     <div className="testlabel">
       <i /><i /><i /><i />
       <b style={{ fontSize: small ? '11pt' : '30pt' }}>{s.w}×{s.h} in</b>
-      {!small && <small style={{ fontSize: '12pt' }}>Dazzle Warehouse test label</small>}
+      {!small && <small style={{ fontSize: '12pt' }}>NovaScan test label</small>}
       <CrispBarcode value="DAZZLE-TEST" heightIn={small ? 0.36 : 1} maxWidthIn={s.w - 0.4} maxDots={small ? 3 : 4} />
       <small style={{ fontSize: small ? '6pt' : '11pt' }}>All 4 corners showing? You're lined up.</small>
     </div>
@@ -140,7 +140,7 @@ export default function Gear() {
       <div className="card gear-hero no-print">
         <span className="eyebrow light">Recommended gear</span>
         <h1>Tools that just work</h1>
-        <p>Every scanner, printer and label here has been picked to work smoothly with Dazzle Warehouse. Start free with your phone's camera as your scanner, add one label printer, then add rolls as you grow.</p>
+        <p>Every scanner, printer and label here has been picked to work smoothly with NovaScan. Start free with your phone's camera as your scanner, add one label printer, then add rolls as you grow.</p>
         <div className="row-gap"><Link className="btn gold" to="/lessons/gear">Take the 15 minute setup lesson</Link></div>
       </div>
 
@@ -158,7 +158,7 @@ export default function Gear() {
                 <p className="muted">{x.why}</p>
                 <div className="chip-list">{x.facts.map(f => <span key={f} className="chip-mini">{f}</span>)}</div>
                 <details>
-                  <summary>Set it up with Dazzle Warehouse</summary>
+                  <summary>Set it up with NovaScan</summary>
                   <ol>{x.setup.map((s, i) => <li key={i}>{s}</li>)}</ol>
                   <p className="small" style={{ marginTop: 8 }}>Used in: {x.useIn.map((u, i) => <span key={u.to}>{i ? ', ' : ''}<Link to={u.to}>{u.label}</Link></span>)}</p>
                 </details>

@@ -58,10 +58,10 @@ async function build() {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY)
   const now = Date.now()
 
-  // The community calendar: the shared Page everyone joins. Fall back to any connected Page.
+  // The community calendar only. Enterprise Pages belong to other sellers and never show on Dynamic Dazzle's website.
   const { data: stages } = await db.from('stages').select('id,name,fb_page_id,fb_page_name,open_to_all').order('created_at')
   const list = (stages ?? []) as { id: string; name: string; fb_page_id: string | null; fb_page_name: string | null; open_to_all: boolean }[]
-  const stage = list.find(s => s.open_to_all && s.fb_page_id) ?? list.find(s => s.fb_page_id) ?? list.find(s => s.open_to_all)
+  const stage = list.find(s => s.open_to_all)
   if (!stage) return { page: null, live: [], upcoming: [], updated_at: new Date(now).toISOString() }
 
   const pageUrl = stage.fb_page_id ? `https://www.facebook.com/${stage.fb_page_id}` : 'https://www.facebook.com/'
@@ -77,25 +77,28 @@ async function build() {
     .limit(60)
   const slots = (slotRows ?? []) as { seller_name: string; title: string; starts_at: string; ends_at: string; status: string; fb_live_video_id: string | null; went_live_at: string | null; live_id?: string | null; poster?: string | null }[]
 
-  // Lives sellers planned on their own calendar in the app (Lives > Calendar / Planner). Every seller goes live
-  // on the shared Dynamic Dazzle Page, so a planned live is a public show. Skip ones already booked as a slot above.
+  // Lives sellers planned on their own calendar in the app (Lives > Calendar / Planner). A planned live
+  // is a public show on the Dynamic Dazzle Page unless it's booked on another seller's Page (Enterprise). Skip ones
+  // already booked as a slot above, and shops with their own Enterprise Page.
   const slotLiveIds = new Set<string>()
+  const elsewhere = new Set<string>()
   {
-    const { data: linked } = await db.from('live_slots').select('live_id').eq('stage_id', stage.id).not('live_id', 'is', null)
+    const { data: linked } = await db.from('live_slots').select('live_id,stage_id').not('live_id', 'is', null)
       .gt('ends_at', new Date(now - 86400000).toISOString())
-    for (const r of (linked ?? []) as { live_id: string }[]) slotLiveIds.add(r.live_id)
+    for (const r of (linked ?? []) as { live_id: string; stage_id: string }[]) (r.stage_id === stage.id ? slotLiveIds : elsewhere).add(r.live_id)
   }
   const { data: liveRows, error: livesErr } = await db.from('lives')
-    .select('id,title,starts_at,duration_min,status,poster_url, shop:shops(name)')
+    .select('id,title,starts_at,duration_min,status,poster_url, shop:shops(name,plan)')
     .eq('status', 'planned')
     .gt('starts_at', new Date(now - 8 * 3600000).toISOString())
     .lt('starts_at', new Date(now + DAYS_AHEAD * 86400000).toISOString())
     .order('starts_at')
     .limit(80)
   if (livesErr) console.error('lives', livesErr.message)
-  const lives = (liveRows ?? []) as unknown as { id: string; title: string; starts_at: string; duration_min: number; poster_url: string | null; shop: { name: string } | null }[]
+  const lives = (liveRows ?? []) as unknown as { id: string; title: string; starts_at: string; duration_min: number; poster_url: string | null; shop: { name: string; plan: string | null } | null }[]
   for (const l of lives) {
     if (slotLiveIds.has(l.id)) { const s = slots.find(x => x.live_id === l.id); if (s) s.poster = l.poster_url; continue }
+    if (elsewhere.has(l.id) || l.shop?.plan === 'enterprise') continue
     const ends = new Date(Date.parse(l.starts_at) + (l.duration_min || 90) * 60000).toISOString()
     if (Date.parse(ends) <= now) continue
     const sellerName = l.shop?.name || 'A Dynamic Dazzle seller'

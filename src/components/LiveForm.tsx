@@ -5,7 +5,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import type { Live } from '../lib/lives'
 import {
-  bookSlotForLive, cancelSlotsFor, clashAt, fmtDay, fmtTime, loadSlots, myBookingStage, watchSlots, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
+  bookSlotForLive, cancelSlotsFor, clashAt, fmtDay, fmtTime, loadSlots, myBookingStages, rememberStage, watchSlots, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
   type Slot, type Stage,
 } from '../lib/stage'
 
@@ -53,14 +53,24 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
   const [busy, setBusy] = useState(false)
   // On a shared Page, every live is booked on the shared calendar too, and only open times can be picked.
   const [stage, setStage] = useState<Stage | null | undefined>(undefined)
+  const [pages, setPages] = useState<Stage[]>([])
   const [booked, setBooked] = useState<Slot[]>([])
   const [mySlots, setMySlots] = useState<Slot[]>([])
   useEffect(() => {
     if (!open) return
     if (isTeam) { setStage(null); return }
-    myBookingStage().then(setStage, () => setStage(null))
-  }, [open, isTeam])
-  useEffect(() => { if (open && live) upcomingSlotsFor(live.id).then(setMySlots, () => setMySlots([])); else setMySlots([]) }, [open, live])
+    let alive = true
+    setStage(undefined)
+    // Editing a live that's already booked keeps it on the Page it was booked on.
+    Promise.all([myBookingStages().catch(() => []), live ? upcomingSlotsFor(live.id).catch(() => []) : []]).then(([l, slots]) => {
+      if (!alive) return
+      const on = slots[0]?.stage_id
+      setMySlots(slots)
+      setPages(on ? [] : l)
+      setStage((on ? l.find(p => p.id === on) : l[0]) ?? null)
+    })
+    return () => { alive = false }
+  }, [open, isTeam, live])
   // A show that's already over stays as it is: only upcoming lives are booked on the shared calendar.
   const shared = !!stage && !(live && Date.parse(live.starts_at) < Date.now())
 
@@ -174,6 +184,13 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
             </select>
           </label>
         </div>
+        {shared && pages.length > 1 && (
+          <label>Which Page?
+            <select value={stage!.id} onChange={e => { rememberStage(e.target.value); setStage(pages.find(p => p.id === e.target.value) ?? null) }}>
+              {pages.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        )}
         <div className="row3">
           <label>Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
           {shared

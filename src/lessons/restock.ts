@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "When something comes back in stock, that's good news. It means it sold. Let's make restocking quick, so your best sellers are back on the shelf and back on live without any mix-ups.",
     signoff: "One product, one page, every color together. Keep it that way and your Stock list stays a list you can trust, even when it grows.",
   },
-  covers: ['src/components/AddVariationSheet.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Intake.tsx'], updated: '2026-12-17',
+  covers: ['src/components/AddVariationSheet.tsx', 'src/pages/ItemDetail.tsx', 'src/pages/Intake.tsx'], updated: '2026-12-27',
   slides: [
     { chapter: 'Module 1: Two kinds of restock', kind: 'learn', title: 'Restocking is a sign something sold', nova: 'Restocks are my favorite. They mean buyers wanted more!',
       text: 'You buy more of a product because it worked: buyers claimed it fast, asked for it again, or you know your crowd loves it. When the new box arrives, it comes in one of two ways. Either it is more of exactly what you already have, like three more black bags, or it is the same product in something new, like the same bag in emerald. NovaScan handles each one a little differently, and picking the right one keeps your Stock list clean, your Live Numbers clear and your tags easy to scan.',
@@ -60,7 +60,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Add a new variation to an item you already have', text: 'It takes about a minute. The new variation is a full member of the item: its own Live #, its own price, its own tags and its own photo.',
       steps: [
         { title: 'Open the item', detail: 'On Stock, tap the item and open its page. Scanning one of its tags works too.', screen: { title: 'Quilted crossbody bag', rows: ['Black · #4821 · 1 in stock', 'Got it in a new size, color or scent?'], buttons: ['+ Add a new variation', 'Save and back to Stock'], highlight: '+ Add a new variation' } },
-        { title: 'Tap + Add a new variation', detail: 'Scroll past the variations to the box that asks Got it in a new size, color or scent? Tap + Add a new variation and a pop-up opens.' },
+        { title: 'Tap + Add a new variation', detail: 'The button is at the top of the item page, and again under the variations. Tap it and a pop-up opens.' },
         { title: 'Name the one you already have (only the first time)', detail: 'If the item has just one variation called One size, the pop-up asks what that one is. Type it, like Black, so the two are easy to tell apart. Leave it empty if you\'d rather not.', example: 'One size becomes Black. Its tags still read 4821-001 and still scan.' },
         { title: 'Fill in the new variation', detail: 'Type its name, then Price, Cost (paid) and How many. Price and cost start out with the last variation\'s numbers, so change them only if they\'re different.', example: 'Emerald: $28, cost $9, how many 2.' },
         { title: 'Live #, bin and photo (all optional)', detail: 'Leave Live # empty and the app picks an open number, or type one you already announced. The app checks your whole shop first, so it can never clash. Pick a bin if you know where it\'s going, and add a photo of the new color.' },

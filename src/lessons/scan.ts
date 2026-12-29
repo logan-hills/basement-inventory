@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Scanning is how you stop typing and start flying. Once you get the rhythm, putting away a whole haul feels like a game. Let's learn it together.",
     signoff: "Scan the bin, then the pieces. Do a little count each week. That simple rhythm keeps your whole shop accurate.",
   },
-  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-18',
+  covers: ['src/pages/Scan.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/CameraScanner.tsx'], updated: '2026-12-27',
   slides: [
     { chapter: 'Put away', queen: "Say it out loud while you learn: bin first, pieces next. Your hands will learn it in a week.", kind: 'learn', title: 'Scan the bin, then the pieces', nova: 'This is my favorite part. Beep, beep, beep, done.',
       text: 'Scan a bin label and a gold banner shows the bin you\'re putting away into. Every tag you scan next goes in that bin. Tap Done when you move on.',
@@ -28,7 +28,7 @@ const lesson: Lesson = {
         { label: 'Scan each tag', note: 'A check for every piece' },
         { label: 'Tap Done', note: 'Move to the next bin' },
       ] },
-      term: { word: 'Bin label', meaning: 'The QR code label with a black band on a shelf spot or tub, like BIN-004 for a named bin or A1-S2-B-03 for an aisle bin. Scanning it tells the app where the next pieces are going. If the bin isn\'t in the app yet, scanning the label adds it.' } },
+      term: { word: 'Bin label', meaning: 'The QR code label with a black band on a shelf spot or tub, like BIN-004 for a named bin or A1-S2-B-03 for an aisle bin. Scanning it tells the app where the next pieces are going. If the bin isn\'t in the app yet, scanning the label adds it. That includes a bin you deleted, so peel off old labels.' } },
     { kind: 'order', title: 'Practice', prompt: 'Put away three pieces. Tap the steps in order.', steps: ['Open Scan', 'Scan the bin label', 'Scan each tag', 'Tap Done'] },
     { kind: 'learn', title: 'A tag with no bin? The app asks', queen: "Don't let a piece float around homeless. The moment you touch it, give it a bin. Future you will thank you on live night.",
       text: 'Scan a tag on its own, and if that piece has no bin yet, a gold box pops up: Scan a bin to put this away. Scan the bin label, and every tag of that Live # goes in, whatever the last number: 2447-001, 2447-002 and the rest, all at once. A big green Stowed box shows the count, like "4 of 4 of #2447 are in A1-S2-B-03". Label won\'t scan (torn, smudged, or your scanner adds extra symbols)? Under Label won\'t scan? Pick the bin, choose it from the list and tap Put away here. It does exactly the same thing. And if a scan isn\'t found, the app shows exactly what the scanner sent, so you (or we) can see what went wrong.',
@@ -59,7 +59,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'See what\'s in a bin', text: 'Because Scan uses bin labels for put-away, there are two other quick ways to look inside a bin. Both move nothing.',
       steps: [
         { title: 'From Stock: scan the label into search', detail: 'Open Stock, tap the search box and scan the bin label (or tap the camera button beside the box and point it at the label). Stock shows only what\'s in that bin. Clear the search box, or tap the × on the bin chip, to see everything again.', example: 'Scan BIN-004 and Stock shows the 7 variations sitting in the blue tote by the door.' },
-        { title: 'From Warehouse: tap the bin', detail: 'Open Warehouse from Stock\'s Your stock tools tiles and tap the bin\'s tile. You see every tag in it, the unit count and the retail value.', example: 'BIN-004: 12 units, 7 different items, $310 retail.' }
+        { title: 'From Warehouse: tap the bin', detail: 'Open Warehouse from the stock tools at the top of Stock and tap the bin\'s tile. You see every tag in it, the unit count and the retail value.', example: 'BIN-004: 12 units, 7 different items, $310 retail.' }
       ],
       tip: 'Opened a bin on Scan by mistake? Nothing moved. Tap Done on the gold banner, or just scan a tag: with a bin open, the tag goes in that bin, so tap Done first if you only meant to look.' },
     { kind: 'quiz', q: 'You scan a bin label on the Scan screen with no bin open. What happens?', options: ['The bin opens in the gold Putting away into banner, ready for tags', 'The bin is put away inside another bin', 'It lists everything in the bin and stops'], answer: 0, why: 'On Scan, a bin label always opens that bin for put-away. To see what\'s inside, scan the label into the search box on Stock, or tap the bin in Warehouse.' },

@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "A freebie is a thank-you, not a giveaway of your profit. Give it with a plan, track it like real stock, and every free piece will bring somebody back to your next live.",
     signoff: "Keep your freebies on one number, keep your tags on every piece, and watch the replay before you pack. That's how a free item stays a blessing and never turns into a headache.",
   },
-  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-17',
+  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-28',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Why free items share #100', kind: 'learn', title: 'One number for every freebie', nova: 'Free items are fun. Let\'s keep them simple too.',
@@ -64,10 +64,10 @@ const lesson: Lesson = {
       steps: [
         { title: 'Find it on Stock', detail: 'Tap the item to open its pop-up.' },
         { title: 'Tap 🎁 Make it free', detail: 'It\'s at the bottom of the pop-up, next to Yellow sale tags. A green box asks "Make it free?"', screen: { title: 'Croc mini wallet', rows: ['#2290 · $18.00', '4 in stock'], buttons: ['Print tags', '🎁 Make it free'], highlight: '🎁 Make it free' } },
-        { title: 'Tap Yes, make it free', detail: 'The price becomes $0 and the Live # becomes 100. Its tags get new free tag numbers.', example: 'The 4 wallets were 2290-001 to 2290-004. Now they\'re 0100-007 to 0100-010.' },
+        { title: 'Tap Yes, make it free', detail: 'The price becomes $0 and the Live # becomes 100. Its tags get new free tag numbers.', example: 'The 4 wallets were 2290-001 to 2290-004. Now they\'re 0100-007 to 0100-010. If a shopper already claimed #2290, her claim moves to #100 with it.' },
         { title: 'Print the new tags right away', detail: 'Tap Print the new tags and swap them onto the pieces. The old tags won\'t scan any more, because those tag numbers are gone.' },
       ],
-      tip: 'On the item page, each variation has its own 🎁 Make it free button under the Live #. Use it when only one color or size should be free.' },
+      tip: 'On the item page, each variation has its own 🎁 Make it free under More. Use it when only one color or size should be free.' },
     { kind: 'learn', title: 'Make a whole group free at once',
       text: 'Cleaning out a bin of samples? On Stock, tap Select, tick every item you want to give away, and tap Edit. Under Sale price, choose "🎁 Make them free (Live # 100)" and tap Save changes. Every one becomes $0 with Live # 100, and the message tells you how many new tags to print. Then use Print tags from the same selection so every piece wears its new free tag.',
       screen: { title: 'Edit 6 items', rows: ['Sale price: 🎁 Make them free (Live # 100)'], buttons: ['Save changes'], highlight: 'Save changes' },
@@ -75,7 +75,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Stop making something free', text: 'A freebie turned out to be a hit and you want to sell it? Take it back off the free list.',
       steps: [
         { title: 'Open the item page', detail: 'From Stock, tap the item, then Edit details.' },
-        { title: 'Tap Stop making it free', detail: 'It\'s next to "🎁 Free item · Live # 100" on that variation.' },
+        { title: 'Tap Stop making it free', detail: 'Tap More on that variation, and it\'s in the list.' },
         { title: 'Give it a price and a number', detail: 'Type the new price. Type a Live # if you want a certain one, or leave it empty and the app picks an open number for you. 100 can\'t be used here, because it\'s saved for free items.', example: 'Price 12. Live # left empty. The app picks 6031.' },
         { title: 'Save and print new tags', detail: 'Its tags become 6031-001, 6031-002 and so on. Print them and swap them on.' },
       ] },

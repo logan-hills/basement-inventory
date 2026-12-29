@@ -54,6 +54,13 @@ export type Parsed =
   | { kind: 'none' }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** "How much is 4821 deal?" is a question, not a claim. A claim word right before the number ("DD 4821?") always counts. */
+function isQuestion(text: string, claimWords: string[]) {
+  const end = text.lastIndexOf('?')
+  if (end < 0 || !/^\W*(how|what|whats|which|why|when|where|who|is|are|was|were|does|do|did|has|have|any)\b/.test(text)) return false
+  if (claimWords.some(w => new RegExp(`(^|[^a-z])${esc(w)}[\\s#:-]*\\d`).test(text))) return false
+  return !hasWord(text.slice(end), claimWords) // "is it leather? 4821 sold" is still a claim
+}
 const hasWord = (text: string, words: string[]) =>
   words.some(w => w.trim() && new RegExp(`(^|[^a-z])${esc(w.trim().toLowerCase())}([^a-z]|$)`).test(text))
 
@@ -62,8 +69,11 @@ const hasWord = (text: string, words: string[]) =>
  * when they pad to a known Live # (so "I'm 2 minutes late" is never a claim).
  */
 export function parseComment(raw: string, rules: BotRules, known: Set<string>): Parsed {
-  const text = raw.toLowerCase().replace(/[’']/g, '').trim()
-  if (!text) return { kind: 'none' }
+  const full = raw.toLowerCase().replace(/[’']/g, '').trim()
+  if (!full) return { kind: 'none' }
+  const claimWords = [...new Set([...rules.claimWords, ...ALWAYS_PREFIX, ...(rules.prefixes ?? [])].map(w => w.trim().toLowerCase()).filter(Boolean))]
+  // "not sold 4821?" isn't a claim: the claim word after "not" doesn't count.
+  const text = full.replace(new RegExp(`\\b(not|isnt|wasnt|arent|didnt|dont)\\s+(${claimWords.map(esc).join('|')})(?![a-z])`, 'g'), '$1')
 
   // Live #s, each with an optional quantity written like "x2", "2x", "qty 2" or "(2)".
   const items: { liveNumber: string; qty: number }[] = []
@@ -95,6 +105,7 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
   if (!found.length) return { kind: 'none' }
 
   if (hasWord(text, passWords(rules))) return { kind: 'cancel', items: found }
+  if (isQuestion(text, claimWords)) return { kind: 'none' }
   if (hasWord(text, [...rules.claimWords, ...ALWAYS_PREFIX])) return { kind: 'claim', items: found }
   // "DD 4821", "DD4821", "dd-4821", "DD #4821"
   const prefixes = [...new Set([...ALWAYS_PREFIX, ...(rules.prefixes ?? []).map(p => p.trim().toLowerCase()).filter(Boolean)])]
@@ -133,24 +144,40 @@ export type Claim = {
 /** Facebook hides some commenters (no id, no name). Each of their comments is its own shopper, so two hidden
  *  shoppers are never mixed up (one can't "already have" the other's piece, or pass it away). */
 export const isHiddenName = (name: string) => /name hidden by facebook/i.test(name)
-export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string; comment_id?: string | null }) =>
+
+/**
+ * A buyer who asked for 2 and got 1 has their claim split when orders are made: the piece they won is ordered, and
+ * the one they still want keeps their place in line. The second half remembers the same comment, marked "~2".
+ */
+export const commentOf = (commentId: string | null | undefined) => commentId?.split('~')[0] ?? null
+export const splitCommentId = (commentId: string | null | undefined, taken: (string | null | undefined)[]) => {
+  const base = commentOf(commentId)
+  if (!base) return null
+  let n = 2
+  while (taken.includes(`${base}~${n}`)) n++
+  return `${base}~${n}`
+}
+export const buyerKey = (c: { buyer_fb_id: string | null; buyer_name: string; comment_id?: string | null; id?: string }) =>
   c.buyer_fb_id ? `fb:${c.buyer_fb_id}`
-    : isHiddenName(c.buyer_name) ? `comment:${c.comment_id ?? Math.random()}`
+    : isHiddenName(c.buyer_name) ? `comment:${commentOf(c.comment_id) ?? c.id ?? Math.random()}`
     : `name:${c.buyer_name.trim().toLowerCase()}`
 
 export type Allocation = { claim: Claim; won: number; waiting: number }
 
 /**
  * First come, first served. Each Live # has a number available (from tonight's list, or what's on the shelf).
- * Claims are filled in comment order; whatever doesn't fit waits in line and moves up when someone drops out.
+ * Practice claims always come after real ones, so a pretend buyer never holds a piece a real shopper wants.
+ * Claims already on an order are settled: they keep their pieces, whatever happens to the stock afterwards.
+ * The rest are filled in comment order; whatever doesn't fit waits in line and moves up when someone drops out.
  */
 export function allocate(claims: Claim[], available: Map<string, number>): Map<string, Allocation> {
   const left = new Map(available)
   const out = new Map<string, Allocation>()
   const ordered = [...claims].filter(c => c.state === 'active')
-    .sort((a, b) => a.commented_at.localeCompare(b.commented_at) || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(!a.order_id) - Number(!b.order_id) || Number(a.source === 'practice') - Number(b.source === 'practice') || a.commented_at.localeCompare(b.commented_at) || a.id.localeCompare(b.id))
   for (const c of ordered) {
     const has = left.get(c.live_number)
+    if (c.order_id) { left.set(c.live_number, Math.max(0, (has ?? 0) - c.qty)); out.set(c.id, { claim: c, won: c.qty, waiting: 0 }); continue }
     if (has === undefined) { out.set(c.id, { claim: c, won: 0, waiting: 0 }); continue } // not a Live # we know
     const won = Math.min(c.qty, has)
     left.set(c.live_number, has - won)
@@ -205,7 +232,7 @@ export function applyComment(
 
 /** True when this comment already made a claim that's saved, so reading it again (replay catch-up) adds nothing. */
 export const alreadyCounted = (comment: BotComment, existing: Claim[]) =>
-  existing.some(c => c.comment_id === comment.id)
+  existing.some(c => commentOf(c.comment_id) === comment.id)
 
 /** A fake live for practice: tonight's Live #s get claimed, a line forms, someone passes and the next person moves up. */
 export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at'>[] {

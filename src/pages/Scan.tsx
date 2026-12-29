@@ -6,6 +6,7 @@ import FreeCameraTip from '../components/FreeCameraTip'
 import DamageSheet from '../components/DamageSheet'
 import { findByLiveNumber, findUnit, money, type UnitInfo } from '../lib/data'
 import { feedbackBad, feedbackOk, setSound, soundEnabled } from '../lib/feedback'
+import { spotText, useLayout } from '../lib/useLayout'
 import { binLabel, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, loadSiblings, moveUnit, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
@@ -33,6 +34,7 @@ export default function Scan() {
   const toast = useToast()
   const [params] = useSearchParams()
   const [activeBin, setActiveBin] = useState<Bin | null>(null)
+  const layout = useLayout()
   const binRef = useRef<Bin | null>(null)
   binRef.current = activeBin
   // A tag with no bin yet waits here for the next bin scan: scan the tag, then the bin, and they're linked.
@@ -87,7 +89,7 @@ export default function Scan() {
 
   // USB and Bluetooth scanners type the code and press Enter, so keep the box focused.
   useEffect(() => {
-    const refocus = () => { if (!document.querySelector('.sheet-panel')) inputRef.current?.focus() }
+    const refocus = () => { if (!document.querySelector('.sheet-panel')) inputRef.current?.focus({ preventScroll: true }) }
     refocus()
     // After tapping a button (Skip, Done…) focus sits on that button and a scanner's typing would go nowhere,
     // so pull it back to the scan box unless they're typing in some other field.
@@ -333,7 +335,7 @@ export default function Scan() {
                     <b>{h.unit.variant.item.name}</b>
                     <span className="muted">{h.unit.variant.label} · {money(h.unit.variant.price)} · tag {h.unit.tag_code}</span>
                     <span className={h.unit.status === 'in_stock' ? 'muted' : 'danger-text'}>
-                      {h.unit.status === 'in_stock' ? (h.unit.location ? `In ${h.unit.location.code}` : 'In stock · no bin yet') : `Removed · ${h.unit.removed_reason ?? h.unit.status}`}
+                      {h.unit.status === 'in_stock' ? (h.unit.location ? [`In ${h.unit.location.code}`, spotText(layout, h.unit.location.code)].filter(Boolean).join(' · ') : 'In stock · no bin yet') : `Removed · ${h.unit.removed_reason ?? h.unit.status}`}
                     </span>
                   </div>
                 </div>

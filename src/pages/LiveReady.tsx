@@ -3,13 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
 import LiveForm from '../components/LiveForm'
+import OwnPoster from '../components/OwnPoster'
 import { NovaSays, burst } from '../components/Nova'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { feedbackOk, tap } from '../lib/feedback'
-import { liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { livePrice, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { shelfPrice } from '../lib/stock'
 import { useIdentity, withName } from '../lib/identity'
 import { isFree, showLive } from '../lib/liveNumbers'
 import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
@@ -19,7 +21,7 @@ import { READY_STEPS, readyState, type ReadyKey } from '../lib/ready'
 const FEE = 0.03
 /** What one piece pays the seller at tonight's price, after its cost and about 3% in fees. */
 const pays = (li: LiveItem) => {
-  const price = Number(li.sale_price ?? li.variant.price ?? 0)
+  const price = livePrice(li)
   return li.variant.cost == null ? null : price - price * FEE - Number(li.variant.cost)
 }
 
@@ -33,7 +35,7 @@ const BOTS = [
 export default function LiveReady() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { settings } = useSession()
+  const { settings, shop } = useSession()
   const identity = useIdentity()
   const toast = useToast()
   const [live, setLive] = useState<Live | null | undefined>(undefined)
@@ -64,7 +66,7 @@ export default function LiveReady() {
 
   const start = new Date(live.starts_at)
   const units = items.reduce((s, i) => s + i.qty, 0)
-  const total = items.reduce((s, i) => s + i.qty * Number(i.sale_price ?? i.variant.price ?? 0), 0)
+  const total = items.reduce((s, i) => s + i.qty * livePrice(i), 0)
   const st = readyState(plan, units, settings.checklist)
   const allDone = st.count === st.total
   const thin = items.filter(li => !isFree(li.variant.live_number) && (pays(li) ?? 99) < 1)
@@ -74,7 +76,7 @@ export default function LiveReady() {
     theme: st.done.theme ? `${live.theme ?? live.title}${plan.vibe ? `: ${plan.vibe}` : ''}` : `Ideas that fit ${liveDayLabel(start)}, each with a poster look`,
     items: units ? `${units} piece${units === 1 ? '' : 's'} picked · ${money(total)} if everything sells` : 'Nothing picked yet',
     prices: st.done.prices ? `Checked${thin.length ? `, ${thin.length} pay under $1 each` : ''}` : units ? `${items.length} price${items.length === 1 ? '' : 's'} to look over` : 'Pick items first',
-    poster: st.done.poster ? 'Made. You can change it any time.' : 'Looks made for your theme',
+    poster: plan.ownPoster ? 'Your own poster is uploaded' : st.done.poster ? 'Done. You can change it any time.' : 'Make one here, or upload your own',
     bot: st.done.bot ? (plan.botKind === 'loyal' ? 'Loyal Shops file downloaded' : plan.botKind === 'csv' ? 'Bot file downloaded' : 'Comment bot is ready') : 'Loyal Shops, the Dazzle Comment bot or another bot',
     pull: st.done.pull ? 'Every number has its sample in your shown box' : units ? 'One sample per Live # · the rest stay on the shelf' : 'Pick items first',
     check: `${st.beforeDone} of ${st.before.length} before-the-live steps done`,
@@ -83,7 +85,7 @@ export default function LiveReady() {
     theme: st.done.theme ? 'Change theme' : 'Pick a theme',
     items: units ? 'Add more items' : 'Pick items',
     prices: 'Check prices',
-    poster: st.done.poster ? 'Open my poster' : 'Make my poster',
+    poster: st.done.poster ? 'Open my poster' : 'My poster',
     bot: st.done.bot ? 'Load it again' : 'Load my bot',
     pull: st.done.pull ? 'Check my samples' : 'Pull one of each',
     check: 'Open checklist',
@@ -93,7 +95,6 @@ export default function LiveReady() {
     tap()
     if (key === 'items') return navigate(`/live?for=${live!.id}`)
     if (key === 'pull') return navigate(`/lives/${live!.id}/pull`)
-    if (key === 'poster') return navigate(`/lives/${live!.id}/plan#tab=poster`)
     setOpen(key)
   }
 
@@ -224,7 +225,7 @@ export default function LiveReady() {
 
       <Sheet open={open === 'prices'} onClose={() => setOpen(null)} title="Check your prices">
         <div className="stack">
-          <p className="muted">Type a live price only for pieces on sale tonight. Leave it empty to use the regular price. Each line shows what it pays you after cost and about 3% in fees.</p>
+          <p className="muted">Type a live price only for pieces on sale tonight. Leave it empty to use the regular price (or the sale price, for a piece that’s already on sale). Each line shows what it pays you after cost and about 3% in fees.</p>
           {items.map(li => {
             const p = pays(li), free = isFree(li.variant.live_number)
             return (
@@ -232,14 +233,29 @@ export default function LiveReady() {
                 <span className="live-num small-live">#{showLive(li.variant.live_number)}</span>
                 <div className="grow hit-text">
                   <b>{li.variant.item.name}{li.variant.label !== 'One size' ? ` · ${li.variant.label}` : ''}</b>
-                  <span className="small">{free ? <b className="ok-text">Free item</b> : <>Regular {money(li.variant.price)} · {li.qty} to sell · {p == null ? <span className="muted">add a cost to see profit</span> : <b className={p < 1 ? 'danger-text' : 'ok-text'}>pays you {money(p)} each</b>}</>}</span>
+                  <span className="small">{free ? <b className="ok-text">Free item</b> : <>Regular {money(li.variant.price)}{shelfPrice(li.variant) !== Number(li.variant.price ?? 0) ? ` · on sale ${money(shelfPrice(li.variant))}` : ''} · {li.qty} to sell · {p == null ? <span className="muted">add a cost to see profit</span> : <b className={p < 1 ? 'danger-text' : 'ok-text'}>pays you {money(p)} each</b>}</>}</span>
                 </div>
-                {!free && <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? Number(li.variant.price).toFixed(2) : ''} onBlur={e => setPrice(li, e.target.value)} /></label>}
+                {!free && <label className="mini-field">Live price<input inputMode="decimal" defaultValue={li.sale_price ?? ''} placeholder={li.variant.price != null ? shelfPrice(li.variant).toFixed(2) : ''} onBlur={e => setPrice(li, e.target.value)} /></label>}
               </div>
             )
           })}
           {thin.length > 0 && <p className="warn-box">{thin.length} piece{thin.length === 1 ? ' pays' : 's pay'} you less than $1. Raise the price, or bundle {thin.length === 1 ? 'it' : 'them'} ("any 3 for $12").</p>}
           <button className="btn gold big" onClick={() => { mark('prices'); setOpen(null); feedbackOk() }}>✓ Prices look good</button>
+        </div>
+      </Sheet>
+
+      <Sheet open={open === 'poster'} onClose={() => setOpen(null)} title="Your poster">
+        <div className="stack">
+          <p className="muted">Make one in the poster studio, or upload a poster you already made. Either way, tap Mark this step done when it's ready.</p>
+          <button className="ready-bot" onClick={() => { tap(); navigate(`/lives/${live.id}/plan#tab=poster`) }}>
+            <span className="action-ico"><Icon name="sparkle" size={22} /></span>
+            <span className="grow"><b>Make one in the poster studio</b><small>Looks made for your theme, ready to download or share.</small></span>
+            <Icon name="chevron" size={20} />
+          </button>
+          <OwnPoster shopId={shop?.id} liveId={live.id} own={plan.ownPoster} done={st.done.poster}
+            onUploaded={url => mark('poster', true, { ownPoster: url })}
+            onRemoved={() => save({ ...plan, ownPoster: undefined })}
+            onMark={on => { mark('poster', on); if (on) setOpen(null) }} />
         </div>
       </Sheet>
 

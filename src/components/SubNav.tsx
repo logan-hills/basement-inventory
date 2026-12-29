@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useSession } from '../lib/session'
+import { useTools } from '../lib/tools'
 
 /** The app's main areas. Each one is a short row of sub-pages, so the main menu stays small. */
 export const SECTIONS = {
@@ -31,7 +32,7 @@ export function sectionOf(path: string): SectionKey | 'home' | 'scan' | 'money' 
   if (path === '/') return 'home'
   if (path === '/scan') return 'scan'
   if (path.startsWith('/reports')) return 'money'
-  if (/^\/(inventory|intake|locations|damaged|item|bin|bin-labels|labels|receive|audit|leftovers)/.test(path)) return 'stock'
+  if (/^\/(inventory|intake|locations|layout|damaged|item|bin|bin-labels|labels|receive|audit|leftovers)/.test(path)) return 'stock'
   if (/^\/(planner|calendar|live|lives|giveaways|shared-page|on-air)/.test(path)) return 'lives'
   if (/^\/(orders|order|pick|box-labels|box-audit|shipping|customers)/.test(path)) return 'orders'
   return 'more'
@@ -40,13 +41,14 @@ export function sectionOf(path: string): SectionKey | 'home' | 'scan' | 'money' 
 /** The sub-page row at the top of a main page. Shown only on the area's own pages, not on detail pages. */
 export default function SubNav({ path }: { path: string }) {
   const { isTeam } = useSession()
+  const { shows } = useTools()
   const key = sectionOf(path)
   if (!(key in SECTIONS)) return null
   const sec = SECTIONS[key as SectionKey]
   if (!sec.links.some(l => l.to === path)) return null
   // An area's first page shows big shortcut tiles instead (see Shortcuts), so the row only shows on the other pages.
   if (sec.links[0].to === path) return null
-  const links = sec.links.filter(l => !(isTeam && l.to === '/shared-page'))
+  const links = sec.links.filter(l => (shows(l.to) || l.to === path) && !(isTeam && l.to === '/shared-page'))
   return (
     <nav className="subnav no-print" aria-label={`${sec.label} pages`}>
       <span className="subnav-area">{sec.label}</span>

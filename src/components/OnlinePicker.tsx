@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { selectAll } from '../lib/selectAll'
 import { useToast } from '../lib/toast'
 import { isFree } from '../lib/liveNumbers'
 import { setChannelMany } from '../lib/onlineStore'
@@ -14,11 +15,8 @@ export default function OnlinePicker({ shopId }: { shopId: string }) {
   const [busy, setBusy] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase.from('variants').select('id,label,live_number,price,sell_online,sell_vip,units(status),item:items(name)').eq('shop_id', shopId)
-      .then(({ data, error }) => {
-        if (error) toast(error.message, { kind: 'bad' })
-        setRows(((data ?? []) as any as Row[]).filter(r => !isFree(r.live_number)))
-      })
+    selectAll<Row>((from, to) => supabase.from('variants').select('id,label,live_number,price,sell_online,sell_vip,units(status),item:items(name)').eq('shop_id', shopId).order('id').range(from, to))
+      .then(list => setRows(list.filter(r => !isFree(r.live_number))), e => { toast(e.message, { kind: 'bad' }); setRows([]) })
   }, [shopId, toast])
 
   const onSite = useMemo(() => (rows ?? []).filter(r => r.sell_online || r.sell_vip), [rows])

@@ -130,7 +130,7 @@ export async function removePhoto(photoId: string, path: string) {
 }
 
 /** Deletes stored files that no photo row points at any more (shared files stay). */
-async function dropUnusedFiles(paths: string[]) {
+export async function dropUnusedFiles(paths: string[]) {
   const uniq = [...new Set(paths)]
   if (uniq.length === 0) return
   const { data } = await supabase.from('item_photos').select('path').in('path', uniq)

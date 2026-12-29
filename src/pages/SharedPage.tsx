@@ -4,6 +4,7 @@ import Sheet from '../components/Sheet'
 import Avatar from '../components/Avatar'
 import GuidelinesGate from '../components/GuidelinesGate'
 import GoLiveNow from '../components/GoLiveNow'
+import { JoinCode, LiveCodes, PageSharing } from '../components/LiveCodes'
 import { useSession } from '../lib/session'
 import { loadPublicProfiles, type PublicProfile } from '../lib/profile'
 import { supabase } from '../lib/supabase'
@@ -11,7 +12,7 @@ import { useToast } from '../lib/toast'
 import { loadLives, type Live } from '../lib/lives'
 import { fbConfigured, facebookLogin, loadFacebook } from '../lib/facebook'
 import {
-  holdsTime, loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
+  holdsTime, pickedStageId, rememberStage, loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
   type Stage, type StageMember, type Slot,
 } from '../lib/stage'
 
@@ -25,43 +26,13 @@ const STARTS = Array.from({ length: 48 }, (_, i) => i * 30)
 const startText = (m: number) => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 const startAt = (date: string, m: number) => new Date(`${date}T${pad(Math.floor(m / 60))}:${pad(m % 60)}`)
 
-function Welcome({ onDone }: { onDone: () => void }) {
-  const toast = useToast()
-  const [code, setCode] = useState('')
-  const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function join(e: FormEvent) {
-    e.preventDefault(); setBusy(true)
-    const { error } = await supabase.rpc('join_stage', { p_code: code })
-    setBusy(false)
-    if (error) return toast(friendlySlotError(error.message), { kind: 'bad' })
-    toast('You joined the shared Page', { kind: 'ok' }); onDone()
-  }
-  async function create(e: FormEvent) {
-    e.preventDefault(); setBusy(true)
-    const { error } = await supabase.from('stages').insert({ name: name.trim() || 'Our shared Page' })
-    setBusy(false)
-    if (error) return toast(friendlySlotError(error.message), { kind: 'bad' })
-    toast('Shared Page created. Next, connect Facebook.', { kind: 'ok' }); onDone()
-  }
+/** Only seen before any calendar exists for this account. */
+function Welcome({ onCode, onDone }: { onCode: () => void; onDone: () => void }) {
   return (
     <div className="stack wide-gap">
       <div className="page-head"><div><h1>Shared Page lives</h1></div></div>
       <p className="muted lead">Take turns going live on one Facebook Page. Book your time, get your own private stream key, and the app starts and ends your live right on time. Nobody ever needs the Page password.</p>
-      <div className="stage-welcome">
-        <form className="card stack" onSubmit={join}>
-          <h2>Join with an invite code</h2>
-          <p className="muted small">The Page's host gives you a 6-letter code.</p>
-          <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABC123" maxLength={6} className="code-input" required />
-          <button className="btn primary big" disabled={busy || code.length < 6}>Join</button>
-        </form>
-        <form className="card stack" onSubmit={create}>
-          <h2>Host a shared Page</h2>
-          <p className="muted small">For the Page owner or an admin. You will connect the Facebook Page once and invite sellers.</p>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Dynamic Dazzle Live Hub" />
-          <button className="btn gold big" disabled={busy}>Set it up</button>
-        </form>
-      </div>
+      <PageSharing stage={null} me={null} onEnterCode={onCode} onCreated={onDone} onLeft={onDone} />
     </div>
   )
 }
@@ -149,12 +120,9 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
           )}
         </div>
 
-        <div className="stack tight-gap">
-          <h3>Invite sellers</h3>
-          <div className="row-between"><span>Invite code <b className="code-big">{stage.invite_code}</b></span>
-            <button className="btn gold small" onClick={() => navigator.clipboard.writeText(`Join our shared Facebook Page lives in Dazzle Warehouse: open Shared Page lives and enter code ${stage.invite_code}`).then(() => toast('Invite copied', { kind: 'ok' }))}>Copy invite</button>
-          </div>
-        </div>
+        {stage.open_to_all
+          ? <div className="stack tight-gap"><h3>Invite sellers</h3><p className="muted small">Every NovaScan seller is already on this calendar. New sellers join it by themselves when they sign up, so there is no code to give out.</p></div>
+          : <LiveCodes stage={stage} sellers={members.length} />}
 
         <div className="row2">
           <label>Wrap-up warning
@@ -164,7 +132,7 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
         </div>
         <p className="muted small">Sellers can go live any time during their booked time, even if they start late. Their slot ends at its stop time.</p>
         <label>Seller guidelines (shown every time the calendar opens)
-          <textarea rows={4} value={rules} onChange={e => setRules(e.target.value)} placeholder="Leave empty to use the Dynamic Dazzle Bargain Basement Vendor Live Selling Guidelines" />
+          <textarea rows={4} value={rules} onChange={e => setRules(e.target.value)} placeholder={stage.open_to_all ? 'Leave empty to use the Dynamic Dazzle Bargain Basement Vendor Live Selling Guidelines' : 'Type your own Page rules, or leave empty for our simple starter guidelines'} />
         </label>
         {(warn !== String(stage.warn_min) || late !== String(stage.late_cancel_min ?? 10) || rules !== (stage.guidelines ?? '')) && <button className="btn primary small" onClick={saveTimes}>Save settings</button>}
 
@@ -307,9 +275,10 @@ export default function SharedPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const { shop } = useSession()
-  const [agreed, setAgreed] = useState(false)
+  // Which Page's guidelines were agreed to on this visit (each Page has its own).
+  const [agreed, setAgreed] = useState<string | null>(null)
   const [mine, setMine] = useState<{ stage: Stage; me: StageMember }[] | null>(null)
-  const [pick, setPick] = useState(0)
+  const [pickId, setPickId] = useState(pickedStageId)
   const [members, setMembers] = useState<StageMember[]>([])
   const [weekStart, setWeekStart] = useState(() => startOfDay(new Date()))
   const [slots, setSlots] = useState<Slot[]>([])
@@ -317,11 +286,13 @@ export default function SharedPage() {
   // Go live from a live show: /shared-page?book=<live id> opens booking with that show picked.
   const [params, setParams] = useSearchParams()
   const bookFor = params.get('book')
+  // An invite link brings the code along: /shared-page?code=ABCD2345
+  const [entering, setEntering] = useState<string | null>(() => params.get('code'))
   const [err, setErr] = useState('')
   const [people, setPeople] = useState<Record<string, PublicProfile>>({})
   const [viewing, setViewing] = useState<PublicProfile | null>(null)
 
-  const current = mine?.[pick] ?? null
+  const current = mine?.find(m => m.stage.id === pickId) ?? mine?.[0] ?? null
   const stage = current?.stage ?? null
   const me = current?.me ?? null
 
@@ -334,6 +305,9 @@ export default function SharedPage() {
     setBook({ day: null, liveId: bookFor })
     setParams(p => { p.delete('book'); return p }, { replace: true })
   }, [stage, bookFor, setParams])
+
+  function goTo(id: string) { rememberStage(id); setPickId(id); setSlots([]); setMembers([]) }
+  function closeCode() { setEntering(null); if (params.has('code')) setParams(p => { p.delete('code'); return p }, { replace: true }) }
 
   const refresh = useCallback(async () => {
     if (!stage) return
@@ -362,8 +336,17 @@ export default function SharedPage() {
 
   if (mine === null) return <div className="center-page"><p className="muted">Loading…</p></div>
   if (err && !stage) return <div className="stack"><h1>Shared Page lives</h1><p className="danger-text">{err}</p></div>
-  if (!stage || !me) return <Welcome onDone={loadStages} />
-  if (!agreed) return <GuidelinesGate stageId={stage.id} custom={stage.guidelines ?? null} onAgree={() => setAgreed(true)} onDecline={() => navigate(shop ? '/' : '/profile')} />
+  if (entering !== null) return <JoinCode start={entering} onBack={closeCode} onJoined={async id => { goTo(id); await loadStages(); closeCode() }} />
+  if (!stage || !me) return <Welcome onCode={() => setEntering('')} onDone={loadStages} />
+  const pagePick = mine.length > 1 && (
+    <select aria-label="Which Page" value={stage.id} onChange={e => goTo(e.target.value)}>{mine.map(m => <option key={m.stage.id} value={m.stage.id}>{m.stage.name}</option>)}</select>
+  )
+  if (agreed !== stage.id) return (
+    <GuidelinesGate key={stage.id} stageId={stage.id} pageName={stage.name} community={!!stage.open_to_all} custom={stage.guidelines ?? null} onAgree={() => setAgreed(stage.id)} onDecline={() => navigate(shop ? '/' : '/profile')}>
+      {pagePick && <label className="gate-switch">Go to another Page{pagePick}</label>}
+      <button className="link-btn" onClick={() => setEntering('')}>I have a Facebook Live Code</button>
+    </GuidelinesGate>
+  )
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = Date.now()
@@ -378,7 +361,7 @@ export default function SharedPage() {
           <p className="muted small">{stage.fb_page_id ? <>Goes live on <b>{stage.fb_page_name}</b></> : <span className="danger-text">Facebook Page not connected yet</span>} · lives of 30 minutes to 1.5 hours, one seller at a time · hard start and stop · times in your time zone</p>
         </div>
         <div className="row-gap">
-          {mine.length > 1 && <select value={pick} onChange={e => setPick(parseInt(e.target.value, 10))}>{mine.map((m, i) => <option key={m.stage.id} value={i}>{m.stage.name}</option>)}</select>}
+          {pagePick}
           <button className="btn primary" onClick={() => setBook({ day: null })}>+ Book your slot</button>
         </div>
       </div>
@@ -399,7 +382,7 @@ export default function SharedPage() {
         </Link>
       )}
 
-      {me.role === 'host' && <HostPanel stage={stage} members={members} onChange={() => { loadStages(); refresh() }} />}
+      {me.role === 'host' && <HostPanel key={stage.id} stage={stage} members={members} onChange={() => { loadStages(); refresh() }} />}
 
       <div className="card stack">
         <div className="row-between">
@@ -448,6 +431,8 @@ export default function SharedPage() {
           })}
         </div>
       </div>
+
+      <PageSharing stage={stage} me={me} onEnterCode={() => setEntering('')} onCreated={async id => { goTo(id); await loadStages() }} onLeft={async () => { goTo(''); await loadStages() }} />
 
       <Sheet open={!!viewing} onClose={() => setViewing(null)} title="Seller">
         {viewing && (

@@ -7,6 +7,8 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { BOT_FIELDS, DEFAULT_SETTINGS, type Settings as S } from '../lib/settings'
 import { toCsv } from '../lib/csv'
+import ToolSettings from '../components/ToolPicker'
+import { TOOLS, toolIsOn } from '../lib/tools'
 import TeamSettings from '../components/TeamSettings'
 import ClaimWords from '../components/ClaimWords'
 import { DEFAULT_BOT_RULES } from '../lib/livebot'
@@ -17,6 +19,7 @@ import OnlineStoreCard from '../components/OnlineStoreCard'
 
 const PAGES = [
   { k: 'shop', label: 'Your shop', icon: 'settings' },
+  { k: 'tools', label: 'Add more tools', icon: 'plus' },
   { k: 'team', label: 'Team members', icon: 'users' },
   { k: 'lists', label: 'Categories and tags', icon: 'tag' },
   { k: 'lives', label: 'Live themes and hosts', icon: 'live' },
@@ -55,6 +58,7 @@ export default function Settings() {
 
   const hint: Record<typeof PAGES[number]['k'], string> = {
     shop: shop?.name ?? 'Your shop name',
+    tools: `${TOOLS.filter(t => toolIsOn(settings, t.key)).length} of ${TOOLS.length} tools in your menus`,
     team: isTeam ? `You're on the ${shop?.name ?? 'shop'} team` : `Invite up to ${teamLimit(shop?.plan)} employee${teamLimit(shop?.plan) === 1 ? '' : 's'} to help`,
     lists: `${settings.categories.length} categories · ${settings.itemTags.length} item tags`,
     lives: `${settings.liveThemes.length} themes · ${settings.hosts.length} host${settings.hosts.length === 1 ? '' : 's'}`,
@@ -65,7 +69,7 @@ export default function Settings() {
     online: 'Keep dynamicdazzle.com stock in step with NovaScan',
   }
   // Only the founder shop has a website linked; everyone else never sees this row.
-  const pages = PAGES.filter(p => p.k !== 'online' || (shop?.plan === 'founder' && !isTeam))
+  const pages = PAGES.filter(p => p.k === 'online' ? shop?.plan === 'founder' && !isTeam : p.k === 'tools' ? !isTeam : p.k === 'claims' ? toolIsOn(settings, 'bot') : true)
 
   if (!page) return (
     <div className="stack wide-gap">
@@ -99,6 +103,7 @@ export default function Settings() {
     <div className="stack wide-gap settings-page">
       <Link to="/settings" className="back-link">‹ Settings</Link>
       <div className="page-head"><div><h1>{page.label}</h1><span className="muted">Changes save as you make them.</span></div></div>
+      {page.k === 'tools' && (isTeam ? <p className="card">The shop owner chooses which tools show.</p> : <ToolSettings save={save} />)}
       {page.k === 'team' && <TeamSettings />}
       {page.k === 'online' && <OnlineStoreCard />}
       {page.k === 'claims' && <ClaimWords rules={botRules} onChange={r => save({ botRules: r })} />}

@@ -3,6 +3,7 @@
 import { supabase } from './supabase'
 import { bestPhoto, photoSel } from './data'
 import { FREE_LIVE, isFree, showLive } from './liveNumbers'
+import { livePrice } from './lives'
 
 export type Featured = {
   live_number: string
@@ -67,21 +68,25 @@ export function toLiveNumber(raw: string): string | null {
 export const claimText = (claimWord: string | undefined, liveNumber: string) =>
   `${(claimWord || 'sold').toUpperCase()} ${showNum(liveNumber)}`
 
-/** Looks up a Live Number in the shop: name, variation, price and a photo link the overlay can show (good for 12 hours). */
-export async function lookupFeatured(shopId: string, liveNumber: string, claimWord?: string): Promise<Featured | null> {
+/**
+ * Looks up a Live Number in the shop: name, variation, price and a photo link the overlay can show (good for 12 hours).
+ * The price is the one the buyer pays on this live: tonight's live price, else the sale price, else the regular one.
+ */
+export async function lookupFeatured(shopId: string, liveNumber: string, claimWord?: string, liveId?: string | null): Promise<Featured | null> {
   const claim = claimText(claimWord, liveNumber)
   // Free items all share #100 (the seller picks which piece each buyer gets from the replay), so the banner just says Free item.
   if (isFree(liveNumber)) return { live_number: FREE_LIVE, name: 'Free item', price: 0, free: true, claim }
   const { data } = await supabase.from('variants')
-    .select(`id,live_number,label,price, item:items(id,name, photos:item_photos(${await photoSel('path,sort')}))`)
+    .select(`id,live_number,label,price,sale_price, item:items(id,name, photos:item_photos(${await photoSel('path,sort')}))`)
     .eq('shop_id', shopId).eq('live_number', liveNumber).limit(1)
   const v: any = data?.[0]
   if (!v) return null
   const path = bestPhoto(v.item?.photos, v.id)
   let photo: string | null = null
   if (path) photo = (await supabase.storage.from('item-photos').createSignedUrl(path, 60 * 60 * 12)).data?.signedUrl ?? null
-  const free = Number(v.price) === 0
-  return { live_number: v.live_number, name: v.item?.name, label: v.label, price: free ? 0 : v.price, photo, claim, free }
+  const { data: li } = liveId ? await supabase.from('live_items').select('sale_price').eq('live_id', liveId).eq('variant_id', v.id).maybeSingle() : { data: null }
+  const price = v.price == null && li?.sale_price == null ? null : livePrice({ sale_price: li?.sale_price ?? null, variant: v })
+  return { live_number: v.live_number, name: v.item?.name, label: v.label, price, photo, claim, free: price === 0 }
 }
 
 /** Puts a product on the stream (or takes it off, with null). */

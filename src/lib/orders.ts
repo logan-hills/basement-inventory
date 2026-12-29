@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { FREE_LINE, isFree } from './liveNumbers'
+import { selectAll } from './selectAll'
 
 export const ORDER_CODE_RE = /^DD-[2-9A-HJ-NP-Z]{6}$/
 export const isOrderCode = (s: string) => ORDER_CODE_RE.test(s.trim().toUpperCase())
@@ -34,12 +35,24 @@ export type Order = {
 export const ORDER_SELECT = 'id,code,status,live_date,external_ref,total,tracking,carrier,created_at, customer:customers(*), lines:order_lines(id,order_id,variant_id,live_number,description,qty,price,picked,short, variant:variants(id,label,live_number, item:items(id,name)))'
 
 export async function loadOrders(filter?: { ids?: string[]; status?: string[] }): Promise<Order[]> {
-  let q = supabase.from('orders').select(ORDER_SELECT).order('created_at', { ascending: false })
-  if (filter?.ids) q = q.in('id', filter.ids)
-  if (filter?.status) q = q.in('status', filter.status)
-  const { data, error } = await q
-  if (error) throw error
-  return (data ?? []) as any
+  // 1,000 rows at a time, so a busy shop sees every order. Ids go in small batches to keep the web address short.
+  const get = (ids?: string[]) => selectAll<Order>((from, to) => {
+    let q = supabase.from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).order('id')
+    if (ids) q = q.in('id', ids)
+    if (filter?.status) q = q.in('status', filter.status)
+    return q.range(from, to)
+  })
+  if (!filter?.ids) return get()
+  const out: Order[] = []
+  for (const ids of batchesOf(filter.ids)) out.push(...await get(ids))
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
+/** Splits a long list of ids into groups that fit in one request. */
+export function batchesOf<T>(list: T[], size = 150): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size))
+  return out
 }
 
 /**
@@ -59,6 +72,8 @@ export async function loadOrdersWithBoxmates(ids: string[]): Promise<Order[]> {
 }
 
 export async function loadOrderByCode(code: string): Promise<Order | null> {
+  // Her CU-… label isn't an order's own code: open the oldest order in her box.
+  if (isCustomerCode(code)) return (await loadBoxByLabel(code))[0] ?? null
   const { data } = await supabase.from('orders').select(ORDER_SELECT).eq('code', code.trim().toUpperCase()).maybeSingle()
   return (data as any) ?? null
 }
@@ -76,6 +91,25 @@ export function addressLines(c: Customer | null): string[] {
 
 export const STATUS_LABEL: Record<string, string> = {
   open: 'Ready to pick', picking: 'Picking', packed: 'Packed', shipped: 'Shipped', cancelled: 'Cancelled',
+}
+
+/**
+ * Adds to how many of a line are packed, counting from what's saved right now, not from what this screen last saw:
+ * two helpers can be packing the same order at once. Never goes past what the buyer bought. Returns how many it added.
+ * A negative number takes some back (undo).
+ */
+export async function addPicked(lineId: string, by: number): Promise<number> {
+  for (let tries = 0; tries < 6; tries++) {
+    const { data: l, error } = await supabase.from('order_lines').select('qty,picked,short').eq('id', lineId).maybeSingle()
+    if (error) throw error
+    if (!l) return 0
+    const n = by > 0 ? Math.min(by, l.qty - l.picked - l.short) : Math.max(by, -l.picked)
+    if (by > 0 ? n <= 0 : n >= 0) return 0
+    const { data: saved, error: e } = await supabase.from('order_lines').update({ picked: l.picked + n }).eq('id', lineId).eq('picked', l.picked).select('id')
+    if (e) throw e
+    if (saved?.length) return n
+  }
+  throw new Error('Someone else is packing this same item. Try again.')
 }
 
 // ---------- Free items (#100) ----------
@@ -172,6 +206,33 @@ export async function recomputeOrderTotal(orderId: string) {
   return total
 }
 
+/**
+ * Cancels an order all the way through. The comment bot lets go of its claims, so the next person in line can have the
+ * pieces; anything already packed goes back in stock with no bin (put it away like new stock).
+ * Returns how many claims and pieces that was, and an undo.
+ */
+export async function cancelOrder(order: Pick<Order, 'id' | 'status' | 'lines'>): Promise<{ claims: number; pieces: number; undo: () => Promise<void> }> {
+  const must = <T,>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data }
+  const stamp = () => new Date().toISOString()
+  must(await supabase.from('orders').update({ status: 'cancelled', updated_at: stamp() }).eq('id', order.id))
+  // Best effort: shops without the bot have no claims.
+  const { data: claims } = await supabase.from('live_claims').update({ state: 'cancelled' }).eq('order_id', order.id).eq('state', 'active').select('id')
+  const units = must(await supabase.from('units').select('id,order_line_id').eq('order_id', order.id).eq('status', 'packed')) ?? []
+  const ids = units.map(u => u.id as string)
+  if (ids.length) must(await supabase.from('units').update({ status: 'in_stock', order_id: null, order_line_id: null, location_id: null }).in('id', ids))
+  const picked = order.lines.filter(l => l.picked > 0)
+  for (const l of picked) must(await supabase.from('order_lines').update({ picked: 0 }).eq('id', l.id))
+  return {
+    claims: claims?.length ?? 0, pieces: ids.length,
+    undo: async () => {
+      for (const u of units) await supabase.from('units').update({ status: 'packed', order_id: order.id, order_line_id: u.order_line_id, location_id: null }).eq('id', u.id).eq('status', 'in_stock')
+      for (const l of picked) await supabase.from('order_lines').update({ picked: l.picked }).eq('id', l.id)
+      if (claims?.length) await supabase.from('live_claims').update({ state: 'active' }).in('id', claims.map(c => c.id))
+      must(await supabase.from('orders').update({ status: order.status, updated_at: stamp() }).eq('id', order.id))
+    },
+  }
+}
+
 // ---------- One box per customer until it ships ----------
 /** Orders that are still in the customer's box: not shipped, not cancelled. */
 export const OPEN_BOX = ['open', 'picking', 'packed']
@@ -199,12 +260,16 @@ export async function loadOpenBoxes(customerIds: (string | null | undefined)[]):
   const out = new Map<string, OpenBox>()
   if (!ids.length) return out
   const base = 'id,code,status,customer_id,live_date,created_at, lines:order_lines(qty,picked)'
-  const query = (cols: string) => supabase.from('orders').select(cols).in('customer_id', ids).in('status', OPEN_BOX).order('created_at').order('code')
-  let { data, error } = await query(`${base}, customer:customers(label_code,label_printed_at)`)
-  if (error) ({ data, error } = await query(base)) // before Supabase 051
-  if (error) return out
+  const query = async (cols: string) => {
+    const rows: any[] = []
+    for (const some of batchesOf(ids)) rows.push(...await selectAll<any>((from, to) => supabase.from('orders').select(cols).in('customer_id', some).in('status', OPEN_BOX).order('created_at').order('code').range(from, to)))
+    return rows
+  }
+  let data: any[]
+  try { data = await query(`${base}, customer:customers(label_code,label_printed_at)`) }
+  catch { try { data = await query(base) } catch { return out } } // before Supabase 051
   const lives = new Map<string, Set<string>>()
-  for (const o of (data ?? []) as any[]) {
+  for (const o of data) {
     let b = out.get(o.customer_id)
     if (!b) {
       b = { code: o.customer?.label_code || o.code, orderCode: o.code, orderId: o.id, customerId: o.customer_id, orderIds: [], units: 0, lives: 0, liveDate: o.live_date ?? null, openedAt: o.created_at ?? null, labelPrintedAt: o.customer?.label_printed_at ?? null, started: false }

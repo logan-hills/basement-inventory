@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { can } from '../lib/plan'
+import { useBot } from '../lib/botEngine'
 import {
   loadSlot, loadSlotKey, extendSlot, holdsTime, loadMyStages, pokeTimer, chime, fmtCountdown, fmtTime, fmtDay, SLOT_FIELDS,
   type Slot, type Stage,
@@ -25,6 +26,9 @@ export default function OnAir() {
   const toast = useToast()
   const [linking, setLinking] = useState(false)
   const [slot, setSlot] = useState<Slot | null | undefined>(undefined)
+  const mySlot = !!slot && slot.user_id === session?.user.id
+  // The same bot as the comment bot screen: turn it on here or there, it keeps going either way.
+  const bot = useBot(mySlot && slot.status !== 'cancelled' && can(shop?.plan, 'bot') ? slot.live_id : null, slot?.id)
   const dockScope = slot ? (slot.live_id ?? slot.id) : ''
   useEffect(() => { if (dockScope) liveCommentsFor(dockScope) }, [dockScope])
   const [stage, setStage] = useState<Stage | null>(null)
@@ -95,7 +99,7 @@ export default function OnAir() {
     if (isOver && studio.slotId === id && studio.step !== 'off') endLive()
   }, [isOver, studio.slotId, studio.step, id])
 
-  /** Activate bot: opens the comment bot for this slot. A slot booked without one of your lives gets one first. */
+  /** Opens the comment bot for this slot. A slot booked without one of your lives gets one first. */
   async function openBot() {
     if (!slot || !shop) return
     if (slot.live_id) { navigate(`/lives/${slot.live_id}/bot?slot=${slot.id}`); return }
@@ -133,6 +137,12 @@ export default function OnAir() {
       warned.current = false; lastMin.current = false
       if (studio.slotId === slot.id) setStudioEnd(slot.id, to)
       setSlot({ ...slot, ends_at: to })
+      // Your calendar and the bot follow the new end time too.
+      if (slot.live_id) {
+        const { data: l } = await supabase.from('lives').select('starts_at,duration_min').eq('id', slot.live_id).maybeSingle()
+        const min = l ? Math.round((Date.parse(to) - Date.parse(l.starts_at)) / 60000) : 0
+        if (l && min > l.duration_min) await supabase.from('lives').update({ duration_min: min }).eq('id', slot.live_id)
+      }
       toast(`Extended! Your live now ends at ${fmtTime(to)}.`, { kind: 'ok' })
     } catch (e) { toast((e as Error).message, { kind: 'bad' }) }
     finally { setExtending(false) }
@@ -198,16 +208,9 @@ export default function OnAir() {
       )}
 
       {!after && slot.status !== 'cancelled' && slot.user_id === session?.user.id && (
-        <LiveControl slotId={slot.id} liveId={slot.live_id ?? null} active={keyOpen && !!slot.fb_live_video_id} />
+        <LiveControl slotId={slot.id} liveId={slot.live_id ?? null} active={keyOpen && !!slot.fb_live_video_id} bot={bot} onOpenBot={can(shop?.plan, 'bot') ? openBot : undefined} opening={linking} />
       )}
 
-      {slot.user_id === session?.user.id && !after && slot.status !== 'cancelled' && can(shop?.plan, 'bot') && (
-        <div className="card stack bot-connect">
-          <b className="big-text">Your comment bot</b>
-          <span className="muted">{phase === 'live' || phase === 'wrap' ? 'You’re live. Activate the bot and it reads every comment on this live and gives each claim to the first person in line.' : 'The bot is linked to this slot. It turns on once you’re live. You can practice with it any time before then.'}</span>
-          <button className="btn gold self-start" disabled={linking} onClick={openBot}>{linking ? 'Opening…' : phase === 'live' || phase === 'wrap' ? 'Activate bot' : 'Open the bot'}</button>
-        </div>
-      )}
       {slot.live_id && slot.fb_live_video_id && after && (
         <Link className="btn outline-gold" to={`/lives/${slot.live_id}/bot?slot=${slot.id}`}>Open live comments and claims</Link>
       )}

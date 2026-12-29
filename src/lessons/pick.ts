@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",
   },
-  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/lib/orders.ts', 'supabase/051_customer_labels.sql', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-18',
+  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/lib/orders.ts', 'supabase/051_customer_labels.sql', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-28',
   slides: [
     { chapter: 'Why scan twice', kind: 'learn', title: 'The grocery store way', nova: 'This is the part that makes buyers trust you. Let\'s make it foolproof.',
       text: 'At the grocery store, every item gets scanned at the register, so you pay for exactly what\'s in your cart. Pick and pack works the same way: scan the piece, then scan the buyer\'s box. The two scans together prove the right piece went to the right person.',
@@ -50,7 +50,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Lay out the boxes', text: 'Stick a label on each open mailer or box and line them up in one place, in the same order as the labels. You\'ll walk the shelves with the pieces, then come back and drop each one in.',
       visual: { type: 'compare', style: 'dodont', caption: 'How you lay out boxes decides how often they get mixed up.', left: { title: 'Do', items: ['One straight row, in label order', 'Names facing you', 'Bigger orders at the end'] }, right: { title: 'Don\'t', items: ['A pile of open mailers', 'Labels added at the end', 'Two buyers\' boxes touching with no label'] } } },
 
-    { chapter: 'Pick', kind: 'learn', title: 'Big and clear on your phone', text: 'Tap Pick. The next item fills the screen: its photo (the exact scent, size or color, when that variation has its own photo), the big Live #, the price, and exactly where it lives in four big boxes: Aisle, Section, Shelf and Bin. Under that, Bought by shows a name chip for every customer who ordered it, with ×2 when someone bought two. If the product has a UPC, its barcode shows too. Using named bins instead of aisles? You\'ll see the bin code big, like BIN-007, with its name under Look for, such as Blue tote by the door.',
+    { chapter: 'Pick', kind: 'learn', title: 'Big and clear on your phone', text: 'Tap Pick. The next item fills the screen: its photo (the exact scent, size or color, when that variation has its own photo), the big Live #, the price, and exactly where it lives in four big boxes: Aisle, Section, Shelf and Bin. Under that, Bought by shows a name chip for every customer who ordered it, with ×2 when someone bought two. If the product has a UPC, its barcode shows too. Using named bins instead of aisles? You\'ll see the bin code big, like BIN-007, with its name under Look for, such as Blue tote by the door. Drawn your space in the Room builder? Tap Show me on the map and the right shelf lights up.',
       points: ['Walk the list in order: it\'s sorted by bin, so you never double back', 'Clip a scanner onto your iPhone and scan the tag or the product barcode', 'Then scan the customer\'s box'],
       screen: { title: 'Picking', rows: ['#4821 Gold hoop set · $18 each', 'Aisle 1 · Section 2 · Shelf B · Bin 03', 'Bought by: Keisha Johnson · Monique Davis ×2'], buttons: ['Picked it', 'Can\'t find it', 'Skip for now'], highlight: 'Picked it' } },
     { kind: 'learn', title: 'All together, or one customer at a time', queen: "Big live? Pick it all together. A handful of orders or a rush buyer? One box at a time is calm and simple.",
@@ -84,10 +84,10 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'A full pack session, click by click', text: 'Here is a real session: 22 paid orders, 41 pieces, from Thursday\'s live. Plan about an hour the first time.',
       steps: [
         { title: 'Open Orders and print customer labels', detail: 'In Orders, tap Print customer labels. Stick one on each mailer and line them up in label order.', example: '22 labels, 22 mailers in a row along the folding table.' },
-        { title: 'Grab a basket and tap Pick', detail: 'The first piece fills the screen with its photo, Live # and Aisle, Section, Shelf, Bin. Walk to it.' },
+        { title: 'Grab a basket and tap Pick', detail: 'The first piece fills the screen with its photo, Live # and Aisle, Section, Shelf, Bin. Walk to it. Two of you picking? If a helper already packed that piece, the app says so and you put yours back.' },
         { title: 'Scan the bin, then the item tag', detail: 'Or tap Use camera if you have no scanner. If several buyers need this piece, the screen shows how many to grab.', example: 'Gold hoops, 4 buyers: she takes 4 pairs from Bin 03 in one stop.' },
         { title: 'Keep walking the list', detail: 'Tap Picked it as you go. Empty bin? Tap Can\'t find it. Want to come back later? Tap Skip for now.' },
-        { title: 'At the boxes: item, then box', detail: 'Scan a piece, then the box label it belongs in. If you scan the wrong box, the app buzzes and shows the right one. No scanner? Tap the box under No scanner? Tap the box.' },
+        { title: 'At the boxes: item, then box', detail: 'Scan a piece, then the box label it belongs in. Slow internet? Keep going: your scans wait their turn, in order. If you scan the wrong box, the app buzzes and shows the right one. No scanner? Tap the box under No scanner? Tap the box.' },
         { title: 'Pack each finished box', detail: 'Tissue, card, shake test, seal. When every piece in an order is in, the order moves to Packed on its own.' },
         { title: 'Follow up on anything short', detail: 'Message those buyers today with a similar piece or a refund, so their boxes still ship on time.' },
       ],
@@ -95,6 +95,9 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'Your scanner battery died. How do you keep picking?', options: ['Tap Picked it, then tap her box', 'Stop until it charges', 'Type every tag by hand'], answer: 0, why: 'Picked it works without any scanner.' },
     { kind: 'learn', title: 'Can\'t find it', text: 'Can\'t find a piece? Tap Can\'t find it. It\'s marked short so you know to follow up, and the rest of the order keeps moving.' },
     { kind: 'tap', title: 'Practice', prompt: 'The list says Keisha\'s hoops, but the bin is empty. Tap…', screen: { title: 'Picking', rows: ['#4821 Gold hoops → Keisha J.'], buttons: ['Picked it', 'Can\'t find it', 'Delete order'] }, answer: 'Can\'t find it', hint: 'Can\'t find it marks it short so you can follow up with her.' },
+    { kind: 'learn', title: 'Cancel an order the right way', text: 'A buyer changed their mind on the whole order? Open the order and tap Cancel order. Anything already in the box goes back in stock with no bin, so take it out and put it away like new stock. If the order came from a live, the comment bot lets go of those claims too, and the next person in line shows up under Make orders on that live. Tapped it by mistake? Tap Undo in the message right away and everything goes back the way it was.',
+      screen: { title: 'Order DD-7K3P9Q', rows: ['#4821 Quilted Crossbody Bag · packed'], buttons: ['Print receipt', 'Cancel order'], highlight: 'Cancel order' },
+      example: 'Ann cancels her scarf. The scarf is back in stock, and Bea, who was waiting in line for it, is ready for Make orders. One more sale instead of a piece lost in a box.' },
     { kind: 'scenario', title: 'After Can\'t find it', situation: 'You marked Keisha\'s hoops short. Her box has two other pieces ready.',
       options: [
         { text: 'Ship the two pieces and hope she doesn\'t notice', feedback: 'She will notice, and she paid for three. Tell her first.' },

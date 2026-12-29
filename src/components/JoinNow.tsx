@@ -4,7 +4,7 @@ import { getLiveClasses, useLiveClasses } from '../lib/classSchedule'
 import { timeToMinutes, useClassSignups, type Signup } from '../lib/classSignups'
 import { JOIN_EARLY_MIN, easternToDate, joinState, sessionLink, serviceName, startsIn, useIsHost, useMeetingRooms, useNow, useQueenSessions, whenLabel } from '../lib/meetings'
 import type { LiveClass } from '../lessons/classes'
-import { useHostRequests } from '../lib/requests'
+import { KIND_LABEL, useHostRequests } from '../lib/requests'
 
 /* Join buttons. Everyone with a class seat or a booked 1:1 gets one, from 15 minutes before the start
    until the end, so nobody has to dig through email for a link. */
@@ -56,7 +56,7 @@ export function JoinNowBanner() {
     )
     if (requests.fresh.length) return (
       <section className="join-now" aria-live="polite">
-        <div><b>♛ {requests.fresh.length} new request{requests.fresh.length === 1 ? '' : 's'}</b><span>{requests.fresh.slice(0, 2).map(r => `${r.name}: ${r.kind === 'queen' ? 'Time with the Queen' : '1:1 coaching'}`).join(' · ')}</span></div>
+        <div><b>♛ {requests.fresh.length} new request{requests.fresh.length === 1 ? '' : 's'}</b><span>{requests.fresh.slice(0, 2).map(r => `${r.name}: ${KIND_LABEL[r.kind]}`).join(' · ')}</span></div>
         <Link to="/host" className="btn gold">See requests</Link>
       </section>
     )

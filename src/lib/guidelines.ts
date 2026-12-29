@@ -63,6 +63,18 @@ export const DAZZLE_GUIDELINES: Guidelines = {
   ],
 }
 
+/** Rules for any other shared Page (an Enterprise account) until its owner writes their own in Host tools. */
+export const PAGE_GUIDELINES: Omit<Guidelines, 'title'> = {
+  subtitle: 'Live Selling Guidelines',
+  intro: ['You are a guest on this Page. These simple rules keep it strong for everyone who sells here.'],
+  sections: [
+    { h: 'Before you go live', items: ['Book your time on the calendar first', 'Be ready 5 to 10 minutes early', 'Can’t make it? Cancel in the app so someone else can have the time'] },
+    { h: 'During your live', items: ['No music, TV or background noise (Facebook can flag it)', 'No counterfeit or banned items', 'Say your payment and shipping rules at the beginning and the end', 'End on time for the next seller'] },
+    { h: 'After your live', items: ['Send invoices and ship on time', 'Answer your customers', 'Be respectful to shoppers, sellers and the Page owner'] },
+  ],
+  closing: ['By booking, you confirm that you’ve read, understand, and agree to these guidelines. Questions? Ask the Page owner.'],
+}
+
 /** Short fingerprint of the rules text, saved with each agreement so we know which version was agreed to. */
 export function guidelinesVersion(text: string) {
   let h = 5381

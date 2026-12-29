@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "ios": "npm run build && cap sync ios",
     "android": "npm run build && cap sync android",
+    "mac": "npm run build && node scripts/mac-sync.mjs",
     "lessons:check": "node scripts/lessons-check.mjs"
   },
   "dependencies": {

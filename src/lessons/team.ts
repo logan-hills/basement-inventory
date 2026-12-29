@@ -17,7 +17,7 @@ const lesson: Lesson = {
     signoff: "Give each helper their own sign-in, train them for a week, and check their work kindly. Good help, well trained, is how small shops get big.",
   },
   covers: ['src/components/TeamSettings.tsx', 'src/lib/team.ts', 'src/pages/CreateShop.tsx', 'src/components/OwnerOnly.tsx', 'src/lib/session.tsx', 'supabase/018_private_shops_and_teams.sql', 'supabase/020_founder_plan.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/plan.ts'],
-  updated: '2026-12-11',
+  updated: '2026-12-28',
   slides: [
     { chapter: 'Your team', kind: 'learn', title: 'Your shop, more hands', nova: 'Every empire needs a crew. Let\'s build yours the safe way!',
       text: 'When lives get busy, one person can\'t receive, tag, pick, pack and ship it all. Team members are helpers you invite into YOUR shop. Each one gets their own sign-in, so you never share your password, and you can take them off in one tap.',
@@ -59,7 +59,7 @@ const lesson: Lesson = {
         { label: 'They sign up', note: 'Own email, Full seller app' },
         { label: "I'm joining a team", note: 'Type the code, join' },
       ] } },
-    { kind: 'learn', title: 'What your helper does', text: 'Your helper downloads the app (or opens the website), taps Create account with their own email, and fills in their profile. When it asks how they\'ll use the app, they pick Full seller app. On the Name your shop screen, they tap "I\'m joining a team" and type your code. That\'s it: they land in your shop.',
+    { kind: 'learn', title: 'What your helper does', text: 'Your helper downloads the app (or opens the website), taps Create account with their own email, and fills in their profile. When it asks how they\'ll use the app, they pick Full seller app. On the Name your shop screen, they skip the shop questions and tap "I\'m joining a team" and type your code. That\'s it: they land in your shop.',
       tip: 'If the code says it has expired, make a new one. Old codes can\'t be reused, which keeps a forwarded text from letting a stranger in.' },
     { kind: 'order', title: 'Put the invite in order', prompt: 'Tap the steps in the order they happen.', steps: [
       'You open Settings → Team members',
@@ -124,7 +124,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Before the live: pull and prep', detail: 'Your helper opens Get ready for live for tonight\'s live and pulls the pieces in order onto the rack, then preps mailers and prints box labels once sales are uploaded.', example: '45 pieces pulled, 40 mailers folded, tape gun loaded.' },
         { title: 'During the live: watch claims', detail: 'You host. Your helper keeps the comment bot or claims screen open on a second device and quietly flags missed claims or questions.', example: 'Helper texts you: "#4830 was claimed by Monique, you missed it."' },
-        { title: 'Right after: upload and pick', detail: 'Your helper uploads the live sales in Pick and pack, ticks the paid orders and taps Pick these orders.', example: '18 paid orders in the first wave.' },
+        { title: 'Right after: upload and pick', detail: 'Your helper uploads the live sales in Pick and pack, ticks the paid orders and taps Pick these orders. Two of you can pick at once: if one of you already packed a piece, the app tells the other to put theirs back.', example: '18 paid orders in the first wave.' },
         { title: 'Scan piece, then box', detail: 'For each piece: scan the tag, then the customer\'s box label. Green check means right box. The app saves who picked what.', example: 'Wave of 18 packed in about 40 minutes.' },
         { title: 'Ship and hand back', detail: 'Next morning, your helper downloads for Pirate Ship, buys labels, pastes tracking and taps Shipped. You spot-check a few boxes before they go.', example: 'Labels bought by 9 AM. You open three boxes, all perfect.' },
       ],
