@@ -252,7 +252,7 @@ export default function Inventory() {
       </div>
       {justSaved && <SavedNote saved={justSaved} onClose={() => setJustSaved(null)} />}
       <Shortcuts area="stock" title="Your stock tools" slim />
-      {all.length > 0 && <CategoryRail cats={catStats} active={cat} onPick={c => setF(x => ({ ...x, category: c ? [norm(c)] : [] }))} money={money} compact />}
+      {all.length > 0 && <CategoryRail cats={catStats} active={cat} onPick={c => setF(x => ({ ...x, category: c ? [norm(c)] : [] }))} money={money} compact={phone} />}
 
       <div className="search-scan">
         <input type="search" className="search" placeholder={phone ? 'Search or scan a tag' : 'Search name, Live #, brand, color, bin… or scan a tag'} value={q}

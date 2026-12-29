@@ -4467,15 +4467,6 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
   .shortcuts.slim .shortcut { flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 84px; padding: 8px 2px 6px; }
   .shortcuts.slim .shortcut-text b { font-size: .84rem; line-height: 1.15; }
 }
-.inv .pop-rail.compact { grid-auto-columns: max-content; gap: 10px; padding: 9px 8px 10px; margin: 0 -8px; }
-@media (min-width: 641px) { .inv .pop-rail.compact { display: flex; flex-wrap: wrap; overflow: visible; } }
-.inv .pop-rail.compact .pop-tile { flex-direction: row; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 999px; text-align: left; min-height: 0; }
-.inv .pop-rail.compact .pop-icon { width: 40px; height: 40px; margin: 0; }
-.inv .pop-rail.compact .pop-bubbles, .inv .pop-rail.compact .pop-sub, .inv .pop-rail.compact .pop-check { display: none; }
-.inv .pop-rail.compact .pop-name { font-size: .98rem; }
-.inv .pop-rail.compact .pop-meta { margin: 0; padding: 2px 8px; font-size: .74rem; }
-.inv .pop-rail.compact .pop-tile:hover, .inv .pop-rail.compact .pop-tile.on { transform: none; }
-.inv .pop-rail.compact .pop-tile.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c2); }
 
 .filter-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .filter-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 62px; padding: 8px 14px; border-radius: 16px; border: 1px solid var(--border-strong); background: var(--raised); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
