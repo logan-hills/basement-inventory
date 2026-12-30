@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: 'A full basement is a blessing, but not when you have to dig through it before every show. Let me show you how to walk straight to the good stuff.',
     signoff: 'Give every piece its turn, keep something on the table for every wallet, and stop picking when the table is full. Your buyers can only love what you show them.',
   },
-  covers: ['src/pages/PickItems.tsx', 'src/lib/pickItems.ts', 'src/components/PickProduct.tsx', 'src/components/LineupCard.tsx'], updated: '2026-12-30',
+  covers: ['src/pages/PickItems.tsx', 'src/lib/pickItems.ts', 'src/lib/themeMatch.ts', 'src/components/KeyCategories.tsx', 'src/components/PickProduct.tsx', 'src/components/LineupCard.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Module 1: A calmer way to shop your shelves', kind: 'learn', title: 'Don\'t scroll. Ask.', nova: 'Hundreds of pieces? No problem{, Queen}. We only look at the ones that matter tonight.',
       text: 'It\'s tempting to start at the top of your stock and scroll until something catches your eye. With 40 products that works. With 600 it wears you out, and you end up showing the same favorites every week while good pieces sit in the back. Pick items is built the other way around: you ask for a kind of piece, and the page shows only those.',
@@ -30,9 +30,9 @@ const lesson: Lesson = {
 
     { chapter: 'Module 2: Quick picks', queen: 'Start with what they have never seen. New to them is new, even if it has been in your basement since summer.', kind: 'learn', title: 'Start with a quick pick', text: 'The buttons across the top do the hunting for you. Each one shows how many Live #s it found. Tap it and only those pieces stay on the screen; tap Show everything to go back. A quick pick only shows up when it has something in it.',
       table: { head: ['Quick pick', 'What it finds', 'Good for'], rows: [
+        ['Recommended', 'Pieces that suit this live\'s theme, price and key categories, best matches first', 'A table that matches the poster'],
         ['New arrivals', 'Added in the last 7 days', 'A new haul live'],
         ['Older stock', 'On your shelf past your old-stock age (60 days, or the number you set), oldest first', 'Turning old stock back into cash'],
-        ['Fits your theme', 'Pieces that match your live\'s theme by name, category, tag, color or season. A $2 Tuesday finds pieces up to $2', 'A table that matches the poster'],
         ['Never shown', 'Pieces that haven\'t been on any past live\'s list', 'Giving every piece its turn on camera'],
         ['Best sellers', 'What has sold the most and is still on your shelf', 'Payday nights'],
         ['From your last live', 'On your last live\'s list and still here', 'A second chance for pieces that didn\'t sell'],
@@ -40,11 +40,22 @@ const lesson: Lesson = {
       ] },
       example: 'She has 600 products and 90 minutes to fill. She taps Never shown and adds 20 pieces, taps Best sellers and adds 15, then takes 10 from Older stock. Her table is full in ten minutes and she never scrolled the whole list.',
       tip: 'Quick picks work together with categories and filters. Never shown plus the Bags tile shows only bags your buyers have never seen.' },
-    { kind: 'tap', title: 'Practice: give them something new', prompt: 'You want pieces your buyers have never seen on a live. Which quick pick do you tap?', screen: { title: 'Pick what you\'ll sell', buttons: ['Fits your theme', 'Never shown', 'Best sellers', 'From your last live'] }, answer: 'Never shown', hint: 'It leaves out anything that was on a past live\'s list.' },
+    { kind: 'learn', title: 'Recommended for your live', text: 'The gold box at the top of your shelves is picked for tonight. It reads your live\'s title and theme, then looks through your prices, categories, names, tags, colors, seasons and descriptions. The Looking for line tells you what it went by. If only a few pieces match a price night, it adds some that cost a little more, but only when you\'d still profit at tonight\'s price. Remember to set the live price on those.',
+      table: { head: ['Your live', 'What it recommends'], rows: [
+        ['$2 Tuesday', 'Pieces priced up to $2, in any category'],
+        ['Under $10 Night', 'Everything up to $10'],
+        ['Jewelry Night', 'Your jewelry, plus hoops, cuffs and rings with no category yet'],
+        ['Clearance Blowout', 'Stock past your old-stock age'],
+        ['Payday Friday', 'The theme doesn\'t name a product, so choose key categories'],
+      ] },
+      example: 'Her live is $2 Tuesday, and she only wants to show small jewelry. She taps Choose categories, ticks Jewelry, and the box now shows jewelry up to $2.',
+      tip: 'The more you fill in on an item (category, tags, a real description), the better the recommendations get. You can choose key categories when you schedule the live, or right here.' },
+    { kind: 'quiz', q: 'Your live is Payday Friday and the gold box has nothing to recommend. What do you do?', options: ['Tap Choose categories and tick what you want to sell', 'Rename every item', 'Cancel the live'], answer: 0, why: 'Payday Friday doesn\'t say what you\'re selling. Tick Bags and Shoes, for example, and the best pieces from those show up.' },
+    { kind: 'tap', title: 'Practice: give them something new', prompt: 'You want pieces your buyers have never seen on a live. Which quick pick do you tap?', screen: { title: 'Pick what you\'ll sell', buttons: ['Recommended', 'Never shown', 'Best sellers', 'From your last live'] }, answer: 'Never shown', hint: 'It leaves out anything that was on a past live\'s list.' },
     { kind: 'scenario', title: 'Which pile first?', situation: 'It\'s Tuesday. Your live is a $2 Tuesday, and you have about 15 minutes to pick. Where do you start?',
       options: [
         { text: 'Scroll through everything, newest first', feedback: 'You\'ll pass hundreds of pieces that could never sell for $2.' },
-        { text: 'Tap Fits your theme, then Add all or choose from what it finds', best: true, feedback: 'The theme says $2, so it shows only pieces priced at $2 or less. Your pile is right there.' },
+        { text: 'Tap Recommended, then Add all or choose from what it finds', best: true, feedback: 'The theme says $2, so it shows only pieces priced at $2 or less. Your pile is right there.' },
         { text: 'Tap Best sellers and mark them all down to $2', feedback: 'Your best sellers already move at full price. Giving them away for $2 hurts your profit.' },
       ] },
 

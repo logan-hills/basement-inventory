@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import KeyCategories from './KeyCategories'
 import Sheet from './Sheet'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import type { Live } from '../lib/lives'
+import { saveCategories } from '../lib/planner'
 import {
   bookSlotForLive, clashAt, moveSlotForLive, fmtDay, fmtTime, loadSlots, myBookingStages, rememberStage, watchSlots, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
   type Slot, type Stage,
@@ -48,6 +50,9 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
   const [time, setTime] = useState('19:00')
   const [duration, setDuration] = useState(String(settings.liveDurationMin))
   const [notes, setNotes] = useState('')
+  // Left undefined until she taps one, so the theme keeps choosing them.
+  const [cats, setCats] = useState<string[] | undefined>(undefined)
+  const [catsTouched, setCatsTouched] = useState(false)
   const [repeat, setRepeat] = useState('1')
   const [days, setDays] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
@@ -83,7 +88,7 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
 
   useEffect(() => {
     if (!open) return
-    setDays([])
+    setDays([]); setCats(undefined); setCatsTouched(false)
     if (live) {
       const s = new Date(live.starts_at)
       setTitle(live.title); setTheme(live.theme ?? ''); setHost(live.host ?? ''); setDate(dateStr(s)); setTime(timeStr(s))
@@ -94,6 +99,13 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
       setDuration(String(settings.liveDurationMin)); setNotes(''); setRepeat('1')
     }
   }, [open, live, day, settings, preset])
+
+  useEffect(() => {
+    if (!open || !live) return
+    let alive = true
+    supabase.from('lives').select('plan').eq('id', live.id).maybeSingle().then(({ data }) => { if (alive) setCats(now => now ?? (data?.plan as { categories?: string[] } | null)?.categories) })
+    return () => { alive = false }
+  }, [open, live])
 
   // On the shared calendar a live starts on the hour or half hour and runs 30, 60 or 90 minutes.
   useEffect(() => {
@@ -147,10 +159,11 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
       }
       const { error } = await supabase.from('lives').update({ ...base, starts_at: start.toISOString() }).eq('id', live.id)
       if (error) { toast(error.message, { kind: 'bad' }); setMySlots(await upcomingSlotsFor(live.id).catch(() => mySlots)); setBusy(false); return }
+      if (catsTouched && cats) await saveCategories(live.id, cats).catch(() => toast('Saved, but the key categories didn\'t. Open the live and try them again.', { kind: 'bad' }))
       toast(rebook ? `Saved on your calendar and the shared calendar, ${fmtDay(start)} ${fmtTime(start)}` : 'Saved', { kind: 'ok' })
     } else {
       const when = shared ? openDates : dates
-      const rows = when.map(d => ({ ...base, ...(preset?.plan ? { plan: preset.plan } : {}), starts_at: d.toISOString() }))
+      const rows = when.map(d => ({ ...base, ...(preset?.plan || (catsTouched && cats) ? { plan: { ...preset?.plan, ...(catsTouched && cats ? { categories: cats } : {}) } } : {}), starts_at: d.toISOString() }))
       const { data, error } = await supabase.from('lives').insert(rows).select('id,starts_at')
       if (error) { toast(error.message.includes('lives') ? 'The calendar needs a quick database update first.' : error.message, { kind: 'bad' }); setBusy(false); return }
       const made = (data ?? []) as { id: string; starts_at: string }[]
@@ -194,6 +207,7 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
             </select>
           </label>
         </div>
+        <KeyCategories on={open} theme={`${theme} ${title}`} value={cats} onChange={c => { setCats(c); setCatsTouched(true) }} />
         {shared && pages.length > 1 && (
           <label>Which Page?
             <select value={stage!.id} onChange={e => { rememberStage(e.target.value); setStage(pages.find(p => p.id === e.target.value) ?? null) }}>
