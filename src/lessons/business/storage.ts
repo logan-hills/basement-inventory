@@ -21,7 +21,7 @@ const lesson: Lesson = {
     welcome: "Every minute spent searching is a minute you're not selling, packing or resting. Let's organize your stock like the big warehouses do, just sized for your home.",
     signoff: "Give every piece a home, put your best sellers in the golden zone, and count a little every week. An organized shop is a calmer life.",
   },
-  covers: [], updated: '2026-11-25',
+  covers: [], updated: '2026-12-30',
   slides: [
     { chapter: 'Where the time goes', kind: 'learn', title: 'Searching is the silent thief', nova: 'Grab a coffee, boss. This course is going to give you hours back every single week.',
       text: 'Big warehouses obsess over one thing: how long it takes to put a hand on the right item. Researchers who study warehouses (like the Georgia Tech professors behind the free textbook Warehouse and Distribution Science) found that walking and searching eat up most of a picker\'s day, often more than the picking itself. The same thing happens in a basement, a spare bedroom or a storage unit.',
@@ -86,8 +86,8 @@ const lesson: Lesson = {
       steps: [
         { title: 'Find your A items', detail: 'Open Reports, choose Last 90 days, and open Best sellers and Top categories under More reports. The top handful of categories and repeat items are your A items.', example: 'Rochelle\'s top three categories were earrings, crossbody bags and scarves. Together they were most of her picks.' },
         { title: 'Pick the golden-zone bins', detail: 'Open Warehouse and look at the Map. Choose the bins on the rack nearest your packing table, between waist and shoulder height.' },
-        { title: 'Clear those bins of C items', detail: 'Move slow, light pieces from the golden zone up to a top shelf. For each one, tap Put items here on the new bin, then scan its tags, so the app follows the move.' },
-        { title: 'Move the A items in', detail: 'Bring your A items to the golden-zone bins. Scan the new bin label, then scan each tag. All the units with that Live # now live there.' },
+        { title: 'Clear those bins of C items', detail: 'Move slow, light pieces from the golden zone up to a top shelf. For each one, tap Put items here on the new bin, then scan its tags. On the first one the app asks if you mean to move it: tap Move it and stop asking, and the rest follow.' },
+        { title: 'Move the A items in', detail: 'Bring your A items to the golden-zone bins. Scan the new bin label, then scan each tag. Tap Move it and stop asking on the first one, and each piece you scan now lives there.' },
         { title: 'Put heavy pieces low', detail: 'Boots, heavy bags and anything glass go at knee-to-waist height, never overhead.' },
         { title: 'Check the Map', detail: 'The Map shades bins by how full they are. The rack by your packing table should now look the busiest.' },
       ],
