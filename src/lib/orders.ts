@@ -79,7 +79,7 @@ export async function loadOrderByCode(code: string): Promise<Order | null> {
 }
 
 export const lineRemaining = (l: OrderLine) => Math.max(0, l.qty - l.picked - l.short)
-export const orderUnits = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0)
+export const orderUnits = (o: Pick<Order, 'lines'>) => o.lines.reduce((s, l) => s + l.qty, 0)
 export const orderPicked = (o: Order) => o.lines.reduce((s, l) => s + l.picked, 0)
 export const orderRemaining = (o: Order) => o.lines.reduce((s, l) => s + lineRemaining(l), 0)
 

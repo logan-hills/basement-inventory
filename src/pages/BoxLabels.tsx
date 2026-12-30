@@ -5,22 +5,28 @@ import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import CrispQr from '../components/CrispQr'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
-import { addressLines, boxCodeOf, boxIsLabeled, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, markLabelsPrinted, orderUnits, type OpenBox, type Order } from '../lib/orders'
+import { addressLines, boxCodeOf, boxIsLabeled, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, markLabelsPrinted, orderUnits, type Customer, type OpenBox, type Order } from '../lib/orders'
 import { nameParts } from '../lib/customers'
+import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
+
+/** What a label is printed for: an order, or just a customer (from their page), who may have no order or address yet. */
+type TagFor = Pick<Order, 'id' | 'code' | 'status' | 'live_date' | 'external_ref' | 'customer' | 'lines'>
+const tagForCustomer = (c: Customer): TagFor => ({ id: c.id, code: '', status: 'open', live_date: null, external_ref: null, customer: c, lines: [] })
 
 /**
  * One customer label, for every size. The QR code holds her label ID for life (CU-…; older boxes may carry an order
  * ID, DD-…); scanning it during Pick and pack tells the app which box an item went into. On the small 2 × 1 roll it's just the QR, the customer's name (big)
  * and the order ID. Bigger labels add the shop, the live date and the shipping address.
  */
-function BoxTag({ o, box, shop, w, h, dpi, safe }: { o: Order; box?: OpenBox; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
+function BoxTag({ o, box, shop, w, h, dpi, safe }: { o: TagFor; box?: OpenBox; shop: string; w: number; h: number; dpi: number; safe: boolean }) {
   const small = h <= 1.25
   const pad = safe ? (small ? 0.12 : 0.2) : (small ? 0.05 : 0.15)
   const iw = w - pad * 2, ih = h - pad * 2
   const { first, last } = nameParts(o.customer)
   // Her box covers every live she bought from until it ships, so the label counts all of it.
   const items = box?.units ?? orderUnits(o)
+  const itemsText = items ? `${items} item${items === 1 ? '' : 's'}` : ''
   const day = box?.liveDate ?? o.live_date
   const live = box && box.lives > 1 ? `${box.lives} lives` : day ? new Date(day + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
   if (small) {
@@ -39,7 +45,7 @@ function BoxTag({ o, box, shop, w, h, dpi, safe }: { o: Order; box?: OpenBox; sh
             </>
           ) : <b className="boxtag-first" style={{ fontSize: `${namePt}pt` }}>No name</b>}
           <span className="boxtag-code" style={{ fontSize: `${Math.max(6.5, Math.min(9, namePt * 0.62))}pt` }}>{o.code}</span>
-          <span className="boxtag-meta" style={{ fontSize: `${Math.max(6, Math.min(7.5, namePt * 0.5))}pt` }}>{items} item{items === 1 ? '' : 's'}{live ? ` · ${live}` : ''}</span>
+          <span className="boxtag-meta" style={{ fontSize: `${Math.max(6, Math.min(7.5, namePt * 0.5))}pt` }}>{[itemsText, live].filter(Boolean).join(' · ')}</span>
         </div>
       </div>
     )
@@ -54,7 +60,7 @@ function BoxTag({ o, box, shop, w, h, dpi, safe }: { o: Order; box?: OpenBox; sh
         <div className="boxtag-addr">{addressLines(o.customer).map((a, i) => <div key={i}>{a}</div>)}</div>
       </div>
       <span className="boxtag-code big">{o.code}</span>
-      <div className="boxtag-foot"><span>{items} item{items === 1 ? '' : 's'}</span>{o.external_ref && <span>Bot #{o.external_ref}</span>}{o.customer?.handle && o.customer.handle !== o.customer.name && <span>{o.customer.handle}</span>}</div>
+      <div className="boxtag-foot">{itemsText && <span>{itemsText}</span>}{o.external_ref && <span>Bot #{o.external_ref}</span>}{o.customer?.handle && o.customer.handle !== o.customer.name && <span>{o.customer.handle}</span>}</div>
     </div>
   )
 }
@@ -77,8 +83,11 @@ const PAPER_TIP: Record<FormatKey, string> = {
 export default function BoxLabels() {
   const [params] = useSearchParams()
   const ids = params.get('ids')?.split(',').filter(Boolean) ?? []
+  // Opened from a customer's page (?customer=…): their own label, whether or not they have an order or an address yet.
+  const customerId = params.get('customer')
   const { shop } = useSession()
-  const [orders, setOrders] = useState<Order[] | null>(null)
+  const [orders, setOrders] = useState<TagFor[] | null>(null)
+  const [failed, setFailed] = useState(false)
   // New key: the 2 × 1 roll is now the starting size for everyone.
   const [format, setFormat] = useState<FormatKey>(() => { try { const f = localStorage.getItem('boxLabelSize') as FormatKey; return f && f in FORMATS ? f : 'roll2x1' } catch { return 'roll2x1' } })
   useEffect(() => { try { localStorage.setItem('boxLabelSize', format) } catch { /* ignore */ } }, [format])
@@ -88,9 +97,22 @@ export default function BoxLabels() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   // No list chosen: everyone waiting to be picked (every sales sheet you uploaded), so each buyer gets ONE label.
   useEffect(() => {
+    if (customerId) {
+      let on = true
+      setOrders(null); setFailed(false)
+      ;(async () => {
+        const { data, error } = await supabase.from('customers').select('*').eq('id', customerId).maybeSingle()
+        const open = data ? await loadOpenBoxes([customerId]) : new Map<string, OpenBox>()
+        if (!on) return
+        setFailed(!!error)
+        setBoxes(open)
+        setOrders(data ? [tagForCustomer(data as Customer)] : [])
+      })()
+      return () => { on = false }
+    }
     (ids.length ? loadOrdersWithBoxmates(ids) : loadOrders({ status: ['open', 'picking'] })).then(async list => {
       setBoxes(await loadOpenBoxes(list.map(o => o.customer?.id)))
-      const at = (o: Order) => { const i = ids.indexOf(o.id); return i < 0 ? 1e6 : i }
+      const at = (o: TagFor) => { const i = ids.indexOf(o.id); return i < 0 ? 1e6 : i }
       setOrders([...list].filter(o => o.status !== 'cancelled').sort((a, b) => ids.length ? at(a) - at(b) : (a.customer?.name ?? '').localeCompare(b.customer?.name ?? '')))
     })
   }, [params])
@@ -106,14 +128,15 @@ export default function BoxLabels() {
   const per = f.cols * f.rows
   const all = orders ?? []
   const seen = new Set<string>()
-  const labels: { o: Order; box?: OpenBox; existing: boolean }[] = []
+  const labels: { o: TagFor; box?: OpenBox; existing: boolean }[] = []
   for (const o of all) {
     const code = boxCodeOf(o, boxes)
-    if (seen.has(code)) continue
+    if (!code || seen.has(code)) continue
     seen.add(code)
     const box = o.customer ? boxes.get(o.customer.id) : undefined
     // Her open box already wears her label (printed for it, or items already packed in it): no new label needed.
-    const existing = boxIsLabeled(box)
+    // Asked for from the customer's own page: always print it.
+    const existing = !customerId && boxIsLabeled(box)
     labels.push({ o: { ...o, code }, box: box?.code === code ? box : undefined, existing })
   }
   const already = labels.filter(l => l.existing)
@@ -129,19 +152,21 @@ export default function BoxLabels() {
   return (
     <div className="labels-page stack">
       <style>{pageCss(f, turned)}</style>
-      <Link to="/orders" className="back-link no-print">‹ Orders</Link>
-      <div className="page-head no-print"><div><span className="eyebrow">Pick and pack</span><h1>Print customer labels</h1></div></div>
+      {customerId
+        ? <Link to={`/customers?id=${customerId}`} className="back-link no-print">‹ {all[0]?.customer?.name ?? 'Customer'}</Link>
+        : <Link to="/orders" className="back-link no-print">‹ Orders</Link>}
+      <div className="page-head no-print"><div><span className="eyebrow">{customerId ? 'Customers' : 'Pick and pack'}</span><h1>{customerId ? 'Print customer label' : 'Print customer labels'}</h1></div></div>
 
       <div className="label-print-layout">
         <div className="stack no-print">
           <section className="card stack">
             <h2 className="preview-title">1. Pick your label</h2>
             <LabelSizePicker formats={FORMATS} value={format} onChange={setFormat} />
-            <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}, one per customer${ids.length ? '' : ' waiting to be picked'}.`} Each customer has one label ID for life (like CU-7K3P9Q), and it covers every live and every sales sheet she bought from. Stick it on her box before you pick. When you pick, scan the item, then scan this label: the app checks it's the right customer.</p>
+            {customerId ? <p className="muted small">This label carries the customer's own ID, which is theirs for life. You can add or change an address, email or phone later and the label still scans.</p> : <p className="muted small">{orders === null ? 'Loading…' : `${list.length} label${list.length === 1 ? '' : 's'}, one per customer${ids.length ? '' : ' waiting to be picked'}.`} Each customer has one label ID for life (like CU-7K3P9Q), and it covers every live and every sales sheet she bought from. Stick it on her box before you pick. When you pick, scan the item, then scan this label: the app checks it's the right customer.</p>}
             {already.length > 0 && (
               <p className="ok-box"><b>{already.length} customer{already.length === 1 ? ' already has' : 's already have'} an open box with her label on it</b>, so {already.length === 1 ? 'she is' : 'they are'} skipped below. Her new items go in that same box. Label lost or torn? Tick her name to print it again.</p>
             )}
-            {labels.length > 0 && (
+            {!customerId && labels.length > 0 && (
               <details className="stack tight-gap" open={labels.length <= 12}>
                 <summary><b>Who gets a label</b> <span className="muted small">({list.length} of {labels.length}). Untick anyone whose box already has one</span></summary>
                 {labels.map(l => (
@@ -165,7 +190,7 @@ export default function BoxLabels() {
             ))}
           </LabelPreview>
         ) : (
-          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : all.length ? 'No new labels needed' : 'Nothing to pick yet'}</b>{all.length ? <span className="muted">Everyone here already has her label on an open box. Lost one? Tick her name above.</span> : <span className="muted">Nothing is waiting to be picked. Upload your sales first, or go to <Link to="/orders">Pick and pack</Link>.</span>}</section>
+          <section className="card empty no-print"><b>{orders === null ? 'Loading…' : customerId ? (failed ? 'That didn\'t load' : 'No label for this customer yet') : all.length ? 'No new labels needed' : 'Nothing to pick yet'}</b>{customerId ? orders !== null && <span className="muted">{failed ? 'Check your internet, then open this page again.' : <>Go back to <Link to="/customers">Customers</Link> and open their name again.</>}</span> : all.length ? <span className="muted">Everyone here already has her label on an open box. Lost one? Tick her name above.</span> : <span className="muted">Nothing is waiting to be picked. Upload your sales first, or go to <Link to="/orders">Pick and pack</Link>.</span>}</section>
         )}
 
         <section className="card stack no-print">

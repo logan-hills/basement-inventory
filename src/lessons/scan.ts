@@ -57,6 +57,7 @@ const lesson: Lesson = {
         ['A tag (4821-003)', 'Shows the item, its photo, price and bin', 'A buyer asks about a piece on the table'],
         ['A bin label', 'Opens that bin, ready for put-away (gold sign)', 'Shelving pieces'],
         ['An order ID (DD-…)', 'Shows that order, with Open order', 'A box on the packing table'],
+        ['A customer label (CU-…)', 'Shows their open order, or their name with Open customer if nothing is waiting', 'Whose box is this?'],
         ['A bin label, scanned on Stock instead', 'Stock shows only what\'s in that bin', 'Checking what\'s on a shelf'],
       ] },
       term: { word: 'Lookup', meaning: 'A scan of a tag or an order with no bin open. Instead of moving anything, the app shows you what you scanned so you can read it.' } },

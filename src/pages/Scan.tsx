@@ -11,7 +11,8 @@ import { spotText, useLayout } from '../lib/useLayout'
 import { binLabel, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, loadSiblings, moveUnit, moveUnitsTogether, type Bin, type Sibling } from '../lib/locations'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { isBoxCode, isOrderCode, loadBoxByLabel, loadOrderByCode, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
+import { isBoxCode, isCustomerCode, isOrderCode, loadBoxByLabel, loadOrderByCode, orderUnits, STATUS_LABEL, type Order } from '../lib/orders'
+import { supabase } from '../lib/supabase'
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
 
@@ -21,6 +22,7 @@ type Hit =
   | { kind: 'miss'; code: string }
   | { kind: 'bin'; code: string; bin: Bin }
   | { kind: 'order'; code: string; order: Order }
+  | { kind: 'customer'; code: string; customer: { id: string; name: string } } // their label, with nothing in the box yet
 
 /** The big answer under the bin sign: what the last scan did, and which bin the piece belongs in. */
 type Result = {
@@ -262,6 +264,11 @@ export default function Scan() {
       // A customer label (CU-…) opens her open box: her oldest unshipped order.
       const order = isOrderCode(code) ? await loadOrderByCode(code) : (await loadBoxByLabel(code))[0] ?? null
       hit = order ? { kind: 'order', code, order } : { kind: 'miss', code }
+      // Printed from the customer's page before they bought: say whose it is instead of "not found".
+      if (!order && isCustomerCode(code)) {
+        const { data } = await supabase.from('customers').select('id,name').eq('label_code', code).maybeSingle()
+        if (data) hit = { kind: 'customer', code, customer: data as any }
+      }
     } else if (isBinCode(code)) {
       let bin = await findBin(code, shop?.id)
       // A label printed earlier for a bin that's no longer in the app: add the bin so the label just works.
@@ -321,7 +328,7 @@ export default function Scan() {
       pendingRef.current = ask
       setPending(ask)
     }
-    if (hit.kind === 'order' || hit.kind === 'variant') {
+    if (hit.kind === 'order' || hit.kind === 'customer' || hit.kind === 'variant') {
       pendingRef.current = null; movingRef.current = null
       setPending(null); setMoving(null); setResult(null)
     }
@@ -352,6 +359,12 @@ export default function Scan() {
           <>
             <div className="hit-main"><span className="live-num">Box</span><div className="hit-text"><b className="mono">{h.order.code}</b><span className="muted">{h.order.customer?.name ?? 'Customer'} · {orderUnits(h.order)} items · {STATUS_LABEL[h.order.status] ?? h.order.status}</span></div></div>
             <Link className="btn ghost" to={`/order/${h.order.code}`}>Open order</Link>
+          </>
+        )}
+        {h.kind === 'customer' && (
+          <>
+            <div className="hit-main"><span className="live-num">Box</span><div className="hit-text"><b>{h.customer.name}</b><span className="muted"><span className="mono">{h.code}</span> · No orders waiting</span></div></div>
+            <Link className="btn ghost" to={`/customers?id=${h.customer.id}`}>Open customer</Link>
           </>
         )}
         {h.kind === 'variant' && (

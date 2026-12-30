@@ -123,9 +123,12 @@ export default function Customers() {
       <Sheet open={!!open && !editing} onClose={() => setOpen(null)} title={open?.name ?? ''}>
         {open && (
           <div className="stack">
-            {customerMissing(open).length > 0 && <p className="warn-box">Missing {customerMissing(open).join(', ')}. Add it before you ship.</p>}
-            <button className="btn gold big self-start" onClick={() => setEditing('edit')}>Edit name, address, email, phone</button>
-            {open.label_code && <span>Her label ID for life: <b className="mono">{open.label_code}</b> <span className="muted small">(every live, every box)</span></span>}
+            {customerMissing(open).length > 0 && <p className="warn-box">Missing {customerMissing(open).join(', ')}. You can print their label now and add the rest before you ship.</p>}
+            <div className="row-gap">
+              <Link className="btn gold big" to={`/box-labels?customer=${open.id}`}>Print customer label</Link>
+              <button className="btn outline-gold big" onClick={() => setEditing('edit')}>Edit name, address, email, phone</button>
+            </div>
+            {open.label_code && <span>Label ID for life: <b className="mono">{open.label_code}</b> <span className="muted small">(every live, every box)</span></span>}
             {open.handle && <span className="muted">Facebook name: {open.handle}</span>}
             {(open as any).facebook_id
               ? <span className="small">✅ Tied to their Facebook account: the comment bot knows their claims. <button className="link-btn" onClick={unlinkFacebook}>Unlink Facebook</button></span>

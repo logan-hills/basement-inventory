@@ -26,7 +26,10 @@ export function PrintOnComputerNote({ what, inline = false }: { what: PrintWhat;
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const toast = useToast()
-  const w = WHAT[what]
+  // One customer's label, opened from their page.
+  const w = what === 'boxes' && /[?&]customer=/.test(search)
+    ? { title: 'this customer label', saved: 'Your customer is saved. Nothing is lost.', where: 'Customers, tap their name, then Print customer label' }
+    : WHAT[what]
   const dev = deviceWord()
   const url = hereUrl(pathname, search)
   const shortSite = SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, '')
@@ -56,7 +59,7 @@ export function PrintOnComputerNote({ what, inline = false }: { what: PrintWhat;
         {canShare && <button type="button" className="btn gold big" onClick={send}>Send this page to my computer</button>}
         <button type="button" className={`btn big ${canShare ? 'ghost' : 'gold'}`} onClick={copy}>Copy the link</button>
       </div>
-      <p className="muted small">Tip: email or text the link to yourself, then open it on your computer. It opens these same {w.title}.</p>
+      <p className="muted small">Tip: email or text the link to yourself, then open it on your computer. It opens this same page.</p>
     </>
   )
   if (inline) return <div className="card stack pc-note no-print">{body}</div>
