@@ -117,7 +117,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Your planned lives show on the website', text: 'Every live you plan on your calendar also shows on the Dynamic Dazzle website, dynamicdazzle.com, in the Current Shows section on the Home page and on the Live Shows page. Shoppers see your shop name, your live\'s title, the day and the start and end times in Eastern time, with a Watch on Facebook button and a Remind me button that adds your show to their own calendar. When you go live on the Dynamic Dazzle Page, your show turns into a red LIVE NOW card, and the button takes buyers straight into your live to comment and claim. Nothing else from your shop is shown: not your stock, your customers, your notes or your money.', points: ['Give every live a title that sells, like Handbags & Holiday Glam', 'Changed your time? Edit the live and the website follows within a minute', 'Can\'t make it? Cancel the live and it comes off the website', 'Your shop name is what buyers see, so keep it the name they know you by'],
       queen: "Your calendar is now your billboard. Plan your lives early, so buyers can plan their evening around you." },
     { kind: 'recap', title: 'A schedule buyers can count on', points: [
-        'Download for Loyal Shops puts every free item on one row: claim number 100, Free item, $0.',
+        'Download CSV puts every free item on one row: claim number 100, Free item, $0.',
         'Same days, same time, every week, always with the time zone.',
         'Add themes and hosts in Settings, then schedule your show once with Repeat every week.',
         'Plan the month in one sitting: paydays and holidays get the best themes, the last live clears old stock.',

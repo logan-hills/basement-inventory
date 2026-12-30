@@ -6,7 +6,9 @@ import Icon from '../components/Icon'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { money } from '../lib/data'
-import { liveWhen, projected, type Live } from '../lib/lives'
+import { liveWhen, loadLive, projected, type Live } from '../lib/lives'
+import { downloadLoyalShops } from '../lib/liveExport'
+import { useToast } from '../lib/toast'
 import { NovaSays, burst } from '../components/Nova'
 import { tap } from '../lib/feedback'
 import { ENGAGEMENT_IDEAS, IDEA_BANK, PALETTES, THEME_CATS, findIdea, fitLabel, ideaFit, ideaPreset, ideasForDate, inspirationOfTheDay, liveDayLabel, nextFitDate, progress, swatch, upcomingIdeas, type Idea, type Plan } from '../lib/planner'
@@ -18,6 +20,20 @@ type LiveWithPlan = Live & { plan: Plan }
 export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) {
   const navigate = useNavigate()
   const { settings } = useSession()
+  const toast = useToast()
+  const [getting, setGetting] = useState('')
+  /** The live's item list as a CSV for a comment bot, without opening the live first. */
+  async function getCsv(l: Live) {
+    tap(); setGetting(l.id)
+    try {
+      const r = await loadLive(l.id)
+      if (!r?.items.length) { toast('Pick items for this live first.', { kind: 'bad' }); return }
+      downloadLoyalShops(r.live, r.items)
+      toast('CSV downloaded. Upload it to your bot before you go live.', { kind: 'ok' })
+    } catch {
+      toast("That didn't download. Check your internet and try again.", { kind: 'bad' })
+    } finally { setGetting('') }
+  }
   const identity = useIdentity()
   const [lives, setLives] = useState<LiveWithPlan[] | null>(null)
   const [preset, setPreset] = useState<{ title: string; theme: string; plan: Plan } | null>(null)
@@ -174,7 +190,8 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
               const pr = progress(settings.checklist, l.plan ?? {})
               const pal = PALETTES[l.plan?.poster?.palette ?? 6]?.c ?? PALETTES[0].c
               return (
-                <Link key={l.id} to={`/lives/${l.id}/ready`} className="plan-card">
+                <div key={l.id} className="plan-item">
+                <Link to={`/lives/${l.id}/ready`} className="plan-card">
                   <div className="plan-swatch" style={{ background: `linear-gradient(135deg, ${pal[0]}, ${pal[1]} 70%, ${pal[2]})`, color: pal[3] }}>
                     <small>{new Date(l.starts_at).toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase()}</small>
                     <b>{new Date(l.starts_at).getDate()}</b>
@@ -187,6 +204,8 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
                     <span className="muted small">{pr.done} of {pr.total} checklist steps done</span>
                   </div>
                 </Link>
+                {!!l.items?.length && <button className="btn ghost small" disabled={!!getting} onClick={() => getCsv(l)} aria-label={`Download the CSV for ${l.title}`}><Icon name="download" size={16} />{getting === l.id ? 'Getting it…' : 'Download CSV'}</button>}
+                </div>
               )
             })}
           </div>
