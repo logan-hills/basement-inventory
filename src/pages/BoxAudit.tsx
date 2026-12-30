@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard, useScanQueue } from '../lib/scanner'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
@@ -199,7 +199,8 @@ function CheckBox({ code }: { code: string }) {
     setFound(s => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
   }
 
-  async function handle(raw: string) {
+  const handle = useScanQueue(readScan, code => { feedbackBad(); toast(`${code} didn't go through. Check your internet and scan it again.`, { kind: 'bad' }) })
+  async function readScan(raw: string) {
     const t = raw.trim()
     if (!t || !shop || !orders) return
     const upper = t.toUpperCase()

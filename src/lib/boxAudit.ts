@@ -91,7 +91,8 @@ export function notPackedYet(orders: Order[]): { order: Order; line: OrderLine; 
 /** Looks up a scanned tag, and if it's packed for someone, whose box it belongs in. */
 export async function findBoxUnit(shopId: string, code: string): Promise<BoxExtra | null> {
   const clean = code.trim().toUpperCase().replace(/^(\d{4})[^0-9A-Z]+(\d{3,4})$/, '$1-$2')
-  const { data } = await supabase.from('units').select(`${UNIT_SELECT}, location_id, order_id`).eq('shop_id', shopId).eq('tag_code', clean).limit(1)
+  const { data, error } = await supabase.from('units').select(`${UNIT_SELECT}, location_id, order_id`).eq('shop_id', shopId).eq('tag_code', clean).limit(1)
+  if (error) throw error
   const u = ((data ?? [])[0] as any) as BoxExtra | undefined
   if (!u) return null
   if (u.order_id) {

@@ -32,7 +32,7 @@ async function splitClaim(a: Allocation, shopId: string, liveId: string) {
   if (!cut?.length) return // another device already did
   const { error: e } = await supabase.from('live_claims').insert({
     shop_id: shopId, live_id: liveId, variant_id: c.variant_id, live_number: c.live_number, buyer_fb_id: c.buyer_fb_id, buyer_name: c.buyer_name,
-    qty: a.waiting, commented_at: c.commented_at, comment_text: c.comment_text, comment_id: splitCommentId(c.comment_id, (kin ?? []).map(k => k.comment_id)), source: c.source,
+    qty: a.waiting, commented_at: c.commented_at, ...(c.created_at ? { created_at: c.created_at } : {}), comment_text: c.comment_text, comment_id: splitCommentId(c.comment_id, (kin ?? []).map(k => k.comment_id)), source: c.source,
   })
   if (e) { await supabase.from('live_claims').update({ qty: c.qty }).eq('id', c.id); throw e }
 }

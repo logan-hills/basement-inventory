@@ -58,7 +58,8 @@ export async function loadBinContents(binId: string): Promise<AuditGroup[]> {
 /** Looks up a scanned tag in this shop. Scanners on a non-US keyboard can send 2447?001 for 2447-001. */
 export async function findShopUnit(shopId: string, code: string): Promise<AuditExtra | null> {
   const clean = code.trim().toUpperCase().replace(/^(\d{4})[^0-9A-Z]+(\d{3,4})$/, '$1-$2')
-  const { data } = await supabase.from('units').select(`${UNIT_SELECT}, location_id`).eq('shop_id', shopId).eq('tag_code', clean).limit(1)
+  const { data, error } = await supabase.from('units').select(`${UNIT_SELECT}, location_id`).eq('shop_id', shopId).eq('tag_code', clean).limit(1)
+  if (error) throw error
   return ((data ?? [])[0] as any) ?? null
 }
 

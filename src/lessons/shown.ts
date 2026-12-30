@@ -57,12 +57,12 @@ const lesson: Lesson = {
       steps: [
         { title: 'Open the step', detail: 'Lives, Get ready, tap your live. Step 6, Pull one of each, has a big button. You can also open the live\'s page and tap Pull one of each.', screen: { title: 'Get ready · Holiday Glam Night', rows: ['✓ 5. Load your comment bot', '6 Pull one of each · Next up', '7 Final checklist'], buttons: ['Pull one of each'], highlight: 'Pull one of each' } },
         { title: 'Read the list from the top', detail: 'Every Live # on tonight\'s list shows with the bin to pull from, sorted in bin order so you make one trip around your shelves.', example: '#2447 Gold hoop earrings · Pull 1 from BIN-004 · 6 on the shelf.' },
-        { title: 'Take ONE piece out of the bin', detail: 'Just one. Leave the rest exactly where they are.' },
-        { title: 'Scan its tag', detail: 'A big green Pulled #2447 answer says: Leave the other 5 in BIN-004. Set this one in your shown box. The line ticks green, and the counter at the top climbs.', example: 'Pulled #2447 · Leave the other 5 in BIN-004.' },
+        { title: 'Take ONE piece out of the bin', detail: 'Just one. Leave the rest.' },
+        { title: 'Scan its tag', detail: 'A big green Pulled #2447 answer shows. The line ticks green, and the counter at the top climbs.', example: 'Pulled #2447 · Leave the other 5 in BIN-004.' },
         { title: 'Drop it in the shown box', detail: 'Into the SHOWN box it goes, then on to the next line.' },
         { title: 'Finish the list', detail: 'When every number has its sample, a green Every number has its sample note shows, and step 6 ticks itself on your Get ready page.' },
       ],
-      tip: 'Tag won\'t scan? Tap Pull one on its line. The app picks one tag from the first bin listed, and you take that piece. To type a tag on a phone, tap Show keyboard under the scan box.' },
+      tip: 'Tag won\'t scan? Tap Pull one on its line. The app picks one tag from the first bin listed, and you take that piece. To type a tag on a phone, tap Show keyboard under the scan box. Red note? Check your internet and scan it again.' },
     { kind: 'learn', title: 'Only ONE piece moves', text: 'You may know that in Scan, scanning one tag and then a bin puts away every tag of that Live # at once. That\'s perfect for receiving new stock. Pull one of each works differently on purpose: it moves only the tag you scanned. The other five tags of #2447 stay in BIN-004 in the app, exactly like they do on your shelf. Put away leftovers works the same way. One piece out, one piece back.',
       table: { head: ['Screen', 'You scan', 'What moves'], rows: [
         ['Scan (putting new stock away)', 'One tag, then a bin', 'Every in-stock tag of that Live #'],

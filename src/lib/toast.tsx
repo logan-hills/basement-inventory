@@ -12,7 +12,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<Show>((text, opts) => {
     const id = next.current++
     setToasts(t => [...t.slice(-2), { id, text, ...opts }])
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), opts?.undo ? 5000 : 3000)
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), opts?.kind === 'bad' ? 6000 : opts?.undo ? 5000 : 3000) // bad news stays long enough to read
   }, [])
 
   // The Mac app saves downloads by itself (no browser download bar), so say where the file went.

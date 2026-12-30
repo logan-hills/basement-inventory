@@ -130,6 +130,8 @@ export type Claim = {
   /** cancelled = taken back by the seller; passed = the buyer wrote "Pass 7384" (the next in line gets it). */
   state: 'active' | 'cancelled' | 'passed'
   commented_at: string
+  /** When the bot saved it. Facebook's comment times only go down to the second, so this settles two claims in the same second. */
+  created_at?: string
   comment_text: string | null
   /** Facebook's id for the comment that made this claim (none for claims added by hand). */
   comment_id?: string | null
@@ -174,7 +176,7 @@ export function allocate(claims: Claim[], available: Map<string, number>): Map<s
   const left = new Map(available)
   const out = new Map<string, Allocation>()
   const ordered = [...claims].filter(c => c.state === 'active')
-    .sort((a, b) => Number(!a.order_id) - Number(!b.order_id) || Number(a.source === 'practice') - Number(b.source === 'practice') || a.commented_at.localeCompare(b.commented_at) || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(!a.order_id) - Number(!b.order_id) || Number(a.source === 'practice') - Number(b.source === 'practice') || a.commented_at.localeCompare(b.commented_at) || (a.created_at ?? '').localeCompare(b.created_at ?? '') || a.id.localeCompare(b.id))
   for (const c of ordered) {
     const has = left.get(c.live_number)
     if (c.order_id) { left.set(c.live_number, Math.max(0, (has ?? 0) - c.qty)); out.set(c.id, { claim: c, won: c.qty, waiting: 0 }); continue }

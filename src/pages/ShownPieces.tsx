@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard, useScanQueue } from '../lib/scanner'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { isFree, showLive } from '../lib/liveNumbers'
 import { loadLive, type Live, type LiveItem } from '../lib/lives'
@@ -71,7 +71,6 @@ export function PullSamples() {
   const [flash, setFlash] = useState<Flash | null>(null)
   const [code, setCode] = useState('')
   const [camera, setCamera] = useCameraPref()
-  const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
@@ -127,25 +126,23 @@ export function PullSamples() {
     load()
   }
 
-  async function handle(raw: string) {
+  const handle = useScanQueue(readScan, code => { feedbackBad(); toast(`${code} didn't go through. Check your internet and scan it again.`, { kind: 'bad' }) })
+  async function readScan(raw: string) {
     const text = raw.trim()
-    if (!text || !shop || busy) return
-    setBusy(true)
-    try {
-      if (isBinCode(text)) { feedbackBad(); setFlash({ kind: 'info', title: 'That\'s a bin label', detail: 'Scan the tag on ONE piece from the bin. Leave the rest on the shelf.' }); return }
-      const unit = await findTag(shop.id, text)
-      if (!unit) { feedbackBad(); setFlash({ kind: 'miss', title: 'Not one of your tags', detail: `The scanner read "${text}". Try again, or tap Pull one on the list.` }); return }
-      const row = rows.find(r => r.li.variant_id === unit.variant.id)
-      if (unit.status !== 'in_stock') { feedbackBad(); setFlash({ kind: 'miss', title: `${unit.tag_code} isn't in stock`, detail: `It's marked ${unit.status === 'removed' ? (unit.removed_reason ?? 'removed') : unit.status}. Grab a different tag of #${showLive(unit.variant.live_number)}.` }); return }
-      if (unit.location_id === shownId) { feedbackOk(); setFlash({ kind: 'info', title: 'Already in your shown box', detail: `${unit.tag_code} is pulled. Nothing to do.` }); return }
-      if (!row) { feedbackBad(); setFlash({ kind: 'extra', title: `#${showLive(unit.variant.live_number)} isn't on tonight's list`, detail: 'Put it back on the shelf, or add it to the live first with Add items.' }); return }
-      if (pulled[row.li.variant_id]) {
-        feedbackBad()
-        setFlash({ kind: 'extra', title: `You already pulled a #${showLive(row.li.variant.live_number)}`, detail: `${pulled[row.li.variant_id]} is your sample. Put this one back so the rest stay on the shelf. One per number keeps you organized.` })
-        return
-      }
-      await pull(unit, row)
-    } catch (e: any) { toast(e.message, { kind: 'bad' }) } finally { setBusy(false) }
+    if (!text || !shop) return
+    if (isBinCode(text)) { feedbackBad(); setFlash({ kind: 'info', title: 'That\'s a bin label', detail: 'Scan the tag on ONE piece from the bin. Leave the rest on the shelf.' }); return }
+    const unit = await findTag(shop.id, text)
+    if (!unit) { feedbackBad(); setFlash({ kind: 'miss', title: 'Not one of your tags', detail: `The scanner read "${text}". Try again, or tap Pull one on the list.` }); return }
+    const row = rows.find(r => r.li.variant_id === unit.variant.id)
+    if (unit.status !== 'in_stock') { feedbackBad(); setFlash({ kind: 'miss', title: `${unit.tag_code} isn't in stock`, detail: `It's marked ${unit.status === 'removed' ? (unit.removed_reason ?? 'removed') : unit.status}. Grab a different tag of #${showLive(unit.variant.live_number)}.` }); return }
+    if (unit.location_id === shownId) { feedbackOk(); setFlash({ kind: 'info', title: 'Already in your shown box', detail: `${unit.tag_code} is pulled. Nothing to do.` }); return }
+    if (!row) { feedbackBad(); setFlash({ kind: 'extra', title: `#${showLive(unit.variant.live_number)} isn't on tonight's list`, detail: 'Put it back on the shelf, or add it to the live first with Add items.' }); return }
+    if (pulled[row.li.variant_id]) {
+      feedbackBad()
+      setFlash({ kind: 'extra', title: `You already pulled a #${showLive(row.li.variant.live_number)}`, detail: `${pulled[row.li.variant_id]} is your sample. Put this one back so the rest stay on the shelf. One per number keeps you organized.` })
+      return
+    }
+    await pull(unit, row)
   }
   function submit(e: FormEvent) { e.preventDefault(); handle(code); setCode('') }
 
@@ -153,8 +150,10 @@ export function PullSamples() {
     tap()
     const pick = row.shelf.find(s => s.location_id) ?? row.shelf[0]
     if (!pick || !shop) return
-    const unit = await findTag(shop.id, pick.tag_code)
-    if (unit) await pull(unit, row).catch(e => toast(e.message, { kind: 'bad' }))
+    try {
+      const unit = await findTag(shop.id, pick.tag_code)
+      if (unit) await pull(unit, row)
+    } catch (e: any) { toast(e.message, { kind: 'bad' }) }
   }
 
   if (live === undefined) return <div className="skeleton-list"><div /><div /><div /></div>
@@ -239,7 +238,6 @@ export function PutAwayLeftovers() {
   const [code, setCode] = useState('')
   const [camera, setCamera] = useCameraPref()
   const [putCount, setPutCount] = useState(0)
-  const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const quietKb = useQuietKeyboard(inputRef)
   useScanFocus(inputRef)
@@ -281,32 +279,30 @@ export function PutAwayLeftovers() {
     return bin
   }
 
-  async function handle(raw: string) {
+  const handle = useScanQueue(readScan, code => { feedbackBad(); toast(`${code} didn't go through. Check your internet and scan it again.`, { kind: 'bad' }) })
+  async function readScan(raw: string) {
     const text = raw.trim()
-    if (!text || !shop || busy) return
-    setBusy(true)
-    try {
-      // A tag: what is it, and where does it go?
-      if (looksLikeTag(text) || !isBinCode(text)) {
-        const unit = await findTag(shop.id, text)
-        if (unit) {
-          if (unit.status === 'in_stock') { await hold(unit); return }
-          feedbackBad()
-          const sold = ['reserved', 'picked', 'packed', 'shipped'].includes(unit.status)
-          setFlash(sold
-            ? { kind: 'extra', title: `${unit.tag_code} sold!`, detail: `This piece belongs in a buyer's box, not back on the shelf. Open Pick and pack to see whose.` }
-            : { kind: 'miss', title: `${unit.tag_code} is marked ${unit.removed_reason ?? 'removed'}`, detail: 'Found it? Open Damaged and tap Put back first.' })
-          return
-        }
+    if (!text || !shop) return
+    // A tag: what is it, and where does it go?
+    if (looksLikeTag(text) || !isBinCode(text)) {
+      const unit = await findTag(shop.id, text)
+      if (unit) {
+        if (unit.status === 'in_stock') { await hold(unit); return }
+        feedbackBad()
+        const sold = ['reserved', 'picked', 'packed', 'shipped'].includes(unit.status)
+        setFlash(sold
+          ? { kind: 'extra', title: `${unit.tag_code} sold!`, detail: `This piece belongs in a buyer's box, not back on the shelf. Open Pick and pack to see whose.` }
+          : { kind: 'miss', title: `${unit.tag_code} is marked ${unit.removed_reason ?? 'removed'}`, detail: 'Found it? Open Damaged and tap Put back first.' })
+        return
       }
-      // A bin label.
-      const bin = await resolveBin(text)
-      if (!bin) { feedbackBad(); setFlash({ kind: 'miss', title: 'Not one of your tags or bins', detail: `The scanner read "${text}". Try again, or type the tag code.` }); return }
-      if (!holding) { feedbackBad(); setFlash({ kind: 'info', title: 'Scan the piece first', detail: `Scan the tag on the leftover piece, then we'll tell you its bin. Then scan ${bin.code}.` }); return }
-      if (!holding.home || bin.id === holding.home.bin.id) { await place(bin); return }
-      feedbackBad()
-      setWrong(bin)
-    } catch (e: any) { toast(e.message, { kind: 'bad' }) } finally { setBusy(false) }
+    }
+    // A bin label.
+    const bin = await resolveBin(text)
+    if (!bin) { feedbackBad(); setFlash({ kind: 'miss', title: 'Not one of your tags or bins', detail: `The scanner read "${text}". Try again, or type the tag code.` }); return }
+    if (!holding) { feedbackBad(); setFlash({ kind: 'info', title: 'Scan the piece first', detail: `Scan the tag on the leftover piece, then we'll tell you its bin. Then scan ${bin.code}.` }); return }
+    if (!holding.home || bin.id === holding.home.bin.id) { await place(bin); return }
+    feedbackBad()
+    setWrong(bin)
   }
   function submit(e: FormEvent) { e.preventDefault(); handle(code); setCode('') }
 
