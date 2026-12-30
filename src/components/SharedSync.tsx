@@ -96,7 +96,7 @@ export default function SharedSync({ onChange, onList, watch }: { onChange: () =
               <div className="sync-list">
                 {ready.map(f => <span key={f.live.id} className="taken-row"><b>{f.live.title}</b><br />{fmtDay(f.live.starts_at)}, {fmtTime(f.live.starts_at)} · {durationText(f.minutes)}{f.minutes !== f.live.duration_min ? ` (was ${durationText(f.live.duration_min)})` : ''}</span>)}
               </div>
-              {resized.length > 0 && <p className="muted small">Shared Page lives run 30 minutes to 1.5 hours in half-hour steps, so {resized.length === 1 ? 'one live gets' : `${resized.length} lives get`} a new length. Show going great? You can extend it on the night if nobody is after you.</p>}
+              {resized.length > 0 && <p className="muted small">Shared Page lives run 30 minutes to 1.5 hours in half-hour steps, so {resized.length === 1 ? 'one live gets' : `${resized.length} lives get`} a new length. Show going great? In the last 30 minutes of your live, you can extend it if nobody is booked after you.</p>}
               <button className="btn primary big" disabled={done !== null} onClick={bookAll}>{done !== null ? `Booking ${done} of ${ready.length}…` : ready.length === 1 ? 'Book this live' : `Book all ${ready.length} lives`}</button>
             </div>
           )}

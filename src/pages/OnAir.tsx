@@ -37,7 +37,7 @@ export default function OnAir() {
   useEffect(() => { if (dockScope) liveCommentsFor(dockScope) }, [dockScope])
   const [stage, setStage] = useState<Stage | null>(null)
   const [key, setKey] = useState<string | null>(null)
-  const [next, setNext] = useState<Slot | null>(null)
+  const [next, setNext] = useState<Slot | null | undefined>(undefined) // undefined = not checked yet
   const [now, setNow] = useState(Date.now())
   const warned = useRef(false)
   const [extending, setExtending] = useState(false)
@@ -62,9 +62,9 @@ export default function OnAir() {
       if (['ready', 'live', 'ending'].includes(s.status)) setKey(await loadSlotKey(s.id))
       const st = (await loadMyStages().catch(() => [])).find(x => x.stage.id === s.stage_id)
       if (alive && st) setStage(st.stage)
-      const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('stage_id', s.stage_id).neq('status', 'cancelled')
+      const { data, error } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('stage_id', s.stage_id).neq('status', 'cancelled')
         .gte('starts_at', s.ends_at).order('starts_at').limit(5)
-      if (alive) setNext(((data ?? []) as Slot[]).find(holdsTime) ?? null)
+      if (alive && !error) setNext(((data ?? []) as Slot[]).find(holdsTime) ?? null)
     }
     load()
     const t = setInterval(load, 5000)
@@ -161,9 +161,10 @@ export default function OnAir() {
 
   const before = now < start
   const after = now >= end || ['ended', 'missed'].includes(slot.status)
-  // Extend: only your own live, before it ends, and only when the next 30 minutes are open on the Page.
-  const canExtend = !after && slot.user_id === session?.user.id && ['booked', 'preparing', 'ready', 'live'].includes(slot.status)
-    && (!next || Date.parse(next.starts_at) >= end + EXTEND_MS)
+  // Extend: only your own live, once it has really started (your video reached Facebook), in its last 30 minutes, and only when
+  // the next 30 minutes are open on the Page. Never ahead of time, so nobody can hold the Page for hours (supabase/059).
+  const canExtend = !after && slot.user_id === session?.user.id && !before && slot.status === 'live' && !!slot.went_live_at && end - now <= EXTEND_MS
+    && next !== undefined && (!next || Date.parse(next.starts_at) >= end + EXTEND_MS)
   async function extend() {
     if (!slot) return
     setExtending(true)
