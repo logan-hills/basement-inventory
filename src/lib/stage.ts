@@ -58,13 +58,14 @@ export async function loadSlot(id: string): Promise<Slot | null> {
   return data as Slot | null
 }
 
-/** My next slot that hasn't finished (any shared Page). */
-export async function loadMyNextSlot(): Promise<Slot | null> {
+/** My next slot that hasn't finished, on any shared Page or just the one given. */
+export async function loadMyNextSlot(stageId?: string): Promise<Slot | null> {
   const { data: u } = await supabase.auth.getUser()
   if (!u.user) return null
-  const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('user_id', u.user.id)
+  let q = supabase.from('live_slots').select(SLOT_FIELDS).eq('user_id', u.user.id)
     .in('status', ['booked', 'preparing', 'ready', 'live', 'ending']).gt('ends_at', new Date().toISOString())
-    .order('starts_at').limit(1)
+  if (stageId) q = q.eq('stage_id', stageId)
+  const { data } = await q.order('starts_at').limit(1)
   return (data?.[0] as Slot) ?? null
 }
 

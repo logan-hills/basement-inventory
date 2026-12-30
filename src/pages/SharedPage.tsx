@@ -11,9 +11,10 @@ import { loadPublicProfiles, type PublicProfile } from '../lib/profile'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import { loadLives, type Live } from '../lib/lives'
+import { sharedWeekStart } from '../lib/dates'
 import { fbConfigured, facebookLogin, loadFacebook } from '../lib/facebook'
 import {
-  bookSlotForLive, holdsTime, livesWithoutSlot, pickedStageId, rememberStage, sharedMinutes, loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
+  bookSlotForLive, holdsTime, livesWithoutSlot, pickedStageId, rememberStage, sharedMinutes, loadMyNextSlot, loadMyStages, loadMembers, watchSlots, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
   type Stage, type StageMember, type Slot,
 } from '../lib/stage'
 
@@ -166,8 +167,8 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
   )
 }
 
-function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooked }: {
-  open: boolean; onClose: () => void; stage: Stage; day: Date | null; slots: Slot[]; onSaved: () => void
+function BookSheet({ open, onClose, stage, day, onSaved, forLive, onBooked }: {
+  open: boolean; onClose: () => void; stage: Stage; day: Date | null; onSaved: () => void
   /** Opened from a live show's Go live button: that live is picked, at its time or the next open time. */
   forLive?: string | null; onBooked?: (slotId: string) => void
 }) {
@@ -197,6 +198,18 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
     }).catch(() => setLives([]))
   }, [open, day, forLive, shop])
 
+  // What's booked on the picked date, whatever week the calendar behind is showing.
+  const [slots, setSlots] = useState<Slot[]>([])
+  useEffect(() => {
+    if (!open || !date) return
+    let alive = true
+    const from = addDays(startAt(date, 0), -1)
+    const load = () => loadSlots(stage.id, from, addDays(from, 3)).then(s => { if (alive) setSlots(s) }, () => null)
+    load()
+    const stop = watchSlots(stage.id, load)
+    return () => { alive = false; stop() }
+  }, [open, date, stage.id])
+
   const taken = useMemo(() => slots.filter(s => holdsTime(s) && date && dateStr(new Date(s.starts_at)) === date), [slots, date])
   const start = date ? startAt(date, startMin) : null
   const lenMs = len * 60000
@@ -204,23 +217,24 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
   const startTaken = (m: number) => { const a = startAt(date, m).getTime(); return taken.some(s => Date.parse(s.starts_at) < a + lenMs && Date.parse(s.ends_at) > a) || a < Date.now() }
   const clash = start && end ? taken.find(s => new Date(s.starts_at) < end && new Date(s.ends_at) > start) : undefined
 
-  function pickLive(id: string) {
+  async function pickLive(id: string) {
     setLiveId(id)
     const l = lives.find(x => x.id === id)
     if (l) {
       let s = new Date(l.starts_at)
       // The show is already under way (or its time has passed): offer the next open half hour instead.
-      if (s.getTime() < Date.now()) s = nextOpenStart()
+      if (s.getTime() < Date.now()) s = await nextOpenStart()
       setDate(dateStr(s)); setStartMin(s.getHours() * 60 + (s.getMinutes() >= 30 ? 30 : 0)); setTitle(l.title); setLen(sharedMinutes(l.duration_min))
     }
   }
   /** The next half hour from now that nobody has booked (looks a day ahead). */
-  function nextOpenStart() {
+  async function nextOpenStart() {
+    const soon = await loadSlots(stage.id, new Date(), addDays(new Date(), 2)).catch(() => [] as Slot[])
     const t = new Date(); t.setSeconds(0, 0)
     t.setMinutes(t.getMinutes() < 30 ? 30 : 60)
     for (let i = 0; i < 48; i++, t.setMinutes(t.getMinutes() + 30)) {
       const a = t.getTime()
-      if (!slots.some(x => Date.parse(x.starts_at) < a + lenMs && Date.parse(x.ends_at) > a)) return new Date(a)
+      if (!soon.filter(holdsTime).some(x => Date.parse(x.starts_at) < a + lenMs && Date.parse(x.ends_at) > a)) return new Date(a)
     }
     return t
   }
@@ -299,7 +313,22 @@ export default function SharedPage() {
   const [mine, setMine] = useState<{ stage: Stage; me: StageMember }[] | null>(null)
   const [pickId, setPickId] = useState(pickedStageId)
   const [members, setMembers] = useState<StageMember[]>([])
-  const [weekStart, setWeekStart] = useState(() => startOfDay(new Date()))
+  // The week on screen, always Sunday to Saturday. null = this week, which turns over on Sunday at 12:00 AM Eastern.
+  const [thisWeek, setThisWeek] = useState(() => sharedWeekStart().getTime())
+  const [, setToday] = useState(() => dateStr(new Date())) // redraws the row when the day changes
+  const [otherWeek, setOtherWeek] = useState<Date | null>(null)
+  const weekAt = otherWeek && otherWeek.getTime() !== thisWeek ? otherWeek.getTime() : thisWeek
+  const weekStart = useMemo(() => new Date(weekAt), [weekAt])
+  const [pickedDay, setPickedDay] = useState<Date | null>(null)
+  const [myNext, setMyNext] = useState<Slot | null>(null)
+  const goWeek = (to: Date | null) => { setOtherWeek(to); setPickedDay(null) }
+  useEffect(() => {
+    const check = () => { setThisWeek(sharedWeekStart().getTime()); setToday(dateStr(new Date())) }
+    const t = setInterval(check, 15000)
+    // A phone that slept through midnight catches up the moment it's opened again.
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check) }
+  }, [])
   const [slots, setSlots] = useState<Slot[]>([])
   const [book, setBook] = useState<{ day: Date | null; liveId?: string } | null>(null)
   // Go live from a live show: /shared-page?book=<live id> opens booking with that show picked.
@@ -325,14 +354,14 @@ export default function SharedPage() {
     setParams(p => { p.delete('book'); return p }, { replace: true })
   }, [stage, bookFor, setParams])
 
-  function goTo(id: string) { rememberStage(id); setPickId(id); setSlots([]); setMembers([]) }
+  function goTo(id: string) { rememberStage(id); setPickId(id); setSlots([]); setMyNext(null); setMembers([]) }
   function closeCode() { setEntering(null); if (params.has('code')) setParams(p => { p.delete('code'); return p }, { replace: true }) }
 
   const refresh = useCallback(async () => {
     if (!stage) return
     try {
-      const [m, s] = await Promise.all([loadMembers(stage.id), loadSlots(stage.id, weekStart, addDays(weekStart, 7))])
-      setMembers(m); setSlots(s)
+      const [m, s, mineNext] = await Promise.all([loadMembers(stage.id), loadSlots(stage.id, weekStart, addDays(weekStart, 7)), loadMyNextSlot(stage.id)])
+      setMembers(m); setSlots(s); setMyNext(mineNext)
       setPeople(await loadPublicProfiles(s.map(x => x.user_id)))
     } catch (e: any) { setErr(friendlySlotError(e.message)) }
   }, [stage, weekStart])
@@ -369,7 +398,31 @@ export default function SharedPage() {
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = Date.now()
-  const myNext = slots.filter(s => s.user_id === me.user_id && new Date(s.ends_at).getTime() > now && !['ended', 'missed'].includes(s.status))[0]
+  const onDay = (d: Date) => slots.filter(s => dateStr(new Date(s.starts_at)) === dateStr(d))
+  // The day opened under the row on a phone: the one tapped, else today, else the first day of that week.
+  const picked = days.find(d => pickedDay && dateStr(d) === dateStr(pickedDay)) ?? days.find(d => dateStr(d) === dateStr(new Date())) ?? days[0]
+  const slotRow = (s: Slot) => {
+    const mineSlot = s.user_id === me.user_id
+    return (
+      <div key={s.id} className={`slot-row ${mineSlot ? 'mine' : ''} st-${s.status}`}>
+        <div className="slot-time">{fmtTime(s.starts_at)}<span>to {fmtTime(s.ends_at)}</span></div>
+        <button type="button" className="slot-who-wrap plain" onClick={() => people[s.user_id] && setViewing(people[s.user_id])} aria-label={`About ${s.seller_name}`}>
+          <Avatar name={s.seller_name} path={people[s.user_id]?.photo_path} size={30} />
+          <span className="slot-who">
+            <b>{s.seller_name}</b>
+            <span className="muted small">{s.title}</span>
+          </span>
+        </button>
+        <span className={`pill st-${s.status}`}>{STATUS_LABEL[s.status] ?? s.status}</span>
+        {(mineSlot || me.role === 'host') && (
+          <div className="row-gap slot-actions">
+            {mineSlot && !['ended', 'missed'].includes(s.status) && <Link className="link-btn" to={`/on-air/${s.id}`}>On Air</Link>}
+            {['booked', 'preparing', 'ready'].includes(s.status) && new Date(s.starts_at).getTime() > now && <button className="link-btn danger-text" onClick={() => cancel(s)}>Cancel</button>}
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="stack wide-gap">
@@ -407,49 +460,44 @@ export default function SharedPage() {
 
       <div className="card stack">
         <div className="row-between">
-          <button className="icon-btn" aria-label="Previous week" onClick={() => setWeekStart(d => addDays(d, -7))}>‹</button>
+          <button className="icon-btn" aria-label="Previous week" onClick={() => goWeek(addDays(weekStart, -7))}>‹</button>
           <div className="cal-title">
             <h2>{fmtDay(days[0]).replace(/^\w+, /, '')} to {fmtDay(days[6]).replace(/^\w+, /, '')}</h2>
-            {startOfDay(new Date()).getTime() !== weekStart.getTime() && <button className="link-btn" onClick={() => setWeekStart(startOfDay(new Date()))}>Today</button>}
+            {weekAt === thisWeek ? <span className="muted small">This week</span> : <button className="link-btn" onClick={() => goWeek(null)}>Back to this week</button>}
           </div>
-          <button className="icon-btn" aria-label="Next week" onClick={() => setWeekStart(d => addDays(d, 7))}>›</button>
+          <button className="icon-btn" aria-label="Next week" onClick={() => goWeek(addDays(weekStart, 7))}>›</button>
         </div>
         <div className="slot-week">
           {days.map(d => {
-            const list = slots.filter(s => dateStr(new Date(s.starts_at)) === dateStr(d))
+            const list = onDay(d)
             const past = addDays(d, 1).getTime() <= now
+            const today = dateStr(d) === dateStr(new Date())
+            const held = list.filter(s => s.status !== 'missed')
             return (
-              <div key={d.toISOString()} className={`slot-day ${past ? 'past' : ''}`}>
-                <div className="row-between">
-                  <b>{d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</b>
+              <div key={dateStr(d)} className={`slot-day ${past ? 'past' : ''} ${today ? 'today' : ''} ${dateStr(d) === dateStr(picked) ? 'picked' : ''}`}>
+                <button type="button" className="slot-day-head" aria-pressed={dateStr(d) === dateStr(picked)} onClick={() => setPickedDay(d)}
+                  aria-label={`${fmtDay(d)}${today ? ', today' : ''}, ${held.length ? `${held.length} live${held.length === 1 ? '' : 's'}` : 'wide open'}`}>
+                  <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                  <b>{d.getDate()}</b>
+                  <i className={`slot-count ${held.some(s => s.user_id === me.user_id) ? 'mine' : ''} ${held.length ? '' : 'none'}`}>{held.length || ''}</i>
+                </button>
+                <div className="slot-day-list">
                   {!past && <button className="link-btn" onClick={() => setBook({ day: d })}>+ Book</button>}
+                  {list.length === 0 && <span className="muted small">{past ? 'No lives' : 'Wide open'}</span>}
+                  {list.map(slotRow)}
                 </div>
-                {list.length === 0 && <span className="muted small">Wide open</span>}
-                {list.map(s => {
-                  const mineSlot = s.user_id === me.user_id
-                  return (
-                    <div key={s.id} className={`slot-row ${mineSlot ? 'mine' : ''} st-${s.status}`}>
-                      <div className="slot-time">{fmtTime(s.starts_at)}<span>to {fmtTime(s.ends_at)}</span></div>
-                      <button type="button" className="slot-who-wrap plain" onClick={() => people[s.user_id] && setViewing(people[s.user_id])} aria-label={`About ${s.seller_name}`}>
-                        <Avatar name={s.seller_name} path={people[s.user_id]?.photo_path} size={30} />
-                        <span className="slot-who">
-                          <b>{s.seller_name}</b>
-                          <span className="muted small">{s.title}</span>
-                        </span>
-                      </button>
-                      <span className={`pill st-${s.status}`}>{STATUS_LABEL[s.status] ?? s.status}</span>
-                      {(mineSlot || me.role === 'host') && (
-                        <div className="row-gap slot-actions">
-                          {mineSlot && !['ended', 'missed'].includes(s.status) && <Link className="link-btn" to={`/on-air/${s.id}`}>On Air</Link>}
-                          {['booked', 'preparing', 'ready'].includes(s.status) && new Date(s.starts_at).getTime() > now && <button className="link-btn danger-text" onClick={() => cancel(s)}>Cancel</button>}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
               </div>
             )
           })}
+        </div>
+        {/* Phones and tablets: the seven days stay in one row, and the picked day opens right under them. */}
+        <div className="slot-picked stack tight-gap">
+          <div className="row-between">
+            <b>{fmtDay(picked)}</b>
+            {addDays(picked, 1).getTime() > now && <button className="btn outline-gold small" onClick={() => setBook({ day: picked })}>+ Book this day</button>}
+          </div>
+          {onDay(picked).length === 0 && <span className="muted">{addDays(picked, 1).getTime() > now ? 'Wide open' : 'No lives'}</span>}
+          {onDay(picked).map(slotRow)}
         </div>
       </div>
 
@@ -470,7 +518,7 @@ export default function SharedPage() {
         )}
       </Sheet>
 
-      <BookSheet open={!!book} onClose={() => setBook(null)} stage={stage} day={book?.day ?? null} slots={slots} onSaved={refresh}
+      <BookSheet open={!!book} onClose={() => setBook(null)} stage={stage} day={book?.day ?? null} onSaved={refresh}
         forLive={book?.liveId ?? null} onBooked={id => { if (book?.liveId) navigate(`/on-air/${id}`) }} />
     </div>
   )
