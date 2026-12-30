@@ -25,3 +25,10 @@ export function deviceWord(): 'phone' | 'tablet' {
   if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return 'tablet'
   return 'phone'
 }
+
+/** Safari itself, not Chrome, Edge or Firefox (which all put "Safari" in their name too). */
+export function isSafari(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent || ''
+  return /Safari\//.test(ua) && /Version\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|FxiOS|Firefox|OPR|Android/.test(ua)
+}

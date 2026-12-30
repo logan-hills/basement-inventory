@@ -29,12 +29,11 @@ export async function printPage() {
     window.dispatchEvent(new Event('afterprint'))
     return
   }
-  if (!canAirPrint()) { webPrint(); return }
+  if (!canAirPrint()) { window.print(); return } // on the website this is the browser's own print
   const { w, h } = pageSize()
   try { await AirPrint.printPage({ name: document.title || 'Dazzle Warehouse', w, h }) } catch { /* closed the sheet */ }
 }
 
-const webPrint = () => Window.prototype.print.call(window)
 export function setUpAirPrint() {
   if (!canAirPrint() && !isMacApp()) return
   window.print = () => { void printPage() }

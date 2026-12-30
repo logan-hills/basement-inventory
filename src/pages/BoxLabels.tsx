@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import SaveForPrinterApp from '../components/SaveForPrinterApp'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
+import { canDirectPrint } from '../lib/directPrint'
 import CrispQr from '../components/CrispQr'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
 import { addressLines, boxCodeOf, boxIsLabeled, loadOpenBoxes, loadOrders, loadOrdersWithBoxmates, markLabelsPrinted, orderUnits, type Customer, type OpenBox, type Order } from '../lib/orders'
@@ -196,8 +197,8 @@ export default function BoxLabels() {
         <section className="card stack no-print">
           <h2 className="preview-title">2. Looks good? Print</h2>
           {f.group === 'thermal' && <DirectPrint prepare={remember} w={printed.w} h={printed.h} turn={turned} count={pages.length} sizeName={sizeText(printed.w, printed.h)} />}
-          {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
-          <p className="muted small">{PAPER_TIP[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>
+          {f.group === 'thermal' && canDirectPrint() && <p className="small muted print-window-head">Or use your computer's print window:</p>}
+          {(f.group !== 'thermal' || canDirectPrint()) && <p className="muted small">{PAPER_TIP[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>}
           {dymo && <label className="check-line"><input type="checkbox" checked={noTurn} onChange={e => setNoTurn(e.target.checked)} />Label came out sideways or cut off? Tick this to let the printer turn it instead, then print again.</label>}
           <button className="btn primary big" disabled={!list.length} onClick={() => { remember(); window.print() }}>Print {list.length} label{list.length === 1 ? '' : 's'}</button>
           <SaveForPrinterApp onSaved={remember} name="box-labels" disabled={!list.length} turn={turned && f.group === 'thermal'} />

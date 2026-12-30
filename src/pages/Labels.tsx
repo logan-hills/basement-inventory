@@ -8,6 +8,8 @@ import CrispQr from '../components/CrispQr'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
 import { printPage } from '../lib/airPrint'
+import { canDirectPrint } from '../lib/directPrint'
+import { isSafari } from '../lib/device'
 import { LabelPreview, LabelSheet, LabelSizePicker, pageCss, printedPage, sizeText, type LabelFormat } from '../components/LabelKit'
 import { isFree, showLive } from '../lib/liveNumbers'
 
@@ -168,8 +170,17 @@ export default function Labels() {
   for (let i = 0; i < slots.length; i += perPage) pages.push(slots.slice(i, i + perPage))
   // "Print 1 test tag": prints only the first tag, so a new printer setting costs one label, not a whole batch.
   const [testOne, setTestOne] = useState(false)
-  useEffect(() => { const off = () => setTestOne(false); window.addEventListener('afterprint', off); return () => window.removeEventListener('afterprint', off) }, [])
-  const printTest = async () => { flushSync(() => setTestOne(true)); await printPage(); setTimeout(() => setTestOne(false), 1500) }
+  // Safari says "done printing" while its print window is still open, and reads the page again when a setting changes there.
+  // Going back to the whole batch at that moment would print every tag, so in Safari it stays on one tag until the next print.
+  const holdTest = isSafari()
+  useEffect(() => {
+    if (holdTest) return
+    const off = () => setTestOne(false); window.addEventListener('afterprint', off); return () => window.removeEventListener('afterprint', off)
+  }, [holdTest])
+  const printTest = async () => { flushSync(() => setTestOne(true)); await printPage(); if (!holdTest) setTimeout(() => setTestOne(false), 1500) }
+  const printAll = () => { flushSync(() => setTestOne(false)); window.print() }
+  // Thermal rolls use Direct print where the browser has it (Chrome, Edge, the Mac app), and the print window where it doesn't (Safari).
+  const direct = f.group === 'thermal' && canDirectPrint()
   const shownPages = testOne ? pages.slice(0, 1) : pages
 
 
@@ -252,15 +263,17 @@ export default function Labels() {
                 <button className="btn gold big" onClick={() => setFormat('dymoThermal')}>Yes, switch to my thermal printer</button>
               </div>
             )}
-            {f.group === 'thermal' ? (() => {
+            {f.group === 'thermal' && (() => {
               const bf: LabelFormat = FORMATS[format]
               const base = printedPage(bf, !!bf.turn)
               return <DirectPrint w={base.w} h={base.h} turn={!!bf.turn} count={pages.length} sizeName={sizeText(bf.label.w, bf.label.h)}
                 prepare={() => { if (late) setLate(0) }} defaultShiftMm={format === 'dymoThermal' ? -6 : 0} />
-            })() : (
+            })()}
+            {!direct && (
               <>
                 {single && tags.length > 1 && <button className="btn ghost big" onClick={printTest}>Print 1 test tag</button>}
-                <button className={`btn big ${style === 'sale' ? 'sale-btn' : 'primary'}`} onClick={() => window.print()}>Print {tags.length} tag{tags.length === 1 ? '' : 's'}</button>
+                {testOne && holdTest && <p className="small muted" role="status">Test tag came out right? Click Print {tags.length} tags for the whole batch.</p>}
+                <button className={`btn big ${style === 'sale' ? 'sale-btn' : 'primary'}`} onClick={printAll}>Print {tags.length} tag{tags.length === 1 ? '' : 's'}</button>
             {dymo && (
               <div className="printer-tip small">
                 <b>DYMO LabelWriter setup (one time)</b>
@@ -274,7 +287,7 @@ export default function Labels() {
                 <span className="muted">DYMO labels loaded in a Core Innovations, Nelko or other shipping label printer? <button className="link-btn" onClick={() => setFormat('dymoThermal')}>Use the thermal printer setting</button> instead.</span>
               </div>
             )}
-            {!single && <p className="muted small">In the print window, set scale to 100% (or "Actual size") and margins to None.</p>}
+            {!single && f.group !== 'thermal' && <p className="muted small">In the print window, set scale to 100% (or "Actual size") and margins to None.</p>}
               <PrintNudge w={printed.w} h={printed.h} label={dymo ? `DYMO ${format === 'dymo30336' ? '30336' : '30252'} labels` : format === 'dymoThermal' ? 'DYMO labels in your thermal printer' : undefined} />
               </>
             )}

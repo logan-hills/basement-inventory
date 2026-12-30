@@ -10,6 +10,7 @@ const lesson: Lesson = {
     'Print 4×4 bin labels, or use the 4×6 shipping labels you already have',
     'Check the preview before anything prints',
     'Fix blank, faded, shifted and skipping labels in a minute',
+    'Print from Safari on a Mac, and know when Chrome or Edge is easier',
     'Know why labels print from a laptop or computer, and how your phone hands the job over',
   ],
   route: { to: '/labels', label: 'Open Print tags' },
@@ -22,7 +23,7 @@ const lesson: Lesson = {
     welcome: "A thermal printer is one of the best friends a live seller can have: no ink, no fuss, once it's set up right. Let's set yours up so every tag comes out crisp the first time.",
     signoff: "Load it straight, teach it the label size, and keep your yellow roll for sales. Now your printer works for you, not the other way around.",
   },
-  covers: ['src/pages/Labels.tsx', 'src/pages/BinLabels.tsx', 'src/components/SaveForPrinterApp.tsx', 'src/components/PrintNudge.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts', 'src/lib/airPrint.ts', 'src/lib/device.ts', 'src/components/PrintOnComputer.tsx', 'src/App.tsx'], updated: '2026-12-28',
+  covers: ['src/pages/Labels.tsx', 'src/pages/BinLabels.tsx', 'src/components/SaveForPrinterApp.tsx', 'src/components/PrintNudge.tsx', 'src/components/LabelKit.tsx', 'src/components/DirectPrint.tsx', 'src/lib/directPrint.ts', 'src/lib/airPrint.ts', 'src/lib/device.ts', 'src/components/PrintOnComputer.tsx', 'src/App.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Know your printer', kind: 'learn', title: 'No ink, ever', nova: 'Let\'s get your printer purring. Once it\'s set up, it\'s set up for good.',
       text: 'Your shipping label printer (like the Core Innovations 4×6 thermal printer from Walmart) is a direct thermal printer. It has no ink or toner. Instead, the labels are coated with a layer that turns black where the print head heats it. That\'s why it\'s cheap to run, and also why the labels need a little care.',
@@ -76,9 +77,17 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Bin labels: go big with 4×4', text: 'Our recommended bin label is a 4×4 inch thermal label. On Bin labels, tap "4 × 4 in roll, one bin per label", load the 4×4 roll, and set paper size to 4 x 4 in in the print window. The bin code prints big enough to read across the room. No 4×4 roll? Tap "4 × 6 in shipping label, landscape" and use the shipping labels you already have: the app prints it wide and turns it for the printer, so keep the print window on Portrait. You\'ll see a preview of every label before you print. To save labels, tap A range under 2. Choose which bins and print only from one bin to another, or Pick bins to tick just the ones you need. Got DYMO 30336 labels? They fit this printer too: on Print tags pick "DYMO 1 × 2⅛ in (30336) in a 4 in thermal printer" and set the label size in the printer\'s app to 25 × 54 mm, type Gap. Stick bin labels on the front edge of the shelf, right under the bin, so a scanner can reach them.',
       tip: 'Put a strip of clear packing tape over bin labels on shelves you touch a lot. It keeps them from smudging and they still scan fine.' },
 
-    { kind: 'learn', title: 'Direct print (beta)', text: 'For thermal label printers, Print tags uses Direct print only: on a computer, Chrome and Edge print straight to your thermal printer. Bin labels and box labels have it as well. Tap Connect by Bluetooth and pick your printer once (on a Mac, the USB cable works too in Chrome). The NovaScan app for Mac has Direct print built in: tap Connect by Bluetooth and tap your printer in the list, no browser needed. The app sends the exact label size with every label, so you skip the print window and its paper size settings. The first print after you connect lets the printer measure the label and the gap, so tags stay lined up for a long run instead of creeping and skipping a label halfway through.',
+    { kind: 'learn', title: 'Direct print (beta)', text: 'For thermal label printers, Print tags uses Direct print: on a computer, Chrome and Edge print straight to your thermal printer. (Safari can't, so it uses the print window. That's the next page.) Bin labels and box labels have it as well. Tap Connect by Bluetooth and pick your printer once (on a Mac, the USB cable works too in Chrome). The NovaScan app for Mac has Direct print built in: tap Connect by Bluetooth and tap your printer in the list, no browser needed. The app sends the exact label size with every label, so you skip the print window and its paper size settings. The first print after you connect lets the printer measure the label and the gap, so tags stay lined up for a long run instead of creeping and skipping a label halfway through.',
       points: ['Pick where the roll sits: In the middle or Against the left side', 'Print 1 test label first (a blank label or two may feed out while the printer measures)', 'Labels still skip? Slide the roll guides in snug and tap Let the printer learn the label', '2 × 1 tag cut off on one side? Tap ◀ or ▶ under Not quite right. DYMO tags use ▼ and ▲.', 'Nothing happens? Your printer may speak a different language. Use Print instead and tell us its name.'],
       screen: { title: 'Bin labels · Direct print (beta)', buttons: ['Connect by Bluetooth', 'Bluetooth printer not listed? Pick it here'], highlight: 'Connect by Bluetooth' } },
+    { kind: 'howto', title: 'How to: print from Safari on a Mac', text: 'Safari doesn\'t let any website talk to a label printer by itself, so Direct print isn\'t there. Your tags still print from Safari at their exact size, through the Mac\'s print window. You set the paper once and save it.',
+      steps: [
+        { title: 'Get the printer on your Mac', detail: 'Plug the label printer in with its USB cable and install the Mac driver from the printer maker\'s website. A printer that\'s only on Bluetooth usually won\'t show up in the print window.' },
+        { title: 'Print one test tag', detail: 'On Print tags, pick your label, then click Print 1 test tag. When the print window opens, choose your label printer.' },
+        { title: 'Set the paper size', detail: 'Next to Paper Size, pick your label. Not in the list? Choose Manage Custom Sizes, click +, type the width and height, and make every margin 0.', example: 'For the 2 × 1 roll: 2 wide, 1 high.' },
+        { title: 'Save it as a preset', detail: 'Keep the scale at 100%, then save your settings under Presets. Next time, pick the preset and print.', example: 'Name it NovaScan 2x1 so you know it right away.' },
+      ],
+      tip: 'Don\'t want to set anything? Click Copy the link for Chrome or Edge, paste it in one of those browsers, and use Direct print there.' },
     { chapter: 'Fix it fast', kind: 'learn', title: 'Troubleshooting', text: 'Almost every printing problem is one of these, and each takes about a minute to fix.',
       table: { head: ['What you see', 'Most likely cause', 'Fix'], rows: [
         ['Blank labels', 'Roll upside down', 'Flip the roll so the coated side faces the print head'],

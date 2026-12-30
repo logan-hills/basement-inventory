@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { isMacApp } from '../lib/macApp'
+import PrintWindowSteps from './PrintWindowSteps'
 import { canDirectPrint, connectBluetooth, connectMacPrinter, connectSerial, connectUsb, connected, directPrintSupport, disconnect, learnLabel, nativeBluetooth, onConnChange, printDirect, reconnect, searchMacPrinters, type FoundPrinter } from '../lib/directPrint'
 
 /** Direct print (beta): print straight to a thermal label printer from Chrome or Edge, with the exact label size
@@ -39,17 +40,8 @@ export default function DirectPrint({ w, h, turn, count, sizeName, prepare, gapM
     return searchMacPrinters(setFound, text => { setLooking(false); setMsg({ ok: false, text }) })
   }, [looking])
 
-  if (!canDirectPrint()) {
-    const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
-    return (
-      <div className="direct-print stack">
-        <b>Direct print <span className="chip-mini">Beta</span></b>
-        {iPhone
-          ? <span className="small muted">Safari on iPhone and iPad can't reach Bluetooth printers. Open the <b>NovaScan app</b> instead: it prints straight to your Bluetooth label printer, one tag per label. Or tap <b>Save for printer app</b> below.</span>
-          : <span className="small muted">Direct print needs Chrome or Edge on a Windows or Mac computer, or the NovaScan app for Mac. Open this page there, or use Print or Save for printer app below.</span>}
-      </div>
-    )
-  }
+  // Safari and Firefox can't reach the printer themselves: show how to do it in the print window instead.
+  if (!canDirectPrint()) return <PrintWindowSteps w={w} h={h} />
   const sup = directPrintSupport()
   const c = connected()
 
