@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Your regulars are the heart of your business. When you know them, their sizes, their favorites, their birthdays, you can treat them like family. That's what this lesson is about.",
     signoff: "Thank them, remember them, and reach out when they go quiet. People shop where they feel known.",
   },
-  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts', 'src/lib/buyerLink.ts', 'src/pages/BuyerRegister.tsx'], updated: '2026-12-27',
+  covers: ['src/pages/Customers.tsx', 'src/lib/customers.ts', 'src/components/CustomerEditor.tsx', 'src/pages/CustomersImport.tsx', 'src/lib/address.ts', 'src/lib/buyerLink.ts', 'src/pages/BuyerRegister.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Your list builds itself', kind: 'learn', title: 'Built for you', nova: 'Every name on this page is a real person who chose YOU. Let\'s treat them that way.',
       text: 'Every sale you bring in adds or updates the customer: name, Facebook name, email, phone, address, and everything they\'ve bought. You never have to type a customer list.' },
@@ -37,6 +37,15 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Fill in missing details', text: 'Buyers from a Loyal Shops file often come in with no last name, address or email. Tap Needs details to see just those buyers, tap one, then tap Edit name, address, email, phone. The pop-up has three parts: Name (first name, last name and Facebook name), Ship to (street, apt, city, state, ZIP) and Reach them (email and phone). Fill in what is missing and tap Save customer. Phone is optional, so it is never flagged. You can do the same right from an order: open it and tap Add details under Customer · ship to. Someone ordered by message instead of on live? Tap + Add customer on Customers.',
       tip: 'Fill these in before shipping day, not on it. A box that waits on an address is a box that ships late.',
       screen: { title: 'Customers', rows: ['Renee Walker · Needs address, city, ZIP'], buttons: ['Needs details', '+ Add customer', 'Save customer'], highlight: 'Needs details' } },
+    { kind: 'howto', title: 'Print a label from their page', text: 'You can print a customer label for anyone on your list, any time. All it needs is a name. No address yet? No order yet? Print it anyway. The label is tied to the customer, so you can fix the details later and the same label keeps scanning.',
+      steps: [
+        { title: 'Open the customer', detail: 'On your laptop or computer, go to Customers, search their name and tap it.' },
+        { title: 'Tap Print customer label', detail: 'Their label opens by itself, ready to print. If something is missing you will see a note about it, but the note never stops you from printing.',
+          screen: { title: 'Renee Walker', rows: ['Missing address, city, ZIP', 'Label ID for life: CU-7K3P9Q'], buttons: ['Print customer label', 'Edit name, address, email, phone'], highlight: 'Print customer label' } },
+        { title: 'Pick your label size and print', detail: 'The 2 × 1 roll shows the QR code, the name and the label ID. The 4 × 6 label also shows the address if you have saved one.', example: 'Renee messages you to hold a bag. You add her with just her name, print her label and stick it on a box. Her address comes in two days later, you save it, and the label on the box is still right.' },
+      ],
+      tip: 'On a phone or tablet, the button shows you how to send that same page to your computer, because labels print from a computer only.' },
+    { kind: 'quiz', q: 'Renee hasn\'t sent her address yet. Can you print her customer label?', options: ['No, the address has to come first', 'Yes, her name is enough and the address can be added later'], answer: 1, why: 'The label carries her own ID for life. Changing her address, email or phone never changes the label.' },
     { kind: 'howto', title: 'Upload a whole customer list at once', queen: "Your list is gold. Bring every name and address in once, and you'll never chase an address on shipping day again.", text: 'Already have your buyers in Loyal Shops or a spreadsheet? Bring them all in at once instead of typing them. On Customers, tap Upload customers.',
       steps: [
         { title: 'Get your file', detail: 'From Loyal Shops, export your customers, or use Sales History, Export Sales (a buyer listed once per sale is fine: each is saved once). No Loyal Shops? Tap Download the customer template.', example: 'The template columns are First Name, Last Name, Facebook Name, Email, Phone, Address 1, Address 2, City, State, Zip and Country, every part of the address in its own column.' },
