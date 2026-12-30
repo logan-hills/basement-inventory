@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { slices, sliceInk, totalSlots, pct, tick, byComment, GAMES, SPIN_MS, ROLL_MS, DRAW_MS, SETTLE_MS, type Entrant, type Spin, type PublicShow } from '../lib/giveaway'
+import { slices, sliceInk, pct, tick, byComment, GAMES, SPIN_MS, ROLL_MS, DRAW_MS, SETTLE_MS, type Entrant, type Spin, type PublicShow } from '../lib/giveaway'
 import { showLive } from '../lib/liveNumbers'
 
 /** A clock that re-renders while something is moving. */
@@ -20,7 +20,7 @@ function arc(r: number, a0: number, a1: number) {
   return `M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z`
 }
 
-/** The wheel. Each person's slice is sized by their slots. Turns with requestAnimationFrame so the
+/** The wheel. Each person's slice is the same size. Turns with requestAnimationFrame so the
     seller's screen and the stream overlay land on the same slice, and ticks as it passes each name. */
 export function Wheel({ entrants, spin, shift = 0, sound = false, onSpin }: { entrants: Entrant[]; spin: Spin | null; shift?: number; sound?: boolean; onSpin?: () => void }) {
   const parts = useMemo(() => slices(entrants), [entrants])
@@ -138,7 +138,6 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
 
   const landed = !!spin && now - (spin.at + shift) >= SPIN_MS
   const spinWinner = spin && landed ? show.wheel.entrants.find(e => e.id === spin.winnerId) : undefined
-  const total = totalSlots(show.wheel.entrants)
 
   const rollDone = !!roll && now - (roll.at + shift) >= ROLL_MS
   const lo = Math.min(show.number.min, show.number.max), hi = Math.max(show.number.min, show.number.max)
@@ -159,7 +158,7 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
   // A manual "we have a winner" banner wins over everything for 30 seconds after it's sent.
   const banner = show.winner && now - (show.winner.at + shift) < 30000 ? show.winner : null
   const odds = (n: number) => `1 of ${n} ${n === 1 ? 'entry' : 'entries'} · ${pct(1, n)} chance`
-  const auto = show.game === 'wheel' && spinWinner ? { name: spinWinner.name, detail: e ? odds(crowd.length) : `${spinWinner.slots} slot${spinWinner.slots === 1 ? '' : 's'} · ${pct(spinWinner.slots, total)} chance`, key: spin!.id }
+  const auto = show.game === 'wheel' && spinWinner ? { name: spinWinner.name, detail: odds(crowd.length), key: spin!.id }
     : pullDone ? { name: crowd[pulled].name, detail: odds(crowd.length), key: pull!.id }
     : show.game === 'number' && rollDone && roll!.winner && now - (roll!.at + shift) >= ROLL_MS + 2500 ? { name: roll!.winner.name, detail: `Guessed ${roll!.winner.guess}. The number was ${roll!.value}.`, key: roll!.id }
     : show.game === 'first' && settled && e?.first.length ? { name: e.first.join(', '), detail: e.first.length === 1 ? `First to comment ${e.word}!` : `The first ${e.first.length} to comment ${e.word}!`, key: `first-${e.openedAt}` }
@@ -184,7 +183,7 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
       {show.game === 'wheel' && (
         <div className="gw-body">
           <Wheel entrants={show.wheel.entrants} spin={spin} shift={shift} sound={sound} onSpin={onSpin} />
-          <p className="gw-foot">{show.wheel.entrants.length ? (e ? `${show.wheel.entrants.length} in · same chance for everyone` : `${show.wheel.entrants.length} in · ${total} slot${total === 1 ? '' : 's'}`) : e ? 'Your name could be here!' : 'Add names to fill the wheel'}</p>
+          <p className="gw-foot">{show.wheel.entrants.length ? `${show.wheel.entrants.length} in · same chance for everyone` : e ? 'Your name could be here!' : 'Add names to fill the wheel'}</p>
         </div>
       )}
 

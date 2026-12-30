@@ -15,7 +15,7 @@ export const GAMES: { id: Game; name: string; emoji: string; blurb: string }[] =
   { id: 'boxes', name: 'Mystery boxes', emoji: '🎁', blurb: 'Buyers call a box, you open it on screen.' },
 ]
 
-export type Entrant = { id: string; name: string; slots: number }
+export type Entrant = { id: string; name: string }
 /** One spin: who won, where on their slice the pointer stops (degrees from the top, clockwise), when it started. */
 export type Spin = { id: string; winnerId: string; stop: number; turns: number; at: number }
 export type Roll = { id: string; value: number; at: number; winner?: { name: string; guess: number } | null }
@@ -70,8 +70,8 @@ export type Show = {
   rounds: { from: number; to: number | null; min: number; max: number }[]
   names: { draw: NameDraw | null }
   first: { count: number }
-  /** comments = everyone who commented the word, one chance each. slots = the seller's own list. */
-  wheel: { source: 'comments' | 'slots'; entrants: Entrant[]; spin: Spin | null }
+  /** comments = everyone who commented the word, one chance each. list = names the seller typed, one chance each. */
+  wheel: { source: 'comments' | 'list'; entrants: Entrant[]; spin: Spin | null }
   number: { min: number; max: number; roll: Roll | null }
   /** endsAt while running; left (ms) while paused or before it starts. */
   countdown: { seconds: number; message: string; endsAt: number | null; left: number }
@@ -120,26 +120,17 @@ export function fairRandom() {
   return a[0] / 2 ** 32
 }
 
-export const totalSlots = (list: Entrant[]) => list.reduce((s, e) => s + Math.max(0, e.slots), 0)
-
-/** Each person's slice: start and end angle in degrees, clockwise from the top. */
+/** Everyone's slice, all the same size: start and end angle in degrees, clockwise from the top. */
 export function slices(list: Entrant[]) {
-  const total = totalSlots(list)
-  let at = 0
-  return list.filter(e => e.slots > 0).map((e, i) => {
-    const size = total ? (e.slots / total) * 360 : 0
-    const s = { entrant: e, start: at, end: at + size, color: WHEEL_COLORS[i % WHEEL_COLORS.length] }
-    at += size
-    return s
-  })
+  const size = list.length ? 360 / list.length : 0
+  return list.map((e, i) => ({ entrant: e, start: i * size, end: (i + 1) * size, color: WHEEL_COLORS[i % WHEEL_COLORS.length] }))
 }
 
-/** Weighted pick: 3 slots = 3 chances. Returns a spin that lands somewhere inside the winner's slice. */
+/** A fair pick: one name, one chance. Returns a spin that lands somewhere inside the winner's slice. */
 export function makeSpin(list: Entrant[]): Spin | null {
   const parts = slices(list)
   if (!parts.length) return null
-  const point = fairRandom() * 360
-  const hit = parts.find(p => point >= p.start && point < p.end) ?? parts[parts.length - 1]
+  const hit = parts[Math.floor(fairRandom() * parts.length)]
   // Keep the pointer off the very edge of a slice, so nobody squints at a line.
   const size = hit.end - hit.start
   const pad = Math.min(size * 0.15, 4)
@@ -160,19 +151,12 @@ export function dealBoxes(count: number, prizes: string): string[] {
   return deck
 }
 
-/** Read a pasted list, one person per line: "Tasha 3", "Tasha, 3", "Tasha x3" or just "Tasha" (1 slot).
-    The same name twice adds the slots together. */
+/** Read a pasted list of names, one person per line. The same name twice counts once. */
 export function parseEntrants(text: string, existing: Entrant[] = []): Entrant[] {
-  const out = existing.map(e => ({ ...e }))
+  const out = [...existing]
   for (const raw of text.split(/\n|;/)) {
-    const line = raw.trim()
-    if (!line) continue
-    const m = line.match(/^(.+?)(?:\s*[,:\-–]\s*|\s+)(?:x|×)?\s*(\d+)\s*(?:slots?|spots?)?$/i)
-    const name = (m ? m[1] : line).trim()
-    const slots = m ? Math.max(1, Math.min(999, parseInt(m[2], 10))) : 1
-    const same = out.find(e => e.name.toLowerCase() === name.toLowerCase())
-    if (same) same.slots += slots
-    else out.push({ id: uid(), name, slots })
+    const name = raw.trim()
+    if (name && !out.some(e => e.name.toLowerCase() === name.toLowerCase())) out.push({ id: uid(), name })
   }
   return out
 }
@@ -215,11 +199,11 @@ export const isOpen = (e: Entry) => !!e.openedAt && !e.closedAt
 /** Closed, and the last comments on their way have landed. */
 export const isSettled = (e: Entry, now = Date.now()) => !!e.closedAt && now - e.closedAt >= SETTLE_MS
 /** Does this game take its people from the comments right now? */
-export const byComment = (s: Pick<Show, 'game' | 'wheel'>) => entryKind(s.game) !== null && !(s.game === 'wheel' && s.wheel.source === 'slots')
+export const byComment = (s: Pick<Show, 'game' | 'wheel'>) => entryKind(s.game) !== null && !(s.game === 'wheel' && s.wheel.source === 'list')
 /** Who is on the wheel (or in the name draw): one chance each by comment, or the seller's own list. */
 export function entrantsOf(s: Show): Entrant[] {
-  if (s.game === 'wheel' && s.wheel.source === 'slots') return s.wheel.entrants
-  return s.entry.kind === 'word' ? s.entry.people.map(p => ({ id: p.id, name: p.name, slots: 1 })) : []
+  if (s.game === 'wheel' && s.wheel.source === 'list') return s.wheel.entrants
+  return s.entry.kind === 'word' ? s.entry.people.map(p => ({ id: p.id, name: p.name })) : []
 }
 /** The draw on screen, and when it lands. */
 export function currentDraw(s: Show): { id: string; landsAt: number } | null {
@@ -270,7 +254,7 @@ export function loadShow(): Show {
     if (raw) {
       const b = blankShow(), s = JSON.parse(raw)
       // Saved before entries came from the comments: keep the seller's own list, and forget old draws.
-      if (!s.entry) { s.wheel = { ...s.wheel, spin: null, source: s.wheel?.entrants?.length ? 'slots' : 'comments' }; s.number = { ...s.number, roll: null }; s.winner = null }
+      if (!s.entry) { s.wheel = { ...s.wheel, spin: null, source: s.wheel?.entrants?.length ? 'list' : 'comments', entrants: (s.wheel?.entrants ?? []).map((x: Entrant) => ({ id: x.id, name: x.name })) }; s.number = { ...s.number, roll: null }; s.winner = null }
       return { ...b, ...s, entry: { ...b.entry, ...s.entry }, rules: { ...b.rules, ...s.rules }, names: { ...b.names, ...s.names }, first: { ...b.first, ...s.first }, wheel: { ...b.wheel, ...s.wheel }, number: { ...b.number, ...s.number }, countdown: { ...b.countdown, ...s.countdown }, boxes: { ...b.boxes, ...s.boxes } }
     }
   } catch { /* start fresh */ }

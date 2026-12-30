@@ -15,7 +15,7 @@ import { lookupFeatured, toLiveNumber } from '../lib/streamBanner'
 import { showLive } from '../lib/liveNumbers'
 import {
   GAMES, RESET_MS, SETTLE_MS, publicShow, dealBoxes, byComment, cleanWord, entrantsOf, giveawayRules, isOpen, wordProblem,
-  parseEntrants, totalSlots, pct, fanfare, WHEEL_COLORS, slices,
+  parseEntrants, pct, fanfare, WHEEL_COLORS, slices,
 } from '../lib/giveaway'
 import {
   addByHand, clearWinners, closeEntries, draw, drawAgain, drawing, loadSetup, logWinner, newSetup, openEntries, pickGame, pushSoon, readyToDraw,
@@ -29,7 +29,7 @@ const OVERLAY_BASE = () => Capacitor.isNativePlatform() || isMacApp()
 
 const when = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-/** Live giveaways: the slot wheel, lucky number, countdown and mystery boxes, shown on stream. */
+/** Live giveaways: the wheel, name draw, lucky number, countdown and mystery boxes, shown on stream. */
 export default function Giveaways({ embed }: { embed?: boolean }) {
   const toast = useToast()
   const { shop, settings } = useSession()
@@ -42,7 +42,6 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
   const [finding, setFinding] = useState(false)
   const [hand, setHand] = useState({ name: '', guess: '' })
   const [name, setName] = useState('')
-  const [slots, setSlots] = useState(1)
   const [paste, setPaste] = useState('')
   const [announce, setAnnounce] = useState({ name: '', detail: '' })
   const fullRef = useRef<HTMLDivElement>(null)
@@ -84,7 +83,6 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
   const e = show.entry
   const comments = byComment(show)
   const entrants = entrantsOf(show)
-  const total = totalSlots(entrants)
   const colors = useMemo(() => new Map(slices(show.wheel.entrants).map(s => [s.entrant.id, s.color])), [show.wheel.entrants])
   const spin = show.wheel.spin
   const busy = drawing(show) && show.game !== 'first'
@@ -170,11 +168,8 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
     e.preventDefault()
     const n = name.trim()
     if (!n) return
-    setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: parseEntrants(`${n} ${Math.max(1, slots)}`, s.wheel.entrants) } }))
-    setName(''); setSlots(1); nameRef.current?.focus()
-  }
-  function changeSlots(id: string, by: number) {
-    setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: s.wheel.entrants.map(x => x.id === id ? { ...x, slots: Math.max(1, x.slots + by) } : x) } }))
+    setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: parseEntrants(n, s.wheel.entrants) } }))
+    setName(''); nameRef.current?.focus()
   }
   function removeEntrant(id: string) { setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: s.wheel.entrants.filter(x => x.id !== id) } })) }
 
@@ -295,7 +290,7 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
           </div>
 
           {show.game === 'wheel' && (
-            <div className="seg gw-source" role="group" aria-label="Who goes on the wheel">{([['comments', 'Viewers comment'], ['slots', 'My own list']] as const).map(([k, label]) => <button key={k} type="button" disabled={open || busy} className={show.wheel.source === k ? 'on' : ''} onClick={() => setShow(s => ({ ...s, done: null, wheel: { ...s.wheel, source: k, spin: null } }))}>{label}</button>)}</div>
+            <div className="seg gw-source" role="group" aria-label="Who goes on the wheel">{([['comments', 'Viewers comment'], ['list', 'My own list']] as const).map(([k, label]) => <button key={k} type="button" disabled={open || busy} className={show.wheel.source === k ? 'on' : ''} onClick={() => setShow(s => ({ ...s, done: null, wheel: { ...s.wheel, source: k, spin: null } }))}>{label}</button>)}</div>
           )}
 
           {comments && (
@@ -344,16 +339,9 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
 
           {show.game === 'wheel' && !comments && (
             <div className="card stack">
-              <div className="row-between"><h2>Who's on the wheel</h2><span className="muted small">{entrants.length} people · {total} slots</span></div>
+              <div className="row-between"><h2>Who's on the wheel</h2><span className="muted small">{entrants.length} {entrants.length === 1 ? 'person' : 'people'}</span></div>
               <form className="gw-add" onSubmit={addEntrant}>
                 <label className="grow">Name<input ref={nameRef} value={name} onChange={e => setName(e.target.value)} placeholder="Tasha B." autoComplete="off" /></label>
-                <label>Slots bought
-                  <div className="gw-stepper">
-                    <button type="button" aria-label="One less" onClick={() => setSlots(n => Math.max(1, n - 1))}>−</button>
-                    <input type="number" inputMode="numeric" min={1} max={999} value={slots} onChange={e => setSlots(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} />
-                    <button type="button" aria-label="One more" onClick={() => setSlots(n => Math.min(999, n + 1))}>+</button>
-                  </div>
-                </label>
                 <button className="btn primary" type="submit" disabled={!name.trim()}>Add</button>
               </form>
               {entrants.length > 0 ? (
@@ -361,21 +349,16 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
                   {entrants.map(e => (
                     <li key={e.id} className={spin?.winnerId === e.id && !busy ? 'won' : ''}>
                       <i style={{ background: colors.get(e.id) ?? WHEEL_COLORS[0] }} aria-hidden="true" />
-                      <div className="grow gw-who"><b>{e.name}</b><span className="gw-odds">{pct(e.slots, total)} chance</span></div>
-                      <div className="gw-stepper small">
-                        <button type="button" aria-label={`One less slot for ${e.name}`} onClick={() => changeSlots(e.id, -1)} disabled={busy}>−</button>
-                        <span>{e.slots}</span>
-                        <button type="button" aria-label={`One more slot for ${e.name}`} onClick={() => changeSlots(e.id, 1)} disabled={busy}>+</button>
-                      </div>
+                      <div className="grow gw-who"><b>{e.name}</b><span className="gw-odds">{pct(1, entrants.length)} chance</span></div>
                       <button type="button" className="icon-btn gw-x" aria-label={`Remove ${e.name}`} onClick={() => removeEntrant(e.id)} disabled={busy}>×</button>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="muted">Nobody yet. Add each buyer and how many slots they bought. 3 slots = 3 times the room on the wheel.</p>}
+              ) : <p className="muted">Nobody yet. Add each name. Everyone gets the same room on the wheel and the same chance.</p>}
               <details className="gw-paste">
                 <summary>Paste a whole list at once</summary>
-                <p className="muted small">One person per line, name then slots. Like <code>Tasha 3</code> or <code>Mary Ann, 2</code>. A name with no number gets 1 slot. Same name twice? We add them up.</p>
-                <textarea rows={5} value={paste} onChange={e => setPaste(e.target.value)} placeholder={'Tasha 3\nMary Ann, 2\nDee x5'} />
+                <p className="muted small">Just names, one person per line. Everyone gets one chance, so the same name twice counts once.</p>
+                <textarea rows={5} value={paste} onChange={e => setPaste(e.target.value)} placeholder={'Tasha\nMary Ann\nDee'} />
                 <button type="button" className="btn gold small" disabled={!paste.trim()} onClick={() => { setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: parseEntrants(paste, s.wheel.entrants) } })); setPaste(''); toast('Added to the wheel', { kind: 'ok' }) }}>Add to the wheel</button>
               </details>
               {entrants.length > 0 && <button type="button" className="link-btn danger-text" onClick={() => { if (confirm('Clear everyone off the wheel?')) setShow(s => ({ ...s, done: null, wheel: { ...s.wheel, entrants: [], spin: null } })) }}>Start a new wheel (clears everyone)</button>}
@@ -398,7 +381,7 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
             <div className="card stack">
               <h2>Countdown</h2>
               <label>Message on screen<input value={cd.message} maxLength={60} onChange={e => setShow(s => ({ ...s, countdown: { ...s.countdown, message: e.target.value } }))} /></label>
-              <div className="chips">{['Comment ENTER to get in!', 'Last call for slots!', 'Flash sale ends in…', 'Last call to join the wheel!'].map(m => <button key={m} type="button" className={`chip ${cd.message === m ? 'on' : ''}`} onClick={() => setShow(s => ({ ...s, countdown: { ...s.countdown, message: m } }))}>{m}</button>)}</div>
+              <div className="chips">{['Comment ENTER to get in!', 'Flash sale ends in…', 'Last call to join the wheel!'].map(m => <button key={m} type="button" className={`chip ${cd.message === m ? 'on' : ''}`} onClick={() => setShow(s => ({ ...s, countdown: { ...s.countdown, message: m } }))}>{m}</button>)}</div>
               <span className="eyebrow">How long</span>
               <div className="chips">{[30, 60, 120, 300, 600].map(sec => <button key={sec} type="button" className={`chip ${cd.seconds === sec ? 'on' : ''}`} disabled={running} onClick={() => resetTimer(sec)}>{sec < 60 ? `${sec} sec` : `${sec / 60} min`}</button>)}</div>
               <div className="row-gap">

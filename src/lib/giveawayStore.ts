@@ -194,7 +194,7 @@ export function draw(): boolean {
 export function drawAgain(): boolean {
   const id = show.game === 'wheel' ? show.wheel.spin?.winnerId : show.names.draw?.winnerId
   if (!id || drawing(show)) return false
-  if (show.game === 'wheel' && show.wheel.source === 'slots') setGiveaway(s => { const n = noDraw(s); return { ...n, wheel: { ...n.wheel, entrants: n.wheel.entrants.filter(e => e.id !== id) } } })
+  if (show.game === 'wheel' && show.wheel.source === 'list') setGiveaway(s => { const n = noDraw(s); return { ...n, wheel: { ...n.wheel, entrants: n.wheel.entrants.filter(e => e.id !== id) } } })
   else { removePerson(id); setGiveaway(noDraw) }
   return draw()
 }
@@ -229,7 +229,7 @@ function finish(id: string) {
   void supabase.rpc('log_giveaway_draw', { p_shop: shopId, p_draw: {
     game: s.game, prize: s.prize, live_number: s.item?.live_number ?? null, by_comment: comment, entry_word: comment && s.entry.kind !== 'number' ? s.entry.word : null,
     number: s.game === 'number' ? s.number.roll?.value ?? null : null, opened_at: comment ? s.entry.openedAt : null, closed_at: comment ? s.entry.closedAt : null,
-    entries, winners: names, entrants: comment ? people.map(p => p.name) : list.map(e => `${e.name} (${e.slots})`),
+    entries, winners: names, entrants: comment ? people.map(p => p.name) : list.map(e => e.name),
   } }).then(() => null, () => null)
 }
 
