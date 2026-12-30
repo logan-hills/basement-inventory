@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { sortCategories } from '../lib/settings'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
+import { cursorReady } from '../lib/keyboard'
 
 /** Category drop-down fed by Settings, always A to Z. Keeps an old value visible even if it was removed from the list. */
 export function CategorySelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
@@ -35,7 +36,7 @@ function AddNew({ what, existing, onAdd, onCancel }: { what: string; existing: s
   }
   return (
     <div className="add-new">
-      <input autoFocus value={text} maxLength={40} placeholder={`New ${what}`} aria-label={`New ${what}`} onChange={e => setText(e.target.value)}
+      <input autoFocus={cursorReady()} value={text} maxLength={40} placeholder={`New ${what}`} aria-label={`New ${what}`} onChange={e => setText(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } if (e.key === 'Escape') { e.stopPropagation(); onCancel() } }} />
       <button type="button" className="btn primary" disabled={!text.trim() || busy} onClick={add}>Add</button>
       <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>

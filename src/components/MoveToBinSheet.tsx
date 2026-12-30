@@ -7,6 +7,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { showLive } from '../lib/liveNumbers'
 import type { StockRow } from '../lib/stock'
+import { cursorReady } from '../lib/keyboard'
 
 /** Bulk put-away from Stock: tick many pieces, pick (or scan, or make) one bin, and every in-stock tag of
     each ticked Live # goes into it at once. One Undo puts each tag back where it was. */
@@ -162,7 +163,7 @@ export default function MoveToBinSheet({ rows, tags, presetBin, onClose, onDone 
             )}
             {making ? (
               <div className="qv-stepper-row">
-                <input value={newName} maxLength={60} autoFocus placeholder="Name it, like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') makeBin() }} aria-label="New bin name" />
+                <input value={newName} maxLength={60} autoFocus={cursorReady()} placeholder="Name it, like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') makeBin() }} aria-label="New bin name" />
                 <button className="btn primary" disabled={!newName.trim() || busy} onClick={makeBin}>Make it</button>
               </div>
             ) : (

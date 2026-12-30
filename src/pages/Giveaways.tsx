@@ -12,6 +12,7 @@ import {
   GAMES, SPIN_MS, ROLL_MS, loadShow, saveShow, pushShow, publicShow, loadWinners, saveWinners, makeSpin, makeRoll, dealBoxes,
   parseEntrants, totalSlots, pct, fanfare, WHEEL_COLORS, slices, type Show, type Game, type WinnerLog,
 } from '../lib/giveaway'
+import { jumpTo } from '../lib/keyboard'
 
 // The overlay link must point at the website, even when copied from inside the iPhone or Mac app.
 const OVERLAY_BASE = () => Capacitor.isNativePlatform() || isMacApp()
@@ -80,7 +81,7 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
     if (busy) return
     const list = dropId ? entrants.filter(e => e.id !== dropId) : entrants
     const next = makeSpin(list)
-    if (!next) { toast('Add at least one name to the wheel first.', { kind: 'bad' }); nameRef.current?.focus(); return }
+    if (!next) { toast('Add at least one name to the wheel first.', { kind: 'bad' }); jumpTo(nameRef.current); return }
     setShow(s => ({ ...s, winner: null, visible: true, wheel: { entrants: list, spin: next } }))
     setBusy(true)
     const w = list.find(e => e.id === next.winnerId)!
@@ -128,7 +129,7 @@ export default function Giveaways({ embed }: { embed?: boolean }) {
     const n = name.trim()
     if (!n) return
     setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: parseEntrants(`${n} ${Math.max(1, slots)}`, s.wheel.entrants) } }))
-    setName(''); setSlots(1); nameRef.current?.focus()
+    setName(''); setSlots(1); jumpTo(nameRef.current)
   }
   function changeSlots(id: string, by: number) {
     setShow(s => ({ ...s, wheel: { ...s.wheel, entrants: s.wheel.entrants.map(x => x.id === id ? { ...x, slots: Math.max(1, x.slots + by) } : x) } }))

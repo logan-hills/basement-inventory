@@ -2,7 +2,7 @@ import Icon from './Icon'
 import { tap } from '../lib/feedback'
 import type { useQuietKeyboard } from '../lib/scanner'
 
-/** Sits under a scan box on phones and tablets: the one way to bring the phone's keyboard up there. */
+/** Sits under a scan box on phones and tablets: brings the phone's own keyboard up or puts it away. Tapping the box works too. */
 export default function KeyboardButton({ kb }: { kb: ReturnType<typeof useQuietKeyboard> }) {
   return (
     // Pressing it must not take focus from the scan box, or the box would think you left it.

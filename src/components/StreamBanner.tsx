@@ -15,6 +15,7 @@ import {
   DEFAULT_PAUSE_TEXT, DEFAULT_ROOM_RULES, loadStreamCard, lookupFeatured, priceText, setRoomRules, setStreamCard, showNum, toLiveNumber,
   type Featured, type RoomRules,
 } from '../lib/streamBanner'
+import { jumpTo } from '../lib/keyboard'
 
 // The overlay link must point at the website, even when copied from inside the iPhone or Mac app.
 const OVERLAY_BASE = () => Capacitor.isNativePlatform() || isMacApp()
@@ -203,7 +204,7 @@ export default function StreamBanner({ liveId, compact = false, claimed }: { liv
             <button type="button" className="btn gold" disabled={busy} onClick={() => sell(nextUp)}>{busy ? 'Putting it up…' : '⭐ Make active'}</button>
           </div>
         )}
-        <form className="sell-type" onSubmit={(e: FormEvent) => { e.preventDefault(); show(num).then(ok => { if (ok) input.current?.focus() }) }}>
+        <form className="sell-type" onSubmit={(e: FormEvent) => { e.preventDefault(); show(num).then(ok => { if (ok) jumpTo(input.current) }) }}>
           <label className="sb-label" htmlFor="sb-num">Type a Live #</label>
           <input id="sb-num" ref={input} className="num-input sell-type-num" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off"
             value={num} onChange={e => setNum(e.target.value.replace(/\D/g, ''))} placeholder="4821" enterKeyHint="go" />
