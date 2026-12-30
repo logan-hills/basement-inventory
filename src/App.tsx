@@ -55,6 +55,9 @@ import LiveReady from './pages/LiveReady'
 import LiveBot from './pages/LiveBot'
 import { PullSamples, PutAwayLeftovers } from './pages/ShownPieces'
 import SharedPage from './pages/SharedPage'
+import WallDrops from './pages/WallDrops'
+import NewWallDrop from './pages/NewWallDrop'
+import WallDropDetail from './pages/WallDropDetail'
 import OnAir from './pages/OnAir'
 import Overlay from './pages/Overlay'
 import RulesPage from './pages/RulesPage'
@@ -294,6 +297,9 @@ function Shell() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
+          <Route path="/wall-drops" element={<PlanGate need="inventory"><WallDrops /></PlanGate>} />
+          <Route path="/wall-drops/new" element={<PlanGate need="inventory"><NewWallDrop /></PlanGate>} />
+          <Route path="/wall-drops/:id" element={<PlanGate need="inventory"><WallDropDetail /></PlanGate>} />
           <Route path="/lives/:id" element={<PlanGate need="bot"><LiveDetail /></PlanGate>} />
           <Route path="/lives/:id/plan" element={<PlanGate need="toolkit"><LivePlan /></PlanGate>} />
           <Route path="/lives/:id/ready" element={<PlanGate need="toolkit"><LiveReady /></PlanGate>} />

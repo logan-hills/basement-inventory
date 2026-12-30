@@ -10,7 +10,7 @@ import { tap } from '../lib/feedback'
 import { useCart } from '../lib/cart'
 import { loadLives, liveWhen, type Live } from '../lib/lives'
 import { loadStock, margin, shelfPrice, type StockRow } from '../lib/stock'
-import { loadOrderUse } from '../lib/liveStock'
+import { loadOrderUse, loadWallHeld } from '../lib/liveStock'
 import CategoryRail from '../components/CategoryRail'
 import Icon from '../components/Icon'
 import LiveForm from '../components/LiveForm'
@@ -101,8 +101,9 @@ function PickItems() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    Promise.all([loadStock(), loadOrderUse().then(u => u.promised, () => new Map<string, number>())]).then(async ([all, promised]) => {
-      // Pieces sold on another live or the website that aren't packed yet are still on the shelf, but they're spoken for.
+    Promise.all([loadStock(), loadOrderUse().then(u => u.promised, () => new Map<string, number>()), loadWallHeld()]).then(async ([all, promised, held]) => {
+      for (const [id, n] of held) promised.set(id, (promised.get(id) ?? 0) + n)
+      // Pieces sold on another live, a wall drop or the website that aren't packed yet are still on the shelf, but they're spoken for.
       const list = all.map(r => (promised.has(r.id) ? { ...r, inStock: Math.max(0, r.inStock - promised.get(r.id)!) } : r))
       setRows(list)
       // Damaged, missing or sold since it went in the cart: only what's still on the shelf can go to a live.

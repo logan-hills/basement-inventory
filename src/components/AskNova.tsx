@@ -16,7 +16,7 @@ const SEEN_KEY = 'askNovaSeen'
 const GUIDE_KEY = 'novaGuide'
 const HIDE_ON = [/^\/lessons\/./, /^\/on-air\//]
 // Screens where sellers fill in forms: Nova shrinks to a small button so Save and Add variation stay easy to hit.
-const FORM_ON = [/^\/intake/, /^\/item\//, /^\/receive\//, /^\/orders\/upload/, /^\/customers\/import/, /^\/order\//, /^\/settings/, /^\/profile/, /^\/bin\//]
+const FORM_ON = [/^\/intake/, /^\/item\//, /^\/receive\//, /^\/orders\/upload/, /^\/customers\/import/, /^\/order\//, /^\/settings/, /^\/profile/, /^\/bin\//, /^\/wall-drops\/new/]
 const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file]), textarea, select, [contenteditable="true"]'
 // Her brain (the lesson search) loads the first time someone opens Ask Nova, not with the app.
 const brain = () => import('../lib/novaBrain')

@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "The comment bot is like having an assistant who never blinks. While you sell, it writes down every claim. Let's teach it, and your buyers, how to work together.",
     signoff: "Teach claiming at the start of every live, keep your claim rules simple, and run a practice live first. Then let the bot do the writing while you do the selling.",
   },
-  covers: ['src/components/OnAirBar.tsx', 'src/components/LiveControl.tsx', 'src/lib/liveStock.ts', 'src/lib/botOrders.ts', 'src/lib/botEngine.ts', 'src/pages/LiveBot.tsx', 'src/pages/LiveDetail.tsx', 'src/pages/OnAir.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts', 'src/components/ClaimWords.tsx', 'src/components/CommentDock.tsx', 'src/lib/liveComments.ts', 'supabase/functions/fb-register/index.ts', 'src/lib/buyerLink.ts'], updated: '2026-12-29',
+  covers: ['src/components/OnAirBar.tsx', 'src/components/LiveControl.tsx', 'src/lib/liveStock.ts', 'src/lib/botOrders.ts', 'src/lib/botEngine.ts', 'src/pages/LiveBot.tsx', 'src/pages/LiveDetail.tsx', 'src/pages/OnAir.tsx', 'src/lib/livebot.ts', 'src/lib/fbcomments.ts', 'src/components/ClaimWords.tsx', 'src/components/CommentDock.tsx', 'src/lib/liveComments.ts', 'supabase/functions/fb-register/index.ts', 'src/lib/buyerLink.ts'], updated: '2026-12-30',
   slides: [
     { chapter: 'Meet the bot', kind: 'learn', title: 'Where it lives', text: 'Open a live on your calendar and tap Comment bot. If you booked a slot on the shared Page, the whole bot is on your On Air screen, right beside your camera, so you never leave it during the show. It\'s the same bot in both places. No Comment bot button? Turn the bot on in Settings, Add more tools.',
       screen: { title: '$2 Tuesday', buttons: ['More', 'Add items', 'Comment bot'], highlight: 'Comment bot' } },
@@ -125,6 +125,7 @@ const lesson: Lesson = {
     { kind: 'order', title: 'Practice', prompt: 'Put a live night in order.', steps: ['Go live on the Page', 'Start streaming and tap Activate bot', 'Viewers comment Live #s', 'Tap Make orders', 'Pick and pack the boxes'] },
     { chapter: 'Rules check', kind: 'quiz', q: 'Two people comment “sold 4821” but you only have one. What happens?', options: ['The first one gets it, the second waits in line', 'Both get it', 'The bot ignores both'], answer: 0, why: 'First come, first served. The second buyer moves up if the first one drops out.' },
     { kind: 'recap', title: 'Let the bot do the writing', points: [
+      'Pieces a shopper already claimed on a wall drop are held for her, so the bot never sells them again on your live.',
         '"Sold 100" holds a free spot. Every free item counts toward 100, and you choose who gets which from the replay.',
         'Buyers comment a claim word and the Live #: DD7384, Duo 7384, Sold 7384. x2 or Q2 for two. Set your words in Settings, Claim and pass words.',
         'Pass 7384 or Pass7384 hands the piece to the next person in line, during the live or after the show. Already on an order? It comes off if it isn\'t picked yet.',

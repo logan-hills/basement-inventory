@@ -13,7 +13,7 @@ import { CLASS_TZ, QUEEN_SESSION, type LiveClass } from '../lessons/classes'
 import { KIND_LABEL, ago, useHostRequests, type HostRequest } from '../lib/requests'
 import { localDay } from '../lib/dates'
 import { supabase } from '../lib/supabase'
-import { ENTERPRISE_SIZES, PLAN_NAMES, PRICES, type PaidPlan } from '../lib/plan'
+import { ENTERPRISE_SIZES, PLAN_NAMES, PRICES, WALL_DROPS_PRICE, type PaidPlan } from '../lib/plan'
 
 /* The Queen's Host desk: everything she runs, in one place.
    1. Up next: her classes and booked 1:1s with a big Start button that opens her meeting.
@@ -133,6 +133,7 @@ function Desk() {
 
       <FreeTeam />
           <SetPlan />
+      <SetWallDrops />
 
       {who && <WhoSheet e={who} onClose={() => setWho(null)} />}
       {booking && <BookSheet from={booking === true ? undefined : booking} onClose={() => setBooking(false)} add={queen.add} queenRoom={rooms[QUEEN_ROOM] ?? null}
@@ -409,6 +410,33 @@ function SetPlan() {
   )
 }
 
+/** Turn the wall drops add-on on or off for a seller. */
+function SetWallDrops() {
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  async function go(on: boolean) {
+    setBusy(true); setMsg(null)
+    const { data, error } = await supabase.rpc('set_shop_addon', { p_email: email.trim(), p_addon: 'wall_drops', p_on: on })
+    setBusy(false)
+    if (error) { setMsg({ ok: false, text: /set_shop_addon/.test(error.message) ? 'Wall drops need one quick update on the server first (supabase/057_wall_drops.sql).' : error.message }); return }
+    if (!Number(data ?? 0)) { setMsg({ ok: false, text: 'No shop found for that email. Ask her to sign up and create her shop first.' }); return }
+    setMsg({ ok: true, text: on ? 'Done! Wall drops is on for her shop. She finds it under Lives.' : 'Wall drops is off for her shop. Her old wall drops are still there to read.' }); setEmail('')
+  }
+  const ok = /\S+@\S+\.\S+/.test(email) && !busy
+  return (
+    <section className="stack">
+      <h2 className="section-title">Wall drops add-on</h2>
+      <p className="muted">${WALL_DROPS_PRICE.toFixed(2)} a month on top of {PLAN_NAMES.gem} or higher. Turn it on once she has paid, and off when she stops. Founder shops already have it.</p>
+      <div className="host-free-add">
+        <label>Her sign-in email<input type="email" value={email} onChange={e => { setEmail(e.target.value); setMsg(null) }} placeholder="name@email.com" /></label>
+        <div className="row-gap"><button type="button" className="btn gold" disabled={!ok} onClick={() => go(true)}>Turn on</button><button type="button" className="btn ghost" disabled={!ok} onClick={() => go(false)}>Turn off</button></div>
+      </div>
+      {msg && <p className={msg.ok ? 'sched-ok' : 'danger-text'}>{msg.text}</p>}
+    </section>
+  )
+}
+
 /** New requests from sellers' in-app forms. Book a Queen session straight from one, or reach out and mark it handled. */
 function Requests({ r, onBook }: { r: ReturnType<typeof useHostRequests>; onBook: (req: HostRequest) => void }) {
   const [showDone, setShowDone] = useState(false)
@@ -418,7 +446,7 @@ function Requests({ r, onBook }: { r: ReturnType<typeof useHostRequests>; onBook
     <section className="stack">
       <div className="row-between"><h2 className="section-title">Requests {r.fresh.length > 0 && <span className="host-badge">{r.fresh.length} new</span>}</h2>
         {r.list.length > r.fresh.length && <button type="button" className="link-btn" onClick={() => setShowDone(x => !x)}>{showDone ? 'Hide handled' : 'Show handled'}</button>}</div>
-      {shown.length === 0 ? <p className="muted">No new requests. When a seller asks for 1:1 coaching, time with you or an Enterprise account, it shows up here.</p> : (
+      {shown.length === 0 ? <p className="muted">No new requests. When a seller asks for 1:1 coaching, time with you, wall drops or an Enterprise account, it shows up here.</p> : (
         <ul className="host-list">
           {shown.map(q => (
             <li key={q.id} className={`host-row host-req${q.status === 'new' ? ' new' : ''}`}>
@@ -432,7 +460,7 @@ function Requests({ r, onBook }: { r: ReturnType<typeof useHostRequests>; onBook
               <div className="host-row-actions">
                 {q.kind === 'queen' && q.status === 'new' && <button type="button" className="btn gold small" onClick={() => onBook(q)}>Book her session</button>}
                 {q.phone && <a className="btn ghost small" href={`tel:${q.phone}`}>Call</a>}
-                {q.email && <a className="btn ghost small" href={`mailto:${q.email}?subject=${encodeURIComponent(q.kind === 'queen' ? 'Your time with the Queen' : q.kind === 'enterprise' ? 'Your NovaScan Enterprise account' : 'Your 1:1 coaching')}`}>Email her</a>}
+                {q.email && <a className="btn ghost small" href={`mailto:${q.email}?subject=${encodeURIComponent(q.kind === 'queen' ? 'Your time with the Queen' : q.kind === 'enterprise' ? 'Your NovaScan Enterprise account' : q.kind === 'walldrops' ? 'Wall drops for your shop' : 'Your 1:1 coaching')}`}>Email her</a>}
                 {q.status === 'new'
                   ? <button type="button" className="btn ghost small" onClick={() => r.setStatus(q.id, 'handled')}>✓ Handled</button>
                   : <button type="button" className="link-btn" onClick={() => r.setStatus(q.id, 'new')}>Mark new</button>}

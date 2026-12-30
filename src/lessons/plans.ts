@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want you to pay for what helps you sell, and not a penny more. Some of you only need to go live. Some of you need the bot tonight and the stock system next month. This lesson walks you through every plan so you can choose with a clear head and a happy budget.",
     signoff: "Start where you are. Use what you pay for, all the way. When your plan starts to feel too small for your shop, that's a good sign, and moving up is one tap away. I'm proud of you for running this like the business it is.",
   },
-  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql', 'src/lib/appStore.ts', 'supabase/041_apple_subscriptions.sql', 'supabase/functions/revenuecat-webhook/index.ts', 'supabase/functions/stan-membership/index.ts', 'supabase/042_stan_memberships.sql'], updated: '2026-12-27',
+  covers: ['src/pages/Plans.tsx', 'src/components/PlanGate.tsx', 'src/components/EnterpriseRequest.tsx', 'src/components/WallDropsOffer.tsx', 'supabase/057_wall_drops.sql', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql', 'src/components/AcademyLocked.tsx', 'src/lib/plan.ts', 'supabase/029_novascan_plans.sql', 'supabase/031_plan_locks.sql', 'src/components/OrientationSignup.tsx', 'src/lib/orientation.ts', 'supabase/033_orientation_code.sql', 'src/lib/appStore.ts', 'supabase/041_apple_subscriptions.sql', 'supabase/functions/revenuecat-webhook/index.ts', 'supabase/functions/stan-membership/index.ts', 'supabase/042_stan_memberships.sql'], updated: '2026-12-30',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Five plans, one ladder', kind: 'learn', title: 'A ladder, not a maze', nova: 'Let\'s find the step that fits you today.',
@@ -57,6 +57,7 @@ const lesson: Lesson = {
         ['Empire', 'The Queen\'s business courses and certificates', '5', '$29.99'],
       ] } },
     { kind: 'learn', title: 'Enterprise: share your own Page', text: 'One more card, Enterprise, is for a seller whose Facebook Page other sellers go live on. It adds Facebook Live Codes to everything in Empire. The price goes by how many sellers are on your Page: $99.99 a month for up to 5, $249.99 for up to 15, $499.99 for up to 40. Tap Contact sales to start. Joining with someone\'s code works on every plan.' },
+    { kind: 'learn', title: 'Wall drops: a small add-on', text: 'Wall drops lets you sell from regular posts on your Facebook Page, with no live. It\'s an add-on, so it sits on top of your plan: $9.99 a month with Gem or higher. Founder shops already have it. On the Plans page, tap Ask to add it and our team turns it on with you.' },
     { kind: 'scenario', title: 'Which plan for Renee?', situation: 'Renee has been going live twice a week for a year. She tags every piece, keeps her stock in bins in the garage, packs 30 boxes after each live and her niece helps her pack. She isn\'t interested in courses right now.',
       options: [
         { text: 'Crown', best: true, feedback: 'Yes. She needs the stock system and bins (Gem), plus pick and pack and shipping for all those boxes, and 2 team spots covers her niece. Courses can wait until she wants Empire.' },
@@ -120,7 +121,7 @@ const lesson: Lesson = {
     { kind: 'reflect', title: 'Your plan, your reasons', prompt: 'Which plan fits your shop today, and what would make you move up a step?', placeholder: 'Today I need… I\'ll move up when…', example: 'Today I need the bot and my bins, so Gem. I\'ll move up to Crown when I\'m packing more than 20 boxes a live.' },
     { kind: 'recap', title: 'Key takeaways', points: [
       'Five plans stack like a ladder: Basic, Bot Only, Gem, Crown, Empire. Each keeps everything below it.',
-      'Basic is free. Bot Only $14.99, Gem $19.99, Crown $24.99, Empire $29.99 a month. No cut of your sales, ever.',
+      'Basic is free. Bot Only $14.99, Gem $19.99, Crown $24.99, Empire $29.99 a month. No cut of your sales, ever. Wall drops adds $9.99 a month on Gem or higher.',
       'Yearly saves 20 percent. On iPhone, every 3 months saves 10 percent.',
       'On iPhone, every paid plan starts with a 7-day free trial. There\'s no first-time discount: the price you see is the price you keep.',
       'Open Plans from Settings, My plan, or the menu. The switch at the top changes every price.',

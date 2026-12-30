@@ -86,6 +86,10 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
     const { error } = await supabase.from('stages').update({ warn_min: parseInt(warn, 10), late_cancel_min: parseInt(late, 10), guidelines: rules.trim() || null }).eq('id', stage.id)
     if (error) toast(error.message, { kind: 'bad' }); else { toast('Saved', { kind: 'ok' }); onChange() }
   }
+  async function openWall(open: boolean) {
+    const { error } = await supabase.rpc('set_wall_drops_open', { p_stage: stage.id, p_open: open })
+    if (error) toast(error.message, { kind: 'bad' }); else { toast(open ? 'Sellers can post wall drops here now' : 'Only hosts can post wall drops now', { kind: 'ok' }); onChange() }
+  }
   async function member(m: StageMember, patch: { role?: string; remove?: boolean }) {
     if (patch.remove && !confirm(`Remove ${m.display_name}? Their booked slots will be cancelled.`)) return
     const { error } = await supabase.rpc('set_stage_member', { p_stage: stage.id, p_user: m.user_id, p_role: patch.role ?? null, p_name: null, p_remove: !!patch.remove })
@@ -104,7 +108,7 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
             <p className="muted small">The Facebook app is not set up yet. Once the App ID is added, a Connect button appears here.</p>
           ) : (
             <>
-              <p className="muted small">A Page admin signs in with Facebook once. The Page login is never shared with sellers, and the app only gets permission to start and end lives and read comments.</p>
+              <p className="muted small">A Page admin signs in with Facebook once. The Page login is never shared with sellers, and the app only uses it for lives, wall drops you or your sellers make, and reading and answering their comments.</p>
               <button className="btn primary" disabled={busy} onClick={connect}>{busy ? 'Connecting…' : 'Connect Facebook Page'}</button>
             </>
           )}
@@ -123,6 +127,12 @@ function HostPanel({ stage, members, onChange }: { stage: Stage; members: StageM
         {stage.open_to_all
           ? <div className="stack tight-gap"><h3>Invite sellers</h3><p className="muted small">Every NovaScan seller is already on this calendar. New sellers join it by themselves when they sign up, so there is no code to give out.</p></div>
           : <LiveCodes stage={stage} sellers={members.length} />}
+
+        {stage.fb_page_id && stage.wall_drops_open !== undefined && <div className="stack tight-gap">
+          <h3>Wall drops</h3>
+          <label className="check-row"><input type="checkbox" checked={stage.wall_drops_open} onChange={e => openWall(e.target.checked)} /> Let sellers post wall drops on this Page</label>
+          <p className="muted small">Hosts always can. With this on, any seller here who has the wall drops add-on can put her pieces on the Page as regular posts.</p>
+        </div>}
 
         <div className="row2">
           <label>Wrap-up warning
