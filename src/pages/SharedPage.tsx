@@ -4,6 +4,7 @@ import Sheet from '../components/Sheet'
 import Avatar from '../components/Avatar'
 import GuidelinesGate from '../components/GuidelinesGate'
 import GoLiveNow from '../components/GoLiveNow'
+import SharedSync from '../components/SharedSync'
 import { JoinCode, LiveCodes, PageSharing } from '../components/LiveCodes'
 import { useSession } from '../lib/session'
 import { loadPublicProfiles, type PublicProfile } from '../lib/profile'
@@ -12,7 +13,7 @@ import { useToast } from '../lib/toast'
 import { loadLives, type Live } from '../lib/lives'
 import { fbConfigured, facebookLogin, loadFacebook } from '../lib/facebook'
 import {
-  holdsTime, pickedStageId, rememberStage, loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
+  bookSlotForLive, holdsTime, livesWithoutSlot, pickedStageId, rememberStage, sharedMinutes, loadMyStages, loadMembers, loadSlots, friendlySlotError, fmtTime, fmtDay, STATUS_LABEL,
   type Stage, type StageMember, type Slot,
 } from '../lib/stage'
 
@@ -171,6 +172,7 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
   forLive?: string | null; onBooked?: (slotId: string) => void
 }) {
   const toast = useToast()
+  const { shop } = useSession()
   const [date, setDate] = useState('')
   const [startMin, setStartMin] = useState(19 * 60)
   const [title, setTitle] = useState('')
@@ -183,7 +185,9 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
     if (!open) return
     setDate(dateStr(day ?? new Date())); setStartMin(19 * 60); setTitle(''); setLiveId(''); setLen(SLOT_MIN)
     loadLives(startOfDay(new Date())).then(async l => {
-      let list = l.filter(x => x.status === 'planned')
+      // Lives that already have their shared time aren't offered again, so none gets booked twice.
+      const need = shop ? new Set((await livesWithoutSlot(shop.id)).map(x => x.id)) : null
+      let list = l.filter(x => x.status === 'planned' && (!need || need.has(x.id) || Date.parse(x.starts_at) < Date.now()))
       // A live show that started before today still counts when it's the one we came from.
       if (forLive && !list.some(x => x.id === forLive)) {
         const { data } = await supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status').eq('id', forLive).maybeSingle()
@@ -191,7 +195,7 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
       }
       setLives(list)
     }).catch(() => setLives([]))
-  }, [open, day, forLive])
+  }, [open, day, forLive, shop])
 
   const taken = useMemo(() => slots.filter(s => holdsTime(s) && date && dateStr(new Date(s.starts_at)) === date), [slots, date])
   const start = date ? startAt(date, startMin) : null
@@ -207,7 +211,7 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
       let s = new Date(l.starts_at)
       // The show is already under way (or its time has passed): offer the next open half hour instead.
       if (s.getTime() < Date.now()) s = nextOpenStart()
-      setDate(dateStr(s)); setStartMin(s.getHours() * 60 + (s.getMinutes() >= 30 ? 30 : 0)); setTitle(l.title)
+      setDate(dateStr(s)); setStartMin(s.getHours() * 60 + (s.getMinutes() >= 30 ? 30 : 0)); setTitle(l.title); setLen(sharedMinutes(l.duration_min))
     }
   }
   /** The next half hour from now that nobody has booked (looks a day ahead). */
@@ -231,12 +235,17 @@ function BookSheet({ open, onClose, stage, day, slots, onSaved, forLive, onBooke
     if (!start || !end) return
     if (start.getTime() < Date.now()) return toast('Pick a time in the future', { kind: 'bad' })
     setBusy(true)
-    const { data: made, error } = await supabase.from('live_slots').insert({ stage_id: stage.id, title: title.trim() || 'Live sale', starts_at: start.toISOString(), ends_at: end.toISOString(), live_id: liveId || null }).select('id').single()
+    const r = await bookSlotForLive(stage.id, liveId || null, title.trim() || 'Live sale', start, len)
+    // Booked at another time than planned? The seller's own calendar follows. A show already under way keeps its start.
+    const l = lives.find(x => x.id === liveId)
+    if (!r.error && l && Date.parse(l.starts_at) > Date.now() && (Date.parse(l.starts_at) !== start.getTime() || l.duration_min !== len)) {
+      await supabase.from('lives').update({ starts_at: start.toISOString(), duration_min: len }).eq('id', l.id)
+    }
     setBusy(false)
-    if (error) return toast(friendlySlotError(error.message), { kind: 'bad' })
+    if (r.error) return toast(r.error, { kind: 'bad' })
     toast(`Booked ${fmtDay(start)}, ${fmtTime(start)} to ${fmtTime(end)}`, { kind: 'ok' })
     onSaved(); onClose()
-    if (made?.id) onBooked?.(made.id)
+    if (r.id) onBooked?.(r.id)
   }
 
   return (
@@ -339,7 +348,7 @@ export default function SharedPage() {
   }, [stage, refresh])
 
   async function cancel(s: Slot) {
-    if (!confirm(`Cancel ${fmtDay(s.starts_at)}, ${fmtTime(s.starts_at)}? The time opens up for other sellers.`)) return
+    if (!confirm(`Cancel ${fmtDay(s.starts_at)}, ${fmtTime(s.starts_at)}? The time opens up for other sellers.${s.live_id && s.user_id === me?.user_id ? ' The live stays on your own calendar until you give it a new time or cancel it there.' : ''}`)) return
     const { error } = await supabase.rpc('cancel_slot', { p_slot: s.id })
     if (error) toast(error.message, { kind: 'bad' }); else { toast('Slot cancelled', { kind: 'ok' }); refresh() }
   }
@@ -391,6 +400,8 @@ export default function SharedPage() {
           <span className="btn gold">Open On Air</span>
         </Link>
       )}
+
+      <SharedSync onChange={refresh} watch={slots} />
 
       {me.role === 'host' && <HostPanel key={stage.id} stage={stage} members={members} onChange={() => { loadStages(); refresh() }} />}
 

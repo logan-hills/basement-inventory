@@ -13,7 +13,7 @@ import { shelfPrice } from '../lib/stock'
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
 import { can } from '../lib/plan'
-import { cancelSlotsFor, fmtDay, fmtTime, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
+import { bookSlotForLive, cancelSlotsFor, fmtDay, fmtTime, myBookingStages, sharedMinutes, upcomingSlotsFor, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
 import GoLiveNow from '../components/GoLiveNow'
 import { useTools } from '../lib/tools'
 
@@ -43,7 +43,7 @@ export default function LiveDetail() {
     supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', id).neq('status', 'cancelled').gt('ends_at', new Date().toISOString())
       .order('starts_at').limit(1)
       .then(({ data }) => setSlot(((data as any)?.[0] as Slot) ?? null), () => setSlot(null))
-  }, [id])
+  }, [id, live])
 
   async function setItem(li: LiveItem, patch: Partial<Pick<LiveItem, 'qty' | 'sale_price'>>) {
     setItems(list => list.map(x => (x.id === li.id ? { ...x, ...patch } : x)))
@@ -59,6 +59,19 @@ export default function LiveDetail() {
   }
   async function setStatus(status: string) {
     if (!live) return
+    // Back on the calendar means back on the shared calendar too. If someone took the time meanwhile, say so.
+    if (status === 'planned' && Date.parse(live.starts_at) > Date.now()) {
+      if (isTeam) { toast('The shop owner puts a live back, because it books time on the shared calendar.', { kind: 'bad' }); return }
+      try {
+        const [stage] = await myBookingStages()
+        if (stage && !(await upcomingSlotsFor(live.id)).length) {
+          const min = sharedMinutes(live.duration_min)
+          const r = await bookSlotForLive(stage.id, live.id, live.title, new Date(live.starts_at), min)
+          if (r.error) { toast(`${r.error} Tap More, then Edit the details, to give this live a new time first.`, { kind: 'bad' }); return }
+          if (min !== live.duration_min) await supabase.from('lives').update({ duration_min: min }).eq('id', live.id)
+        }
+      } catch { toast("We couldn't reach the shared calendar. Check your internet and try again.", { kind: 'bad' }); return }
+    }
     await supabase.from('lives').update({ status }).eq('id', live.id)
     // A cancelled show frees its time on the shared calendar, so another seller can book it.
     const freed = status === 'cancelled' ? await cancelSlotsFor(live.id) : 0

@@ -149,7 +149,7 @@ export default function OnAir() {
     setWaiting(on)
     if (on) localStorage.setItem(WAIT_KEY, id); else if (localStorage.getItem(WAIT_KEY) === id) localStorage.removeItem(WAIT_KEY)
   }
-  const canStart = !!bot && bot.slotReadable && bot.state.mode !== 'facebook'
+  const canStart = !!bot && (bot.slotReadable || !!bot.state.pageLive) && bot.state.mode !== 'facebook'
   useEffect(() => {
     if (!waiting || !bot) return
     if (bot.state.mode === 'facebook') { wait(false); return }

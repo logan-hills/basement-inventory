@@ -2,6 +2,7 @@ import Shortcuts from '../components/Shortcuts'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import LiveForm from '../components/LiveForm'
+import SharedSync from '../components/SharedSync'
 import Icon from '../components/Icon'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -182,6 +183,7 @@ export default function Planner({ view = 'main' }: { view?: 'main' | 'ideas' }) 
 
       <section className="stack">
         <h2 className="section-title">Your upcoming lives</h2>
+        <SharedSync onChange={load} watch={lives} />
         {lives === null ? <div className="skeleton-list"><div /><div /></div> : lives.length === 0 ? (
           <div className="empty card"><b>No lives on the calendar yet</b><span className="muted">Spin for a theme below, browse the theme ideas, or start from scratch.</span></div>
         ) : (
