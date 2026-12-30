@@ -86,7 +86,7 @@ export default function LiveDetail() {
     navigate('/calendar')
   }
 
-  const exportLoyalShops = () => { if (live) downloadLoyalShops(live, items) }
+  const exportClaimCsv = () => { if (live) downloadLoyalShops(live, items) }
   const exportCsv = () => { if (live) downloadBotCsv(live, items, settings.botColumns) }
 
   if (live === undefined) return <p className="muted">Loading…</p>
@@ -109,8 +109,7 @@ export default function LiveDetail() {
         </div>
         <div className="page-actions">
           <MoreActions title="More for this live" items={[
-            { label: 'Download for Loyal Shops', hint: 'The item file Loyal Shops imports', icon: 'download', onClick: exportLoyalShops, disabled: !items.length },
-            { label: 'Download my bot CSV', hint: 'For any other comment bot, using your columns', icon: 'download', onClick: exportCsv, disabled: !items.length },
+            { label: 'Download CSV with my columns', hint: 'For a bot that needs its own column names', icon: 'download', onClick: exportCsv, disabled: !items.length },
             { label: 'Planner and poster', hint: 'Theme, run of show, poster and checklist', icon: 'sparkle', to: `/lives/${live.id}/plan` },
             { label: 'Edit the details', hint: 'Title, date, time, host and notes', icon: 'calendar', onClick: () => setEditing(true) },
             live.status === 'planned'
@@ -121,6 +120,7 @@ export default function LiveDetail() {
           ]} />
           {kit && live.status === 'planned' && <Link className="btn gold" to={`/lives/${live.id}/ready`}><Icon name="sparkle" size={18} />Get ready steps</Link>}
           {kit && <Link className="btn outline-gold" to={`/live?for=${live.id}`}><Icon name="plus" size={18} />Add items</Link>}
+          {inv && items.length > 0 && <button className="btn ghost" onClick={exportClaimCsv}><Icon name="download" size={18} />Download CSV</button>}
           {(on('bot') || slot || !inv) && <Link className="btn ghost" to={`/lives/${live.id}/bot${slot ? `?slot=${slot.id}` : ''}`}>Comment bot</Link>}
         </div>
       </div>
