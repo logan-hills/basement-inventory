@@ -118,7 +118,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Look for the gold card', detail: 'Open your Calendar, the Planner or Shared Page. If any planned lives are missing, a card says how many, like 14 planned lives aren\'t on the shared calendar yet. On the calendar, each one has a red outline. No card means you\'re all set.' },
         { title: 'Tap Put them on the shared calendar', detail: 'The app checks every date and shows which times are open.', example: '13 weeks of $2 Tuesday show up as 13 open times in one list.' },
-        { title: 'Check any new lengths', detail: 'Shared lives run 30 minutes to 1.5 hours in half-hour steps. A 2-hour show is booked for 1 hr 30 min, and the list says (was 2 hr). On the night, you can extend it if nobody is booked after you.' },
+        { title: 'Check any new lengths', detail: 'Shared lives run 30 minutes to 1.5 hours in half-hour steps. A 2-hour show is booked for 1 hr 30 min, and the list says (was 2 hr). In the last 30 minutes of your live, you can extend it if nobody is booked after you.' },
         { title: 'Tap Book all', detail: 'Every open one is booked under your name in one go.' },
         { title: 'Fix the ones that need a new time', detail: 'If another seller has the time, two of your own shows overlap, or a show starts at a time like 7:15, it is listed with the reason. Nothing happens to it until you tap Change time and pick an open one.' },
       ] },
