@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
+import KeyboardButton from '../components/KeyboardButton'
 import FreeCameraTip from '../components/FreeCameraTip'
 import { supabase } from '../lib/supabase'
 import { selectAll } from '../lib/selectAll'
@@ -532,8 +533,9 @@ export default function Pick() {
       {!camera && <FreeCameraTip onUse={() => setCamera(true)} />}
       {camera && <CameraScanner onCode={handle} repeatDelay={1500} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown} placeholder={held ? 'Scan the box label (DD-…)' : 'Scan the bin, then the item tag'} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan" />
+        <input ref={inputRef} {...quietKb.box} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown} placeholder={held ? 'Scan the box label (DD-…)' : 'Scan the bin, then the item tag'} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan" />
         <button className="btn primary">Enter</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       <FreeChooser line={choosing?.line ?? null} buyer={choosing?.order.customer?.name ?? 'this buyer'} onClose={() => setChoosing(null)} onChosen={() => { setChoosing(null); load() }} />

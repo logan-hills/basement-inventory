@@ -8,6 +8,7 @@ import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
 import CameraScanner from '../components/CameraScanner'
+import KeyboardButton from '../components/KeyboardButton'
 import Sheet from '../components/Sheet'
 import { allPages, batches, createBinFromCode, findBin, isBinCode, loadBins, matchBinLoose, moveUnit, moveUnitsTogether, normalizeBinCode, type Bin } from '../lib/locations'
 import {
@@ -101,9 +102,10 @@ function ChooseBin() {
 
       {camera && <CameraScanner onCode={open} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan the bin label, like BIN-004" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a bin label" />
         <button className="btn primary">Start</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       <section className="stack">
@@ -411,9 +413,10 @@ function CountBin({ binId }: { binId: string }) {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan each tag in the bin" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag" />
         <button className="btn primary">Count it</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       {flash ? (

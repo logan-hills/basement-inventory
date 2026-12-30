@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Every seller has had that moment on live: a buyer claims it, and it's not in the bin. Counting one bin at a time is how we stop that from happening. It's quick, it's calm, and it keeps your word good with your buyers.",
     signoff: "Count a few bins every week, fix what you find the same day, and your shelves will match your app. That's how you sell with confidence and never have to say \"sorry, I can't find it\" on live.",
   },
-  covers: ['src/pages/BinAudit.tsx', 'src/lib/audit.ts', 'src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx'], updated: '2026-12-27',
+  covers: ['src/pages/BinAudit.tsx', 'src/lib/audit.ts', 'src/pages/Warehouse.tsx', 'src/pages/BinDetail.tsx'], updated: '2026-12-30',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Why we count bins', kind: 'learn', title: 'The app only knows what you tell it', nova: 'Let\'s make your shelves and your app tell the same story.',
@@ -55,7 +55,7 @@ const lesson: Lesson = {
         ['Gray', 'Already counted', 'Nothing. You scanned it twice, that\'s fine'],
       ] },
       screen: { title: 'Counting BIN-004 · 7 of 9 found', rows: ['✓ Found · #5190 Satin scrunchie set · 2 of 3', 'Still to find: 2447-004, 5190-003'], buttons: ['Use camera', 'Finish count'] } },
-    { kind: 'learn', title: 'When a tag won\'t scan', text: 'Tags get scuffed, bent and wrinkled. If a tag won\'t scan after two tries, you have two easy ways to count it. Type the tag code, like 2447-004, into the scan box and tap Count it. Or find the item\'s card under Still to find and tap the tag\'s code; it turns green with a check mark. Tapped the wrong one? Tap it again to undo. Then make a note to reprint that tag from the item page, so it scans next time.',
+    { kind: 'learn', title: 'When a tag won\'t scan', text: 'Tags get scuffed, bent and wrinkled. If a tag won\'t scan after two tries, you have two easy ways to count it. Type the tag code, like 2447-004, into the scan box and tap Count it (on a phone, tap Show keyboard under the box first). Or find the item\'s card under Still to find and tap the tag\'s code; it turns green with a check mark. Tapped the wrong one? Tap it again to undo. Then make a note to reprint that tag from the item page, so it scans next time.',
       tip: 'Always scan or type the whole tag, like 2447-004, not just the Live # 2447. Every piece has its own tag number, which is how the app knows you counted three different pairs of hoops and not the same pair three times.' },
     { kind: 'tap', title: 'Practice', prompt: 'The tag on one pearl necklace is too wrinkled to scan. Tap the quickest way to count it…', screen: { title: 'Still to find · #3812 Pearl drop necklace', rows: ['3812-001 ✓', '3812-002'], buttons: ['Finish count', '3812-002', 'Start this count over'] }, answer: '3812-002', hint: 'Tap the tag code under Still to find. It turns green and counts as found.' },
     { kind: 'order', title: 'Put the count in order', prompt: 'Tap the steps of a bin audit in the right order.', steps: ['Open Bin audit', 'Scan the bin label', 'Take out each piece and scan its tag', 'Tap Finish count', 'Choose what happened to missing pieces', 'Save this count and put the pieces back'] },

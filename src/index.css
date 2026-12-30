@@ -262,6 +262,8 @@ button { font: inherit; cursor: pointer; }
 .torch { position: absolute; right: 12px; bottom: 12px; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 0; background: rgba(0, 0, 0, .6); color: var(--gold); }
 .scan-input { display: flex; gap: 10px; max-width: 560px; }
 .scan-input input { flex: 1; min-width: 0; font-size: 18px; letter-spacing: .5px; background: var(--surface); }
+.scan-input .kb-toggle { display: none; }
+@media (pointer: coarse) { .scan-input { flex-wrap: wrap; } .scan-input .kb-toggle { display: inline-flex; flex: 1 0 100%; } }
 .scan-counter { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
 .big-num { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .scan-hit { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

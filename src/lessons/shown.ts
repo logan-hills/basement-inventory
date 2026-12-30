@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Here's a habit that changes everything: you don't need the whole shelf on your table to sell it. Show one beautiful piece, keep the rest put away, and your basement stays calm before, during and after the live.",
     signoff: "One sample per number, a shown box that empties every night, and every leftover scanned back home. Do that and you'll never dig through a mountain of product again. Organized is how we grow.",
   },
-  covers: ['src/pages/ShownPieces.tsx', 'src/lib/shown.ts', 'src/lib/ready.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-27',
+  covers: ['src/pages/ShownPieces.tsx', 'src/lib/shown.ts', 'src/lib/ready.ts', 'src/pages/LiveDetail.tsx'], updated: '2026-12-30',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Why only one', kind: 'learn', title: 'You sell the number, not the pile', nova: 'One on camera, the rest on the shelf. That\'s the whole secret.',
@@ -62,7 +62,7 @@ const lesson: Lesson = {
         { title: 'Drop it in the shown box', detail: 'Into the SHOWN box it goes, then on to the next line.' },
         { title: 'Finish the list', detail: 'When every number has its sample, a green Every number has its sample note shows, and step 6 ticks itself on your Get ready page.' },
       ],
-      tip: 'Tag won\'t scan? Tap Pull one on its line. The app picks one tag from the first bin listed, and you take that piece.' },
+      tip: 'Tag won\'t scan? Tap Pull one on its line. The app picks one tag from the first bin listed, and you take that piece. To type a tag on a phone, tap Show keyboard under the scan box.' },
     { kind: 'learn', title: 'Only ONE piece moves', text: 'You may know that in Scan, scanning one tag and then a bin puts away every tag of that Live # at once. That\'s perfect for receiving new stock. Pull one of each works differently on purpose: it moves only the tag you scanned. The other five tags of #2447 stay in BIN-004 in the app, exactly like they do on your shelf. Put away leftovers works the same way. One piece out, one piece back.',
       table: { head: ['Screen', 'You scan', 'What moves'], rows: [
         ['Scan (putting new stock away)', 'One tag, then a bin', 'Every in-stock tag of that Live #'],
