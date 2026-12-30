@@ -20,7 +20,7 @@ const lesson: Lesson = {
     welcome: "Your viewers should never have to ask \"what number is that?\" or \"how much?\". Let's put the answers right on the screen and give new shoppers a private way to join the family.",
     signoff: "Number, Enter, sell. Rules on screen at the start. Private details in private. Do those three every live and your room will run itself.",
   },
-  covers: ['src/components/StreamBanner.tsx', 'src/pages/RulesPage.tsx', 'src/lib/streamBanner.ts', 'src/pages/Overlay.tsx', 'supabase/functions/fb-register/index.ts', 'supabase/functions/messenger-webhook/index.ts', 'supabase/functions/buyer-register/index.ts', 'src/pages/BuyerRegister.tsx'], updated: '2026-12-29',
+  covers: ['src/components/StreamBanner.tsx', 'src/pages/RulesPage.tsx', 'src/lib/streamBanner.ts', 'src/pages/Overlay.tsx', 'supabase/functions/fb-register/index.ts', 'supabase/functions/messenger-webhook/index.ts', 'supabase/functions/buyer-register/index.ts', 'src/pages/BuyerRegister.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Why banners sell', kind: 'learn', title: 'Answer the questions before they\'re asked', text: 'Watch any busy live and the same three comments scroll by over and over: What number is that? How much? How do I get it? Every one of those comments is a shopper who wanted to buy and got stuck. You can answer out loud, but people join every minute, and someone who arrived ten seconds after you said the price missed it. A banner on the video answers all three for everyone, all the time, while your hands stay free to show the piece. It also makes your claims cleaner: when the exact words SOLD 4821 are on the screen, people copy them, and the comment bot reads them without guessing.',
       visual: { type: 'compare', style: 'beforeafter', caption: 'Same piece, same seller, with and without a banner.', left: { title: 'Without a banner', items: ['"What # is that??" over and over', 'You repeat the price every minute', 'Typos like SOLD 4281', 'Late joiners scroll back, then leave'] }, right: { title: 'With a banner', items: ['Photo, name, price and Live # on screen', 'Claim words to copy: SOLD 4821', 'You talk about the piece, not the numbers', 'Late joiners buy right away'] } },
@@ -111,7 +111,7 @@ const lesson: Lesson = {
         'Type the Live # and press Enter: photo, name, price and SOLD 4821 show on the stream.',
         'Up next lines up the next piece; shown pieces drop to Shown, with Show again. Free items are always Live # 100.',
         'Add the private overlay link to Prism, OBS or Streamlabs once. Keep it to yourself.',
-        'The room rules note sits folded in a top corner and pops open by itself every 4 minutes. Comment RULES gets the rules in a private message, and the link in your description opens them on a page.',
+        'The room rules note sits folded in a top corner and pops open by itself every 4 minutes. Comment RULES gets the rules in a private message, and the link in your description opens them on a page. While a giveaway is up, its rules show on that page too.',
         'REGISTER moves name, email and phone into a private Messenger chat, then saves them in Customers.',
         'Facebook allows one private message per comment, within 7 days, and only testers until Meta approves the app.',
       ] },

@@ -11,6 +11,7 @@ import { useSession, type Shop } from './session'
 import { findPageLive, getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from './fbcomments'
 import { loadSlot, SLOT_FIELDS, type Slot } from './stage'
 import { loadStreamCard, setRoomRules } from './streamBanner'
+import { giveawayNote } from './giveawayStore'
 import { dropPracticeComments, addLiveComments } from './liveComments'
 import {
   allocate, alreadyCounted, applyComment, availability, buyerKey, commentOf, DEFAULT_BOT_RULES, movedUp, parseComment, practiceComments,
@@ -297,7 +298,7 @@ export class LiveBotEngine {
   }
 
   private dock(rows: { c: BotComment; parsed: Parsed }[]) {
-    addLiveComments(rows.map(({ c, parsed }) => ({ id: c.id, name: c.fromName, text: c.text, at: c.at, claim: parsed.kind === 'claim' })), this.liveId)
+    addLiveComments(rows.map(({ c, parsed }) => ({ id: c.id, name: c.fromName, text: c.text, at: c.at, fromId: c.fromId, claim: parsed.kind === 'claim' })), this.liveId)
   }
   /** Adds a comment to the feed, replacing the same comment if it's already there (say, shown before the bot was on). */
   private push(row: FeedRow) {
@@ -510,6 +511,10 @@ export class LiveBotEngine {
     // RULES (any case, like "rules", "Rules?" or "what are the rules"): the room rules in a private message.
     if (isRules(c.text)) return this.push({ c, parsed: { kind: 'none' }, note: source === 'facebook' ? await this.sendRules(c) : 'Practice: on a real live they get your room rules in a private message' })
 
+    // A lucky number guess like "42" is never a claim for Live # 42.
+    const gift = giveawayNote(c)
+    if (gift?.guess) return this.push({ c, parsed: { kind: 'none' }, note: gift.note })
+
     let parsed = parseComment(c.text, this.rules, this.known)
     // A number we don't know may be an item added or renumbered since the live started: look again (at most every 30 seconds).
     // The same goes for one that looks sold out (at most every minute): more may have been put on the live from another screen.
@@ -553,7 +558,7 @@ export class LiveBotEngine {
       note = this.state.claims.some(x => x.passed_at && buyerKey(x) === who && nums.has(x.live_number)) ? 'Pass already counted' : 'Pass, but they had no claim on that Live #'
       if (note === 'Pass already counted') stats.counted++
     }
-    this.push({ c, parsed, note })
+    this.push({ c, parsed, note: note || gift?.note || '' })
   }
 
   // ---- Fixing things by hand -------------------------------------------------------------------------------------

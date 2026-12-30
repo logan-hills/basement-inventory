@@ -11,6 +11,8 @@ import { DEFAULT_BOT_RULES, parseComment, type BotRules } from '../lib/livebot'
 import type { LiveBotEngine } from '../lib/botEngine'
 import { showLive } from '../lib/liveNumbers'
 import { money } from '../lib/data'
+import { useGiveaway } from '../lib/giveawayStore'
+import { isOpen } from '../lib/giveaway'
 
 /** On a live with no bot, any number up to 4 digits counts as a Live # when we mark which comments look like claims. */
 const looksLikeClaim = (text: string, rules: BotRules) =>
@@ -39,6 +41,7 @@ export default function LiveControl({ slotId, liveId, active, bot, hasBot, onAct
   const [comments, setComments] = useState<LiveComment[]>(liveComments())
   const [gift, setGift] = useState(false)
   const [note, setNote] = useState('')
+  const round = useGiveaway().entry
   const shopId = shop?.id
   const rules = useMemo<BotRules>(() => ({ ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }), [settings.botRules])
   useEffect(() => { setComments(liveComments()); return onLiveComments(setComments) }, [])
@@ -54,7 +57,7 @@ export default function LiveControl({ slotId, liveId, active, bot, hasBot, onAct
         lastPop = Date.now()
         loadStreamCard(shopId).then(({ rules: r }) => { if (r?.on && r.lines?.length) return setRoomRules(shopId, { ...r, openAt: new Date().toISOString() }) }).catch(() => null)
       }
-      addLiveComments(cs.map(c => ({ id: c.id, name: c.fromName, text: c.text, at: c.at, claim: looksLikeClaim(c.text, rules) })))
+      addLiveComments(cs.map(c => ({ id: c.id, name: c.fromName, text: c.text, at: c.at, fromId: c.fromId, claim: looksLikeClaim(c.text, rules) })))
     }, (s, detail) => setNote(s === 'error' ? `Facebook isn’t sending comments right now: ${detail ?? 'no answer'}` : ''))
   }, [active, alone, slotId, shopId, rules])
 
@@ -69,8 +72,8 @@ export default function LiveControl({ slotId, liveId, active, bot, hasBot, onAct
         {children}
         <StreamBanner liveId={liveId} claimed={claimed} />
         <div className="card row-between live-gift">
-          <span><b>🎁 Giveaway</b> <span className="muted small">Wheel, lucky number, countdown or mystery boxes on your video.</span></span>
-          <button className="btn outline-gold" onClick={() => setGift(true)}>Run a giveaway</button>
+          <span><b>🎁 Giveaway</b> <span className="muted small">{isOpen(round) ? `${round.practice ? 'Practice entries' : 'Entries'} are open. ${round.people.length} in so far.` : 'Wheel, name draw, lucky number, freebies and more, right on your video.'}</span></span>
+          <button className="btn outline-gold" onClick={() => setGift(true)}>{isOpen(round) ? 'Back to the giveaway' : 'Run a giveaway'}</button>
         </div>
         {bot && liveId && <div className="card live-claims-card"><LiveBot embed={{ liveId, slotId }} /></div>}
       </div>
