@@ -363,10 +363,10 @@ export default function OrdersUpload() {
       </div>
 
       <div className="card stack loyal-card">
-        <b>Using Loyal Shops?</b>
+        <b>Using another bot?</b>
         <ol className="big-steps">
-          <li>In Loyal Shops, open <b>Sales History</b> for the live.</li>
-          <li>Tap <b>Export Sales</b>. A file downloads.</li>
+          <li>In your bot, open the sales for the live.</li>
+          <li>Export them. A file downloads.</li>
           <li>Come back here and tap <b>Choose the sales file</b> above.</li>
         </ol>
         <span className="muted small">Items are matched by claim number (your Live #), UPC, or product title.</span>
@@ -375,7 +375,7 @@ export default function OrdersUpload() {
 
       <div className="card template-card">
         <div className="stack tight-gap">
-          <b>Using a different bot, or writing sales down?</b>
+          <b>Bot has no export, or writing sales down?</b>
           <span className="muted">Download the sales template, fill in one row per piece sold, keep it as Excel or save it as CSV, and upload it above. Rows for the same customer become one order and one box. Leave Order # blank unless your bot gives you one.</span>
           <div className="template-cols">{TEMPLATE_HEAD.map(h => <span key={h} className="chip-mini">{h}</span>)}</div>
         </div>
