@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import LiveForm from '../components/LiveForm'
+import SharedSync from '../components/SharedSync'
 import { loadLives, liveWhen, projected, durationText, type Live } from '../lib/lives'
 import { money } from '../lib/data'
 
@@ -29,6 +30,8 @@ export default function Calendar() {
   useEffect(() => { load() }, [load])
 
   const today = new Date()
+  // Planned lives with no time on the shared calendar, marked so they're easy to spot.
+  const [off, setOff] = useState<Set<string>>(new Set())
 
   return (
     <div className="stack wide-gap">
@@ -37,6 +40,8 @@ export default function Calendar() {
         <button className="btn primary" onClick={() => setForm({ day: null })}>+ Schedule a live</button>
       </div>
       {err && <p className="danger-text">{err.includes('lives') ? 'The calendar needs a quick database update. Claude is running it.' : err}</p>}
+
+      <SharedSync onChange={load} onList={setOff} watch={lives} />
 
       <div className="cal-layout">
         <div className="card stack">
@@ -58,7 +63,7 @@ export default function Calendar() {
                   onKeyDown={e => { if (e.key === 'Enter') setForm({ day: d }) }}>
                   <span className="cal-num">{d.getDate()}</span>
                   {list.map(l => (
-                    <button key={l.id} className={`cal-live ${l.status}`} onClick={e => { e.stopPropagation(); navigate(`/lives/${l.id}`) }}>
+                    <button key={l.id} className={`cal-live ${l.status}${off.has(l.id) ? ' off-shared' : ''}`} title={off.has(l.id) ? 'Not on the shared calendar yet' : undefined} onClick={e => { e.stopPropagation(); navigate(`/lives/${l.id}`) }}>
                       <b>{new Date(l.starts_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</b> {l.title}
                     </button>
                   ))}
@@ -78,6 +83,7 @@ export default function Calendar() {
               <Link key={l.id} to={`/lives/${l.id}`} className="cal-upcoming">
                 <div className="row-between"><b>{l.title}</b>{l.theme && l.theme !== l.title && <span className="chip-mini">{l.theme}</span>}</div>
                 <span className="muted small">{liveWhen(l)} · {durationText(l.duration_min)}{l.host ? ` · ${l.host}` : ''}</span>
+                {off.has(l.id) && <span className="chip-list"><span className="chip-mini warn">Not on the shared calendar</span></span>}
                 <span className="small">{(l.items ?? []).reduce((s, i) => s + i.qty, 0)} items planned · <span className="gold">{money(p)} if everything sells</span></span>
               </Link>
             )

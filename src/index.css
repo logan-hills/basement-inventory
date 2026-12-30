@@ -588,6 +588,7 @@ button.box-row { background: none; width: 100%; text-align: left; font: inherit;
 .cal-day.today .cal-num { background: var(--gold); color: #2A1A0C; }
 .cal-num { font-size: .8rem; font-weight: 700; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
 .cal-live { border: 0; text-align: left; font-size: .74rem; padding: 3px 6px; border-radius: 6px; background: linear-gradient(90deg, var(--emerald), #0A5C36); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-live.off-shared { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--danger); }
 .cal-live.done { background: var(--raised); color: var(--muted); }
 .cal-live.cancelled { background: none; color: var(--muted); text-decoration: line-through; }
 @media (max-width: 640px) { .cal-day { min-height: 58px; padding: 3px; } .cal-live { font-size: 0; height: 8px; padding: 0; } .cal-live b { display: none; } }
@@ -4611,3 +4612,8 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 }
 /* Room for Nova's small button beside Next. */
 @media (max-width: 899px) { .wall-next { padding-right: 76px; } .wall-next .btn.big { min-width: 0; flex: 1; padding: 0 14px; } }
+
+/* Planned lives that aren't on the shared calendar yet */
+.sync-card { border-color: var(--gold); }
+.sync-list { display: flex; flex-direction: column; gap: 6px; max-height: 38vh; overflow-y: auto; }
+.sync-list .btn { flex-shrink: 0; white-space: nowrap; }

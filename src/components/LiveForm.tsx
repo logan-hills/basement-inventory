@@ -5,7 +5,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import type { Live } from '../lib/lives'
 import {
-  bookSlotForLive, cancelSlotsFor, clashAt, fmtDay, fmtTime, loadSlots, myBookingStages, rememberStage, watchSlots, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
+  bookSlotForLive, clashAt, moveSlotForLive, fmtDay, fmtTime, loadSlots, myBookingStages, rememberStage, watchSlots, upcomingSlotsFor, MINI_SHOW_MIN, SHARED_SLOT_MIN,
   type Slot, type Stage,
 } from '../lib/stage'
 
@@ -56,23 +56,30 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
   const [pages, setPages] = useState<Stage[]>([])
   const [booked, setBooked] = useState<Slot[]>([])
   const [mySlots, setMySlots] = useState<Slot[]>([])
+  // The shared calendar couldn't be read. Nothing is scheduled until it can, so no live goes without its time.
+  const [noRead, setNoRead] = useState(false)
+  const [again, setAgain] = useState(0)
   useEffect(() => {
     if (!open) return
     if (isTeam) { setStage(null); return }
     let alive = true
-    setStage(undefined)
+    setStage(undefined); setNoRead(false)
     // Editing a live that's already booked keeps it on the Page it was booked on.
-    Promise.all([myBookingStages().catch(() => []), live ? upcomingSlotsFor(live.id).catch(() => []) : []]).then(([l, slots]) => {
+    Promise.all([myBookingStages(), live ? upcomingSlotsFor(live.id) : []]).then(([l, slots]) => {
       if (!alive) return
       const on = slots[0]?.stage_id
       setMySlots(slots)
       setPages(on ? [] : l)
       setStage((on ? l.find(p => p.id === on) : l[0]) ?? null)
-    })
+    }).catch(() => { if (alive) setNoRead(true) })
     return () => { alive = false }
-  }, [open, isTeam, live])
+  }, [open, isTeam, live, again])
   // A show that's already over stays as it is: only upcoming lives are booked on the shared calendar.
-  const shared = !!stage && !(live && Date.parse(live.starts_at) < Date.now())
+  // Moving an old one to a new date counts as upcoming, so it needs a time too. A cancelled show holds no time.
+  const upcoming = !live || (live.status === 'planned' && (Date.parse(live.starts_at) > Date.now() || new Date(`${date}T${time}`).getTime() > Date.now()))
+  const shared = !!stage && upcoming
+  // Shared time is the shop owner's to book, so a team member can fix a live's details but not its time.
+  const timeLocked = isTeam && upcoming
 
   useEffect(() => {
     if (!open) return
@@ -124,6 +131,7 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
     if (!shop || !date) return
     const start = new Date(`${date}T${time || '19:00'}`)
     const future = start.getTime() > Date.now()
+    if (timeLocked && (!live || timeChanged)) { toast('The shop owner schedules lives, because each one books time on the shared calendar.', { kind: 'bad' }); return }
     if (shared && !live && !future) { toast('Pick a time from now on. To go live right now, use Go live now on the shared Page.', { kind: 'bad' }); return }
     if (shared && !live && !openDates.length) { toast('Those times are all taken on the shared calendar. Pick another time.', { kind: 'bad' }); return }
     if (shared && live && future && (timeChanged || !mySlots.length) && clashes.length) { toast(`That time is taken on the shared calendar by ${clashes[0].s!.seller_name}. Pick another time.`, { kind: 'bad' }); return }
@@ -131,14 +139,15 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
     const base = { shop_id: shop.id, title: title.trim() || theme || 'Live sale', theme: theme || null, host: host || null, duration_min: minutes, notes: notes.trim() || null }
     let id = live?.id ?? ''
     if (live) {
-      const { error } = await supabase.from('lives').update({ ...base, starts_at: start.toISOString() }).eq('id', live.id)
-      if (error) { toast(error.message, { kind: 'bad' }); setBusy(false); return }
-      // Keep the shared calendar in step: a moved show frees its old time and books the new one.
-      if (shared && stage && future && (timeChanged || !mySlots.length)) {
-        if (timeChanged) await cancelSlotsFor(live.id)
-        const r = await bookSlotForLive(stage.id, live.id, base.title, start, minutes)
-        toast(r.error ? `Saved, but not booked on the shared calendar: ${r.error}` : `Saved and booked on the shared calendar, ${fmtDay(start)} ${fmtTime(start)}`, { kind: r.error ? 'bad' : 'ok' })
+      // The shared time comes first: if it can't be had, the live stays exactly as it was.
+      const rebook = shared && !!stage && future && (timeChanged || !mySlots.length || mySlots.some(s => s.status === 'booked' && s.title !== base.title))
+      if (rebook) {
+        const why = await moveSlotForLive(stage!.id, live.id, mySlots, base.title, start, minutes)
+        if (why) { toast(`Nothing changed. ${why}`, { kind: 'bad' }); setMySlots(await upcomingSlotsFor(live.id).catch(() => mySlots)); setBusy(false); return }
       }
+      const { error } = await supabase.from('lives').update({ ...base, starts_at: start.toISOString() }).eq('id', live.id)
+      if (error) { toast(error.message, { kind: 'bad' }); setMySlots(await upcomingSlotsFor(live.id).catch(() => mySlots)); setBusy(false); return }
+      toast(rebook ? `Saved on your calendar and the shared calendar, ${fmtDay(start)} ${fmtTime(start)}` : 'Saved', { kind: 'ok' })
     } else {
       const when = shared ? openDates : dates
       const rows = when.map(d => ({ ...base, ...(preset?.plan ? { plan: preset.plan } : {}), starts_at: d.toISOString() }))
@@ -149,13 +158,14 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
       if (shared && stage) {
         // Book each show on the shared calendar. If someone grabbed a time a second ago, that show is taken back off.
         const lost: { id: string; starts_at: string }[] = []
+        let why = ''
         for (const l of made) {
           const r = await bookSlotForLive(stage.id, l.id, base.title, new Date(l.starts_at), minutes)
-          if (r.error) lost.push(l)
+          if (r.error) { lost.push(l); why = r.error }
         }
         if (lost.length) await supabase.from('lives').delete().in('id', lost.map(l => l.id))
         const ok = made.length - lost.length
-        if (!ok) { toast('Someone just booked those times on the shared calendar. Pick another time.', { kind: 'bad' }); setBusy(false); return }
+        if (!ok) { toast(`Not scheduled. ${why}`, { kind: 'bad' }); setBusy(false); return }
         id = made.find(l => !lost.includes(l))!.id
         const skipped = clashes.length + lost.length
         toast(`${ok === 1 ? 'Live scheduled' : `Scheduled ${ok} lives`} on your calendar and the shared calendar${skipped ? `. Skipped ${skipped} taken time${skipped === 1 ? '' : 's'}` : ''}`, { kind: 'ok' })
@@ -192,16 +202,16 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
           </label>
         )}
         <div className="row3">
-          <label>Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
+          <label>Date<input type="date" required disabled={timeLocked} value={date} onChange={e => setDate(e.target.value)} /></label>
           {shared
             ? <label>Start
                 <select value={time} onChange={e => setTime(e.target.value)}>
                   {HALF_HOURS.map(t => <option key={t} value={t} disabled={takenStart(t)}>{halfText(t)}{takenStart(t) ? ' (taken)' : ''}</option>)}
                 </select>
               </label>
-            : <label>Start<input type="time" required value={time} onChange={e => setTime(e.target.value)} /></label>}
+            : <label>Start<input type="time" required disabled={timeLocked} value={time} onChange={e => setTime(e.target.value)} /></label>}
           <label>Length
-            <select value={duration} onChange={e => setDuration(e.target.value)}>
+            <select value={duration} disabled={timeLocked} onChange={e => setDuration(e.target.value)}>
               {(shared ? SHARED_LENGTHS : [...new Set([30, 45, 60, 90, 120, 150, 180, 240, parseInt(duration, 10) || 120])].sort((a, b) => a - b)).map(m => <option key={m} value={m}>{m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`}</option>)}
             </select>
           </label>
@@ -226,6 +236,13 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
             </div>
           </div>
         )}
+        {noRead && (
+          <div className="warn-box stack tight-gap" role="alert">
+            <span>We couldn't reach the shared calendar, so we can't tell which times are open yet. Check your internet and try again.</span>
+            <button type="button" className="btn ghost small self-start" onClick={() => setAgain(n => n + 1)}>Try again</button>
+          </div>
+        )}
+        {timeLocked && <p className="warn-box">{live ? 'You can fix the details here. The shop owner changes the date and time, because it also moves the time on the shared calendar.' : 'The shop owner schedules lives, because each one books time on the shared calendar. Ask them to add this one.'}</p>}
         {shared && dates.length > 0 && (
           <div className={`card stack tight-gap ${clashes.length ? 'warn-box' : ''}`} role="status">
             {clashes.length === 0
@@ -239,7 +256,7 @@ export default function LiveForm({ open, onClose, live, day, preset, onSaved }: 
           </div>
         )}
         <label>Notes<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Giveaways, special guests, shipping cutoff…" /></label>
-        <button className="btn primary big" disabled={busy || stage === undefined}>{busy ? 'Saving…' : live ? 'Save changes' : shared && clashes.length && openDates.length ? `Schedule the ${openDates.length} open time${openDates.length === 1 ? '' : 's'}` : 'Schedule'}</button>
+        <button className="btn primary big" disabled={busy || stage === undefined || (timeLocked && !live) || (shared && !live && dates.length > 0 && !openDates.length)}>{busy ? 'Saving…' : stage === undefined && !noRead ? 'Checking the shared calendar…' : live ? 'Save changes' : shared && clashes.length && openDates.length ? `Schedule the ${openDates.length} open time${openDates.length === 1 ? '' : 's'}` : 'Schedule'}</button>
       </form>
     </Sheet>
   )
