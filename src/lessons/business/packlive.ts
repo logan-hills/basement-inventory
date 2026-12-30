@@ -21,7 +21,7 @@ const lesson: Lesson = {
     welcome: "The fastest sellers start packing before the live even ends. With the right station and a helper, you can ship while you sell. Let's set it up without mistakes.",
     signoff: "Only pack what's paid, scan twice, and keep your beat. Same-day shipping is a gift your buyers will talk about.",
   },
-  covers: [], updated: '2026-11-25',
+  covers: [], updated: '2026-12-30',
   slides: [
     { chapter: 'Why pack in real time', kind: 'learn', title: 'The pile problem', nova: 'Picture 60 sold pieces in a heap at 10 PM. Now picture 40 of them already boxed. That\'s what we\'re building.',
       text: 'Most sellers sell for an hour, then face a mountain: every piece, every buyer, all at once. Lean thinkers call this batch-and-queue: work piles up, then waits. Toyota built its system on the opposite idea, called flow: move work along in small steps so nothing sits. For a live seller, flow means packing paid orders during and right after the live, in small waves, instead of one giant pile the next day.',
@@ -78,7 +78,7 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Run one pack wave in the app', text: 'A wave is a small group of paid orders packed together, start to finish. Here is how one wave goes in Dazzle Warehouse.',
       steps: [
         { title: 'Upload your live sales', detail: 'Open Orders (the Pick and pack page) and tap Upload live sales, then choose the sales file from your live-sale bot. Each buyer gets an order with its own ID for the box label.', example: 'In Loyal Shops: Sales History, then Export Sales, then choose that file in the app.' },
-        { title: 'Tick the paid orders', detail: "Back on Pick and pack, open the To pick tab and tick the box next to each order that's paid. Aim for 5 to 10 at a time.", example: '7 of the 18 buyers have paid. Tick those 7.' },
+        { title: 'Tick the paid orders', detail: "Back on Pick and pack, open the To be filled tab and tick the box next to each order that's paid. Aim for 5 to 10 at a time.", example: '7 of the 18 buyers have paid. Tick those 7.' },
         { title: 'Tap Pick these orders', detail: 'The Picking screen opens with only your wave. It shows each piece, where it lives, and a list of boxes on the side.', example: "The button reads \"Pick these 7\"." },
         { title: 'Scan the piece, then the box', detail: "Scan the piece's tag, then scan its customer's box label. A green check means the right box. No scanner? Tap the box with the buyer's name instead.", example: 'Tag for Live #4821, then the box label for Keisha. Green check.' },
         { title: 'Watch the boxes fill', detail: "Each box on the side counts up, like 1/3, then 2/3, and says Done when every piece is in. A finished box is ready to seal and weigh.", example: "Keisha's box shows Done. Seal it and set it on the ready shelf." },

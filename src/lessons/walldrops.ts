@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Some of your best shoppers can't make it to a live. They're at work, they're cooking, they're putting babies to bed. A wall drop lets them shop when they're ready. Come learn how to keep your store open without keeping your camera on.",
     signoff: "Post pretty, price fair and pack fast. If the shopper who missed your live still feels like she got first pick, you did it right.",
   },
-  covers: ['src/pages/WallDrops.tsx', 'src/pages/NewWallDrop.tsx', 'src/pages/WallDropDetail.tsx', 'src/components/WallDropsOffer.tsx', 'src/lib/wallDrops.ts', 'src/lib/wallClaims.ts', 'supabase/057_wall_drops.sql', 'supabase/functions/wall-drops/index.ts'],
+  covers: ['src/lib/wallWaiting.ts', 'src/pages/WallDrops.tsx', 'src/pages/NewWallDrop.tsx', 'src/pages/WallDropDetail.tsx', 'src/components/WallDropsOffer.tsx', 'src/lib/wallDrops.ts', 'src/lib/wallClaims.ts', 'supabase/057_wall_drops.sql', 'supabase/functions/wall-drops/index.ts'],
   updated: '2026-12-30',
   slides: [
     { chapter: 'Module 1 · What a wall drop is', kind: 'learn', title: 'A sale that doesn\'t need a camera', nova: 'No ring light, no problem. Let me show you.',
@@ -85,7 +85,7 @@ const lesson: Lesson = {
       { title: 'Add any missing names', detail: 'The page tells you how many claims need one.' },
       { title: 'Tap Make orders', detail: 'Each buyer gets one order with everything she won. If her order from this drop hasn\'t been picked yet, new pieces join it. New shoppers are added to Customers. This comes with Crown and higher.', screen: { title: 'Ready to pack?', rows: ['Make orders for 3 buyers'], buttons: ['Add a claim by hand', 'Make 3 orders'], highlight: 'Make 3 orders' } },
       { title: 'Send each buyer her message', detail: 'Under Buyers, tap Copy message and paste it in Messenger with your invoice.', example: 'Hi Tasha! Thank you for shopping with us. You got #4821 Gold hoop earrings $11.00.' },
-      { title: 'Pick and pack', detail: 'The orders open in Pick and pack, just like after a live.' },
+      { title: 'Pick and pack', detail: 'The orders open in Pick and pack, just like after a live. Not ready yet? Open Orders any time. Under To be filled, each wall drop with new sales has its own card that says how many pieces sold, with a Make orders button (or Add names, when Facebook hid who it was). Once the orders are made, they sit in that same list with a Wall drop tag.', example: 'Orders, To be filled: Holiday sparkle drop, 5 pieces sold to 3 buyers, not on an order yet.' },
       { title: 'Let it close', detail: 'The drop stops taking claims at the time you picked. Want to stop sooner? Tap Stop claims. Sales still coming? After it closes, tap Open 1 more day.' },
     ], tip: 'If someone passes after her piece is on an order, NovaScan flags it for you to check by hand. The box may already be taped shut.' },
     { kind: 'learn', title: 'You can\'t sell the same piece twice', text: 'A claimed piece is spoken for. While it waits to go on an order, NovaScan keeps it out of your other wall drops, your website shop, and the comment bot on your lives. It works the other way too. When you pick pieces for a drop, you only see what\'s really free, so a piece that is owed to last night\'s buyer won\'t show up. If a scheduled piece sells before its post goes up, NovaScan leaves that post out. There is one thing it can\'t see: a sale you made outside the app. Sold one at your front door? Take it out of Stock right away.',
