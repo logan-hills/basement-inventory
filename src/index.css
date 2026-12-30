@@ -4632,7 +4632,7 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 .pick-anchor { scroll-margin-top: calc(max(var(--topnav-h), 62px) + 12px); height: 0; margin-top: -14px; }
 
 .pick-rec { display: grid; gap: 12px; padding: 16px; border-radius: 22px; border: 1px solid rgba(255, 211, 110, .45); background: rgba(255, 211, 110, .06); }
-.pick-rec-why { gap: 12px; }
+.pick-rec-why { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
 .pick-rec-why .link-btn { flex: none; }
 .key-cats .chip { min-height: 48px; font-size: 1rem; }
 .pick-mode { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -4px; }

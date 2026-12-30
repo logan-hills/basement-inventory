@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import CategoryRail from '../components/CategoryRail'
@@ -245,6 +245,13 @@ export default function PickItems() {
 
   const lookRows = look ? all.filter(r => r.item.id === look).sort(byLabel) : []
 
+  const recWhy = rec && (
+    <div className="pick-rec-why">
+      <span className="muted small">{rec.looking.length ? `Looking for: ${rec.looking.join(', ')}.${rec.near ? ' Some cost a little more, but you\'d still profit at tonight\'s price.' : ''}` : 'Choose key categories and we\'ll recommend pieces for this live.'}</span>
+      <button type="button" className="link-btn" onClick={() => setChoosing(true)}>{keyCats?.length ? 'Change categories' : 'Choose categories'}</button>
+    </div>
+  )
+
   return (
     <div className="stack wide-gap pick-page">
       {forLive && <ReadyBar liveId={forLive} step="items" onNext={cart.count ? () => setShowCart(true) : () => navigate(`/lives/${forLive}/ready`)} />}
@@ -324,13 +331,9 @@ export default function PickItems() {
             <>
               {showRec && (
                 <div className="pick-rec">
-                  <div className="row-between pick-rec-why">
-                    <span className="muted small">{rec!.looking.length ? `Looking for: ${rec!.looking.join(', ')}${rec!.near ? '. A few cost a little more, but you\'d still profit at tonight\'s price' : ''}` : 'Choose key categories and we\'ll recommend pieces for this live.'}</span>
-                    <button type="button" className="link-btn" onClick={() => setChoosing(true)}>{keyCats?.length ? 'Change categories' : 'Choose categories'}</button>
-                  </div>
                   {recRows.length > 0
-                    ? <Group s={{ key: 'rec', title: `Recommended for ${targetLive!.title}`, rows: hidePicked ? recRows.filter(r => !inCart.has(r.id)) : recRows }} sort="match" score={rec!.score} view={view} tools={tools} many={false} alone={false} onAddAll={() => addAll(recRows, 'recommended')} />
-                    : <div><b>{rec!.score.size ? 'Every recommended piece is on this live' : `Nothing on your shelves matches ${targetLive!.title} yet`}</b></div>}
+                    ? <Group s={{ key: 'rec', title: `Recommended for ${targetLive!.title}`, rows: hidePicked ? recRows.filter(r => !inCart.has(r.id)) : recRows }} sort="match" score={rec!.score} view={view} tools={tools} many={false} alone={false} onAddAll={() => addAll(recRows, 'recommended')}>{recWhy}</Group>
+                    : <div><b>{rec!.score.size ? 'Every recommended piece is on this live' : `Nothing on your shelves matches ${targetLive!.title} yet`}</b>{recWhy}</div>}
                 </div>
               )}
               {sections.map(s => <Group key={`${group}:${s.key}:${rack}`} s={s} sort={sort} score={rec?.score} view={view} tools={tools} many={sections.length > MANY} alone={sections.length === 1} onAddAll={() => addAll(s.rows, s.title)} />)}
@@ -445,7 +448,7 @@ function useAcross(view: 'photos' | 'list') {
 }
 
 /** One group ("Under $10", "BIN-004"): a peek at what's inside, Add all, and See all to open it. */
-function Group({ s, sort, score, view, tools, many, alone, onAddAll }: { s: Section; sort: PickSort; score?: Map<string, number>; view: 'photos' | 'list'; tools: PickTools; many: boolean; alone: boolean; onAddAll: () => void }) {
+function Group({ s, sort, score, view, tools, many, alone, onAddAll, children }: { s: Section; sort: PickSort; score?: Map<string, number>; view: 'photos' | 'list'; tools: PickTools; many: boolean; alone: boolean; onAddAll: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [limit, setLimit] = useState(PAGE)
   const { ref, n } = useAcross(view)
@@ -466,6 +469,7 @@ function Group({ s, sort, score, view, tools, many, alone, onAddAll }: { s: Sect
           <button type="button" className="btn ghost small" onClick={onAddAll} aria-label={`Add everything in ${s.title}`}>Add all</button>
         </div>
       )}
+      {children}
       <div ref={ref} className={view === 'photos' ? 'pick-grid' : 'pick-lines'}>{showing.map(p => <Card key={p.key} p={p} t={tools} />)}</div>
       {full
         ? products.length > limit && <button type="button" className="btn ghost self-center" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, products.length - limit)} more of {products.length - limit}</button>
