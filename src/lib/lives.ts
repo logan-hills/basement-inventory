@@ -4,6 +4,8 @@ import { shelfPrice } from './stock'
 export type Live = {
   id: string; title: string; theme: string | null; starts_at: string; duration_min: number
   host: string | null; notes: string | null; status: string
+  /** 'wall' = a wall drop (regular Facebook posts, see lib/wallDrops). Left out or 'live' = a real live. */
+  kind?: string
   items?: { qty: number; sale_price: number | null; variant: { price: number | null; sale_price?: number | null } | null }[]
 }
 
@@ -19,7 +21,7 @@ export type LiveItem = {
 const LIVE_SELECT = 'id,title,theme,starts_at,duration_min,host,notes,status, items:live_items(qty,sale_price, variant:variants(price,sale_price))'
 
 export async function loadLives(from?: Date, to?: Date): Promise<Live[]> {
-  let q = supabase.from('lives').select(LIVE_SELECT).order('starts_at')
+  let q = supabase.from('lives').select(LIVE_SELECT).eq('kind', 'live').order('starts_at')
   if (from) q = q.gte('starts_at', from.toISOString())
   if (to) q = q.lt('starts_at', to.toISOString())
   const { data, error } = await q
@@ -28,7 +30,7 @@ export async function loadLives(from?: Date, to?: Date): Promise<Live[]> {
 }
 
 export async function loadLive(id: string) {
-  const { data, error } = await supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status').eq('id', id).maybeSingle()
+  const { data, error } = await supabase.from('lives').select('id,title,theme,starts_at,duration_min,host,notes,status,kind').eq('id', id).maybeSingle()
   if (error) throw error
   if (!data) return null
   const { data: items } = await supabase.from('live_items')

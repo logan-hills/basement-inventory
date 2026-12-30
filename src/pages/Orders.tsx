@@ -7,6 +7,7 @@ import Sheet from '../components/Sheet'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { customerMissing, nameParts } from '../lib/customers'
+import { loadWaitingDrops, type WaitingDrop } from '../lib/wallWaiting'
 
 const SORTS = {
   name: { label: 'Customer A–Z', by: (a: Order, b: Order) => (a.customer?.name ?? '~').localeCompare(b.customer?.name ?? '~', undefined, { sensitivity: 'base' }) },
@@ -19,7 +20,7 @@ const SORTS = {
 type SortKey = keyof typeof SORTS
 
 const TABS = [
-  { key: 'todo', label: 'To pick', status: ['open', 'picking'] },
+  { key: 'todo', label: 'To be filled', status: ['open', 'picking'] },
   { key: 'packed', label: 'Packed', status: ['packed'] },
   { key: 'shipped', label: 'Shipped', status: ['shipped'] },
   { key: 'all', label: 'All', status: undefined },
@@ -35,6 +36,9 @@ export default function Orders() {
   const [cleanOpen, setCleanOpen] = useState(false)
   const [cleaning, setCleaning] = useState(false)
   const [reload, setReload] = useState(0)
+  // Wall drop sales nobody has put on an order yet.
+  const [waiting, setWaiting] = useState<WaitingDrop[]>([])
+  useEffect(() => { loadWaitingDrops().then(setWaiting, () => setWaiting([])) }, [reload])
   // How the list is sorted. Picking and box labels follow the same order, so labels come out in the order you see.
   const [sort, setSort] = useState<SortKey>(() => { try { const v = localStorage.getItem('ordersSort') as SortKey; return v && v in SORTS ? v : 'name' } catch { return 'name' } })
   useEffect(() => { try { localStorage.setItem('ordersSort', sort) } catch { /* ignore */ } }, [sort])
@@ -126,9 +130,20 @@ export default function Orders() {
         </div>
       )}
 
-      {!orders ? <div className="skeleton-list"><div /><div /><div /></div> : shown.length === 0 ? (
-        <div className="empty card"><b>{orders.length ? 'No orders match that search' : tab === 'todo' ? 'Nothing to pick' : 'No orders here yet'}</b>
-          <span className="muted">After a live, upload the sales CSV from your bot. Each customer gets an order with its own ID, ready to pick and pack.</span>
+      {tab === 'todo' && waiting.map(d => (
+        <div key={d.id} className="card row-between wrap-gap">
+          <div className="stack tight-gap grow">
+            <span className="eyebrow">Wall drop</span>
+            <b>{d.title}</b>
+            <span className="muted">{d.pieces} piece{d.pieces === 1 ? '' : 's'} sold to {d.buyers} buyer{d.buyers === 1 ? '' : 's'}, not on an order yet.{d.nameless > 0 ? ` ${d.nameless === d.pieces ? (d.pieces === 1 ? 'It needs' : 'They need') : `${d.nameless} need${d.nameless === 1 ? 's' : ''}`} the buyer's name first.` : ''}</span>
+          </div>
+          <Link className="btn gold" to={`/wall-drops/${d.id}`}>{d.nameless === d.pieces ? 'Add names' : 'Make orders'}</Link>
+        </div>
+      ))}
+
+      {!orders ? <div className="skeleton-list"><div /><div /><div /></div> : shown.length === 0 ? (tab === 'todo' && !orders.length && waiting.length > 0 ? null :
+        <div className="empty card"><b>{orders.length ? 'No orders match that search' : tab === 'todo' ? 'Nothing to fill right now' : 'No orders here yet'}</b>
+          <span className="muted">After a live, upload the sales CSV from your bot. Wall drop sales show here by themselves. Each customer gets an order with its own ID, ready to pick and pack.</span>
           <Link to="/orders/upload" className="btn primary">Upload live sales</Link>
         </div>
       ) : (
@@ -153,7 +168,7 @@ export default function Orders() {
                   return (
                     <tr key={o.id} onClick={() => navigate(`/order/${o.code}`)}>
                       <td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.code}`} checked={sel.has(o.id)} onChange={() => toggle(o.id)} /></td>
-                      <td className="mono gold">{o.code}</td>
+                      <td className="mono gold">{o.code}{o.live?.kind === 'wall' && <span className="chip-mini">Wall drop</span>}</td>
                       <td>{o.customer?.name ?? <span className="warn-text">No customer</span>}{o.customer && customerMissing(o.customer).length > 0 && <span className="chip-mini warn hide-sm">Needs details</span>}{o.customer?.handle && o.customer.handle !== o.customer.name ? <span className="muted hide-sm"> · {o.customer.handle}</span> : null}</td>
                       <td>{o.status === 'open' || o.status === 'picking' ? `${picked}/${units}` : units}{left === 0 && units > 0 && o.status !== 'shipped' ? ' ✓' : ''}</td>
                       <td className="hide-sm">{money(o.total)}</td>

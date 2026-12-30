@@ -64,7 +64,9 @@ export async function makeOrders(shopId: string, live: Live, products: Map<strin
 
     // The same sale can already be on an order from a sales sheet for this live: tie the claim to it, never sell it twice.
     const { data: theirs, error: tErr } = await supabase.from('orders').select('id,status,live_id,live_date,source, lines:order_lines(id,live_number,variant_id,qty)')
-      .eq('customer_id', cust.id).neq('status', 'cancelled').or(`live_id.eq.${live.id},live_date.eq.${day}`).order('created_at')
+      .eq('customer_id', cust.id).neq('status', 'cancelled')
+      // A wall drop never shares a sales sheet with a live, so only its own orders count.
+      .or(live.kind === 'wall' ? `live_id.eq.${live.id}` : `live_id.eq.${live.id},live_date.eq.${day}`).order('created_at')
     if (tErr) throw tErr
     const orders = ((theirs ?? []) as any[]).filter(o => o.source !== 'online' && (!o.live_id || o.live_id === live.id))
     const { data: tied } = orders.length ? await supabase.from('live_claims').select('order_id,live_number,qty').in('order_id', orders.map(o => o.id)).eq('state', 'active') : { data: [] }

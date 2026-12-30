@@ -6,6 +6,11 @@
 //   Stan "Cancelled Membership" (fires when a cancelled membership runs out) -> POST here {"cancel":true,"email":<email>}
 // Header:  x-novascan-key: <STAN_HOOK_KEY>
 //
+// The wall drops add-on ($9.99 a month on top of a plan) has its own two zaps, so ending it never touches the plan:
+//   bought    -> POST here {"addon":"wall_drops","email":<email>}
+//   cancelled -> POST here {"addon":"wall_drops","cancel":true,"email":<email>}
+// The "Cancelled Membership" zap for plans must then skip this product, or it would end the plan too.
+//
 // We look up the NovaScan shop OWNED by that email and set its plan (plan_source 'stan'). A cancel moves the
 // shop back to Basic only if its plan came from Stan. Founder shops are never touched. If no NovaScan account
 // has that email yet, we answer "no account" and the Queen's team can set the plan by hand on the Host desk.
@@ -33,7 +38,9 @@ Deno.serve(async (req) => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply(400, { error: 'No email' })
   const cancel = body?.cancel === true
   const plan = String(body?.plan ?? '').toLowerCase()
-  if (!cancel && !PLANS.includes(plan)) return reply(400, { error: 'Unknown plan' })
+  const addon = body?.addon === undefined ? '' : String(body.addon)
+  if (addon && addon !== 'wall_drops') return reply(400, { error: 'Unknown add-on' })
+  if (!addon && !cancel && !PLANS.includes(plan)) return reply(400, { error: 'Unknown plan' })
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY, { auth: { persistSession: false } })
 
@@ -50,6 +57,14 @@ Deno.serve(async (req) => {
   const { data: own } = await db.from('shop_members').select('shop_id').eq('user_id', userId).eq('role', 'owner')
   const ids = (own ?? []).map(r => r.shop_id)
   if (!ids.length) return reply(200, { ok: true, result: 'no shop' })
+
+  if (addon) {
+    const { error } = cancel
+      ? await db.from('shop_addons').delete().in('shop_id', ids).eq('addon', addon).eq('source', 'stan') // one a host gave by hand stays
+      : await db.from('shop_addons').upsert(ids.map(shop_id => ({ shop_id, addon, source: 'stan' })), { onConflict: 'shop_id,addon' })
+    if (error) return reply(500, { error: 'Could not save the add-on' })
+    return reply(200, { ok: true, result: cancel ? 'add-on cancelled' : 'add-on on', changed: ids.length })
+  }
 
   const { data: shops } = await db.from('shops').select('id,plan,plan_source').in('id', ids)
   let changed = 0

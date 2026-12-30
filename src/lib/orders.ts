@@ -29,10 +29,12 @@ export type Order = {
   id: string; code: string; status: string; live_date: string | null; external_ref: string | null; total: number | null
   tracking: string | null; carrier: string | null; created_at: string
   customer: Customer | null
+  /** 'wall' when it came from a wall drop. */
+  live?: { kind: string } | null
   lines: OrderLine[]
 }
 
-export const ORDER_SELECT = 'id,code,status,live_date,external_ref,total,tracking,carrier,created_at, customer:customers(*), lines:order_lines(id,order_id,variant_id,live_number,description,qty,price,picked,short, variant:variants(id,label,live_number, item:items(id,name)))'
+export const ORDER_SELECT = 'id,code,status,live_date,external_ref,total,tracking,carrier,created_at, customer:customers(*), live:lives(kind), lines:order_lines(id,order_id,variant_id,live_number,description,qty,price,picked,short, variant:variants(id,label,live_number, item:items(id,name)))'
 
 export async function loadOrders(filter?: { ids?: string[]; status?: string[] }): Promise<Order[]> {
   // 1,000 rows at a time, so a busy shop sees every order. Ids go in small batches to keep the web address short.

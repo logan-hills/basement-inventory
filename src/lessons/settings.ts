@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Settings is where you make this app speak your language. Ten quiet minutes here saves you hours of typing later, so pour a cup of something nice and let's set it up together.",
     signoff: "Your lists, goals and checklists are set. Revisit them every season, because your shop will grow and your settings should grow with it.",
   },
-  covers: ['src/pages/Settings.tsx', 'src/lib/tools.ts', 'src/components/ToolPicker.tsx', 'src/components/Brand.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-27',
+  covers: ['src/pages/Settings.tsx', 'src/lib/tools.ts', 'src/components/ToolPicker.tsx', 'src/components/Brand.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-30',
   slides: [
     { chapter: 'Your lists', kind: 'learn', title: 'Your lists, your words', nova: 'Ten minutes here saves you hours later. Promise.',
       text: 'Settings holds the lists the whole app uses. It opens as a short list; tap a row to open just that page, and ‹ Settings brings you back. Add, rename or remove anything.',
@@ -115,7 +115,7 @@ const lesson: Lesson = {
     { chapter: 'Only the tools you use', kind: 'learn', title: 'Add more tools, or tuck some away', nova: "A tidy counter makes a calm seller. Keep out what you use, tuck away the rest.",
       text: 'When you open a new shop, two questions decide what shows in your menus: where you sell, and what you want help with. A Whatnot seller never has to look at the Facebook comment bot. Everything else waits in Settings, under Add more tools. Shops from before the questions still have every tool.',
       points: ['A gold tick means the tool is in your menus. Tap the row to change it', 'Tucking a tool away never deletes anything you saved', 'Home, Stock, Scan, Lives, Orders and Settings always stay', 'A small note shows if a tool needs a bigger plan', 'Your team sees the tools you picked; only you can change them'],
-      screen: { title: 'Add more tools', rows: ['✓ Warehouse and bins', 'Damaged pieces', '✓ Get ready for live', 'Giveaways', '✓ Shipping'], buttons: ['Giveaways'], highlight: 'Giveaways' },
+      screen: { title: 'Add more tools', rows: ['✓ Warehouse and bins', 'Damaged pieces', '✓ Get ready for live', 'Giveaways', 'Wall drops', '✓ Shipping'], buttons: ['Giveaways'], highlight: 'Giveaways' },
       tip: 'The Where you sell list at the bottom tells us which platforms to build for next. TikTok Shop and Whatnot do not allow prize wheels, so keep giveaway games for lives elsewhere.' },
     { chapter: 'How the app greets you', kind: 'learn', title: 'Good morning, your way', nova: "I want to greet you the way that feels right to you. You tell me, I'll remember.",
       text: 'Nova and the Home screen talk to you like a friend. Not everyone wants to be called Queen, so the app asks once, "How should we greet you?" This one lives in My profile, not Settings. It\'s optional: at sign-up, or on a small card on Home if you joined earlier (tap Not now to skip). Change it any time in My profile.',

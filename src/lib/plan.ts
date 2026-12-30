@@ -52,6 +52,8 @@ export const ENTERPRISE_SIZES = [
 export const ENTERPRISE_MAX = ENTERPRISE_SIZES[ENTERPRISE_SIZES.length - 1].sellers
 /** How much each billing period saves against paying monthly. No first-subscription or founding discount (Logan removed it). */
 export const SAVINGS: Record<Billing, number> = { month: 0, quarter: 0.1, year: 0.2 }
+/** Wall drops: an add-on to Gem and higher, monthly (Logan, 2026-12-30). Founder shops have it free. supabase/057 holds who has it. */
+export const WALL_DROPS_PRICE = 9.99
 export const TRIAL_DAYS = 7
 export const ONBOARDING_FEE = 99
 

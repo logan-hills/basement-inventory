@@ -6,7 +6,7 @@ import { useSession } from './session'
    No email app opens. Each request lands on the Queen's Host desk (022_founder_host_desk_and_requests.sql),
    and her Home screen shows how many are new. */
 
-export type RequestKind = 'coaching' | 'queen' | 'orientation' | 'enterprise'
+export type RequestKind = 'coaching' | 'queen' | 'orientation' | 'enterprise' | 'walldrops'
 export type HostRequest = {
   id: string; user_id: string; shop_name: string | null; kind: RequestKind; name: string; email: string | null; phone: string | null
   best_time: 'Daytime' | 'Evening' | null; hours: number | null; topics: string | null; details: string
@@ -14,7 +14,7 @@ export type HostRequest = {
 }
 export type NewRequest = Pick<HostRequest, 'kind' | 'name' | 'email' | 'phone' | 'best_time' | 'hours' | 'topics' | 'details'>
 
-export const KIND_LABEL: Record<RequestKind, string> = { coaching: 'Free 1:1 coaching', queen: 'Time with the Queen', orientation: 'Orientation (2 hours)', enterprise: 'Enterprise: wants to share her Page' }
+export const KIND_LABEL: Record<RequestKind, string> = { coaching: 'Free 1:1 coaching', queen: 'Time with the Queen', orientation: 'Orientation (2 hours)', enterprise: 'Enterprise: wants to share her Page', walldrops: 'Wall drops: wants the add-on' }
 
 const missing = (e: { code?: string; message?: string } | null) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /host_requests/.test(e.message ?? ''))
 export const REQUESTS_NOT_SET_UP = 'Requests aren\'t switched on yet. Run 022_founder_host_desk_and_requests.sql in Supabase.'
