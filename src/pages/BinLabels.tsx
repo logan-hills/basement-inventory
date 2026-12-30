@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import SaveForPrinterApp from '../components/SaveForPrinterApp'
 import PrintNudge from '../components/PrintNudge'
 import DirectPrint from '../components/DirectPrint'
+import { canDirectPrint } from '../lib/directPrint'
 import { isSimpleBin, loadBins, type Bin } from '../lib/locations'
 import { useSession } from '../lib/session'
 import CrispQr from '../components/CrispQr'
@@ -222,8 +223,8 @@ export default function BinLabels() {
         <section className="card stack no-print">
           <h2 className="preview-title">{bins.length ? '3' : '2'}. Looks good? Print</h2>
           {f.group === 'thermal' && <DirectPrint w={printed.w} h={printed.h} turn={turned} count={pages.length} sizeName={sizeText(printed.w, printed.h)} />}
-          {f.group === 'thermal' && <p className="small muted print-window-head">Or use your computer's print window:</p>}
-          <p className="muted small">{paperTip[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>
+          {f.group === 'thermal' && canDirectPrint() && <p className="small muted print-window-head">Or use your computer's print window:</p>}
+          {(f.group !== 'thermal' || canDirectPrint()) && <p className="muted small">{paperTip[format]} Print at <b>100%</b> (Actual size) with margins set to <b>None</b>.</p>}
           {dymo && <label className="check-line"><input type="checkbox" checked={noTurn} onChange={e => setNoTurn(e.target.checked)} />Label came out sideways or cut off? Tick this to let the printer turn it instead, then print again.</label>}
           <button className="btn primary big" disabled={!list.length} onClick={() => window.print()}>Print {list.length} label{list.length === 1 ? '' : 's'}</button>
           <SaveForPrinterApp name="bin-labels" disabled={!list.length} turn={turned && f.group === 'thermal'} />
