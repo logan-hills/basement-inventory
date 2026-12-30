@@ -77,7 +77,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
 
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t) }, [])
-  const slotOnAir = !!slot && slot.status === 'live' && !!slot.fb_live_video_id && Date.parse(slot.ends_at) > now
+  const slotOnAir = !!slot && !pageLive && slot.status === 'live' && !!slot.fb_live_video_id && Date.parse(slot.ends_at) > now
   const slotPreview = !!slot && slot.status === 'ready'
   const onAir = bot.slotReadable || !!pageLive
 
@@ -316,7 +316,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
         <div className="card stack bot-connect replay-card">
           <b className="big-text">Shoppers still buying from the replay?</b>
           <span className="muted">Lots of buyers watch the replay after the live and claim in the comments. The bot reads those comments too. Tap <b>Check replay comments</b> any time: it reads every comment again, adds only the <b>new</b> claims, and skips the ones it already counted, so nobody is charged twice. <b>Passes after the show count too:</b> when someone writes Pass 7384 on the replay, it comes off their order (if it isn’t picked yet) and the next person in line gets it.</span>
-          {!slot && mode === 'idle' && (
+          {mode === 'idle' && (
             <details className="muted small">
               <summary>This live wasn’t on a booked Page time?</summary>
               <input placeholder="Facebook live link or video number" value={videoInput} onChange={e => setVideoInput(e.target.value)} />

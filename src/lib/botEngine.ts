@@ -8,7 +8,7 @@ import { loadLiveProducts, type Product } from './liveStock'
 import { showLive } from './liveNumbers'
 import { can, PLAN_NAMES } from './plan'
 import { useSession, type Shop } from './session'
-import { findPageLive, getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type StreamStatus } from './fbcomments'
+import { findPageLives, getPageToken, listenToComments, listenToSlot, parseVideoId, readAllComments, type PageLive, type StreamStatus } from './fbcomments'
 import { loadSlot, SLOT_FIELDS, type Slot } from './stage'
 import { loadStreamCard, setRoomRules } from './streamBanner'
 import { dropPracticeComments, addLiveComments } from './liveComments'
@@ -35,7 +35,7 @@ export type BotState = {
   /** The booked Shared Page time this live runs in. */
   slot: Slot | null
   /** A host live on the Page without a booked time. */
-  pageLive: { videoId: string; title: string; token: string } | null
+  pageLive: PageLive | null
   replayEnded: boolean
   connectErr: string
   watchErr: string
@@ -83,6 +83,9 @@ const fnError = async (error: any): Promise<string> => (await error.context?.jso
 const bots = new Map<string, LiveBotEngine>()
 const listSubs = new Set<() => void>()
 const tellList = () => listSubs.forEach(f => f())
+
+/** How long past its booked time a show run straight from Facebook still counts as on. */
+const DIRECT_EXTRA_MS = 4 * 3600000
 
 export class LiveBotEngine {
   readonly liveId: string
@@ -214,11 +217,15 @@ export class LiveBotEngine {
     const { slot, live } = this.state
     return slot ? Date.parse(slot.ends_at) : live ? liveEnd(live).getTime() : Infinity
   }
-  get over() { return this.state.replayEnded || this.endsAt < Date.now() }
+  get over() {
+    // A show run straight from Facebook can go past its booked time: it isn't over while it's still on the Page.
+    const until = this.state.slot && this.state.pageLive ? this.endsAt + DIRECT_EXTRA_MS : this.endsAt
+    return this.state.replayEnded || until < Date.now()
+  }
   /** Facebook has a live video for this slot (the private preview or the public live): its comments can be read. */
   get slotReadable() {
     const s = this.state.slot
-    return !!s && !!s.fb_live_video_id && ['ready', 'live'].includes(s.status) && Date.parse(s.ends_at) > Date.now()
+    return !!s && !this.state.pageLive && !!s.fb_live_video_id && ['ready', 'live'].includes(s.status) && Date.parse(s.ends_at) > Date.now()
   }
 
   // ---- Finding the live on the Page ----------------------------------------------------------------------------
@@ -254,18 +261,31 @@ export class LiveBotEngine {
     if (!this.timers.length) return
     this.set({ slot: s })
     this.sync()
-    if (!s) void this.findPage()
+    void this.findPage()
   }
 
   // A host can also be live on the Page without a booked slot: then the bot finds the Page's current live.
   // A live that belongs to a booked slot is that seller's: its shoppers are never read into this one.
   private async findPage() {
     if (this.state.mode !== 'idle' || !this.viewers) return
-    if (this.state.slot) { if (this.state.pageLive) { this.set({ pageLive: null }); this.sync() } return }
-    let l = await findPageLive()
-    if (l) {
-      const { data } = await supabase.from('live_slots').select('live_id').eq('fb_live_video_id', l.videoId).limit(1)
-      if (data?.[0] && data[0].live_id !== this.liveId) l = null
+    const { slot, pageLive: had } = this.state
+    if (slot) {
+      // Booked, but the seller may have gone live straight from Facebook instead of On Air. Her booked slot's own
+      // video then stays empty, so read the show that's really on. Once her booked video is on air, that one wins.
+      const now = Date.now(), end = Date.parse(slot.ends_at)
+      const mayBeDirect = !slot.went_live_at && !['ended', 'cancelled'].includes(slot.status) && now >= Date.parse(slot.starts_at) - 15 * 60000 && (now < end || !!had)
+      if (!mayBeDirect) { if (had) { this.set({ pageLive: null }); this.sync() } return }
+    }
+    const on = await findPageLives(slot?.stage_id)
+    if (!on && slot) return // couldn't ask: keep what we know
+    let l: PageLive | null = null
+    if (on?.length) {
+      const { data, error } = await supabase.from('live_slots').select('live_id,fb_live_video_id').in('fb_live_video_id', on.map(v => v.videoId))
+      if (error) return
+      const owner = new Map((data ?? []).map((r: any) => [String(r.fb_live_video_id), r.live_id as string | null]))
+      const open = on.filter(v => slot ? !owner.has(v.videoId) : !owner.has(v.videoId) || owner.get(v.videoId) === this.liveId)
+      // After the booked time, only the same show counts: a new live on the Page is somebody else's.
+      l = (slot && Date.now() >= Date.parse(slot.ends_at) ? open.find(v => v.videoId === had?.videoId) : open[0]) ?? null
     }
     if (!this.timers.length || this.state.mode !== 'idle') return
     this.set({ pageLive: l })
@@ -328,7 +348,7 @@ export class LiveBotEngine {
       return byVideo(vid, token)
     }
     const { slot, pageLive } = this.state
-    if (slot && (this.slotReadable || this.over)) {
+    if (slot && (this.slotReadable || (this.over && !parseVideoId(opts.video ?? '')))) {
       // A booked slot on the shared Page: the app's server reads the comments for us.
       await this.dropPractice()
       listen(st => listenToSlot(slot.id, (cs, vid) => { void this.handle(cs, 'facebook', vid) }, st, ended => { if (ended !== this.state.replayEnded) this.set({ replayEnded: ended }) }))
@@ -380,7 +400,7 @@ export class LiveBotEngine {
       const manual = opts.token?.trim() ?? ''
       const { slot } = this.state
       let list: BotComment[], vid: string | null = null
-      if (slot && !manual) list = await readAllComments({ slotId: slot.id })
+      if (slot && !manual && !parseVideoId(opts.video ?? '')) list = await readAllComments({ slotId: slot.id })
       else {
         vid = parseVideoId(opts.video ?? '')
         if (!vid) { this.set({ connectErr: 'This live wasn’t on a booked time on your Page, so the app can’t find it by itself. Open “This live wasn’t on a booked Page time?” and add its link.' }); return null }
