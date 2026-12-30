@@ -150,8 +150,6 @@ export default function Home() {
     }).catch(() => setNext(null))
   }, [settings.oldStockDays])
 
-  // Sellers whose usual bot is Loyal Shops get their file right on the next live's card.
-  const usesLoyal = on('loyal') && (next?.plan?.botKind ?? localStorage.getItem('dazzle.botKind')) === 'loyal'
   const [tip, setTip] = useState(() => tipIndexFor())
   const [tipOpen, setTipOpen] = useState(false)
   useEffect(() => {
@@ -212,7 +210,6 @@ export default function Home() {
             <div className="hero-actions">
               <Link to={`/lives/${next.id}/ready`} className="btn gold"><Icon name="sparkle" size={18} />Get ready, step by step</Link>
               <Link to={`/lives/${next.id}/plan`} className="btn glass">Open the plan</Link>
-              {usesLoyal && <Link to="/loyal-shops" className="btn glass"><Icon name="download" size={18} />Loyal Shops file</Link>}
             </div>
           </div>
         ) : (

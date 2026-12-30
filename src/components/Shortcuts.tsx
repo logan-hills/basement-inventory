@@ -33,7 +33,6 @@ export const SHORTCUTS = {
   lives: [
     { to: '/calendar', label: 'Live calendar', hint: 'See and schedule your lives', icon: 'calendar' },
     { to: '/live', label: 'Get ready for live', hint: 'Pick what you will sell', icon: 'live' },
-    { to: '/loyal-shops', label: 'Loyal Shops file', hint: 'Get your list for that bot', icon: 'download' },
     { to: '/planner/ideas', label: 'Theme ideas', hint: 'Themes that fit your date', icon: 'sparkle' },
     { to: '/giveaways', label: 'Giveaways', hint: 'Wheel, boxes, lucky number', icon: 'gift' },
     { to: '/wall-drops', label: 'Wall drops', hint: 'Sell from Facebook posts', icon: 'tag' },
