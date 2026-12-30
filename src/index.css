@@ -4598,6 +4598,8 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 @media (max-width: 420px) { .wall-pick { grid-template-columns: 1fr 1fr; gap: 10px; } .wall-choice { grid-template-columns: 1fr; } }
 .wall-edit textarea { width: 100%; }
 .wall-edit-head .icon-btn { align-self: center; }
+.wall-banner { display: flex; flex-direction: column; gap: 14px; }
+.wall-banner img { width: 100%; max-width: 340px; border-radius: 12px; }
 .wall-next { flex-wrap: nowrap; }
 .wall-next .btn.big { width: auto; min-width: 180px; }
 .wall-next .btn { margin: 0; }

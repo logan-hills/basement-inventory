@@ -19,7 +19,7 @@ export type WallDrop = {
   posts: WallPost[]
 }
 export type DropPage = { id: string; name: string; allowed: boolean; can_reply: boolean }
-export type DropItem = { variant_id: string; qty: number; price: number; message?: string }
+export type DropItem = { variant_id: string; qty: number; price: number; message?: string; /** Its photo with the banner on it (src/lib/wallBanner.ts). */ banner?: string }
 export type NewDrop = { title: string; style: 'each' | 'album'; stage_id: string; post_at?: string; days: number; items: DropItem[]; message?: string }
 
 export const DROP_MAX = 30

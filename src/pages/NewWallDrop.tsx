@@ -10,6 +10,7 @@ import { isFree, showLive } from '../lib/liveNumbers'
 import { loadOrderUse, loadWallHeld } from '../lib/liveStock'
 import { DEFAULT_BOT_RULES } from '../lib/livebot'
 import { loadStock, shelfPrice, type StockRow } from '../lib/stock'
+import { bannerFor, dropBanners, saveBanners } from '../lib/wallBanner'
 import { albumMessage, createDrop, DROP_DAYS, DROP_MAX, dropTime, loadDropPages, pieceMessage, useWallDrops, type DropPage } from '../lib/wallDrops'
 
 type Pick = { row: StockRow; qty: string; price: string; message: string | null }
@@ -40,6 +41,8 @@ export default function NewWallDrop() {
   const [at, setAt] = useState(() => { const d = new Date(Date.now() + 86400000); d.setHours(19, 0, 0, 0); return forInput(d) })
   const [days, setDays] = useState(3)
   const [busy, setBusy] = useState(false)
+  const [banner, setBanner] = useState(true)
+  const [preview, setPreview] = useState<{ id: string; url: string } | null>(null)
 
   useEffect(() => {
     if (!shop || !on) return
@@ -53,6 +56,18 @@ export default function NewWallDrop() {
     loadDropPages(shop.id).then(p => { setPages(p); setStage(p.find(x => x.allowed)?.id ?? '') }, e => { setErr(e.message); setPages([]) })
   }, [shop?.id, on]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo({ top: 0 }) }, [step])
+
+  // What the first photo will look like with its banner, drawn again when its price or the post style changes.
+  const lead = picks.find(p => p.row.item.photo && Number(p.price) > 0)
+  useEffect(() => {
+    if (step !== 1 || !banner || !lead?.row.item.photo) return
+    let live = true, url = ''
+    const t = window.setTimeout(() => {
+      bannerFor(lead.row.item.photo!, { live_number: lead.row.live_number, price: Number(lead.price), word }, style === 'album')
+        .then(b => { if (!live) return; url = URL.createObjectURL(b); setPreview({ id: lead.row.id, url }) }, () => { if (live) setPreview(null) })
+    }, 350)
+    return () => { live = false; window.clearTimeout(t); if (url) URL.revokeObjectURL(url) }
+  }, [step, banner, style, word, lead?.row.id, lead?.price]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const found = useMemo(() => {
     const s = q.trim().toLowerCase().replace(/^#/, '')
@@ -84,16 +99,18 @@ export default function NewWallDrop() {
   async function post() {
     if (!shop || busy) return
     setBusy(true); setErr('')
+    let made = new Map<string, string>()
     try {
+      if (banner) made = await saveBanners(shop.id, picks.filter(p => p.row.item.photo).map(p => ({ id: p.row.id, path: p.row.item.photo!, live_number: p.row.live_number, price: Number(p.price), word })), style === 'album')
       const id = await createDrop(shop.id, {
         title: title.trim() || 'Wall drop', style, stage_id: stage, days, ...(later ? { post_at: when.toISOString() } : {}),
-        items: picks.map(p => ({ variant_id: p.row.id, qty: qtyOf(p), price: Number(p.price), ...(style === 'each' ? { message: textOf(p) } : {}) })),
+        items: picks.map(p => ({ variant_id: p.row.id, qty: qtyOf(p), price: Number(p.price), ...(style === 'each' ? { message: textOf(p) } : {}), ...(made.has(p.row.id) ? { banner: made.get(p.row.id) } : {}) })),
         ...(style === 'album' ? { message: albumText } : {}),
       })
       feedbackOk()
       toast(later ? `Scheduled for ${dropTime(when.toISOString())}` : 'Posting to your Page now', { kind: 'ok' })
       navigate(`/wall-drops/${id}`, { replace: true })
-    } catch (e: any) { setErr(e.message); setBusy(false) }
+    } catch (e: any) { setErr(e.message); setBusy(false); void dropBanners([...made.values()]) }
   }
 
   return (
@@ -125,6 +142,12 @@ export default function NewWallDrop() {
           <button type="button" aria-pressed={style === 'each'} className={style === 'each' ? 'on' : ''} onClick={() => setStyle('each')}><b>One post per piece</b><small>Shoppers just comment “Sold”</small></button>
           <button type="button" aria-pressed={style === 'album'} className={style === 'album' ? 'on' : ''} onClick={() => setStyle('album')}><b>One post with everything</b><small>Shoppers comment the Live #</small></button>
         </div>
+        {picks.some(p => p.row.item.photo) && (
+          <div className="card wall-banner">
+            <label className="check-row"><input type="checkbox" checked={banner} onChange={e => setBanner(e.target.checked)} /><span><b>Put the number and price on the photo</b><br /><span className="muted">Shoppers see what to comment without opening the post. Your photo in Stock stays the same.</span></span></label>
+            {banner && preview && preview.id === lead?.row.id && <img src={preview.url} alt={`${lead.row.item.name} with its Live #, price and what to comment`} />}
+          </div>
+        )}
         <div className="stack">
           {picks.map(p => (
             <div key={p.row.id} className="card stack wall-edit">
@@ -188,7 +211,7 @@ export default function NewWallDrop() {
         {step === 0 ? <span className="grow"><b>{picks.length}</b> picked</span> : <button className="btn ghost" onClick={() => { setErr(''); setStep(s => s - 1) }}>Back</button>}
         {step < 2
           ? <button className="btn gold big" disabled={!picks.length || (step === 1 && (noPrice.length > 0 || noWords))} onClick={() => { tap(); setStep(s => s + 1) }}>Next</button>
-          : <button className="btn primary big" disabled={busy || !page?.allowed || badTime} onClick={post}>{busy ? 'One moment…' : later ? 'Schedule it' : 'Post it'}</button>}
+          : <button className="btn primary big" disabled={busy || !page?.allowed || badTime} onClick={post}>{busy ? (banner ? 'Getting your photos ready…' : 'One moment…') : later ? 'Schedule it' : 'Post it'}</button>}
       </div>
     </div>
   )
