@@ -43,7 +43,7 @@ async function overlayToken(admin: ReturnType<typeof createClient>, userId: stri
   return (data as { token?: string } | null)?.token ?? null
 }
 
-const GRAPH = 'https://graph.facebook.com/v21.0'
+const GRAPH = 'https://graph.facebook.com/v25.0'
 async function graph(path: string, params: Record<string, string>, method = 'POST') {
   const res = await fetch(`${GRAPH}/${path}`, method === 'GET' ? { method } : { method, body: new URLSearchParams(params) })
   const json = await res.json().catch(() => ({}))

@@ -16,7 +16,7 @@ function envKey(legacy: string, modern: string) {
   try { const o = JSON.parse(Deno.env.get(modern) ?? '{}'); return (o.default ?? Object.values(o)[0]) as string } catch { return '' }
 }
 const SERVICE_KEY = envKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS')
-const GRAPH = 'https://graph.facebook.com/v21.0'
+const GRAPH = 'https://graph.facebook.com/v25.0'
 
 // Not a secret: it only lets Facebook confirm it found the right address. Every real message is
 // checked with the app secret's signature instead.
