@@ -28,7 +28,7 @@ export const HELP: { key: HelpKey; label: string; hint: string; icon: string }[]
   { key: 'money', label: 'Seeing my money', hint: 'Sales, profit and reports', icon: 'dollar' },
 ]
 
-export type ToolKey = 'bins' | 'damaged' | 'prep' | 'bot' | 'walldrops' | 'shared' | 'giveaways' | 'shipping' | 'customers' | 'money'
+export type ToolKey = 'bins' | 'damaged' | 'prep' | 'bot' | 'loyal' | 'walldrops' | 'shared' | 'giveaways' | 'shipping' | 'customers' | 'money'
 export type Tool = {
   key: ToolKey; label: string; hint: string; icon: string; help: HelpKey; need: Feature
   /** The menu buttons this tool owns. */
@@ -41,6 +41,7 @@ export const TOOLS: Tool[] = [
   { key: 'damaged', label: 'Damaged pieces', hint: 'Keep track of broken or missing pieces', icon: 'damaged', help: 'stock', need: 'inventory', paths: ['/damaged'] },
   { key: 'prep', label: 'Get ready for live', hint: 'Pick what you will sell, step by step, with theme ideas', icon: 'live', help: 'lives', need: 'toolkit', paths: ['/live', '/planner/ideas', '/leftovers'] },
   { key: 'bot', label: 'Comment bot', hint: 'Catches the claims in your Facebook live comments', icon: 'live', help: 'lives', need: 'bot', paths: [], platforms: ['facebook'] },
+  { key: 'loyal', label: 'Loyal Shops file', hint: 'Your live\'s item list, ready for the Loyal Shops bot', icon: 'download', help: 'lives', need: 'toolkit', paths: ['/loyal-shops'], platforms: ['facebook'] },
   { key: 'walldrops', label: 'Wall drops', hint: 'Sell from regular Facebook posts. An add-on', icon: 'tag', help: 'lives', need: 'inventory', paths: ['/wall-drops'], platforms: ['facebook'] },
   { key: 'shared', label: 'Shared Page lives', hint: 'Book a time to go live on our Facebook Page', icon: 'clock', help: 'lives', need: 'live', paths: ['/shared-page'], platforms: ['facebook'] },
   { key: 'giveaways', label: 'Giveaways', hint: 'Wheel, boxes and lucky number', icon: 'gift', help: 'lives', need: 'live', paths: ['/giveaways'], platforms: ['facebook', 'instagram', 'youtube', 'other'] },

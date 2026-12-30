@@ -52,6 +52,7 @@ import LessonPlayer from './pages/LessonPlayer'
 import Planner from './pages/Planner'
 import LivePlan from './pages/LivePlan'
 import LiveReady from './pages/LiveReady'
+import LoyalShops from './pages/LoyalShops'
 import LiveBot from './pages/LiveBot'
 import { PullSamples, PutAwayLeftovers } from './pages/ShownPieces'
 import SharedPage from './pages/SharedPage'
@@ -290,6 +291,7 @@ function Shell() {
           <Route path="/bin-labels" element={<PlanGate need="inventory"><ComputerOnlyPrint what="bins"><BinLabels /></ComputerOnlyPrint></PlanGate>} />
           <Route path="/receive/bulk" element={<PlanGate need="inventory"><BulkReceive /></PlanGate>} />
           <Route path="/live" element={<PlanGate need="toolkit"><LivePrep /></PlanGate>} />
+          <Route path="/loyal-shops" element={<PlanGate need="toolkit"><LoyalShops /></PlanGate>} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/shared-page" element={isTeam ? <OwnerOnly what="Shared Page lives" /> : <SharedPage />} />
           <Route path="/on-air/:id" element={isTeam ? <OwnerOnly what="Going live on the Shared Page" /> : <OnAir />} />

@@ -51,7 +51,7 @@ const lesson: Lesson = {
         { title: 'Wait for the payment deadline', detail: 'Let buyers pay or pass first, so the file shows who really kept each piece.', example: 'Sunday live, payment due Monday at 6 PM. She sets a phone alarm for 6:15 PM Monday.' },
         { title: 'Open Sales History in Loyal Shops', detail: 'Sign in to Loyal Shops on a computer or phone, open Sales History, and pick the live you just held.' },
         { title: 'Tap Export Sales', detail: 'Loyal Shops saves a CSV file to your Downloads folder. You do not need to open it or change anything in it.', example: 'The file lands as something like sales-export.csv. Leave its name alone.' },
-        { title: 'Open Upload live sales here', detail: 'In the app, go to Orders and tap Upload live sales. You will see the Using Loyal Shops? box at the top.' },
+        { title: 'Open Upload live sales here', detail: 'In the app, go to Orders and tap Upload live sales. (It is on the Loyal Shops file page under Lives too.) You will see the Using Loyal Shops? box at the top.' },
         { title: 'Tap Choose the sales file', detail: 'Pick the file you just exported. The app reads it right away, matches the items by your Live #, UPC or title, and shows a preview with one card per buyer.' },
         { title: 'Decide about backup claims', detail: 'If the file has 2nd or 3rd+ claims, a box offers Also pack the backup claims. Leave it off unless you truly sold extra pieces to the runners-up.' },
         { title: 'Read every card', detail: 'Look at any claims skipped for a number not on file, New customer tags, and red Missing tags. Fix what you can now. Missing addresses can be filled in right after.' },

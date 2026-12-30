@@ -96,7 +96,7 @@ export default function LiveDetail() {
         </div>
         <div className="page-actions">
           <MoreActions title="More for this live" items={[
-            { label: 'Download for Loyal Shops', hint: 'The item file Loyal Shops imports', icon: 'download', onClick: exportLoyalShops, disabled: !items.length },
+            ...(on('loyal') && items.length ? [] : [{ label: 'Download for Loyal Shops', hint: 'The item file Loyal Shops imports', icon: 'download', onClick: exportLoyalShops, disabled: !items.length }]),
             { label: 'Download my bot CSV', hint: 'For any other comment bot, using your columns', icon: 'download', onClick: exportCsv, disabled: !items.length },
             { label: 'Planner and poster', hint: 'Theme, run of show, poster and checklist', icon: 'sparkle', to: `/lives/${live.id}/plan` },
             { label: 'Edit the details', hint: 'Title, date, time, host and notes', icon: 'calendar', onClick: () => setEditing(true) },
@@ -157,6 +157,7 @@ export default function LiveDetail() {
 
       <div className="card stack">
         <div className="row-between"><span className="eyebrow">Item list · this is what goes in the bot CSV</span><Link className="link-btn" to="/settings/bot">Change CSV columns</Link></div>
+        {on('loyal') && items.length > 0 && <button className="btn outline-gold self-start" onClick={exportLoyalShops}><Icon name="download" size={18} />Download for Loyal Shops</button>}
         {items.length === 0 && (
           <div className="empty"><b>No items yet</b><span className="muted">Pick items in Get ready for live, add them to your cart, then check out to this live.</span><Link className="btn gold" to={`/live?for=${live.id}`}>Pick items</Link></div>
         )}
