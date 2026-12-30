@@ -3036,7 +3036,7 @@ body { line-height: 1.5; }
   .home-head > .btn { width: 100%; }
   .gh-hero { padding: 24px 20px; }
   .gh-hero-title { font-size: 1.95rem; }
-  .hero-actions .btn { flex: 1 1 140px; }
+  .hero-actions .btn { flex: 1 1 auto; }
   .section-title { font-size: 1.45rem; }
   .kpi-grid.three { gap: 12px; }
   .data-table td { font-size: .95rem; }
