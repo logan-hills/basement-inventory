@@ -18,7 +18,7 @@ const lesson: Lesson = {
     welcome: "Not everybody can sit with us for a live. A wall drop lets a shopper scroll by on her lunch break, see something pretty, and claim it right there in the comments. Same shelf, same rules, same love. We just leave the door open a little longer.",
     signoff: "Start small. Five good pieces, clear photos, honest prices. Then watch the comments, thank your people and ship fast. A quiet Wednesday can still be a selling day.",
   },
-  covers: ['src/pages/WallDrops.tsx', 'src/pages/WallDrop.tsx', 'src/lib/wall.ts', 'src/lib/wallText.ts', 'supabase/functions/wall-drops/index.ts', 'supabase/058_wall_drops.sql'],
+  covers: ['src/pages/WallDrops.tsx', 'src/pages/WallDrop.tsx', 'src/lib/wall.ts', 'src/lib/wallText.ts', 'src/lib/wallBanner.ts', 'supabase/functions/wall-drops/index.ts', 'supabase/058_wall_drops.sql'],
   updated: '2026-12-30',
   slides: [
     // ---------- Module 1 ----------
@@ -35,20 +35,24 @@ const lesson: Lesson = {
       steps: [
         { title: 'Pick your pieces', detail: 'Search by name or Live # and tap a piece to add it. Only pieces that are on the shelf show up. Free items on Live # 100 can’t go on a wall drop.', example: 'You type hoop and tap #4821 Gold hoop earrings.' },
         { title: 'Check the price and how many', detail: 'The price starts as the piece’s shelf price, with any discount already taken off. Change it if you like. Whatever is on the post is what the buyer pays, even if you change the piece’s price later. Then set how many you are offering.', screen: { title: '1. Pick your pieces', rows: ['#4821 Gold hoop earrings · 3 on the shelf', 'Price 12.00 · How many 3'], buttons: ['New wall drop'] } },
-        { title: 'Choose the look', detail: 'One post per piece gives every piece its own post, up to 20. One post with every piece puts up to 10 in the same post, each with its photo.' },
-        { title: 'Name it and choose how long', detail: 'Give the drop a name, add a friendly line if you want one, and pick 1 day, 2 days, 3 days or 1 week.' },
+        { title: 'Choose the look', detail: 'One post with every piece puts up to 10 in the same post, each with its own picture. One post per piece gives every piece its own post, up to 20.' },
+        { title: 'Write your message to buyers', detail: 'This goes at the top, above the pieces, so people read it before they claim. Put your instructions and your seasonal greeting here. NovaScan brings back what you wrote last time, so you only change what’s new.', example: 'Happy New Year, everybody! Please read before you claim: invoices go out tonight, and shipping is Monday.' },
+        { title: 'Name it and choose how long', detail: 'Give the drop a name and pick 1 day, 2 days, 3 days or 1 week.' },
         { title: 'Read the preview, then post', detail: 'Part 3 shows the exact words that will go up. Read every price and number once more. Then tap Post to the Page and say yes.' },
       ],
-      tip: 'If a piece has no photo you get a gentle warning. You can still post it, but a post with a clear photo gives shoppers a reason to stop scrolling.' },
-    { kind: 'learn', title: 'What the post says', text: 'You don’t have to write anything. NovaScan writes the same clear post each time, so shoppers learn how it works: the name of your drop, the piece, its Live #, its price, how to claim, how to pass, and when claims close. The number matters most. It is how NovaScan knows which piece a comment is about, and how you find the piece in its bin later.',
+      tip: 'If a piece has no photo, NovaScan makes a plain picture with its name, number and price. A clear photo gives shoppers a better reason to stop scrolling.' },
+    { kind: 'learn', title: 'The number on every picture', text: 'Your stock photos show only the piece. When a shopper swipes through ten pictures, they need to know which number goes with which one. So NovaScan makes a new picture for the post: your photo on top, and a banner under it with the Live #, the name, the price and how to claim. Your stock photo isn’t changed. You see the finished pictures in the preview, and if you change a price, the banner changes with it.',
+      visual: { type: 'compare', style: 'beforeafter', caption: 'The same earrings, before and after.', left: { title: 'In your stock', items: ['Just the earrings'] }, right: { title: 'On the post', items: ['The earrings, not cropped', '#4821 in big gold numbers', 'Gold hoop earrings, $12.00', 'Comment SOLD 4821 or CLAIMED 4821'] } } },
+    { kind: 'learn', title: 'What the post says', text: 'Your message comes first. NovaScan writes the rest the same clear way each time, so shoppers learn how it works: the pieces, their numbers and prices, how to claim, how to pass, and when claims close. The number matters most. It is how NovaScan knows which piece a comment is about, and how you find the piece in its bin later.',
       visual: { type: 'flow', caption: 'What a shopper reads, top to bottom.', steps: [
         { label: 'The drop’s name', note: 'Weekend sparkle' },
+        { label: 'Your message', note: 'Your greeting and instructions' },
         { label: 'The piece', note: 'Gold hoop earrings, Live # 4821, $12.00' },
-        { label: 'How to claim', note: 'Comment SOLD 4821' },
+        { label: 'How to claim', note: 'Comment SOLD 4821 or CLAIMED 4821' },
         { label: 'How to pass', note: 'Comment PASS 4821' },
         { label: 'When it ends', note: 'Claims close Friday at 9:00 PM' },
       ] },
-      example: '“Want it? Comment SOLD 4821. First comment gets it. Changed your mind? Comment PASS 4821.”' },
+      example: '“Want it? Comment SOLD 4821 or CLAIMED 4821. First comment gets it. Changed your mind? Comment PASS 4821.”' },
     { kind: 'learn', title: 'One post per piece, or one post for all?', text: 'One post per piece is the easiest for shoppers. The whole post is about one thing, so a plain SOLD is enough, with no number needed. It also means more posts on your Page, so keep it to a handful at a time. One post with every piece is tidier and works well for a set that belongs together. There, shoppers comment SOLD and the number, or open one photo and comment SOLD right on it.',
       table: { head: ['', 'One post per piece', 'One post with every piece'], rows: [
         ['Most pieces', '20', '10'],
@@ -62,22 +66,24 @@ const lesson: Lesson = {
 
     // ---------- Module 3 ----------
     { chapter: 'Module 3 · Who puts it on the Page', kind: 'learn', title: 'NovaScan posts it, or you do', text: 'There are two ways to get a drop on the Page. With NovaScan posts it, everything goes up with one tap. There is one catch. Until Meta approves NovaScan and the Meta app is switched to Live, Facebook only shows posts made by the app to people who have a role on that app. To everybody else, the post isn’t there. So use it to test for now. With I’ll post it myself, you put the post up by hand, so every shopper can see it today, and NovaScan still reads the claims.',
-      visual: { type: 'compare', style: 'plain', caption: 'Which one should you choose?', left: { title: 'NovaScan posts it', items: ['One tap and it’s up', 'Before Meta’s approval: a test only you can see', 'After approval: the everyday choice'] }, right: { title: 'I’ll post it myself', items: ['Copy, paste and add the photo', 'Shoppers can see it today', 'NovaScan finds the post and reads it'] } },
+      visual: { type: 'compare', style: 'plain', caption: 'Which one should you choose?', left: { title: 'NovaScan posts it', items: ['One tap and it’s up', 'Before Meta’s approval: a test only you can see', 'After approval: the everyday choice'] }, right: { title: 'I’ll post it myself', items: ['Copy the words, save the pictures and post them', 'Shoppers can see it today', 'NovaScan finds the post and reads it'] } },
       term: { word: 'App Review', meaning: 'Meta’s check of an app before it may post, read and answer for a Page in front of the public. NovaScan has to pass it once.' } },
     { kind: 'howto', title: 'Post by hand in five steps', steps: [
         { title: 'Choose I’ll post it myself', detail: 'It’s in part 2, under Who puts it on the Page. Then tap Get the words to post.' },
-        { title: 'Tap Copy words', detail: 'The drop’s own page lists each post with a Copy words button.' },
-        { title: 'Post it on your Page', detail: 'On Facebook, switch to your Page, start a new post, paste the words, add the photo and post it. Make sure you are posting as the Page, not as yourself.' },
+        { title: 'Copy the words and save the pictures', detail: 'The drop’s own page lists each post with a Copy words button and a Save pictures button. The pictures already have their numbers on them. On a phone, choose Save Images on the sheet that opens.' },
+        { title: 'Post it on your Page', detail: 'On Facebook, switch to your Page, start a new post, paste the words, add the pictures you saved and post it. Make sure you are posting as the Page, not as yourself.' },
         { title: 'Leave the Live # in', detail: 'You can add your own words, but don’t take the number out. That number is how NovaScan finds the post.', example: 'You add “These are my favorite!” at the top and leave Live # 4821 where it is.' },
-        { title: 'Tap Find my posts', detail: 'Back on the drop’s page, tap Find my posts. Each one turns to On the Page once NovaScan has it.', screen: { title: 'Post these on the Page', rows: ['#4821', '#3105'], buttons: ['Copy words', 'Find my posts'] } },
+        { title: 'Tap Find my posts', detail: 'Back on the drop’s page, tap Find my posts. Each one turns to On the Page once NovaScan has it.', screen: { title: 'Post these on the Page', rows: ['#4821', '#3105'], buttons: ['Copy words', 'Save 2 pictures', 'Find my posts'] } },
       ],
       tip: 'Post by hand right after you make the drop, so NovaScan is looking for a fresh post.' },
     { kind: 'quiz', q: 'Meta hasn’t approved NovaScan yet, and you want shoppers to see tonight’s drop. What do you choose?', options: ['NovaScan posts it', 'I’ll post it myself', 'It can’t be done yet'], answer: 1, why: 'Posts you make by hand are seen by everybody right away. NovaScan still finds them and reads the claims.' },
 
     // ---------- Module 4 ----------
-    { chapter: 'Module 4 · Claims, passes and the line', kind: 'learn', title: 'How a comment becomes a claim', text: 'NovaScan uses the same claim words as your lives: DD, DEAL or SOLD with the Live #, in any case. First comment gets the piece. If you offered three, the first three get one each. After that, people go on the waiting line in the order they commented. If somebody comments PASS and the number, the piece moves to the next person in line. When the Page is connected with permission to answer, NovaScan replies under the comment, so shoppers know where they stand.',
+    { chapter: 'Module 4 · Claims, passes and the line', kind: 'learn', title: 'How a comment becomes a claim', text: 'A shopper claims with SOLD or CLAIMED and the Live #. The other words from your lives, DD and DEAL, work too, in any case. First comment gets the piece. If you offered three, the first three get one each. After that, people go on the waiting line in the order they commented. If somebody comments PASS and the number, the piece moves to the next person in line. When the Page is connected with permission to answer, NovaScan replies under the comment, so shoppers know where they stand.',
       table: { head: ['A shopper comments', 'What NovaScan does'], rows: [
         ['SOLD 4821', 'Claims #4821 for them'],
+        ['Claimed 4821', 'Claims #4821 for them'],
+        ['4821 claimed?', 'Nothing. They’re asking if it’s gone'],
         ['SOLD on the post for one piece', 'Claims that piece, no number needed'],
         ['SOLD 4821 x2', 'Claims two, if there are two'],
         ['PASS 4821', 'Gives it to the next person in line'],
@@ -131,7 +137,7 @@ const lesson: Lesson = {
     { kind: 'reflect', title: 'Plan your first drop', prompt: 'Which five pieces would you put on the wall first, and what day would you post them? Write down why you picked them.', placeholder: 'Pieces: … Day: … Why: …', example: 'Five pairs of earrings left from Tuesday, posted Thursday at lunch. The photos are clear, and they’re easy to ship.' },
     { kind: 'checklist', title: 'Try it this week', prompt: 'Tick these off as you go.', items: [
       'Pick two or three pieces with clear photos',
-      'Make a drop and read the preview out loud',
+      'Write your message to buyers and read the preview out loud',
       'Post it by hand and tap Find my posts',
       'Comment SOLD from another account and watch it show up',
       'Comment PASS from that account and see the line move',

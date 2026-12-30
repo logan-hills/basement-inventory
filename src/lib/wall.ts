@@ -7,14 +7,14 @@ import { loadMyStages, type Stage } from './stage'
 import type { WallMode, WallPiece } from './wallText'
 
 export type WallDrop = {
-  id: string; shop_id: string; live_id: string; stage_id: string; title: string; mode: WallMode; how: 'app' | 'self'
+  id: string; shop_id: string; live_id: string; stage_id: string; title: string; intro: string; mode: WallMode; how: 'app' | 'self'
   status: 'posting' | 'open' | 'closed' | 'removed'; ends_at: string; closed_at: string | null
   last_checked_at: string | null; last_error: string | null; created_at: string
 }
-export type WallPost = { id: string; sort: number; live_numbers: string[]; message: string; permalink: string | null; status: 'waiting' | 'sending' | 'posted' | 'failed' | 'removed'; error: string | null }
+export type WallPost = { id: string; sort: number; live_numbers: string[]; message: string; permalink: string | null; status: 'waiting' | 'sending' | 'posted' | 'failed' | 'removed'; error: string | null; photos: { path: string; live_number: string }[] }
 export type WallComment = { comment_id: string; from_name: string | null; text: string; at: string; permalink: string | null; kind: 'none' | 'claim' | 'cancel'; note: string | null; handled: boolean }
 
-const DROP = 'id,shop_id,live_id,stage_id,title,mode,how,status,ends_at,closed_at,last_checked_at,last_error,created_at'
+const DROP = 'id,shop_id,live_id,stage_id,title,intro,mode,how,status,ends_at,closed_at,last_checked_at,last_error,created_at'
 
 // Wall drops are on for the owner's own sign-in only (Logan, 2026-12-29). The server keeps the list (supabase/058) and
 // checks it again on every tap; this only decides who sees the page. Asked once per sign-in.
@@ -56,7 +56,7 @@ export async function loadDrops(): Promise<WallDrop[]> {
 export async function loadDrop(id: string) {
   const [d, p, c] = await Promise.all([
     supabase.from('wall_drops').select(DROP).eq('id', id).maybeSingle(),
-    supabase.from('wall_posts').select('id,sort,live_numbers,message,permalink,status,error').eq('drop_id', id).order('sort'),
+    supabase.from('wall_posts').select('id,sort,live_numbers,message,permalink,status,error,photos').eq('drop_id', id).order('sort'),
     supabase.from('wall_comments').select('comment_id,from_name,text,at,permalink,kind,note,handled').eq('drop_id', id).order('at', { ascending: false }).limit(300),
   ])
   const error = d.error ?? p.error ?? c.error
@@ -74,7 +74,7 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   if (error) throw new Error((await (error as any).context?.json?.().catch(() => null))?.error ?? 'We couldn’t reach the server. Check your internet and try again.')
   return data as T
 }
-export type NewDrop = { stage_id: string; title: string; intro: string; mode: WallMode; how: 'app' | 'self'; ends_at: string; pieces: { variant_id: string; qty: number; price: number }[] }
+export type NewDrop = { stage_id: string; title: string; intro: string; mode: WallMode; how: 'app' | 'self'; ends_at: string; pieces: { variant_id: string; qty: number; price: number; image: string }[] }
 export const createDrop = (d: NewDrop) => call<{ id: string }>({ action: 'create', ...d, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
 export const dropAction = (id: string, action: 'check' | 'close' | 'retry' | 'find' | 'remove') => call<{ ok: boolean }>({ action, drop_id: id })
 

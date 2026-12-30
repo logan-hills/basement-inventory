@@ -7,6 +7,7 @@ import { fmtDay, fmtTime } from '../lib/stage'
 import { ago } from '../lib/onlineStore'
 import { releasePassed, useBot } from '../lib/botEngine'
 import { commentOf, isHiddenName, type Claim } from '../lib/livebot'
+import { photoUrls } from '../lib/data'
 import { DROP_STATUS, dropAction, loadDrop, type WallComment, type WallDrop as Drop, type WallPost } from '../lib/wall'
 
 const POST_STATUS: Record<WallPost['status'], string> = { waiting: 'Waiting', sending: 'Posting…', posted: 'On the Page', failed: 'Didn’t post', removed: 'Taken down' }
@@ -76,8 +77,8 @@ export default function WallDropPage() {
       {drop.how === 'self' && waiting.length > 0 && active && (
         <section className="card stack">
           <h2>Post {waiting.length === 1 ? 'this' : 'these'} on the Page</h2>
-          <p className="muted">Copy the words, add the photo{posts[0]?.live_numbers.length > 1 ? 's' : ''}, and post on the Page. Keep the Live # in the post: that’s how NovaScan finds it. Then tap Find my posts.</p>
-          {waiting.map(p => <div key={p.id} className="box-row"><b className="grow">{p.live_numbers.map(n => `#${n}`).join(', ')}</b><button className="btn outline-gold small" onClick={() => copy(p.message)}>Copy words</button></div>)}
+          <p className="muted">Copy the words, save the pictures (each has its number on it), and post them together on the Page. Keep the Live # in the post: that’s how NovaScan finds it. Then tap Find my posts.</p>
+          {waiting.map(p => <div key={p.id} className="box-row wall-self"><b className="grow">{p.live_numbers.map(n => `#${n}`).join(', ')}</b><button className="btn outline-gold small" onClick={() => copy(p.message)}>Copy words</button><SavePictures post={p} /></div>)}
           <button className="btn primary self-start" disabled={!!busy} onClick={() => go('find', '')}>{busy === 'find' ? 'Looking on the Page…' : 'Find my posts'}</button>
         </section>
       )}
@@ -169,4 +170,44 @@ function NameIt({ claim, link, onSaved }: { claim: Claim; link: string | null; o
       <button className="btn gold small" disabled={!name.trim()}>Save</button>
     </form>
   )
+}
+
+/** The post's pictures, for a drop posted by hand. Phones get the share sheet (Save Image); computers get downloads. */
+function SavePictures({ post }: { post: WallPost }) {
+  const toast = useToast()
+  const [files, setFiles] = useState<File[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  // Fetched ahead of the tap: phones only open the share sheet straight from one.
+  const get = useCallback(async () => {
+    const urls = await photoUrls(post.photos.map(p => p.path))
+    return Promise.all(post.photos.map(async p => {
+      const r = await fetch(urls[p.path])
+      if (!r.ok) throw new Error('A picture couldn’t be opened. Try again.')
+      return new File([await r.blob()], `${p.live_number}.jpg`, { type: 'image/jpeg' })
+    }))
+  }, [post.photos])
+  const paths = post.photos.map(p => p.path).join()
+  useEffect(() => {
+    let gone = false
+    get().then(f => { if (!gone) setFiles(f) }, () => {})
+    return () => { gone = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paths])
+  async function save() {
+    setBusy(true)
+    try {
+      const list = files ?? await get()
+      setFiles(list)
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: list })) await navigator.share({ files: list })
+      else for (const f of list) {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(f); a.download = f.name; a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+        await new Promise(ok => setTimeout(ok, 250))
+      }
+    } catch (e: any) { if (e.name !== 'AbortError') toast(e.message, { kind: 'bad' }) }
+    setBusy(false)
+  }
+  if (!post.photos.length) return null
+  return <button className="btn outline-gold small" disabled={busy} onClick={save}>{busy ? 'Saving…' : `Save ${post.photos.length === 1 ? 'picture' : `${post.photos.length} pictures`}`}</button>
 }

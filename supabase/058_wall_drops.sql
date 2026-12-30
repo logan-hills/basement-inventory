@@ -46,6 +46,7 @@ create table if not exists public.wall_drops (
   stage_id uuid not null references public.stages(id) on delete cascade,
   created_by uuid references auth.users(id) on delete set null,
   title text not null check (length(title) between 1 and 80),
+  intro text not null default '',                                   -- the seller's own message, offered again on the next drop
   mode text not null check (mode in ('each', 'together')),          -- one post per piece, or one post for all
   how text not null default 'app' check (how in ('app', 'self')),   -- NovaScan posts it, or the host posts it by hand
   -- posting -> open -> closed. removed = taken down.
@@ -212,7 +213,7 @@ grant execute on function public.free_to_sell(uuid) to service_role;
 notify pgrst, 'reload schema';
 
 -- ---------- 4. The timer: once a minute, finish posting and read new comments ----------
--- The function only does what is due, so it needs no secret (same as live-slots-tick in 011).
+-- Nothing is sent while no drop is due, so it costs the database next to nothing. The function only does what is due, so it needs no secret (same as live-slots-tick in 011).
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.unschedule('wall-drops-tick') where exists (select 1 from cron.job where jobname = 'wall-drops-tick');
@@ -220,7 +221,9 @@ select cron.schedule('wall-drops-tick', '* * * * *', $$ select net.http_post(
   url := 'https://wmtqtprbgogeyjpaoauv.supabase.co/functions/v1/wall-drops',
   headers := '{"Content-Type": "application/json"}'::jsonb,
   body := '{"action":"tick"}'::jsonb,
-  timeout_milliseconds := 50000) $$);
+  timeout_milliseconds := 50000)
+  where exists (select 1 from public.wall_drops where next_check_at <= now()
+    and (status in ('posting', 'open') or (status = 'closed' and closed_at > now() - interval '3 days'))) $$);
 
 -- Check: the timer is there, and how many people have wall drops (it should be 1).
 select jobname, schedule, active, (select count(*) from public.wall_users) as people from cron.job where jobname = 'wall-drops-tick';

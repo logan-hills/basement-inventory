@@ -6,7 +6,8 @@ import { loadStock, shelfPrice, type StockRow } from '../lib/stock'
 import { isFree } from '../lib/liveNumbers'
 import { fmtDay, fmtTime, type Stage } from '../lib/stage'
 import { createDrop, DROP_STATUS, loadDrops, loadWallPages, useWallDrops, type PickedPiece, type WallDrop } from '../lib/wall'
-import { WALL_MAX, wallCloses, wallMessages, wallName, type WallMode } from '../lib/wallText'
+import { drawBanner, saveBanner } from '../lib/wallBanner'
+import { WALL_INTRO_MAX, WALL_MAX, wallCloses, wallMessages, wallName, type WallMode } from '../lib/wallText'
 
 const CLOSES: { hours: number; label: string }[] = [{ hours: 24, label: '1 day' }, { hours: 48, label: '2 days' }, { hours: 72, label: '3 days' }, { hours: 168, label: '1 week' }]
 
@@ -40,7 +41,7 @@ export default function WallDrops() {
         <div className="empty card"><b>Connect your Facebook Page first</b><span className="muted">Wall drops go on a Page you host. Connect it on the Shared Page, under Host tools.</span><Link className="btn gold" to="/shared-page">Open Shared Page</Link></div>
       )}
 
-      {making && <NewDrop pages={pages} onCancel={() => setMaking(false)} />}
+      {making && <NewDrop pages={pages} lastIntro={drops[0]?.intro ?? ''} onCancel={() => setMaking(false)} />}
 
       {!making && drops.length > 0 && (
         <section className="stack">
@@ -58,7 +59,7 @@ export default function WallDrops() {
   )
 }
 
-function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) {
+function NewDrop({ pages, lastIntro, onCancel }: { pages: Stage[]; lastIntro: string; onCancel: () => void }) {
   const { shop } = useSession()
   const navigate = useNavigate()
   const [stock, setStock] = useState<StockRow[] | null>(null)
@@ -67,10 +68,12 @@ function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) 
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [pageId, setPageId] = useState(pages[0].id)
   const page = pages.find(p => p.id === pageId) ?? pages[0]
-  const [mode, setMode] = useState<WallMode>('each')
+  const [mode, setMode] = useState<WallMode>('together')
   const [how, setHow] = useState<'app' | 'self'>('app')
   const [title, setTitle] = useState('Wall drop')
-  const [intro, setIntro] = useState('')
+  const [intro, setIntro] = useState(lastIntro)
+  const [cards, setCards] = useState<Record<string, { key: string; blob: Blob; url: string }>>({})
+  const [cardErr, setCardErr] = useState('')
   const [hours, setHours] = useState(48)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -88,12 +91,32 @@ function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) 
     if (want.length) photoUrls(want).then(u => setUrls(o => ({ ...o, ...u })), () => {})
   }, [found, picked]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Each picture with its number on it, drawn again when the price or name on it changes.
+  const cardKey = (p: PickedPiece) => [p.liveNumber, wallName(p), p.price, p.photo].join('|')
+  useEffect(() => {
+    let gone = false
+    const t = setTimeout(async () => {
+      for (const p of picked) {
+        const key = cardKey(p)
+        if (cards[p.variantId]?.key === key || (p.photo && !urls[p.photo])) continue
+        try {
+          const blob = await drawBanner(p, p.photo ? urls[p.photo] : null)
+          if (gone) return
+          setCardErr('')
+          setCards(o => { if (o[p.variantId]) URL.revokeObjectURL(o[p.variantId].url); return { ...o, [p.variantId]: { key, blob, url: URL.createObjectURL(blob) } } })
+        } catch (e: any) { if (!gone) setCardErr(e.message) }
+      }
+    }, 300)
+    return () => { gone = true; clearTimeout(t) }
+  }, [picked, urls, cards])
+  const cardsReady = picked.every(p => cards[p.variantId]?.key === cardKey(p))
+
   const max = WALL_MAX[mode]
   const add = (r: StockRow) => setPicked(l => [...l, { variantId: r.id, liveNumber: r.live_number, name: r.item.name, label: r.label, price: shelfPrice(r), qty: r.inStock, shelf: r.inStock, photo: r.item.photo }])
   const patch = (id: string, p: Partial<PickedPiece>) => setPicked(l => l.map(x => (x.variantId === id ? { ...x, ...p } : x)))
   const texts = picked.length ? wallMessages({ mode, title: title || 'Wall drop', intro, shop: shop?.name ?? '', closes: wallCloses(endsAt, Intl.DateTimeFormat().resolvedOptions().timeZone), pieces: picked }) : []
   const noPrice = picked.filter(p => !(p.price > 0)), noPhoto = picked.filter(p => !p.photo)
-  const ok = picked.length > 0 && picked.length <= max && !noPrice.length && picked.every(p => p.qty >= 1 && p.qty <= p.shelf) && !!title.trim()
+  const ok = picked.length > 0 && picked.length <= max && !noPrice.length && cardsReady && picked.every(p => p.qty >= 1 && p.qty <= p.shelf) && !!title.trim()
 
   async function post() {
     if (!ok) return
@@ -101,7 +124,8 @@ function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) 
     if (how === 'app' && !window.confirm(`Put ${n} post${n === 1 ? '' : 's'} on ${page.fb_page_name ?? page.name} now?`)) return
     setBusy(true); setErr('')
     try {
-      const r = await createDrop({ stage_id: page.id, title: title.trim(), intro, mode, how, ends_at: new Date(Date.now() + hours * 3600000).toISOString(), pieces: picked.map(p => ({ variant_id: p.variantId, qty: p.qty, price: p.price })) })
+      const images = await Promise.all(picked.map(p => saveBanner(shop!.id, cards[p.variantId].blob)))
+      const r = await createDrop({ stage_id: page.id, title: title.trim(), intro, mode, how, ends_at: new Date(Date.now() + hours * 3600000).toISOString(), pieces: picked.map((p, i) => ({ variant_id: p.variantId, qty: p.qty, price: p.price, image: images[i] })) })
       navigate(`/wall-drops/${r.id}`)
     } catch (e: any) { setErr(e.message); setBusy(false) }
   }
@@ -121,7 +145,7 @@ function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) 
         ))}
         {picked.length > max && <p className="danger-text small">{mode === 'each' ? 'One drop' : 'One post'} holds up to {max} pieces. Take {picked.length - max} off{mode === 'together' ? ', or choose One post per piece' : ''}.</p>}
         {noPrice.length > 0 && <p className="danger-text small">Give {noPrice.map(p => `#${p.liveNumber}`).join(', ')} a price.</p>}
-        {noPhoto.length > 0 && <p className="warn-text small">{noPhoto.map(p => `#${p.liveNumber}`).join(', ')} {noPhoto.length === 1 ? 'has' : 'have'} no photo. Posts with a photo sell much better: add one on the piece’s page in Stock.</p>}
+        {noPhoto.length > 0 && <p className="warn-text small">{noPhoto.map(p => `#${p.liveNumber}`).join(', ')} {noPhoto.length === 1 ? 'has' : 'have'} no photo, so the picture will only show the name, number and price. You can add a photo on the piece’s page in Stock.</p>}
         <input type="search" placeholder="Search your stock (name or Live #)" value={q} onChange={e => setQ(e.target.value)} />
         {!stock ? <p className="muted">Loading your stock…</p> : !found.length ? <p className="muted small">Nothing on the shelf matches.</p> : (
           <div className="wall-found">
@@ -140,13 +164,14 @@ function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) 
         {pages.length > 1 && <label>Which Page?<select value={pageId} onChange={e => setPageId(e.target.value)}>{pages.map(p => <option key={p.id} value={p.id}>{p.fb_page_name ?? p.name}</option>)}</select></label>}
         <div className="stack tight-gap"><span className="eyebrow">How should it look?</span>
           <div className="chips">
-            <button className={`chip ${mode === 'each' ? 'on' : ''}`} aria-pressed={mode === 'each'} onClick={() => setMode('each')}>One post per piece</button>
             <button className={`chip ${mode === 'together' ? 'on' : ''}`} aria-pressed={mode === 'together'} onClick={() => setMode('together')}>One post with every piece</button>
+            <button className={`chip ${mode === 'each' ? 'on' : ''}`} aria-pressed={mode === 'each'} onClick={() => setMode('each')}>One post per piece</button>
           </div>
-          <span className="muted small">{mode === 'each' ? 'Shoppers can just comment SOLD on the piece they want.' : 'Shoppers comment SOLD and the number, or comment SOLD on that piece’s photo.'}</span>
+          <span className="muted small">{mode === 'each' ? 'Shoppers can just comment SOLD on the piece they want.' : 'Shoppers comment SOLD or CLAIMED and the number on the photo.'}</span>
         </div>
         <label>Name of the drop<input maxLength={80} value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label>Say something first (optional)<textarea rows={2} maxLength={600} value={intro} onChange={e => setIntro(e.target.value)} placeholder="Weekend jewelry finds! Shipping goes out Monday." /></label>
+        <label>Your message to buyers<textarea rows={6} maxLength={WALL_INTRO_MAX} value={intro} onChange={e => setIntro(e.target.value)} placeholder={'Happy New Year, everybody!\nPlease read before you claim: invoices go out tonight and shipping is Monday.'} /></label>
+        <span className="muted small">It goes at the top of the post, above the pieces. {lastIntro ? 'This is what you wrote last time, so change your greeting if the season has.' : 'NovaScan brings it back next time, so you only change what’s new.'}</span>
         <div className="stack tight-gap"><span className="eyebrow">How long can people claim?</span>
           <div className="chips">{CLOSES.map(c => <button key={c.hours} className={`chip ${hours === c.hours ? 'on' : ''}`} aria-pressed={hours === c.hours} onClick={() => setHours(c.hours)}>{c.label}</button>)}</div>
         </div>
@@ -164,12 +189,12 @@ function NewDrop({ pages, onCancel }: { pages: Stage[]; onCancel: () => void }) 
         {!texts.length ? <p className="muted">Pick a piece to see your post.</p> : (
           <div className="wall-preview">
             {texts.map((t, i) => {
-              const pics = (mode === 'each' ? [picked[i]] : picked).map(p => p.photo && urls[p.photo]).filter(Boolean) as string[]
+              const pics = (mode === 'each' ? [picked[i]] : picked).map(p => cards[p.variantId]?.url).filter(Boolean) as string[]
               return <article key={t.liveNumbers.join()} className="wall-post"><b>{page.fb_page_name ?? page.name}</b><p>{t.message}</p>{pics.length > 0 && <div className={`wall-pics ${pics.length > 1 ? 'many' : ''}`}>{pics.map(u => <img key={u} src={u} alt="" />)}</div>}</article>
             })}
           </div>
         )}
-        {err && <p className="danger-text" role="alert">{err}</p>}
+        {(err || cardErr) && <p className="danger-text" role="alert">{err || cardErr}</p>}
         <div className="row-gap">
           <button className="btn primary" disabled={!ok || busy} onClick={post}>{busy ? 'One moment…' : how === 'self' ? 'Get the words to post' : `Post ${texts.length || ''} to the Page`.replace('  ', ' ')}</button>
           <button className="btn ghost" disabled={busy} onClick={onCancel}>Cancel</button>

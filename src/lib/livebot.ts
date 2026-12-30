@@ -124,6 +124,8 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
  * (`only`), "SOLD", "mine please" or "pass" is enough: the shopper doesn't have to type the Live #.
  */
 export function parseWallComment(raw: string, rules: BotRules, known: Set<string>, only: string | null): Parsed {
+  // On a wall drop CLAIMED counts too, with or without a Live #. "4821 claimed?" is somebody asking if it's gone.
+  if (!raw.includes('?')) rules = { ...rules, claimWords: [...rules.claimWords, 'claimed', 'claim'] }
   const parsed = parseComment(raw, rules, known)
   if (parsed.kind !== 'none' || !only || raw.includes('?')) return parsed
   const text = raw.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()

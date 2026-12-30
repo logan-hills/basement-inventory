@@ -4,6 +4,9 @@
 export type WallPiece = { liveNumber: string; name: string; label: string; price: number; qty: number }
 export type WallMode = 'each' | 'together'
 
+/** The seller's own message at the top of the post. */
+export const WALL_INTRO_MAX = 2000
+
 /** How many pieces one drop can hold. One post with every piece stops at 10, so shoppers can still read it. */
 export const WALL_MAX: Record<WallMode, number> = { each: 20, together: 10 }
 
@@ -20,18 +23,18 @@ export function wallCloses(endsAt: string, timeZone: string) {
 }
 
 export function wallMessages(o: { mode: WallMode; title: string; intro: string; shop: string; closes: string; pieces: WallPiece[] }): { liveNumbers: string[]; message: string }[] {
-  const head = [`✨ ${o.title.trim()} ✨`, o.intro.trim()].filter(Boolean).join('\n')
+  const head = [`✨ ${o.title.trim()} ✨`, o.intro.trim()].filter(Boolean).join('\n\n')
   const foot = `Claims close ${o.closes}.\nSold by ${o.shop}`
   if (o.mode === 'each') return o.pieces.map(p => ({
     liveNumbers: [p.liveNumber],
-    message: `${head}\n\n${wallName(p)}\n🏷️ Live # ${p.liveNumber}\n💰 ${usd(p.price)}${p.qty > 1 ? ` each · ${p.qty} available` : ' · only 1'}\n\nWant it? Comment SOLD ${p.liveNumber}. First comment gets it.\nChanged your mind? Comment PASS ${p.liveNumber}.\n${foot}`,
+    message: `${head}\n\n${wallName(p)}\n🏷️ Live # ${p.liveNumber}\n💰 ${usd(p.price)}${p.qty > 1 ? ` each · ${p.qty} available` : ' · only 1'}\n\nWant it? Comment SOLD ${p.liveNumber} or CLAIMED ${p.liveNumber}. First comment gets it.\nChanged your mind? Comment PASS ${p.liveNumber}.\n${foot}`,
   }))
   const first = o.pieces[0]?.liveNumber ?? '4821'
   return [{
     liveNumbers: o.pieces.map(p => p.liveNumber),
-    message: `${head}\n\n${o.pieces.map(p => `🏷️ ${p.liveNumber} · ${wallName(p)} · ${usd(p.price)}${p.qty > 1 ? ` each (${p.qty} available)` : ''}`).join('\n')}\n\nWant one? Comment SOLD and its number, like SOLD ${first}. First comment gets it.\nChanged your mind? Comment PASS and the number.\n${foot}`,
+    message: `${head}\n\n${o.pieces.map(p => `🏷️ ${p.liveNumber} · ${wallName(p)} · ${usd(p.price)}${p.qty > 1 ? ` each (${p.qty} available)` : ''}`).join('\n')}\n\nWant one? Its number is on its photo. Comment SOLD or CLAIMED and the number, like SOLD ${first}. First comment gets it.\nChanged your mind? Comment PASS and the number.\n${foot}`,
   }]
 }
 
 /** The line under one photo when every piece is in the same post. */
-export const wallCaption = (p: WallPiece) => `${wallName(p)}\nLive # ${p.liveNumber} · ${usd(p.price)}\nComment SOLD ${p.liveNumber}`
+export const wallCaption = (p: WallPiece) => `${wallName(p)}\nLive # ${p.liveNumber} · ${usd(p.price)}\nComment SOLD ${p.liveNumber} or CLAIMED ${p.liveNumber}`

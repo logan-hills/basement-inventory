@@ -2,7 +2,7 @@
 //
 //   Timer (supabase/058, once a minute): { action: 'tick' }  finishes posting, then reads new comments on every drop that's due.
 //   Seller (signed in):
-//     { action: 'create', stage_id, title, intro, mode, how, ends_at, time_zone, pieces: [{ variant_id, qty, price }] } -> { id }
+//     { action: 'create', stage_id, title, intro, mode, how, ends_at, time_zone, pieces: [{ variant_id, qty, price, image }] } -> { id }
 //     { action: 'check' | 'close' | 'retry' | 'find' | 'remove', drop_id }
 //
 // The Page token never leaves this function. Claims are saved in live_claims on the drop's own `lives` row (status 'wall'),
@@ -355,11 +355,11 @@ async function create(db: any, userId: string, b: any): Promise<Response> {
   const how = b.how === 'self' ? 'self' : 'app'
 
   const mode: WallMode = b.mode === 'together' ? 'together' : 'each'
-  const title = String(b.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 80), intro = String(b.intro ?? '').trim().slice(0, 600)
+  const title = String(b.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 80), intro = String(b.intro ?? '').trim().slice(0, WALL_INTRO_MAX)
   if (!title) return bad('Give your drop a name.')
   const ends = Date.parse(b.ends_at)
   if (!(ends > Date.now() + 30 * MIN && ends < Date.now() + 14 * DAY + 5 * MIN)) return bad('Claims can close between 30 minutes and 14 days from now.')
-  const want = (Array.isArray(b.pieces) ? b.pieces : []) as { variant_id: string; qty: number; price: number }[]
+  const want = (Array.isArray(b.pieces) ? b.pieces : []) as { variant_id: string; qty: number; price: number; image?: string }[]
   if (!want.length || new Set(want.map(w => w.variant_id)).size !== want.length) return bad('Pick at least one piece.')
   if (want.length > WALL_MAX[mode]) return bad(`${mode === 'each' ? 'One drop' : 'One post'} holds up to ${WALL_MAX[mode]} pieces.`)
 
@@ -377,7 +377,9 @@ async function create(db: any, userId: string, b: any): Promise<Response> {
     if (!(qty >= 1 && qty <= shelf)) return bad(`You have ${shelf} of ${name} on the shelf.`)
     const ph = [...v.item.photos].sort((a: any, z: any) => a.sort - z.sort)
     const photo = ph.filter((x: any) => x.variant_id === v.id).pop() ?? ph.find((x: any) => !x.variant_id) ?? ph[0]
-    pieces.push({ id: v.id, liveNumber: v.live_number, name: v.item.name, label: v.label, price, qty, photo: photo?.path ?? null })
+    // The app draws the number on the photo and saves it in this shop's own folder. Any other path is ignored.
+    const own = String(w.image ?? '').startsWith(`${shop.id}/wall/`) && /^[0-9a-f-]+\/wall\/[0-9a-f-]+\.jpg$/.test(w.image!) ? w.image! : null
+    pieces.push({ id: v.id, liveNumber: v.live_number, name: v.item.name, label: v.label, price, qty, photo: own ?? photo?.path ?? null })
   }
 
   const now = new Date(), endsAt = new Date(ends).toISOString()
@@ -396,7 +398,7 @@ async function create(db: any, userId: string, b: any): Promise<Response> {
     return bad(short.map(({ p, n }) => `#${p.liveNumber} ${p.name}: ${n ? `only ${n} left` : 'none left'} after your orders and other claims`).join('. ') + '.')
   }
   const { data: drop, error: dErr } = await db.from('wall_drops').insert({
-    shop_id: shop.id, live_id: live.id, stage_id: stage.id, created_by: userId, title, mode, how, ends_at: endsAt, status: how === 'self' ? 'open' : 'posting',
+    shop_id: shop.id, live_id: live.id, stage_id: stage.id, created_by: userId, title, intro, mode, how, ends_at: endsAt, status: how === 'self' ? 'open' : 'posting',
   }).select(DROP).single()
   if (dErr) return undo(dErr.message)
   const texts = wallMessages({ mode, title, intro, shop: shop.name, closes: wallCloses(endsAt, String(b.time_zone ?? 'America/New_York')), pieces })
@@ -616,6 +618,8 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
  * (`only`), "SOLD", "mine please" or "pass" is enough: the shopper doesn't have to type the Live #.
  */
 export function parseWallComment(raw: string, rules: BotRules, known: Set<string>, only: string | null): Parsed {
+  // On a wall drop CLAIMED counts too, with or without a Live #. "4821 claimed?" is somebody asking if it's gone.
+  if (!raw.includes('?')) rules = { ...rules, claimWords: [...rules.claimWords, 'claimed', 'claim'] }
   const parsed = parseComment(raw, rules, known)
   if (parsed.kind !== 'none' || !only || raw.includes('?')) return parsed
   const text = raw.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -775,6 +779,9 @@ export function practiceComments(numbers: string[]): Omit<BotComment, 'id' | 'at
 export type WallPiece = { liveNumber: string; name: string; label: string; price: number; qty: number }
 export type WallMode = 'each' | 'together'
 
+/** The seller's own message at the top of the post. */
+export const WALL_INTRO_MAX = 2000
+
 /** How many pieces one drop can hold. One post with every piece stops at 10, so shoppers can still read it. */
 export const WALL_MAX: Record<WallMode, number> = { each: 20, together: 10 }
 
@@ -791,18 +798,18 @@ export function wallCloses(endsAt: string, timeZone: string) {
 }
 
 export function wallMessages(o: { mode: WallMode; title: string; intro: string; shop: string; closes: string; pieces: WallPiece[] }): { liveNumbers: string[]; message: string }[] {
-  const head = [`✨ ${o.title.trim()} ✨`, o.intro.trim()].filter(Boolean).join('\n')
+  const head = [`✨ ${o.title.trim()} ✨`, o.intro.trim()].filter(Boolean).join('\n\n')
   const foot = `Claims close ${o.closes}.\nSold by ${o.shop}`
   if (o.mode === 'each') return o.pieces.map(p => ({
     liveNumbers: [p.liveNumber],
-    message: `${head}\n\n${wallName(p)}\n🏷️ Live # ${p.liveNumber}\n💰 ${usd(p.price)}${p.qty > 1 ? ` each · ${p.qty} available` : ' · only 1'}\n\nWant it? Comment SOLD ${p.liveNumber}. First comment gets it.\nChanged your mind? Comment PASS ${p.liveNumber}.\n${foot}`,
+    message: `${head}\n\n${wallName(p)}\n🏷️ Live # ${p.liveNumber}\n💰 ${usd(p.price)}${p.qty > 1 ? ` each · ${p.qty} available` : ' · only 1'}\n\nWant it? Comment SOLD ${p.liveNumber} or CLAIMED ${p.liveNumber}. First comment gets it.\nChanged your mind? Comment PASS ${p.liveNumber}.\n${foot}`,
   }))
   const first = o.pieces[0]?.liveNumber ?? '4821'
   return [{
     liveNumbers: o.pieces.map(p => p.liveNumber),
-    message: `${head}\n\n${o.pieces.map(p => `🏷️ ${p.liveNumber} · ${wallName(p)} · ${usd(p.price)}${p.qty > 1 ? ` each (${p.qty} available)` : ''}`).join('\n')}\n\nWant one? Comment SOLD and its number, like SOLD ${first}. First comment gets it.\nChanged your mind? Comment PASS and the number.\n${foot}`,
+    message: `${head}\n\n${o.pieces.map(p => `🏷️ ${p.liveNumber} · ${wallName(p)} · ${usd(p.price)}${p.qty > 1 ? ` each (${p.qty} available)` : ''}`).join('\n')}\n\nWant one? Its number is on its photo. Comment SOLD or CLAIMED and the number, like SOLD ${first}. First comment gets it.\nChanged your mind? Comment PASS and the number.\n${foot}`,
   }]
 }
 
 /** The line under one photo when every piece is in the same post. */
-export const wallCaption = (p: WallPiece) => `${wallName(p)}\nLive # ${p.liveNumber} · ${usd(p.price)}\nComment SOLD ${p.liveNumber}`
+export const wallCaption = (p: WallPiece) => `${wallName(p)}\nLive # ${p.liveNumber} · ${usd(p.price)}\nComment SOLD ${p.liveNumber} or CLAIMED ${p.liveNumber}`
