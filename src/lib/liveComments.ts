@@ -2,10 +2,14 @@
  * The Facebook comments of the live you're running, shared by every screen (On Air, the comment bot)
  * so the comment dock can show them wherever the seller is. Newest last. Kept in memory only.
  */
-export type LiveComment = { id: string; name: string; text: string; at: string; claim?: boolean }
+export type LiveComment = { id: string; name: string; text: string; at: string; claim?: boolean; fromId?: string | null }
 
 let list: LiveComment[] = []
 const subs = new Set<(l: LiveComment[]) => void>()
+
+/** Every batch as it arrives, before anything is trimmed (the giveaway counts entries from these). Repeats are possible. */
+const freshSubs = new Set<(l: LiveComment[]) => void>()
+export function onFreshComments(f: (l: LiveComment[]) => void) { freshSubs.add(f); return () => { freshSubs.delete(f) } }
 
 /** Which live the comments belong to: switching to another live starts a fresh list. */
 let scope: string | null = null
@@ -23,6 +27,7 @@ export function onLiveComments(f: (l: LiveComment[]) => void) { subs.add(f); ret
  */
 export function addLiveComments(fresh: LiveComment[], from?: string) {
   if (!fresh.length || (from && scope && from !== scope)) return
+  freshSubs.forEach(f => f(fresh))
   const have = new Map(list.map(c => [c.id, c]))
   let changed = false
   for (const c of fresh) {

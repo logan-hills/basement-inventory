@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { slices, sliceInk, totalSlots, pct, tick, SPIN_MS, ROLL_MS, type Entrant, type Spin, type PublicShow } from '../lib/giveaway'
+import { slices, sliceInk, totalSlots, pct, tick, byComment, GAMES, SPIN_MS, ROLL_MS, DRAW_MS, SETTLE_MS, type Entrant, type Spin, type PublicShow } from '../lib/giveaway'
+import { showLive } from '../lib/liveNumbers'
 
 /** A clock that re-renders while something is moving. */
 function useNow(active: boolean, every = 100) {
@@ -129,7 +130,11 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
   const spinning = show.game === 'wheel' && !!spin && Date.now() - (spin.at + shift) < SPIN_MS + 200
   const rolling = show.game === 'number' && !!roll && Date.now() - (roll.at + shift) < ROLL_MS + 200
   const counting = show.game === 'countdown' && !!cd.endsAt
-  const now = useNow(spinning || rolling || counting || !!show.winner, rolling ? 60 : 200)
+  const e = byComment(show) ? show.entry : undefined
+  const pull = show.game === 'names' ? show.names?.draw : null
+  const pulling = !!pull && Date.now() - (pull.at + shift) < DRAW_MS + 200
+  const entering = !!e?.openedAt && (!e.closedAt || Date.now() - (e.closedAt + shift) < SETTLE_MS + 400)
+  const now = useNow(spinning || rolling || counting || pulling || entering || !!show.winner, rolling || pulling ? 60 : 200)
 
   const landed = !!spin && now - (spin.at + shift) >= SPIN_MS
   const spinWinner = spin && landed ? show.wheel.entrants.find(e => e.id === spin.winnerId) : undefined
@@ -139,26 +144,47 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
   const lo = Math.min(show.number.min, show.number.max), hi = Math.max(show.number.min, show.number.max)
   const shown = !roll ? null : rollDone ? roll.value : lo + Math.floor(Math.random() * (hi - lo + 1))
 
+  // The name draw: names flash by, slower and slower, and always stop on the winner that was already picked.
+  const crowd = show.wheel.entrants
+  const pullT = pull ? Math.min(1, Math.max(0, (now - (pull.at + shift)) / DRAW_MS)) : 0
+  const pulled = pull ? crowd.findIndex(x => x.id === pull.winnerId) : -1
+  const pullDone = !!pull && pullT >= 1 && pulled >= 0
+  const flash = pulled < 0 || !crowd.length ? null : crowd[(((pulled - 45 + Math.floor((1 - Math.pow(1 - pullT, 3)) * 45)) % crowd.length) + crowd.length) % crowd.length]
+  const settled = !!e?.closedAt && now - (e.closedAt + shift) >= SETTLE_MS
+  const enter = !e ? '' : e.kind === 'number' ? `Comment a number from ${lo} to ${hi}` : `Comment ${e.word} to get in`
+
   const left = cd.endsAt ? Math.max(0, cd.endsAt + shift - now) : cd.left
   const frac = cd.seconds > 0 ? Math.min(1, left / (cd.seconds * 1000)) : 0
 
   // A manual "we have a winner" banner wins over everything for 30 seconds after it's sent.
   const banner = show.winner && now - (show.winner.at + shift) < 30000 ? show.winner : null
-  const auto = show.game === 'wheel' && spinWinner ? { name: spinWinner.name, detail: `${spinWinner.slots} slot${spinWinner.slots === 1 ? '' : 's'} · ${pct(spinWinner.slots, total)} chance`, key: spin!.id } : null
+  const odds = (n: number) => `1 of ${n} ${n === 1 ? 'entry' : 'entries'} · ${pct(1, n)} chance`
+  const auto = show.game === 'wheel' && spinWinner ? { name: spinWinner.name, detail: e ? odds(crowd.length) : `${spinWinner.slots} slot${spinWinner.slots === 1 ? '' : 's'} · ${pct(spinWinner.slots, total)} chance`, key: spin!.id }
+    : pullDone ? { name: crowd[pulled].name, detail: odds(crowd.length), key: pull!.id }
+    : show.game === 'number' && rollDone && roll!.winner && now - (roll!.at + shift) >= ROLL_MS + 2500 ? { name: roll!.winner.name, detail: `Guessed ${roll!.winner.guess}. The number was ${roll!.value}.`, key: roll!.id }
+    : show.game === 'first' && settled && e?.first.length ? { name: e.first.join(', '), detail: e.first.length === 1 ? `First to comment ${e.word}!` : `The first ${e.first.length} to comment ${e.word}!`, key: `first-${e.openedAt}` }
+    : null
   const winner = banner ? { name: banner.name, detail: banner.detail, key: String(banner.at) } : auto
 
   return (
     <div className={`gw-stage gw-${variant} gw-game-${show.game}`}>
       <div className="gw-head">
-        <span className="gw-badge">{show.game === 'wheel' ? '🎡' : show.game === 'number' ? '🎲' : show.game === 'countdown' ? '⏰' : '🎁'} GIVEAWAY</span>
+        <span className="gw-badge">{GAMES.find(g => g.id === show.game)?.emoji ?? '🎁'} {show.game === 'first' ? 'FREEBIE' : 'GIVEAWAY'}</span>
+        {e?.practice && <span className="gw-practice">PRACTICE · pretend names</span>}
         <b className="gw-title">{show.title || 'Giveaway time!'}</b>
-        {show.prize && <span className="gw-prize">Prize: {show.prize}</span>}
+        {show.prize && <span className="gw-prize">{show.item?.photo && <img src={show.item.photo} alt="" />}Prize: {show.prize}{show.item ? ` (#${showLive(show.item.live_number)})` : ''}</span>}
       </div>
+      {e?.openedAt && !spin && !pull && !roll && !(show.game === 'first' && settled) && (
+        <div className={`gw-enter ${e.closedAt ? 'closed' : ''}`}>
+          <b>{e.closedAt ? 'Entries are closed' : enter}</b>
+          <span>{e.count} in{!e.closedAt && e.closesAt ? ` · closes in ${fmt(Math.max(0, e.closesAt + shift - now))}` : ''}{e.closedAt && !settled ? ' · checking the last comments' : ''}</span>
+        </div>
+      )}
 
       {show.game === 'wheel' && (
         <div className="gw-body">
           <Wheel entrants={show.wheel.entrants} spin={spin} shift={shift} sound={sound} onSpin={onSpin} />
-          <p className="gw-foot">{show.wheel.entrants.length ? `${show.wheel.entrants.length} in · ${total} slot${total === 1 ? '' : 's'}` : 'Add names to fill the wheel'}</p>
+          <p className="gw-foot">{show.wheel.entrants.length ? (e ? `${show.wheel.entrants.length} in · same chance for everyone` : `${show.wheel.entrants.length} in · ${total} slot${total === 1 ? '' : 's'}`) : e ? 'Your name could be here!' : 'Add names to fill the wheel'}</p>
         </div>
       )}
 
@@ -166,6 +192,22 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
         <div className="gw-body">
           <div className={`gw-number ${rollDone ? 'done' : roll ? 'rolling' : ''}`} key={roll?.id}>{shown ?? '?'}</div>
           <p className="gw-foot">{rollDone ? 'Closest comment wins!' : `Pick a number from ${lo} to ${hi}`}</p>
+        </div>
+      )}
+
+      {show.game === 'names' && (
+        <div className="gw-body">
+          <div className={`gw-flash ${pullDone ? 'done' : pull ? 'rolling' : ''}`}>{flash?.name ?? '🎟️'}</div>
+          <p className="gw-foot">{crowd.length ? `${crowd.length} in · same chance for everyone` : 'Your name could be here!'}</p>
+        </div>
+      )}
+
+      {show.game === 'first' && (
+        <div className="gw-body">
+          <ol className="gw-first">
+            {Array.from({ length: Math.min(10, Math.max(1, show.first.count)) }, (_, k) => <li key={k} className={e?.first[k] ? 'in' : ''}><i>{k + 1}</i>{e?.first[k] ?? (e?.openedAt && !e.closedAt ? 'Is this you?' : '…')}</li>)}
+          </ol>
+          <p className="gw-foot">{show.first.count === 1 ? 'First one in gets it!' : `The first ${show.first.count} get it!`}</p>
         </div>
       )}
 
@@ -194,6 +236,8 @@ export default function GiveawayStage({ show, shift = 0, variant, sound, onSpin,
           <p className="gw-foot">Comment a box number to pick it!</p>
         </div>
       )}
+
+      {e?.openedAt && !e.practice && <p className="gw-legal">Free to enter. No purchase needed. Comment RULES for the rules. Not sponsored by or connected with Facebook.</p>}
 
       {winner && (
         <Confetti key={`c${winner.key}`} seed={winner.key} />
