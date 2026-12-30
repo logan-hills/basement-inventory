@@ -42,9 +42,9 @@ export type BotState = {
   replyErr: string | null
 }
 
-const CLAIM_SELECT = 'id,live_number,variant_id,buyer_fb_id,buyer_name,qty,state,commented_at,comment_text,comment_id,source,order_id,passed_at,pass_text'
+const CLAIM_SELECT = 'id,live_number,variant_id,buyer_fb_id,buyer_name,qty,state,commented_at,created_at,comment_text,comment_id,source,order_id,passed_at,pass_text'
 const loadClaims = (liveId: string) => selectAll<Claim>((from, to) =>
-  supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', liveId).order('commented_at').order('id').range(from, to))
+  supabase.from('live_claims').select(CLAIM_SELECT).eq('live_id', liveId).order('commented_at').order('created_at').order('id').range(from, to))
 
 const ON_KEY = 'nova-bot-on'
 /** After the live, a bot watching the replay from another screen rests after this long. */
@@ -202,6 +202,10 @@ export class LiveBotEngine {
   /** How many of each Live # there are. No stock in the app (Bot Only): each Live # is one piece, the rest wait in line. */
   available(claims = this.state.claims) {
     return availability(new Map([...this.state.products.values()].map(p => [p.liveNumber, p.available])), claims, !this.inv)
+  }
+  private soldOut(liveNumber: string) {
+    const claimed = this.state.claims.reduce((n, c) => n + (c.state === 'active' && c.live_number === liveNumber ? c.qty : 0), 0)
+    return claimed >= (this.available().get(liveNumber) ?? 0)
   }
   allocation(claims = this.state.claims) { return allocate(claims, this.available(claims)) }
 
@@ -442,18 +446,24 @@ export class LiveBotEngine {
   // ---- Passes: "Pass 7384" hands the piece to the next person in line, during the live or after it ----------------
   private async pass(c: BotComment, ids: string[], source: 'facebook' | 'practice'): Promise<string> {
     const mark = { passed_at: c.at, pass_text: c.text }
-    // Mark it first: if two devices run the bot, only one of them gets to hand the piece on.
-    const { data: got, error } = await supabase.from('live_claims').update(mark).in('id', ids).eq('state', 'active').is('passed_at', null).select('id')
-    if (error) throw new Error(error.message)
-    const won = new Set((got ?? []).map(x => x.id as string))
+    // Mark it first: if two devices run the bot, only one of them gets to hand the piece on. A claim that isn't on an
+    // order is let go in the same step, so losing the internet halfway can't leave the piece stuck with nobody.
+    const claims = () => supabase.from('live_claims')
+    const free = await claims().update({ ...mark, state: 'passed' }).in('id', ids).eq('state', 'active').is('passed_at', null).is('order_id', null).select('id')
+    if (free.error) throw new Error(free.error.message)
+    const held = await claims().update(mark).in('id', ids).eq('state', 'active').is('passed_at', null).select('id,order_id')
+    if (held.error) throw new Error(held.error.message)
+    const orderOf = new Map((held.data ?? []).map(x => [x.id as string, x.order_id as string | null]))
+    const won = new Set([...(free.data ?? []).map(x => x.id as string), ...orderOf.keys()])
     if (!won.size) return 'Pass already counted'
     const now = this.state.claims, before = this.allocation(now)
-    const mine = now.filter(x => won.has(x.id))
+    const mine = now.filter(x => won.has(x.id)).map(x => ({ ...x, order_id: orderOf.get(x.id) ?? null }))
     // Already on an order: take it off (if it isn't picked yet). If it's already in the box, flag it for the seller.
     const stuck = new Set<string>()
     for (const x of mine) if (x.order_id && !(await releaseFromOrder(x))) stuck.add(x.id)
     const done = mine.filter(x => !stuck.has(x.id)).map(x => x.id)
-    if (done.length) await supabase.from('live_claims').update({ state: 'passed' }).in('id', done)
+    const off = done.filter(id => orderOf.has(id))
+    if (off.length) await claims().update({ state: 'passed' }).in('id', off)
     const next = this.state.claims.map(x => done.includes(x.id) ? { ...x, state: 'passed' as const, ...mark } : stuck.has(x.id) ? { ...x, ...mark } : x)
     this.setClaims(next)
     const nums = new Set(mine.map(x => x.live_number))
@@ -502,7 +512,10 @@ export class LiveBotEngine {
 
     let parsed = parseComment(c.text, this.rules, this.known)
     // A number we don't know may be an item added or renumbered since the live started: look again (at most every 30 seconds).
-    if (source === 'facebook' && this.inv && parsed.kind === 'claim' && parsed.items.some(i => !this.state.products.has(i.liveNumber)) && Date.now() - this.loadedAt > 30000) {
+    // The same goes for one that looks sold out (at most every minute): more may have been put on the live from another screen.
+    const age = Date.now() - this.loadedAt
+    if (source === 'facebook' && this.inv && parsed.kind === 'claim' && (
+      (age > 30000 && parsed.items.some(i => !this.state.products.has(i.liveNumber))) || (age > 60000 && parsed.items.some(i => this.soldOut(i.liveNumber))))) {
       await this.load()
       parsed = parseComment(c.text, this.rules, this.known)
     }
@@ -516,7 +529,7 @@ export class LiveBotEngine {
       }))
       const { data, error } = await supabase.from('live_claims').insert(rows).select(CLAIM_SELECT)
       if (error && error.code !== '23505') note = `Not saved: ${error.message}`
-      else if (error) stats.counted++ // another device's bot got to it first
+      else if (error) { stats.counted++; await this.reloadClaims() } // another device's bot got to it first: show it here too
       else if (data) {
         const fresh = data as Claim[], ids = new Set(fresh.map(x => x.id))
         this.setClaims([...this.state.claims.filter(x => !ids.has(x.id)), ...fresh]); feedbackOk(); stats.fresh += fresh.length
@@ -547,8 +560,9 @@ export class LiveBotEngine {
   /** Takes a piece back from a buyer, so the next in line gets it. Returns the undo. */
   async unclaim(c: Claim): Promise<() => Promise<void>> {
     const mark = async (state: Claim['state']) => {
-      const { error } = await supabase.from('live_claims').update({ state }).eq('id', c.id)
+      const { data, error } = await supabase.from('live_claims').update({ state }).eq('id', c.id).is('order_id', null).select('id')
       if (error) throw new Error(error.message)
+      if (!data?.length) { await this.reloadClaims(); throw new Error(`${c.buyer_name}’s claim was just put on an order. Open the order to change it.`) }
       this.setClaims(this.state.claims.map(x => (x.id === c.id ? { ...x, state } : x)))
     }
     await mark('cancelled')

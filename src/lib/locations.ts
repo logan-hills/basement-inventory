@@ -114,7 +114,8 @@ export async function renameBin(id: string, name: string) {
 export async function findBin(code: string, shopId?: string): Promise<Bin | null> {
   let q = supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('code', normalizeBinCode(code) ?? code.trim().toUpperCase())
   if (shopId) q = q.eq('shop_id', shopId)
-  const { data } = await q.limit(1)
+  const { data, error } = await q.limit(1)
+  if (error) throw error
   return ((data ?? [])[0] as Bin) ?? null
 }
 
@@ -126,7 +127,8 @@ export async function matchBinLoose(shopId: string, scanned: string): Promise<Bi
   const raw = flat(scanned)
   const forms = [raw, raw.replace(/SS/g, '')]
   if (raw.length < 4) return null
-  const { data } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('shop_id', shopId).neq('kind', 'zone')
+  const { data, error } = await supabase.from('locations').select('id,code,name,aisle,section,level,bin_no').eq('shop_id', shopId).neq('kind', 'zone')
+  if (error) throw error
   let best: Bin | null = null
   for (const b of (data ?? []) as Bin[]) {
     const c = flat(b.code)

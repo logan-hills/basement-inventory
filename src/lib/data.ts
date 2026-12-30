@@ -210,14 +210,16 @@ export const UNIT_SELECT = 'id, tag_code, status, removed_reason, variant:varian
 export async function findUnit(code: string): Promise<UnitInfo | null> {
   // Scanners on a non-US keyboard setting can send 2447?001 or 2447 001 instead of 2447-001.
   const clean = code.trim().toUpperCase().replace(/^(\d{4})[^0-9A-Z]+(\d{3,4})$/, '$1-$2')
-  const { data } = await supabase.from('units').select(UNIT_SELECT).eq('tag_code', clean).maybeSingle()
+  const { data, error } = await supabase.from('units').select(UNIT_SELECT).eq('tag_code', clean).maybeSingle()
+  if (error) throw error // weak internet isn't the same as "not one of your tags"
   return (data as any) ?? null
 }
 
 /** Finds a variation by Live Number (e.g. 4821). */
 export async function findByLiveNumber(live: string) {
   if (live === FREE_LIVE) return null // many free items share 100: scan the tag to know which one
-  const { data } = await supabase.from('variants').select('id,label,live_number,price,item:items!inner(id,name)').eq('live_number', live).maybeSingle()
+  const { data, error } = await supabase.from('variants').select('id,label,live_number,price,item:items!inner(id,name)').eq('live_number', live).maybeSingle()
+  if (error) throw error
   return (data as any) ?? null
 }
 
