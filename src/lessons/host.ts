@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "I want every one of you in the room with me, not stuck looking for a link. This lesson shows you how to get into class with one tap, and how my team and I run it on our side.",
     signoff: "Save your seat, put it on your calendar, and come with your questions. When that Join button lights up, tap it. I'll be right there waiting for you.",
   },
-  covers: ['src/pages/HostDesk.tsx', 'src/lib/meetings.ts', 'src/components/JoinNow.tsx', 'supabase/020_host_desk.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/requests.ts', 'src/components/CoachingRequest.tsx', 'supabase/022_founder_host_desk_and_requests.sql', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql'], updated: '2026-12-27',
+  covers: ['src/pages/HostDesk.tsx', 'src/lib/meetings.ts', 'src/components/JoinNow.tsx', 'supabase/020_host_desk.sql', 'supabase/021_founder_from_host_desk.sql', 'src/lib/requests.ts', 'src/components/CoachingRequest.tsx', 'supabase/022_founder_host_desk_and_requests.sql', 'src/components/EnterpriseRequest.tsx', 'supabase/054_live_codes.sql', 'supabase/055_enterprise_sizes.sql'], updated: '2026-12-30',
   slides: [
     /* ---------- Module 1: how it fits together ---------- */
     { chapter: 'Module 1 · How live classes work', kind: 'learn', title: 'One link, saved once, used every week', nova: 'Hey love! Ever had a class start while you were still digging through email for the link? Not here. Let me show you.',
@@ -147,7 +147,7 @@ const lesson: Lesson = {
         { title: 'Pick the plan she chose', detail: 'Bot Only, Gem, Crown or Empire, each with its monthly price, or Enterprise for a Page owner who agreed on terms with you. For Enterprise, also pick how many sellers she\'s paying for: up to 5, 15 or 40, or type the number from your quote. Pick Basic to take her back to the free plan.' },
         { title: 'Tap Turn on plan', detail: 'You\'ll see Done! Her shop is on Crown now. Tell her to close and reopen the app. If it says no shop was found, she needs to sign up and create her shop first.' },
       ],
-      tip: 'Write the date on your calendar when you turn on a trial, so you remember to check in with her on day seven. Founder shops are left alone here; use Free for you and your team for those.' },
+      tip: 'Write the date on your calendar when you turn on a trial, so you remember to check in with her on day seven. Founder shops are left alone here; use Free for you and your team for those. Did she ask for wall drops? Her request says Wall drops: wants the add-on. Once she has paid, scroll to Wall drops add-on, type her sign-in email and tap Turn on. Tap Turn off if she stops paying.' },
     { kind: 'quiz', q: 'Dee helps in the Queen\'s shop and also runs her own shop. How does Dee get her own shop free?', options: ['Invite her as a team member again', 'Add her sign-in email under Free for you and your team on the Host desk', 'She can\'t; only the Queen\'s shop is free'], answer: 1, why: 'Team member invites cover work inside the Queen\'s shop. Her own shop needs free access, added by her sign-in email on the Host desk.' },
 
     /* ---------- Wrap-up ---------- */

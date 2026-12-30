@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { PurchasesStoreProduct } from '@revenuecat/purchases-capacitor'
 import { Link } from 'react-router-dom'
 import Sheet from '../components/Sheet'
+import { AskForWallDrops } from '../components/WallDropsOffer'
 import EnterpriseRequest from '../components/EnterpriseRequest'
 import OrientationSignup from '../components/OrientationSignup'
 import { NovaSays } from '../components/Nova'
@@ -9,7 +10,7 @@ import { useSession } from '../lib/session'
 import { teamLimit } from '../lib/team'
 import { MANAGE_URL, appleBilling, appleProducts, buyWithApple, productId, restoreApple } from '../lib/appStore'
 import {
-  BILLING_NAMES, CHECKOUT_LINKS, WEB_BILLING, ENTERPRISE_MAX, ENTERPRISE_SIZES, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, isFounder,
+  BILLING_NAMES, CHECKOUT_LINKS, WEB_BILLING, ENTERPRISE_MAX, ENTERPRISE_SIZES, ONBOARDING_FEE, PLAN_NAMES, PRICES, TRIAL_DAYS, WALL_DROPS_PRICE, can, isFounder,
   type Billing, type PaidPlan, type Plan,
 } from '../lib/plan'
 
@@ -52,6 +53,7 @@ export default function Plans() {
   const [bill, setBill] = useState<Billing>(() => { try { return (localStorage.getItem('plans-billing') as Billing) || 'month' } catch { return 'month' } })
   const [pick, setPick] = useState<PaidPlan | null>(null)
   const [orient, setOrient] = useState(false)
+  const [wall, setWall] = useState(false)
   const [sales, setSales] = useState(false)
   const mine = shop?.plan ?? null
   // iPhone app: Apple's prices and checkout (the website keeps Square).
@@ -163,6 +165,26 @@ export default function Plans() {
         </div>
       </section>}
 
+      {!isTeam && !appleBilling() && <section className="card enterprise-card" aria-labelledby="wall-title">
+        <div className="stack tight-gap">
+          <span className="eyebrow">Add-on for {PLAN_NAMES.gem} and higher</span>
+          <h2 id="wall-title">Wall drops</h2>
+          <p className="muted">Sell from regular posts on your Facebook Page, no live needed.</p>
+          <ul className="enterprise-list">
+            <li>Post pieces straight from your stock, now or on a schedule</li>
+            <li>Shoppers claim in the comments, day or night</li>
+            <li>Claims turn into orders with {PLAN_NAMES.crown} and higher</li>
+          </ul>
+        </div>
+        <div className="stack tight-gap enterprise-act">
+          <div className="plans-price">{money(WALL_DROPS_PRICE)}</div><p className="plans-per">a month, on top of your plan</p>
+          {shop && isFounder(mine) ? <Link className="btn gold" to="/wall-drops">Open wall drops</Link>
+            : !session ? <Link className="btn gold" to="/">Sign in to add it</Link>
+            : can(mine ?? 'stream', 'inventory') ? <button type="button" className="btn gold" onClick={() => setWall(true)}>Ask to add it</button>
+            : <span className="muted small">Pick {PLAN_NAMES.gem} or higher first, then add wall drops.</span>}
+        </div>
+      </section>}
+
       <section className="card stack">
         <h2>Everything side by side</h2>
         <div className="plans-scroll">
@@ -193,6 +215,7 @@ export default function Plans() {
         </div>
       </section>
 
+      {wall && <AskForWallDrops onClose={() => setWall(false)} />}
       {sales && <EnterpriseRequest onClose={() => setSales(false)} />}
       <OrientationSignup open={orient} onClose={() => setOrient(false)} />
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? `${PLAN_NAMES[pick]}, ${BILLING_NAMES[bill].toLowerCase()}` : ''}>

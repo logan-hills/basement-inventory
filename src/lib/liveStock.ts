@@ -40,15 +40,34 @@ export async function loadOrderUse(live?: Pick<Live, 'id' | 'starts_at'>): Promi
   return { promised, boxed }
 }
 
+/** Pieces shoppers claimed on wall drops that aren't on an order yet, by variation. A live never sells those again. */
+export async function loadWallHeld(): Promise<Map<string, number>> {
+  const { data } = await supabase.rpc('wall_held')
+  return new Map(((data ?? []) as { variant_id: string; held: number }[]).map(h => [h.variant_id, h.held]))
+}
+
+/** A wall drop sells only its own pieces. The server counts what's free, the same way it does when it answers comments. */
+async function loadWallProducts(liveId: string, items: LiveItem[]): Promise<Map<string, Product>> {
+  const { data, error } = await supabase.rpc('live_available', { p_live: liveId })
+  if (error) throw error
+  const free = new Map(((data ?? []) as { variant_id: string; available: number }[]).map(a => [a.variant_id, a.available]))
+  return new Map(items.filter(li => li.variant).map(li => [li.variant.live_number, {
+    variantId: li.variant_id, liveNumber: li.variant.live_number, name: li.variant.item?.name ?? 'Item', label: li.variant.label,
+    price: livePrice(li), available: free.get(li.variant_id) ?? 0, onList: true,
+  }]))
+}
+
 /**
  * Every Live # the shop has, with tonight's price and how many this live can sell. Tonight's list sets the count,
  * but never more than are really there: pieces owed to other orders don't count, and pieces from this live that are
  * already in a box still do (they were sold here). Anything off the list sells what's on the shelf.
  */
 export async function loadLiveProducts(live: Live, items: LiveItem[]): Promise<Map<string, Product>> {
-  const [vs, use] = await Promise.all([
+  if (live.kind === 'wall') return loadWallProducts(live.id, items)
+  const [vs, use, held] = await Promise.all([
     selectAll<any>((from, to) => supabase.from('variants').select('id,live_number,label,price,sale_price, item:items(name), units(status)').order('id').range(from, to)),
     loadOrderUse(live).catch(() => ({ promised: new Map<string, number>(), boxed: new Map<string, number>() })), // plans without orders
+    loadWallHeld(),
   ])
   const onList = new Map(items.map(li => [li.variant_id, li]))
   const map = new Map<string, Product>()
@@ -59,7 +78,7 @@ export async function loadLiveProducts(live: Live, items: LiveItem[]): Promise<M
   let freeReal = (use.boxed.get(FREE_LIVE) ?? 0) - (use.promised.get(FREE_LIVE) ?? 0), freeTags = false, freeListed = 0
   for (const v of vs) {
     const units = (v.units ?? []) as { status: string }[]
-    const real = units.filter(u => u.status === 'in_stock').length - (use.promised.get(v.id) ?? 0) + (use.boxed.get(v.id) ?? 0)
+    const real = units.filter(u => u.status === 'in_stock').length - (use.promised.get(v.id) ?? 0) - (held.get(v.id) ?? 0) + (use.boxed.get(v.id) ?? 0)
     const li = onList.get(v.id)
     if (v.live_number === FREE_LIVE) {
       freeReal += real
