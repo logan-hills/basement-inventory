@@ -13,6 +13,8 @@ export type Plan = {
   segments?: Segment[]
   inspiration?: Inspo[]
   checked?: Record<string, boolean>
+  /** Key categories she chose for this live, for the recommendations. Missing = the theme decides; empty = everything. */
+  categories?: string[]
   extra?: { phase: Phase; text: string }[]
   poster?: Partial<Poster>
   /** Get ready steps the seller has finished (see lib/ready.ts). */
@@ -26,6 +28,13 @@ export type Plan = {
 export async function savePlan(liveId: string, plan: Plan) {
   const { error } = await supabase.from('lives').update({ plan }).eq('id', liveId)
   if (error) throw error
+}
+
+/** Saves the key categories without touching the rest of the plan, which may have changed since this screen opened. */
+export async function saveCategories(liveId: string, categories: string[]) {
+  const { data, error } = await supabase.from('lives').select('plan').eq('id', liveId).maybeSingle()
+  if (error) throw error
+  await savePlan(liveId, { ...((data?.plan ?? {}) as Plan), categories })
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10)

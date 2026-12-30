@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import CategoryRail from '../components/CategoryRail'
 import Icon from '../components/Icon'
+import KeyCategories from '../components/KeyCategories'
 import LineupCard from '../components/LineupCard'
 import { PieceCard, ProductCard, ProductLine, ProductSheet, TypedQty, type PickTools } from '../components/PickProduct'
 import ReadyBar from '../components/ReadyBar'
@@ -16,11 +17,13 @@ import { loadOrderUse, loadWallHeld } from '../lib/liveStock'
 import { loadLives, liveWhen, type Live } from '../lib/lives'
 import { isBinCode, normalizeBinCode } from '../lib/locations'
 import { buildRacks, byLabel, GROUPS, lineup, loadHistory, NO_HISTORY, TIERS, toProducts, toSections, type GroupBy, type History, type PickSort, type RackKey, type Section, type TierKey } from '../lib/pickItems'
+import { saveCategories } from '../lib/planner'
 import { useSession } from '../lib/session'
 import { abc } from '../lib/settings'
 import { loadStock, shelfPrice, type StockRow } from '../lib/stock'
 import { activeKeys, clearKey, isList, labelOf, matches, NO_FILTERS, norm, searchHit, searchText, summary, type Filters } from '../lib/stockFilters'
 import { supabase } from '../lib/supabase'
+import { recommend } from '../lib/themeMatch'
 import { useToast } from '../lib/toast'
 
 const SORTS: { key: PickSort; label: string }[] = [
@@ -59,6 +62,9 @@ export default function PickItems() {
   const [look, setLook] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
   const [showCart, setShowCart] = useState(false)
+  /** Key categories saved on this live. Undefined = the theme decides. */
+  const [keyCats, setKeyCats] = useState<string[] | undefined>(undefined)
+  const [choosing, setChoosing] = useState(false)
   const [lives, setLives] = useState<Live[]>([])
   const [target, setTarget] = useState(forLive ?? '')
   const [busy, setBusy] = useState(false)
@@ -87,6 +93,8 @@ export default function PickItems() {
     loadLives(now).then(l => setLives(l.filter(x => x.status === 'planned'))).catch(() => {})
     // Only for the quick picks and the little notes: without it, picking still works.
     loadHistory(forLive).then(setHistory).catch(() => {})
+    if (forLive) supabase.from('lives').select('plan').eq('id', forLive).maybeSingle()
+      .then(({ data }) => setKeyCats((data?.plan as { categories?: string[] } | null)?.categories))
     if (forLive) supabase.from('live_items').select('variant_id,qty,sale_price').eq('live_id', forLive)
       .then(({ data }) => setOnLive(new Map((data ?? []).map(i => [i.variant_id, { qty: i.qty, price: i.sale_price }]))))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,7 +104,8 @@ export default function PickItems() {
   const targetLive = lives.find(l => l.id === target)
   const theme = forLive && targetLive ? targetLive.theme || targetLive.title : ''
   const all = useMemo(() => (rows ?? []).filter(r => r.inStock > 0), [rows])
-  const racks = useMemo(() => buildRacks(all, history, theme, oldDays), [all, history, theme, oldDays])
+  const rec = useMemo(() => (forLive && targetLive ? recommend(all, targetLive, keyCats, oldDays) : null), [all, forLive, targetLive, keyCats, oldDays])
+  const racks = useMemo(() => buildRacks(all, history, rec, oldDays), [all, history, rec, oldDays])
   const activeRack = racks.find(x => x.key === rack)
   const inCart = useMemo(() => new Map(cart.lines.map(l => [l.variantId, l.qty])), [cart.lines])
   /** How many of this piece can still go in the cart: what's free, less what this live already lists. */
@@ -120,6 +129,9 @@ export default function PickItems() {
   const products = useMemo(() => new Set(shown.map(r => r.item.id)).size, [shown])
   const active = activeKeys(f)
   const narrowed = active.length > 0 || !!rack || !!q || hidePicked
+  // Before she narrows anything, the pieces that suit this live come first.
+  const recRows = useMemo(() => (rec ? all.filter(r => rec.score.has(r.id) && r.inStock > (onLive.get(r.id)?.qty ?? 0)) : []), [rec, all, onLive])
+  const showRec = !!rec && !whole && !active.length && !rack && !q
 
   // Tonight's table: what's in the cart plus what this live already has.
   const table = useMemo(() => {
@@ -164,6 +176,11 @@ export default function PickItems() {
     if (rack) pickRack(''); else tap()
     if (on) { setF(NO_FILTERS); setQ(''); setHidePicked(false) }
     setWhole(on)
+  }
+  async function changeCats(next: string[]) {
+    const was = keyCats
+    setKeyCats(next)
+    try { await saveCategories(forLive!, next) } catch { setKeyCats(was); toast('That didn\'t save. Check your internet and try again.', { kind: 'bad' }) }
   }
   function showTier(key: TierKey) {
     const t = TIERS.find(x => x.key === key)!
@@ -268,7 +285,7 @@ export default function PickItems() {
             </div>
             <div className="pick-view">
               {!whole && <label>Group by<select value={group} onChange={e => setGroup(e.target.value as GroupBy)}>{GROUPS.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</select></label>}
-              <label>Sort<select value={sort} onChange={e => setSort(e.target.value as PickSort)}>{SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+              <label>Sort<select value={sort} onChange={e => setSort(e.target.value as PickSort)}>{rec && rec.score.size > 0 && <option value="match">Best match</option>}{SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
               {!whole && <div className="seg" role="group" aria-label="Layout">
                 <button className={view === 'photos' ? 'on' : ''} aria-pressed={view === 'photos'} onClick={() => setView('photos')}>Photos</button>
                 <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
@@ -303,9 +320,20 @@ export default function PickItems() {
               {narrowed && all.length > 0 && <button className="btn outline-gold self-center" onClick={showEverything}>Show everything</button>}
               {!all.length && <Link className="btn primary self-center" to="/intake">Add an item</Link>}
             </div>
-          ) : whole ? <WholeList rows={shown} sort={sort} tools={tools} /> : (
+          ) : whole ? <WholeList rows={shown} sort={sort} score={rec?.score} tools={tools} /> : (
             <>
-              {sections.map(s => <Group key={`${group}:${s.key}:${rack}`} s={s} sort={sort} view={view} tools={tools} many={sections.length > MANY} alone={sections.length === 1} onAddAll={() => addAll(s.rows, s.title)} />)}
+              {showRec && (
+                <div className="pick-rec">
+                  <div className="row-between pick-rec-why">
+                    <span className="muted small">{rec!.looking.length ? `Looking for: ${rec!.looking.join(', ')}${rec!.near ? '. A few cost a little more, but you\'d still profit at tonight\'s price' : ''}` : 'Choose key categories and we\'ll recommend pieces for this live.'}</span>
+                    <button type="button" className="link-btn" onClick={() => setChoosing(true)}>{keyCats?.length ? 'Change categories' : 'Choose categories'}</button>
+                  </div>
+                  {recRows.length > 0
+                    ? <Group s={{ key: 'rec', title: `Recommended for ${targetLive!.title}`, rows: hidePicked ? recRows.filter(r => !inCart.has(r.id)) : recRows }} sort="match" score={rec!.score} view={view} tools={tools} many={false} alone={false} onAddAll={() => addAll(recRows, 'recommended')} />
+                    : <div><b>{rec!.score.size ? 'Every recommended piece is on this live' : `Nothing on your shelves matches ${targetLive!.title} yet`}</b></div>}
+                </div>
+              )}
+              {sections.map(s => <Group key={`${group}:${s.key}:${rack}`} s={s} sort={sort} score={rec?.score} view={view} tools={tools} many={sections.length > MANY} alone={sections.length === 1} onAddAll={() => addAll(s.rows, s.title)} />)}
             </>
           )}
         </div>
@@ -335,6 +363,13 @@ export default function PickItems() {
           <p className="muted">Walk your shelves and scan one tag of each piece you want. Every one you have of that Live # goes in the cart. Scan a bin label to see what's in that bin.</p>
           {scanning && <CameraScanner onCode={onScanned} />}
           <button className="btn primary big" onClick={() => setScanning(false)}>Done · {cart.count} in cart</button>
+        </div>
+      </Sheet>
+
+      <Sheet open={choosing} onClose={() => setChoosing(false)} title="What is this live about?">
+        <div className="stack">
+          <KeyCategories on={choosing} theme={`${targetLive?.theme ?? ''} ${targetLive?.title ?? ''}`} value={keyCats} onChange={changeCats} />
+          <button className="btn primary big" onClick={() => setChoosing(false)}>Show {recRows.length} recommended</button>
         </div>
       </Sheet>
 
@@ -376,8 +411,8 @@ export default function PickItems() {
 }
 
 /** Every size on its own card, sizes of one product side by side. More cards load as you scroll, so thousands stay quick. */
-function WholeList({ rows, sort, tools }: { rows: StockRow[]; sort: PickSort; tools: PickTools }) {
-  const pieces = useMemo(() => toProducts(rows, sort).flatMap(p => p.rows), [rows, sort])
+function WholeList({ rows, sort, score, tools }: { rows: StockRow[]; sort: PickSort; score?: Map<string, number>; tools: PickTools }) {
+  const pieces = useMemo(() => toProducts(rows, sort, score).flatMap(p => p.rows), [rows, sort, score])
   const [limit, setLimit] = useState(PAGE)
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -410,11 +445,11 @@ function useAcross(view: 'photos' | 'list') {
 }
 
 /** One group ("Under $10", "BIN-004"): a peek at what's inside, Add all, and See all to open it. */
-function Group({ s, sort, view, tools, many, alone, onAddAll }: { s: Section; sort: PickSort; view: 'photos' | 'list'; tools: PickTools; many: boolean; alone: boolean; onAddAll: () => void }) {
+function Group({ s, sort, score, view, tools, many, alone, onAddAll }: { s: Section; sort: PickSort; score?: Map<string, number>; view: 'photos' | 'list'; tools: PickTools; many: boolean; alone: boolean; onAddAll: () => void }) {
   const [open, setOpen] = useState(false)
   const [limit, setLimit] = useState(PAGE)
   const { ref, n } = useAcross(view)
-  const products = useMemo(() => toProducts(s.rows, sort), [s.rows, sort])
+  const products = useMemo(() => toProducts(s.rows, sort, score), [s.rows, sort, score])
   const peek = view === 'list' ? Math.max(4, n * 2) : n >= 3 ? n : n * 2
   const full = open || alone
   const showing = full ? products.slice(0, limit) : many ? [] : products.slice(0, peek)

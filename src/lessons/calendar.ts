@@ -15,7 +15,7 @@ const lesson: Lesson = {
     welcome: "Consistency is the quiet secret of the sellers who last. When your buyers know when you'll be live, they plan their evening around you. Let's set a schedule you can keep.",
     signoff: "Pick your nights, repeat them, and tell people when you're taking a week off. A schedule you keep builds trust faster than anything you say.",
   },
-  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/components/SharedSync.tsx', 'src/pages/LiveDetail.tsx', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'], updated: '2026-12-30',
+  covers: ['src/pages/Calendar.tsx', 'src/components/LiveForm.tsx', 'src/components/KeyCategories.tsx', 'src/components/SharedSync.tsx', 'src/pages/LiveDetail.tsx', 'supabase/functions/website-shows/index.ts', 'docs/website/live-shows.html'], updated: '2026-12-30',
   slides: [
     { chapter: 'Pick your times', queen: "Choose a schedule you can keep on your hardest week, not your best one.", kind: 'learn', title: 'Same time, every week', nova: 'Consistency is a superpower. Let\'s set your show times.',
       text: 'TV shows have time slots for a reason: people build their week around them. When buyers know "Tuesday 7, she\'s on," they stop needing a reminder. That habit is worth more than any single post.' },
@@ -45,12 +45,13 @@ const lesson: Lesson = {
 
     { kind: 'quiz', q: 'You go live at 7 PM Eastern. A buyer in California wants to join. What time is it for her?', options: ['7 PM', '4 PM', '10 PM'], answer: 1, why: 'Pacific time is 3 hours behind Eastern. That\'s why every post should say "7 PM ET."' },
     { chapter: 'Put it on the calendar', kind: 'learn', title: 'Schedule a live', text: 'Tap a day (or Schedule a live). Give it a title, theme, host, start time and length. You can schedule as far ahead as you like.',
-      screen: { title: 'Schedule a live', rows: ['Title', 'Theme', 'Host', 'Date · Start · Length', 'Repeat every week'], buttons: ['Schedule'], highlight: 'Schedule' } },
+      screen: { title: 'Schedule a live', rows: ['Title', 'Theme', 'Host', 'Key categories', 'Date · Start · Length', 'Repeat every week'], buttons: ['Schedule'], highlight: 'Schedule' } },
     { kind: 'howto', title: 'Set up your regular show, step by step', text: 'Do this once and your next three months of lives are on the calendar in about five minutes.',
       steps: [
         { title: 'Add your themes and hosts first', detail: 'Open Settings, then Live themes and hosts. Add the themes you use (like Purse Party or $2 Tuesday) and the name of anyone who hosts. They show up in the drop-downs from now on.' },
         { title: 'Open the calendar', detail: 'Go to Lives, tap the Live calendar tile, and tap + Schedule a live (or tap the first day of your show on the calendar).' },
         { title: 'Fill in the top', detail: 'Type a title, or leave it empty to use the theme as the title. Pick the theme and the host.' },
+        { title: 'Check your key categories', detail: 'Tap the categories this live is about. A theme like Jewelry Night ticks Jewelry for you. When you pick items later, those pieces are recommended first.', example: 'For Payday Friday she ticks Bags and Shoes.' },
         { title: 'Set date, start and length', detail: 'Choose the first date, the start time and the length. 1 hr 30 min matches a shared Page slot.', example: 'Tuesday, December 2, 7:00 PM, 1 hr 30 min.' },
         { title: 'Repeat every week', detail: 'Pick For 13 weeks (3 months) for your regular show. Pick Just this once for a special event.' },
         { title: 'Add notes for yourself', detail: 'Giveaways, special guests, a shipping cutoff. You will see them on the live\'s page.' },

@@ -5,6 +5,7 @@ import { isFree } from './liveNumbers'
 import { abc } from './settings'
 import { ageViews } from './stockFilters'
 import { margin, shelfPrice, type StockRow } from './stock'
+import type { Recommended } from './themeMatch'
 
 // ---------- Which lives a piece has been on ----------
 export type History = {
@@ -40,40 +41,24 @@ export async function loadHistory(except: string | null): Promise<History> {
 }
 
 // ---------- Quick picks ----------
-export type PickSort = 'newest' | 'oldest' | 'sold' | 'margin' | 'price_hi' | 'price_lo' | 'stock' | 'name'
+export type PickSort = 'match' | 'newest' | 'oldest' | 'sold' | 'margin' | 'price_hi' | 'price_lo' | 'stock' | 'name'
 export type RackKey = 'theme' | 'never' | 'new' | 'old' | 'best' | 'last' | 'free'
 export type Rack = { key: RackKey; title: string; hint: string; icon: string; sort: PickSort; ids: Set<string> }
-
-/** Words in a theme that say nothing about what to sell. */
-const FILLER = new Set('a an and the of for to in on at with my your our live lives show night nights day days sale sales party special event edition week weekend monday tuesday wednesday thursday friday saturday sunday new all it is deal deals steal'.split(' '))
-/** What a theme asks for: "$2 Tuesday" means pieces up to $2, "Bag Bonanza" means bags, "Holiday Glam" means holiday. */
-export function themeTest(theme: string): ((r: StockRow) => boolean) | null {
-  const upTo = theme.match(/\$\s?(\d+(?:\.\d+)?)/)
-  const words = [...new Set(theme.toLowerCase().replace(/\$\s?[\d.]+/g, ' ').split(/[^a-z]+/))]
-    .map(w => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)).filter(w => w.length > 2 && !FILLER.has(w))
-  if (!upTo && !words.length) return null
-  const re = words.length ? new RegExp(`\\b(${words.join('|')})`, 'i') : null
-  return r => {
-    if (upTo) return !isFree(r.live_number) && r.price != null && shelfPrice(r) <= Number(upTo[1])
-    return re!.test([r.item.name, r.item.category, r.item.season, r.item.color, r.item.material, r.label, ...r.item.tags].filter(Boolean).join(' '))
-  }
-}
 
 const shortDay = (at: number) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 /** The quick picks that have something in them, for this shop today. */
-export function buildRacks(rows: StockRow[], h: History, theme: string, oldDays: number): Rack[] {
+export function buildRacks(rows: StockRow[], h: History, rec: Recommended | null, oldDays: number): Rack[] {
   const ids = (test: (r: StockRow) => boolean) => new Set(rows.filter(test).map(r => r.id))
-  const fits = theme ? themeTest(theme) : null
   const soldBy = new Map<string, number>()
   for (const r of rows) if (r.sold > 0 && !isFree(r.live_number)) soldBy.set(r.id, r.sold)
   // Best sellers: the top quarter of what has sold, and at least 2 sold.
   const sold = [...soldBy.values()].sort((a, b) => b - a)
   const bar = Math.max(2, sold[Math.floor(sold.length / 4)] ?? 2)
   const all: Rack[] = [
+    { key: 'theme', title: 'Recommended', hint: rec ? `Best matches first. Looking for ${rec.looking.join(', ')}` : '', icon: 'sparkle', sort: 'match', ids: new Set(rec?.score.keys()) },
     { key: 'new', title: 'New arrivals', hint: 'Added in the last 7 days', icon: 'receive', sort: 'newest', ids: ids(r => r.ageDays <= 7) },
     { key: 'old', title: 'Older stock', hint: `On your shelf ${oldDays}+ days, oldest first. Set a live price in your cart to move them`, icon: 'clock', sort: 'oldest', ids: ids(r => r.ageDays >= oldDays) },
-    { key: 'theme', title: 'Fits your theme', hint: `Pieces that match "${theme}"`, icon: 'sparkle', sort: 'newest', ids: fits ? ids(fits) : new Set() },
     { key: 'never', title: 'Never shown', hint: 'Not on any past live\'s list yet', icon: 'live', sort: 'oldest', ids: h.last.size ? ids(r => !h.last.has(r.id)) : new Set() },
     { key: 'best', title: 'Best sellers', hint: 'Sold the most, and you still have some', icon: 'trend', sort: 'sold', ids: ids(r => (soldBy.get(r.id) ?? 0) >= bar) },
     { key: 'last', title: 'From your last live', hint: h.lastLive ? `On ${h.lastLive.title}, ${shortDay(h.lastLive.at)}, and still on the shelf` : '', icon: 'calendar', sort: 'newest', ids: h.lastLive ? ids(r => h.lastLive!.ids.has(r.id)) : new Set() },
@@ -93,7 +78,7 @@ export const byLabel = (a: StockRow, b: StockRow) => {
 }
 
 const best = (list: StockRow[], n: (r: StockRow) => number, dir: 1 | -1) => list.reduce((m, r) => (dir * n(r) > dir * m ? n(r) : m), -dir * Infinity)
-const SORT_VALUE: Record<Exclude<PickSort, 'name'>, (p: Product) => number> = {
+const SORT_VALUE: Record<Exclude<PickSort, 'name' | 'match'>, (p: Product) => number> = {
   newest: p => best(p.rows, r => r.ageDays, -1),
   oldest: p => -best(p.rows, r => r.ageDays, 1),
   sold: p => -p.rows.reduce((s, r) => s + r.sold, 0),
@@ -104,7 +89,7 @@ const SORT_VALUE: Record<Exclude<PickSort, 'name'>, (p: Product) => number> = {
 }
 
 /** Sizes, scents and colors of one product share a card, so the list is as long as what you carry, not how many sizes. */
-export function toProducts(rows: StockRow[], sort: PickSort): Product[] {
+export function toProducts(rows: StockRow[], sort: PickSort, score?: Map<string, number>): Product[] {
   const by = new Map<string, Product>()
   for (const r of rows) {
     const p = by.get(r.item.id)
@@ -113,7 +98,7 @@ export function toProducts(rows: StockRow[], sort: PickSort): Product[] {
   const list = [...by.values()]
   for (const p of list) p.rows.sort(byLabel)
   if (sort === 'name') return list.sort((a, b) => abc(a.item.name, b.item.name))
-  const val = new Map(list.map(p => [p, SORT_VALUE[sort](p)]))
+  const val = new Map(list.map(p => [p, sort === 'match' ? -Math.max(...p.rows.map(r => score?.get(r.id) ?? -1)) : SORT_VALUE[sort](p)]))
   return list.sort((a, b) => val.get(a)! - val.get(b)! || abc(a.item.name, b.item.name))
 }
 
