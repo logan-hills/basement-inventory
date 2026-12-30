@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/lib/lives.ts', 'src/lib/liveStock.ts', 'src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/pages/LoyalShops.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx', 'src/components/OwnPoster.tsx'], updated: '2026-12-30',
+  covers: ['src/lib/lives.ts', 'src/lib/liveStock.ts', 'src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx', 'src/components/OwnPoster.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Module 1: Seven easy steps', kind: 'learn', title: 'Getting ready is seven steps', nova: 'One step at a time{, Queen}. The app keeps your place.',
       text: 'Tap Lives, then Get ready. First the app asks one question: which live are you getting ready for? Each upcoming live shows as a big card with its date, how many steps are done and what\'s next. Tap Start (or Keep going) and you land on that live\'s seven steps. Each step is one card with one big button. Finished steps get a green tick, and the next one glows gold with a Next up tag.',
@@ -120,10 +120,9 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Add your cart to the live', text: 'Open the cart and tap Add these to my live. The items join that live\'s list and you land back on the seven steps, where step 2 now says something like "12 pieces picked · $122.00 if everything sells". If you came from Just browse my shelves instead, choose the live in the cart and tap Check out to this live.' },
     { kind: 'order', title: 'Practice', prompt: 'Put the seven Get ready steps in order.', steps: ['Pick a theme', 'Pick what you\'ll sell', 'Check your prices', 'Make your poster', 'Load your comment bot', 'Pull one of each', 'Final checklist'] },
 
-    { chapter: 'Module 5: Load your bot and set the table', kind: 'learn', title: 'Send the list to your bot', text: 'Step 5, Load your comment bot, asks one question: which bot do you use? Tap your answer and the app does the rest. Your usual bot is listed first next time.',
-      points: ['I use Loyal Shops: downloads the file, then upload it in Loyal Shops\' Upload Inventory List box before the live', 'I use another bot: downloads your spreadsheet (change its columns in Settings → Bot CSV columns)', 'I use the Dazzle Comment bot: nothing to download, it opens the bot, which already knows the list', 'The file name carries the live\'s date and start time on your own clock'],
+    { chapter: 'Module 5: Load your bot and set the table', kind: 'learn', title: 'Send the list to your bot', text: 'Step 5, Load your comment bot, asks one question: which bot do you use? Tap your answer and the app does the rest. Your usual bot is listed first next time. (The same downloads still sit under More on the live\'s Item list.)',
+      points: ['I use Loyal Shops: downloads the file, then upload it in Loyal Shops\' Upload Inventory List box before the live', 'I use another bot: downloads your spreadsheet (change its columns in Settings → Bot CSV columns)', 'I use the Dazzle Comment bot: nothing to download, it opens the bot, which already knows the list', 'The file name carries the live\'s date and start time on your own clock, like Two-Dollar-Tuesday-2026-12-10-7pm-loyal-shops.csv, so an evening live never shows tomorrow\'s date'],
       screen: { title: 'Which bot do you use?', buttons: ['I use Loyal Shops', 'I use the Dazzle Comment bot', 'I use another bot'], highlight: 'I use Loyal Shops' } },
-    { kind: 'learn', title: 'The quick way to your Loyal Shops file', text: 'Items picked? Tap Lives, then Loyal Shops file, then Download file beside your live. The bot step ticks itself. Changed your list? Download again.' },
     { queen: "Lay pieces out in the order you'll show them. You'll never fumble on camera again.", kind: 'learn', title: 'Lay out the table', example: 'Goal: clear space for a new haul. Her table holds 50 pieces in show order, with 15 of the oldest mixed in between fresh arrivals, so every few minutes a sitting piece gets its moment next to something new.', text: 'Your cart is also your pull list. Pull every piece, then lay them out on your table in the order of your run of show. Put door-openers closest to you, showstoppers to the side, bundles at the end.',
       tip: 'Pull pieces the night before or the morning of, never in the last hour. Last-minute pulling is how lives start late.',
       visual: { type: 'flow', caption: 'Your table, left to right, in the order you\'ll show it.', steps: [
@@ -139,7 +138,7 @@ const lesson: Lesson = {
         'Pick tonight\'s goal first, then sort to match it: newest, best profit margin or oldest.',
         'Build a lineup for every wallet: about 30% door-openers, 50% core, 15% showstoppers, 5% bundles.',
         'Type how many in the number box (it starts at all of them). Damaged or missing pieces never show, and come off your cart and upcoming lives on their own.',
-        'Check out to the live, then load your bot. Loyal Shops sellers: Lives, Loyal Shops file, Download file.',
+        'Check out to the live, then download the list for your bot under More.',
         'Pull the night before and lay the table out in run-of-show order.',
       ] },
     { kind: 'reflect', title: 'Your next lineup', prompt: 'For your next live: how many pieces, which tiers, which old pieces will you mix in, and what\'s your showstopper?', placeholder: 'Next live I\'ll bring…', example: '48 pieces. 15 door-openers at $5, 24 core at $12 to $18, 6 showstoppers, 3 bundles. 8 pieces over 60 days old mixed in. Showstopper: the croc tote.' },
