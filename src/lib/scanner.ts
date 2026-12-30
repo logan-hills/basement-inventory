@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { touchKeyboard } from './keyboard'
 
 /* Hardware scanners (USB, Bluetooth, the 2.4G dongle kind and Android scanner phones) act like a keyboard:
    they "type" the barcode and then press Enter. Some come set to press Tab instead, which would jump
@@ -16,9 +17,9 @@ export const SCANNER_SPEED_MS = 35
 
 /* Scan boxes stay focused so a scanner's typing always lands in them. On a phone that focus would pop
    the phone's own keyboard up over the screen, so scan boxes hold it down (inputmode="none": the scanner,
-   a USB keyboard and the camera all still type). Tapping the box keeps it down too. The only thing that
-   brings it up is the Show keyboard button (components/KeyboardButton), for typing a code by hand. It goes
-   back down on Hide keyboard, after a code is entered, or when you leave the box.
+   a USB keyboard and the camera all still type). It only comes up when the person asks: a tap on the box, like
+   any other box, or the Show keyboard button (components/KeyboardButton). It goes back down on Hide keyboard,
+   after a code is entered, or when you leave the box.
      const kb = useQuietKeyboard(inputRef)
      <input ref={inputRef} {...kb.box} … /> <KeyboardButton kb={kb} />
    The blur handler is a prop on the box, not a listener added on mount: most scan pages show a loading
@@ -45,7 +46,7 @@ export function useQuietKeyboard(ref: RefObject<HTMLInputElement | null>) {
   }, [ref, set, showing])
 
   return {
-    box: { inputMode: (showing ? 'text' : 'none') as 'text' | 'none', onBlur: () => setShowing(false) },
+    box: { inputMode: (showing ? 'text' : 'none') as 'text' | 'none', onBlur: () => setShowing(false), onClick: () => { if (!showing && touchKeyboard()) set(true) } },
     showing,
     toggle: () => set(!showing),
   }

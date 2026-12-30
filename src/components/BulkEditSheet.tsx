@@ -10,6 +10,7 @@ import { readMoney } from '../lib/editStock'
 import { sortCategories } from '../lib/settings'
 import type { StockRow } from '../lib/stock'
 import { isFree, makeFree } from '../lib/liveNumbers'
+import { cursorReady } from '../lib/keyboard'
 
 const KEEP = '__keep'
 const CLEAR = '__clear'
@@ -236,7 +237,7 @@ export default function BulkEditSheet({ rows, onClose, onChanged }: { rows: Stoc
                 <option value={NEW_TAG}>+ Add a new tag…</option>
               </select>
             </label>
-            {addTag === NEW_TAG && <label>New tag<input value={newTag} maxLength={40} autoFocus onChange={e => setNewTag(e.target.value)} placeholder="Like: Plus size" /></label>}
+            {addTag === NEW_TAG && <label>New tag<input value={newTag} maxLength={40} autoFocus={cursorReady()} onChange={e => setNewTag(e.target.value)} placeholder="Like: Plus size" /></label>}
             <label>Remove a tag
               <select value={removeTag} onChange={e => setRemoveTag(e.target.value)}>
                 <option value="">No</option>

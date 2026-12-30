@@ -6,6 +6,7 @@ import { QUEEN_SESSION as Q, consultPrice, consultDeposit } from '../lessons/cla
 import { ago, useMyRequests, useSendRequest } from '../lib/requests'
 import { JOIN_EARLY_MIN, downloadText, joinState, queenIcs, serviceName, sessionLink, startsIn, useIsHost, useNow, useQueenSessions, whenLabel } from '../lib/meetings'
 import { localDay } from '../lib/dates'
+import { jumpTo } from '../lib/keyboard'
 
 /* Schedule time with the Queen: a paid 1:1 business consult. Sellers learn how pricing works,
    prepare, and send a request that arrives as an email with everything the Queen needs. */
@@ -52,7 +53,7 @@ export default function Consult() {
     setNudge(step)
     const el = step === 'topics' ? topicsRef.current : goalRef.current
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    if (step === 'goal') setTimeout(() => goalRef.current?.focus({ preventScroll: true }), 450)
+    if (step === 'goal') setTimeout(() => jumpTo(goalRef.current, { preventScroll: true }), 450)
     setTimeout(() => setNudge(null), 2400)
   }
   const steps = [

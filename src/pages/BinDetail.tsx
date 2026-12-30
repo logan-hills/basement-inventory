@@ -12,6 +12,7 @@ import MoveToBinSheet from '../components/MoveToBinSheet'
 import { money } from '../lib/data'
 import SwipeRow from '../components/SwipeRow'
 import { countedWhen, isDue, loadBinAudits, type LastAudit } from '../lib/audit'
+import { cursorReady } from '../lib/keyboard'
 
 export default function BinDetail() {
   const { id } = useParams()
@@ -125,7 +126,7 @@ export default function BinDetail() {
       <Sheet open={renaming} onClose={() => setRenaming(false)} title="Rename this bin">
         <div className="stack">
           <label>What do you call it?
-            <input value={newName} maxLength={60} autoFocus placeholder="Like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveName() }} />
+            <input value={newName} maxLength={60} autoFocus={cursorReady()} placeholder="Like: Blue tote by the door" onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveName() }} />
           </label>
           <p className="muted small">The code <b className="mono">{bin.code}</b> stays the same, so the label you printed keeps working.</p>
           <button className="btn primary big" disabled={!newName.trim()} onClick={saveName}>Save name</button>

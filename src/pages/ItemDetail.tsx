@@ -23,6 +23,7 @@ import type { Sibling } from '../lib/locations'
 import { changeReceived, readMoney, renameVariation } from '../lib/editStock'
 import { localDay } from '../lib/dates'
 import { BAD_LIVE_NUMBER, changeLiveNumber, cleanLiveNumber, FREE_TYPED, isFree, liveNumberOwner, makeFree, showLive, stopFree, takenMessage } from '../lib/liveNumbers'
+import { cursorReady } from '../lib/keyboard'
 
 type UnitRow = { id: string; tag_code: string; status: string; removed_reason: string | null; location: { id: string; code: string; name: string } | null }
 type VariantRow = { id: string; label: string; live_number: string; price: number | null; cost: number | null; weight_lb: number | null; upc?: string | null; sku?: string | null; sale_price?: number | null; sell_online?: boolean; sell_vip?: boolean; units: UnitRow[] }
@@ -447,7 +448,7 @@ export default function ItemDetail() {
                     <b>Stop making it free</b>
                     <span className="muted small">Give it a price and its own Live #. Leave the number empty and the app picks one.</span>
                     <div className="live-edit-row">
-                      <label>Price<input inputMode="decimal" autoFocus value={freeEdit.price} placeholder="0.00" onChange={e => setFreeEdit({ ...freeEdit, price: e.target.value.replace(/[^0-9.]/g, ''), note: '' })} /></label>
+                      <label>Price<input inputMode="decimal" autoFocus={cursorReady()} value={freeEdit.price} placeholder="0.00" onChange={e => setFreeEdit({ ...freeEdit, price: e.target.value.replace(/[^0-9.]/g, ''), note: '' })} /></label>
                       <label>New Live #<input inputMode="numeric" maxLength={5} value={freeEdit.live} placeholder="Pick for me" onChange={e => setFreeEdit({ ...freeEdit, live: e.target.value.replace(/[^0-9#]/g, ''), note: '' })} /></label>
                     </div>
                   </>}
@@ -465,7 +466,7 @@ export default function ItemDetail() {
                   <span className="muted small">Already told buyers a number for this one? Type it here. The app makes sure no other item or variation in your shop has it.</span>
                   <div className="live-edit-row">
                     <label>New Live #
-                      <input inputMode="numeric" maxLength={5} autoFocus value={liveEdit.value} placeholder={v.live_number}
+                      <input inputMode="numeric" maxLength={5} autoFocus={cursorReady()} value={liveEdit.value} placeholder={v.live_number}
                         onChange={e => setLiveEdit({ ...liveEdit, value: e.target.value.replace(/[^0-9#]/g, ''), note: '', bad: false })}
                         onKeyDown={e => { if (e.key === 'Enter') saveLiveNumber(v) }} />
                     </label>

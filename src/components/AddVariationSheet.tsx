@@ -7,6 +7,7 @@ import { addUnits, compressImage, setVariationPhoto, uploadPhotos, variationPhot
 import { loadBins, binLabel, type Bin } from '../lib/locations'
 import { fieldError } from '../lib/itemFields'
 import { BAD_LIVE_NUMBER, cleanLiveNumber, FREE_LIVE, FREE_NEEDS_UPDATE, FREE_TYPED, isFree, isLiveNumberClash, liveNumberOwner, takenMessage } from '../lib/liveNumbers'
+import { cursorReady } from '../lib/keyboard'
 
 export type AddVariationItem = {
   id: string
@@ -143,7 +144,7 @@ export default function AddVariationSheet({ item, open, productPhoto, onClose, o
           )}
 
           <label>New variation
-            <input autoFocus value={label} onChange={e => { setLabel(e.target.value); setMsg('') }} placeholder="e.g. Large / Red" />
+            <input autoFocus={cursorReady()} value={label} onChange={e => { setLabel(e.target.value); setMsg('') }} placeholder="e.g. Large / Red" />
           </label>
 
           <div className="row3">
