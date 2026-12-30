@@ -26,9 +26,9 @@ const pays = (li: LiveItem) => {
 }
 
 const BOTS = [
-  { kind: 'loyal' as const, title: 'I use Loyal Shops', hint: 'Downloads the file Loyal Shops imports. Upload it in Loyal Shops before you go live.', icon: 'download' },
+  { kind: 'loyal' as const, title: 'I use another bot', hint: 'Downloads the CSV: claim number, title, quantity and price. Upload it to your bot before you go live.', icon: 'download' },
   { kind: 'dazzle' as const, title: 'I use the Dazzle Comment bot', hint: 'Nothing to download. It already knows tonight\'s list.', icon: 'live' },
-  { kind: 'csv' as const, title: 'I use another bot', hint: 'Downloads a spreadsheet with the columns you chose in Settings.', icon: 'download' },
+  { kind: 'csv' as const, title: 'My bot needs its own columns', hint: 'Downloads a spreadsheet with the columns you chose in Settings.', icon: 'download' },
 ]
 
 /** Get ready for one live, one simple step at a time. Every step is one big button; finished steps get a tick. */
@@ -77,7 +77,7 @@ export default function LiveReady() {
     items: units ? `${units} piece${units === 1 ? '' : 's'} picked · ${money(total)} if everything sells` : 'Nothing picked yet',
     prices: st.done.prices ? `Checked${thin.length ? `, ${thin.length} pay under $1 each` : ''}` : units ? `${items.length} price${items.length === 1 ? '' : 's'} to look over` : 'Pick items first',
     poster: plan.ownPoster ? 'Your own poster is uploaded' : st.done.poster ? 'Done. You can change it any time.' : 'Make one here, or upload your own',
-    bot: st.done.bot ? (plan.botKind === 'loyal' ? 'Loyal Shops file downloaded' : plan.botKind === 'csv' ? 'Bot file downloaded' : 'Comment bot is ready') : 'Loyal Shops, the Dazzle Comment bot or another bot',
+    bot: st.done.bot ? (plan.botKind === 'loyal' || plan.botKind === 'csv' ? 'Bot file downloaded' : 'Comment bot is ready') : 'The Dazzle Comment bot, or the one you use',
     pull: st.done.pull ? 'Every number has its sample in your shown box' : units ? 'One sample per Live # · the rest stay on the shelf' : 'Pick items first',
     check: `${st.beforeDone} of ${st.before.length} before-the-live steps done`,
   }
@@ -132,7 +132,7 @@ export default function LiveReady() {
     mark('bot', true, { botKind: kind })
     setOpen(null)
     if (kind === 'dazzle') navigate(`/lives/${live!.id}/bot`)
-    else toast(kind === 'loyal' ? 'Downloaded. Now upload it in Loyal Shops.' : 'Downloaded. Now upload it to your bot.', { kind: 'ok' })
+    else toast('Downloaded. Now upload it to your bot.', { kind: 'ok' })
   }
 
   function toggleCheck(text: string, e: { clientX: number; clientY: number }) {

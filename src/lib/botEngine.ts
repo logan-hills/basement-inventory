@@ -385,7 +385,7 @@ export class LiveBotEngine {
         vid = parseVideoId(opts.video ?? '')
         if (!vid) { this.set({ connectErr: 'This live wasn’t on a booked time on your Page, so the app can’t find it by itself. Open “This live wasn’t on a booked Page time?” and add its link.' }); return null }
         const token = manual || await getPageToken()
-        if (!token) { this.set({ connectErr: 'Facebook isn’t connected to the app yet, so the bot can’t read the replay. You can still upload your Loyal Shops sales sheet again.' }); return null }
+        if (!token) { this.set({ connectErr: 'Facebook isn’t connected to the app yet, so the bot can’t read the replay. You can still upload your sales sheet again.' }); return null }
         list = await readAllComments({ videoId: vid, token })
       }
       return { ...await this.handle(list, 'facebook', vid), read: list.length, at: new Date() }
