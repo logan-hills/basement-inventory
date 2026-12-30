@@ -12,7 +12,7 @@ const ON_PHONE = new Set<FilterKey>(['stock', 'category', 'price', 'variation', 
 const ALL: FilterKey[] = ['stock', 'category', 'price', 'variation', 'bin', 'brand', 'color', 'condition', 'tag', 'selling', 'age', 'missing', 'department', 'season', 'supplier', 'material']
 
 /** A row of wide filter buttons. Each says what it filters and what it is set to right now. */
-export default function StockFilters({ rows, f, onChange, oldDays, showing }: Props & { showing: number }) {
+export default function StockFilters({ rows, f, onChange, oldDays, showing, slim }: Props & { showing: number; /** Just the All filters button, for screens that only ever show what's in stock. */ slim?: boolean }) {
   const [open, setOpen] = useState<FilterKey | 'all' | null>(null)
   const active = activeKeys(f)
   const button = (k: FilterKey) => {
@@ -24,14 +24,14 @@ export default function StockFilters({ rows, f, onChange, oldDays, showing }: Pr
       </button>
     )
   }
-  const keys = open === 'all' ? ALL : open ? [open] : []
+  const keys = open === 'all' ? ALL.filter(k => !slim || k !== 'stock') : open ? [open] : []
   const clearOpen = () => onChange(open === 'all' || !open ? NO_FILTERS : clearKey(f, open))
   return (
     <>
-      <div className="filter-bar" role="group" aria-label="Filters">
-        {ON_PAGE.map(button)}
+      <div className={slim ? 'filter-slim' : 'filter-bar'} role="group" aria-label="Filters">
+        {!slim && ON_PAGE.map(button)}
         <button type="button" className={`filter-btn all${active.length ? ' on' : ''}`} aria-haspopup="dialog" onClick={() => setOpen('all')}>
-          <span className="filter-btn-text"><small>{active.length ? `${active.length} on` : 'See every choice'}</small><b>All filters</b></span>
+          <span className="filter-btn-text"><small>{active.length ? `${active.length} on` : slim ? 'Size, color, bin…' : 'See every choice'}</small><b>{slim ? 'Filters' : 'All filters'}</b></span>
           <Icon name="filter" size={20} />
         </button>
       </div>

@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Old stock is cash taking a nap on your shelf. Sales aren't a sign of failure; they're how smart shops stay fresh. Let's turn that stock back into money.",
     signoff: "Set a markdown ladder, know your floor price, and let go of what won't move. Fresh shelves sell better than full ones.",
   },
-  covers: ['src/pages/LivePrep.tsx', 'src/pages/Home.tsx'], updated: '2026-12-28',
+  covers: ['src/pages/LivePrep.tsx', 'src/pages/PickItems.tsx', 'src/pages/Home.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Why old stock hurts', kind: 'learn', title: 'Cash on a shelf', nova: 'Let\'s get that money moving{, sis}.',
       text: 'Every piece on your shelf is money you already spent. While it sits, it can\'t buy the new pieces your buyers are asking for. The longer it sits, the less it\'s worth: trends move on, seasons pass, and it starts to look tired.',
@@ -34,14 +34,14 @@ const lesson: Lesson = {
       ] },
       tip: 'Fresh stock is what keeps buyers coming back. Moving old stock pays for it.' },
 
-    { chapter: 'The alert', kind: 'learn', title: 'The alert', text: 'When pieces pass your old-stock age (set in Settings), Home puts it on Your to-do list, Get ready shows a Run a sale on old stock button under your lives, and Pick items shows a Run a sale banner at the top.',
+    { chapter: 'The alert', kind: 'learn', title: 'The alert', text: 'When pieces pass your old-stock age (set in Settings), Home puts it on Your to-do list, Get ready shows a Run a sale on old stock button under your lives, and Pick items has a Sitting 60+ days quick pick at the top (with your own number of days).',
       screen: { title: 'Home · Your to-do list', rows: ['56 items sitting 60+ days', 'Run a sale to turn them back into cash'], buttons: ['56 items sitting 60+ days →'], highlight: '56 items sitting 60+ days →' } },
-    { kind: 'learn', title: 'Oldest first', text: 'Run a sale opens Sale mode: oldest stock first. Tap Add all to put them in your cart, or pick the ones you want, then set your sale prices at checkout as live prices.' },
+    { kind: 'learn', title: 'Oldest first', text: 'Run a sale opens Pick items with only your old stock showing, oldest first. Tap Add all to put them in your cart, or pick the ones you want, then set your sale prices at checkout as live prices.' },
     { kind: 'howto', title: 'Run a sale in the app, start to finish', text: 'Here is the whole path, from the reminder on Home to a live full of marked-down pieces.',
       steps: [
-        { title: 'Open sale mode', detail: 'Tap the old-stock card on Home\'s to-do list, or go to Lives, Get ready and tap Run a sale on old stock under your lives (inside a live\'s Pick items it\'s the Run a sale banner). Sale mode shows only pieces past your old-stock age, oldest first.' },
-        { title: 'Add the pieces', detail: 'Tap Add all to put every old piece in your cart at once, or add them one by one if you want to hold some back for a bundle.', example: 'Sale mode shows 56 pieces. She taps Add all 56, then removes 6 holiday sweaters she\'ll save for next December.' },
-        { title: 'Open the cart', detail: 'Tap Cart at the top right. Each line shows the live number, how many are on the shelf and the regular price.' },
+        { title: 'Open your old stock', detail: 'Tap the old-stock card on Home\'s to-do list, or go to Lives, Get ready and tap Run a sale on old stock under your lives (inside a live\'s Pick items, tap the Sitting 60+ days quick pick). You see only pieces past your old-stock age, oldest first.' },
+        { title: 'Add the pieces', detail: 'Tap Add all to put every old piece in your cart at once, or add them one by one if you want to hold some back for a bundle.', example: 'Her old stock shows 56 Live #s. She taps Add all 56, then removes 6 holiday sweaters she\'ll save for next December.' },
+        { title: 'Open the cart', detail: 'Tap Cart (at the top right on a computer, at the bottom on a phone). Each line shows the live number, how many are on the shelf and the regular price.' },
         { title: 'Type a live price on each line', detail: 'In the Live price box, type the sale price from your markdown ladder. Leave it empty to sell at the piece\'s sale price, or the regular price if it has none. Check every price is above your floor.' },
         { title: 'Check "If everything sells"', detail: 'The total at the bottom tells you what the sale could bring in. It\'s a good number to say out loud on the live: "I need to clear $600 of stock tonight!"' },
         { title: 'Link the cart to a live', detail: 'Under Checkout, choose the live. If you have no live planned yet, schedule one on the calendar first; your cart waits for you. If a piece is already on that live, the app never lists more than you have in stock.' },
@@ -49,7 +49,7 @@ const lesson: Lesson = {
       ],
       queen: "Yellow tags work on camera. When the buyers see yellow, they know it's a deal before you say a word." },
     { kind: 'quiz', q: 'What starts the old-stock alert?', options: ['Items older than your days in Settings', 'Items with no photo', 'Damaged items'], answer: 0, why: 'You set the age in Settings → Goals, alerts and defaults.' },
-    { kind: 'tap', title: 'Practice', prompt: 'Your to-do list on Home says 56 items are sitting 60+ days. You want to start a sale. Tap…', screen: { title: 'Home · Your to-do list', buttons: ['4 orders to pick', '56 items sitting 60+ days', '12 items to put away'] }, answer: '56 items sitting 60+ days', hint: 'That card opens Get ready for live in sale mode, oldest first.' },
+    { kind: 'tap', title: 'Practice', prompt: 'Your to-do list on Home says 56 items are sitting 60+ days. You want to start a sale. Tap…', screen: { title: 'Home · Your to-do list', buttons: ['4 orders to pick', '56 items sitting 60+ days', '12 items to put away'] }, answer: '56 items sitting 60+ days', hint: 'That card opens Pick items with your old stock showing, oldest first.' },
 
     { chapter: 'Price it right', queen: "Decide your markdown steps before you need them. Then it's a plan, not a panic.", kind: 'learn', title: 'A markdown ladder', text: 'Don\'t guess every time. Decide your steps once, then follow them. Here\'s a ladder many resellers use, counting from the day it arrived.',
       table: { head: ['Age', 'Price', 'Where'], rows: [
@@ -110,7 +110,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'When is a sale price too low?', options: ['When it\'s below your floor price', 'When it\'s under $10', 'Never, any sale is good'], answer: 0, why: 'Below the floor you lose money on the sale itself. Bundle or donate instead.' },
     { kind: 'recap', title: 'Turn old stock into cash', points: [
         'Old stock is cash on a shelf. Moving it pays for the fresh pieces your buyers want.',
-        'Run a sale opens sale mode, oldest first. Add all, type live prices in the cart, and link it to a live.',
+        'Run a sale shows only your old stock, oldest first. Add all, type live prices in the cart, and link it to a live.',
         'Follow a markdown ladder (30, 60, 90 days) and never go below your floor price.',
         'Pick a format: mixed in, a clearance live, bundles or flash $2 rounds.',
         'What doesn\'t sell is feedback for your next buying trip.',

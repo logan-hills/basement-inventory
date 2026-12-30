@@ -5,7 +5,7 @@ const lesson: Lesson = {
   why: 'Choosing what to sell ahead of time means a smooth show and a bot that\'s ready to take claims.',
   outcomes: [
     'Follow the seven Get ready steps from theme to final checklist',
-    'Shop your own shelves by category, tag, age and profit',
+    'Shop your own shelves with quick picks, categories and sorts',
     'Build a lineup with the right mix of price points',
     'Set live prices that still make money',
     'Check out to a live and know your projected total',
@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "The best lives are won before you press Go Live. When you choose your lineup ahead of time, you sell calmer and smarter. Let's get you ready.",
     signoff: "Build a lineup with something for everyone, set prices that still pay you, and lay out your table in order. Ready sellers are confident sellers.",
   },
-  covers: ['src/lib/lives.ts', 'src/lib/liveStock.ts', 'src/pages/LivePrep.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx', 'src/components/OwnPoster.tsx'], updated: '2026-12-30',
+  covers: ['src/lib/lives.ts', 'src/lib/liveStock.ts', 'src/pages/LivePrep.tsx', 'src/pages/PickItems.tsx', 'src/lib/pickItems.ts', 'src/components/PickProduct.tsx', 'src/components/LineupCard.tsx', 'src/pages/LiveReady.tsx', 'src/lib/ready.ts', 'src/components/ReadyBar.tsx', 'src/lib/liveExport.ts', 'src/lib/cart.ts', 'src/pages/LiveDetail.tsx', 'src/components/OwnPoster.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Module 1: Seven easy steps', kind: 'learn', title: 'Getting ready is seven steps', nova: 'One step at a time{, Queen}. The app keeps your place.',
       text: 'Tap Lives, then Get ready. First the app asks one question: which live are you getting ready for? Each upcoming live shows as a big card with its date, how many steps are done and what\'s next. Tap Start (or Keep going) and you land on that live\'s seven steps. Each step is one card with one big button. Finished steps get a green tick, and the next one glows gold with a Next up tag.',
@@ -35,7 +35,7 @@ const lesson: Lesson = {
       steps: [
         { title: 'Choose the live', detail: 'Lives, then Get ready. Tap the live\'s card. No live yet? Tap Plan a new live, fill in the day and time, and the steps open by themselves.', screen: { title: 'Get ready for live', rows: ['Holiday Glam Night · Sun 13 · 2 of 7 steps done', '$2 Tuesday · Thu 17 · 0 of 7 steps done'], buttons: ['Plan a new live', 'Keep going', 'Start'], highlight: 'Start' } },
         { title: '1. Pick a theme', detail: 'Tap Pick a theme. You see only themes that fit your live\'s day, each with a green line saying why (like "8 days before Christmas"). Tap one and it brings a vibe, comment ideas and a matching poster look. Or type your own theme and tap Use it.', example: 'Her live is on a Thursday in mid-December. The list leads with 12 Days of Deals and Ugly Sweater Party, then Throwback Thursday because it\'s a Thursday.' },
-        { title: '2. Pick what you\'ll sell', detail: 'Tap Pick items. Your shelves open like an online store. Add to cart on each piece (it stops at what you really have free, so pieces already promised on someone\'s order or claimed on a wall drop aren\'t sold twice), then tap the Cart button and Add these to my live. You come straight back to the steps.' },
+        { title: '2. Pick what you\'ll sell', detail: 'Tap Pick items. Your shelves open like an online store. Start with a quick pick like Never shown or Fits your theme, then tap Add on each piece (it stops at what you really have free, so pieces already promised on someone\'s order or claimed on a wall drop aren\'t sold twice), then tap the Cart button and Add these to my live. You come straight back to the steps.' },
         { title: '3. Check your prices', detail: 'Tap Check prices. Every piece is listed with its regular price and what it pays you each, after cost and about 3% in fees. A piece with a sale price already uses it. Type a Live price only for a different price tonight; it wins over the sale price, on your banner, the bot and the orders. Anything that pays under $1 turns red. Tap Prices look good when you\'re happy.' },
         { title: '4. Make your poster', detail: 'Tap My poster and choose: Make one in the poster studio (Download or Share ticks the step), Upload my own poster for one you made in Canva or with a designer (it ticks too), or Mark this step done if it is already posted. The Plan a live that pops lesson shows all three.' },
         { title: '5. Load your comment bot', detail: 'Tap Load my bot and answer one question: which bot do you use? Another bot downloads the CSV most bots read, a bot with its own columns downloads your spreadsheet, and the Dazzle Comment bot needs no file at all. Next time, your usual bot is listed first.' },
@@ -48,11 +48,12 @@ const lesson: Lesson = {
       points: ['Extras live under the steps: Plan the show (vibe, outfit, run of show, mood board), Item list and Change the day or time', 'Want to browse without a live? Tap Just browse my shelves and choose the live at checkout', 'Old stock piling up? Run a sale on old stock shows up when pieces pass your old-stock age'] },
 
     { chapter: 'Module 2: Shop your shelves', kind: 'learn', title: 'Shop your own shelves', nova: 'This is where a great live is really made: before you ever hit Go.',
-      text: 'Step 2, Pick items, works like an online store. Tap a category tile (Jewelry, Bags…) to browse it, filter by tag, and sort. Each card shows how many are on your shelf.' },
+      text: 'Step 2, Pick items, works like an online store. Each product is one card, with its sizes, scents or colors tucked inside, so a big stock stays easy to look through. Tap a category tile (Jewelry, Bags…) to browse it, or tap Filters for size, color, bin, brand, price and more. The buttons across the top are quick picks, like Never shown and Best sellers. The Pick pieces fast from a big stock lesson walks through all of them.' },
     { kind: 'learn', title: 'Sort with a purpose', text: 'Each sort answers a different question. Use the one that fits tonight\'s goal.',
       table: { head: ['Sort', 'Use it when you want…'], rows: [
         ['Newest first', 'Fresh arrivals, the "new haul" live'],
         ['Oldest first', 'To move old stock before it costs you more'],
+        ['Best sellers', 'What your buyers already love'],
         ['Best profit margin', 'Your money-makers for a big night'],
         ['Most in stock', 'Pieces you can sell over and over ("I have 12 of these!")'],
         ['Price: low to high / high to low', 'A $2 round, or a luxe segment'],
@@ -64,7 +65,6 @@ const lesson: Lesson = {
         ['Room: clear the shelves', 'Oldest first', 'Old stock at ladder prices, bundles and a flash round, a few new pieces to keep it fun'],
       ] },
       example: 'It\'s the 1st of the month and payday for many of her buyers. She sorts by Best profit margin, builds 45 pieces mostly in her $12 to $20 core, and saves her two croc totes for the 30-minute and 60-minute marks, when viewers usually peak.' },
-    { kind: 'tap', title: 'Practice', prompt: 'You want the pieces that make you the most money for tonight\'s payday live. Which sort?', screen: { title: 'Get ready for live · Sort', buttons: ['Newest first', 'Oldest first', 'Best profit margin', 'Most in stock'] }, answer: 'Best profit margin', hint: 'Best profit margin puts the pieces with the biggest gap between price and cost on top.' },
 
     { chapter: 'Module 3: Build the lineup', queen: "Always include a few low-price pieces. They get new buyers to claim for the very first time.", kind: 'learn', title: 'A lineup with something for everyone', text: 'A great lineup has a mix. If everything is $25, half your viewers can\'t play. If everything is $2, you work hard for very little.',
       table: { head: ['Tier', 'Share of pieces', 'Its job'], rows: [
@@ -90,9 +90,9 @@ const lesson: Lesson = {
         { text: 'Everything in the basement, and decide as you go', feedback: 'You\'ll spend the live hunting instead of selling, and the bot won\'t know what\'s for sale.' },
       ] },
 
-    { chapter: 'Module 4: Cart and prices', kind: 'learn', title: 'Type how many, then add', text: 'Each card has a How many? box that starts at the whole quantity on your shelf, so Add 6 to cart puts every one in and you can say "I have 6 of these" on live. Want fewer? Tap the box, type the number, like 24 of your 190 free items, and tap Add 24 to cart. Once it is in the cart, tap the number between − and + to type a new amount any time; the gold line under it shows how many of your shelf are in the cart. The gold LIVE # tag on each photo is the number buyers type to claim it. Sizes, scents and colors sit side by side as their own cards, each with its own photo when you have added one.',
-      screen: { title: 'Gold hoop set · Small', rows: ['LIVE # 4821', '6 on shelf', '$12', 'How many? 6'], buttons: ['Add 6 to cart'], highlight: 'Add 6 to cart' } },
-    { kind: 'quiz', q: 'You have 190 free items and want 24 for tonight. What do you do?', options: ['Type 24 in the number box, then tap Add 24 to cart', 'Tap + 24 times', 'Add all 190 and remove the rest'], answer: 0, why: 'The number box takes any amount up to what is on your shelf.' },
+    { chapter: 'Module 4: Cart and prices', kind: 'learn', title: 'Add it, then set how many', text: 'The Add button counts every one you can sell, so Add 6 puts all six in and you can say "I have 6 of these" on live. Want fewer? Tap the number between − and + and type a new amount, like 24 of your 190 free items. A product with sizes, scents or colors has two buttons: Add all takes every one, and Choose opens the product so you can take just the ones you want, each with its own Live #, price, bin and amount. Tap any photo to see the product up close and when it was last on a live. A piece that\'s already on this live says ✓ On this live, and an orange note tells you if it\'s also on another upcoming live.',
+      screen: { title: 'Gold hoop set · Small', rows: ['#4821', '$12.00', '6 on shelf'], buttons: ['Add 6'], highlight: 'Add 6' } },
+    { kind: 'quiz', q: 'You have 190 free items and want 24 for tonight. What do you do?', options: ['Tap Add 190, then tap the number and type 24', 'Tap − 166 times', 'Leave free items off the list'], answer: 0, why: 'The number box takes any amount up to what is on your shelf.' },
     { kind: 'script', title: 'Selling a piece you have lots of', text: 'Most in stock pieces can sell again and again in one live. Say it like this.',
       lines: [
         '"Okay, these gold hoops? I have SIX of them. Six! Live Number 4821, $8 tonight."',
@@ -113,8 +113,8 @@ const lesson: Lesson = {
     { kind: 'howto', title: 'Your lineup, priced, in four moves', text: 'Steps 2 and 3 together, with what to look at as you go.',
       steps: [
         { title: 'Pick a goal, then sort', detail: 'New arrivals? Newest first. Big money night? Best profit margin. Clearing out? Oldest first, or Run a sale.' },
-        { title: 'Shop by category', detail: 'Tap a category tile, then add each piece. The number box starts at every one on your shelf for that size or color; type a smaller number to take fewer.', example: 'Jewelry: 6 gold hoop sets, 4 pearl strands, 10 stretch bracelets. Bags: 8 crossbodies, 2 croc totes.' },
-        { title: 'Count your tiers, then add to the live', detail: 'Open the cart and look down the prices. Door-openers, core, a few showstoppers, a bundle or two? Fill any gaps, then tap Add these to my live.' },
+        { title: 'Shop your quick picks', detail: 'Tap a quick pick or a category tile, then tap Add on each piece. It adds every one you have; type a smaller number to take fewer.', example: 'Jewelry: 6 gold hoop sets, 4 pearl strands, 10 stretch bracelets. Bags: 8 crossbodies, 2 croc totes.' },
+        { title: 'Count your tiers, then add to the live', detail: 'Look at Tonight\'s table. It counts your door-openers, core pieces and showstoppers as you add, and says so when one is running low. Tap that price range to shop it, then open the cart and tap Add these to my live.' },
         { title: 'Check prices', detail: 'Back on the steps, tap Check prices. Type live prices only for tonight\'s deals, fix anything in red, then Prices look good.' },
       ] },
     { kind: 'learn', title: 'Add your cart to the live', text: 'Open the cart and tap Add these to my live. The items join that live\'s list and you land back on the seven steps, where step 2 now says something like "12 pieces picked · $122.00 if everything sells". If you came from Just browse my shelves instead, choose the live in the cart and tap Check out to this live.' },
@@ -135,9 +135,9 @@ const lesson: Lesson = {
     { kind: 'recap', title: 'Ready before you press Go', points: [
         'Lives, Get ready, tap the live: seven steps, one big button each, and the next one glows gold.',
         'Add a few freebies to the list too. They all go out as #100, and buyers claim them with sold 100.',
-        'Pick tonight\'s goal first, then sort to match it: newest, best profit margin or oldest.',
+        'Pick tonight\'s goal first, then start with the quick pick that matches it: New this week, Best sellers, Never shown or Sitting 60+ days.',
         'Build a lineup for every wallet: about 30% door-openers, 50% core, 15% showstoppers, 5% bundles.',
-        'Type how many in the number box (it starts at all of them). Damaged or missing pieces never show, and come off your cart and upcoming lives on their own.',
+        'Add takes every one you have; type a smaller number to take fewer. Damaged or missing pieces never show, and come off your cart and upcoming lives on their own.',
         'Check out to the live, then tap Download CSV if your bot needs a file.',
         'Pull the night before and lay the table out in run-of-show order.',
       ] },
@@ -146,7 +146,7 @@ const lesson: Lesson = {
       'Open Get ready and tap my next live',
       'Pick a theme that fits the day',
       'Pick tonight\'s goal: new arrivals, profit, or clearing old stock',
-      'Sort and add pieces to the cart, mixing price tiers, plus a handful of old stock',
+      'Use quick picks to fill the cart, and watch Tonight\'s table for a good mix of prices',
       'Check prices until nothing is red, then Prices look good',
       'Make the poster and post it two days ahead',
       'Load my bot',
