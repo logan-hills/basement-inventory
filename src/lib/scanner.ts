@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useState, type KeyboardEvent, type RefObject } from 'react'
 
 /* Hardware scanners (USB, Bluetooth, the 2.4G dongle kind and Android scanner phones) act like a keyboard:
    they "type" the barcode and then press Enter. Some come set to press Tab instead, which would jump
@@ -15,27 +15,38 @@ export function scanBoxKeyDown(e: KeyboardEvent<HTMLInputElement>) {
 export const SCANNER_SPEED_MS = 35
 
 /* Scan boxes stay focused so a scanner's typing always lands in them. On a phone that focus would pop
-   the phone's own keyboard up over the screen, so scan boxes start with it held down (inputmode="none":
-   the scanner, a USB keyboard and the camera all still type). Tap the box and the phone's own keyboard
-   comes up, for when you want to type a tag or Live # by hand. Once you leave the box it goes quiet again.
-   Spread the result on the scan box: <input ref={inputRef} {...useQuietKeyboard(inputRef)} … /> */
+   the phone's own keyboard up over the screen, so scan boxes hold it down (inputmode="none": the scanner,
+   a USB keyboard and the camera all still type). Tapping the box keeps it down too. The only thing that
+   brings it up is the Show keyboard button (components/KeyboardButton), for typing a code by hand. It goes
+   back down on Hide keyboard, after a code is entered, or when you leave the box.
+     const kb = useQuietKeyboard(inputRef)
+     <input ref={inputRef} {...kb.box} … /> <KeyboardButton kb={kb} />
+   The blur handler is a prop on the box, not a listener added on mount: most scan pages show a loading
+   screen first, so the box isn't there yet when the page mounts. */
 export function useQuietKeyboard(ref: RefObject<HTMLInputElement | null>) {
-  const [typing, setTyping] = useState(false)
-  useEffect(() => {
+  const [showing, setShowing] = useState(false)
+
+  const set = useCallback((show: boolean) => {
     const el = ref.current
     if (!el) return
-    const quiet = () => setTyping(false)
-    el.addEventListener('blur', quiet)
-    return () => el.removeEventListener('blur', quiet)
-  }, [ref])
-  function onClick() {
-    const el = ref.current
-    if (!el || typing) return
-    // The phone only raises its keyboard on a fresh focus from a tap, so drop focus and take it again.
+    // Phones only raise or drop the keyboard on a fresh focus, so drop focus and take it again.
     el.blur()
-    el.setAttribute('inputmode', 'text')
+    el.setAttribute('inputmode', show ? 'text' : 'none')
     el.focus({ preventScroll: true })
-    setTyping(true)
+    setShowing(show)
+  }, [ref])
+
+  // A code went in (Enter, Go or the button beside the box): put the keyboard away again.
+  useEffect(() => {
+    if (!showing) return
+    const done = (e: Event) => { if (ref.current && (e.target as Element).contains(ref.current)) set(false) }
+    document.addEventListener('submit', done)
+    return () => document.removeEventListener('submit', done)
+  }, [ref, set, showing])
+
+  return {
+    box: { inputMode: (showing ? 'text' : 'none') as 'text' | 'none', onBlur: () => setShowing(false) },
+    showing,
+    toggle: () => set(!showing),
   }
-  return { inputMode: (typing ? 'text' : 'none') as 'text' | 'none', onClick }
 }

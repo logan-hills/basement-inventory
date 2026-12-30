@@ -14,6 +14,7 @@ import {
   type HomeWhy, type ShopUnit, type ShownPiece,
 } from '../lib/shown'
 import CameraScanner from '../components/CameraScanner'
+import KeyboardButton from '../components/KeyboardButton'
 import ReadyBar from '../components/ReadyBar'
 import Icon from '../components/Icon'
 
@@ -181,9 +182,10 @@ export function PullSamples() {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan the tag of the one you pull" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag" />
         <button className="btn primary">Pull it</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       {allDone ? (
@@ -331,9 +333,10 @@ export function PutAwayLeftovers() {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder={holding ? `Now scan the bin label${holding.home ? `, ${holding.home.bin.code}` : ''}` : 'Scan the tag on a leftover piece'} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag or bin label" />
         <button className="btn primary">Go</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       {holding ? (

@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "Picking is where the promise of your live becomes a real box at someone's door. The grocery-store way keeps it fast and accurate. Let's get every piece in the right box.",
     signoff: "Label the boxes first, scan every piece into its box, and pack like it's a gift. Accurate boxes are how you keep your regulars.",
   },
-  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/lib/orders.ts', 'supabase/051_customer_labels.sql', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-28',
+  covers: ['src/pages/Pick.tsx', 'src/pages/Orders.tsx', 'src/pages/BoxLabels.tsx', 'src/lib/orders.ts', 'supabase/051_customer_labels.sql', 'src/pages/OrderDetail.tsx', 'src/pages/Receipt.tsx', 'src/components/FreeCameraTip.tsx', 'src/components/PrintOnComputer.tsx'], updated: '2026-12-30',
   slides: [
     { chapter: 'Why scan twice', kind: 'learn', title: 'The grocery store way', nova: 'This is the part that makes buyers trust you. Let\'s make it foolproof.',
       text: 'At the grocery store, every item gets scanned at the register, so you pay for exactly what\'s in your cart. Pick and pack works the same way: scan the piece, then scan the buyer\'s box. The two scans together prove the right piece went to the right person.',
@@ -80,7 +80,7 @@ const lesson: Lesson = {
     { kind: 'quiz', q: 'You scan Keisha\'s hoops, then scan Monique\'s box by mistake. What happens?', options: ['The hoops go in Monique\'s order', 'The app buzzes and shows you Keisha\'s box is the right one', 'Both orders get deleted'], answer: 1, why: 'The second scan is the safety check. A wrong box is caught before anything goes in it.' },
     { chapter: 'When things go sideways', kind: 'learn', title: 'No scanner? Use your camera for free', text: 'Your phone or iPad camera is a free scanner. On the Picking screen, the gold note says No scanner? Your camera is free. Tap Use camera, then tap Allow the first time your phone asks. Scan each tag, then the box label, just like with a scanner. Tap Got it to hide the note once you know.',
       screen: { title: 'Picking', rows: ['No scanner? Your camera is free.'], buttons: ['Use camera', 'Got it'], highlight: 'Use camera' } },
-    { kind: 'learn', title: 'No scanner? Tap Picked it', text: 'Tap Picked it to pick without scanning. If only one customer needs it, it goes straight in her box. If several do, tap the right box under "No scanner? Tap the box".', tip: 'Skip for now moves to the next item and comes back later.' },
+    { kind: 'learn', title: 'No scanner? Tap Picked it', text: 'Tap Picked it to pick without scanning. If only one customer needs it, it goes straight in her box. If several do, tap the right box under "No scanner? Tap the box".', tip: 'Skip for now moves to the next item and comes back later. Want to type a code instead? On a phone, tap Show keyboard under the scan box. It hides itself again once the code is in.' },
     { kind: 'howto', title: 'A full pack session, click by click', text: 'Here is a real session: 22 paid orders, 41 pieces, from Thursday\'s live. Plan about an hour the first time.',
       steps: [
         { title: 'Open Orders and print customer labels', detail: 'In Orders, tap Print customer labels. Stick one on each mailer and line them up in label order.', example: '22 labels, 22 mailers in a row along the folding table.' },

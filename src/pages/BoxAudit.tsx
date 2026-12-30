@@ -8,6 +8,7 @@ import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
 import CameraScanner from '../components/CameraScanner'
+import KeyboardButton from '../components/KeyboardButton'
 import Sheet from '../components/Sheet'
 import { isBoxCode, lineRemaining, loadOrders, orderPicked, orderRemaining, type Order } from '../lib/orders'
 import { isBinCode } from '../lib/locations'
@@ -94,9 +95,10 @@ function ChooseBox() {
 
       {camera && <CameraScanner onCode={open} />}
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={code} onChange={e => setCode(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan the box label, like DD-7KQ4MX" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a box label" />
         <button className="btn primary">Start</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       <section className="stack">
@@ -387,9 +389,10 @@ function CheckBox({ code }: { code: string }) {
       </div>
       {camera && <CameraScanner onCode={handle} />}
       <form onSubmit={e => { e.preventDefault(); handle(text); setText('') }} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={text} onChange={e => setText(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={text} onChange={e => setText(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan each tag in the box" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a tag" />
         <button className="btn primary">Check it</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       {flash ? (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
 import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
+import KeyboardButton from '../components/KeyboardButton'
 import FreeCameraTip from '../components/FreeCameraTip'
 import DamageSheet from '../components/DamageSheet'
 import { findByLiveNumber, findUnit, money, type UnitInfo } from '../lib/data'
@@ -291,9 +292,10 @@ export default function Scan() {
 
 
       <form onSubmit={submit} className="scan-input">
-        <input ref={inputRef} {...quietKb} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown}
+        <input ref={inputRef} {...quietKb.box} value={manual} onChange={e => setManual(e.target.value)} onKeyDown={scanBoxKeyDown}
           placeholder="Scan with a scanner, or type a tag or Live #" autoComplete="off" autoCapitalize="characters" enterKeyHint="go" aria-label="Scan or type a code" />
         <button className="btn primary">Look up</button>
+        <KeyboardButton kb={quietKb} />
       </form>
 
       {hits.length > 0 && (

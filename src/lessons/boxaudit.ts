@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "You worked hard to make that sale. The last thing you want is the wrong scrunchie landing in Texas while the right one sits on your table. Box audit is your calm, optional double check. Use it when your gut tells you to, and ship with confidence.",
     signoff: "You don't have to audit every box. Audit the big ones, the ones that sat for a week, and any box that makes you wonder. When it comes back green, tape it up proud. That's how you protect your name, one box at a time.",
   },
-  covers: ['src/pages/BoxAudit.tsx', 'src/lib/boxAudit.ts'], updated: '2026-12-18',
+  covers: ['src/pages/BoxAudit.tsx', 'src/lib/boxAudit.ts'], updated: '2026-12-30',
   slides: [
     // ---------- Module 1 ----------
     { chapter: 'Module 1 · Why a box audit', kind: 'learn', title: 'The box nobody double checked', nova: 'Let\'s make sure every box says "she gets me" before it ships.',
@@ -57,7 +57,7 @@ const lesson: Lesson = {
         ['Gray', 'Already counted', 'Nothing. You scanned it twice, that\'s fine'],
       ] },
       screen: { title: 'Checking the box for Tasha Greene · 4 of 6 found', rows: ['✓ Belongs here · #5190 Satin scrunchie set · 1 of 1', 'Still to find: 2447-004, 3812-002'], buttons: ['Use camera', 'Finish audit'] } },
-    { kind: 'learn', title: 'Tags that won\'t scan', text: 'Tags get scuffed and wrinkled in a box. If a tag won\'t scan after two tries, type its code, like 2447-004, into the scan box and tap Check it. Or find the item\'s card under Still to find and tap the tag code; it turns green with a check. Tapped the wrong one? Tap it again to undo. Always scan or type the whole tag, not just the Live #, so the app knows you found two different pairs of hoops and not the same pair twice.' },
+    { kind: 'learn', title: 'Tags that won\'t scan', text: 'Tags get scuffed and wrinkled in a box. If a tag won\'t scan after two tries, type its code, like 2447-004, into the scan box and tap Check it (on a phone, tap Show keyboard under the box first). Or find the item\'s card under Still to find and tap the tag code; it turns green with a check. Tapped the wrong one? Tap it again to undo. Always scan or type the whole tag, not just the Live #, so the app knows you found two different pairs of hoops and not the same pair twice.' },
     { kind: 'tap', title: 'Practice', prompt: 'You\'re checking Tasha\'s box. A pearl necklace tag is too wrinkled to scan. Tap the quickest way to count it…', screen: { title: 'Still to find · #3812 Pearl drop necklace', rows: ['3812-002'], buttons: ['Finish audit', '3812-002', 'Start this audit over'] }, answer: '3812-002', hint: 'Tap the tag code under Still to find. It turns green and counts as found.' },
     { kind: 'order', title: 'Put the audit in order', prompt: 'Tap the steps of a box audit in the right order.', steps: ['Open Box audit', 'Scan the box label', 'Take out each piece and scan its tag', 'Tap Finish audit', 'Choose what happened to any missing piece', 'Save, pack it back up and tape it'] },
     { kind: 'learn', title: 'Interrupted? Pick up where you left off', text: 'A buyer calls, the doorbell rings, the baby wakes up. Your audit is saved on the device as you go. Open the same box again and the app says Picked up where you left off, with everything you already scanned still counted. An audit waits for you for one day. If you\'d rather begin again, tap Start this audit over at the bottom.' },
