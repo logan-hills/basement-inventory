@@ -63,12 +63,13 @@ export default function WallDropsOffer() {
           <li>Shoppers claim in the comments, first come, first served</li>
           <li>Claims turn into orders for Pick and pack, with {PLAN_NAMES.crown} or higher</li>
         </ul>
-        {!apple && <p><b className="big-text gold">${WALL_DROPS_PRICE.toFixed(2)}</b> a month, on top of {PLAN_NAMES.gem} or higher.</p>}
-        <NovaSays mood="wink">
+        {!apple && <p><b className="big-text gold">${WALL_DROPS_PRICE.toFixed(2)}</b> a month, on top of {PLAN_NAMES.gem} or higher. Those plans come with the two things wall drops needs: the comment bot and Stock.</p>}
+        <div className="wall-offer-nova"><NovaSays mood="wink">
           {isTeam ? `Wall drops isn't on for ${shop?.name ?? 'this shop'} yet. Ask the shop owner if they'd like to add it.`
             : ready ? 'Ask for it here and our team will turn it on with you.'
-            : `Wall drops posts pieces straight from your stock, so it needs the ${PLAN_NAMES.gem} plan or higher first.`}
-        </NovaSays>
+            : can(shop?.plan, 'bot') ? `You already have the comment bot. Wall drops also posts pieces straight from Stock, so it needs the ${PLAN_NAMES.gem} plan or higher first.`
+            : `Wall drops needs the comment bot to read the claims, and Stock to pick pieces from. You get both with the ${PLAN_NAMES.gem} plan or higher.`}
+        </NovaSays></div>
         {!isTeam && <div className="row-gap">
           {ready ? <button type="button" className="btn gold big" onClick={() => setAsk(true)}>Ask to add it</button> : <Link className="btn primary" to="/plans">See plans</Link>}
           <Link className="btn ghost" to="/planner">Back to Lives</Link>

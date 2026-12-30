@@ -181,7 +181,7 @@ export default function Plans() {
           {shop && isFounder(mine) ? <Link className="btn gold" to="/wall-drops">Open wall drops</Link>
             : !session ? <Link className="btn gold" to="/">Sign in to add it</Link>
             : can(mine ?? 'stream', 'inventory') ? <button type="button" className="btn gold" onClick={() => setWall(true)}>Ask to add it</button>
-            : <span className="muted small">Pick {PLAN_NAMES.gem} or higher first, then add wall drops.</span>}
+            : <span className="muted small">Wall drops needs the comment bot and Stock. Pick {PLAN_NAMES.gem} or higher first, then add it.</span>}
         </div>
       </section>}
 

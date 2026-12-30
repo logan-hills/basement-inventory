@@ -3,6 +3,7 @@ import TermsUpdate from './components/TermsUpdate'
 import { TERMS_VERSION } from './lib/profile'
 import BrandFooter from './components/BrandFooter'
 import { BrandLogo, BrandName } from './components/Brand'
+import { useWallDrops } from './lib/wallDrops'
 import { useTools } from './lib/tools'
 import AskNova from './components/AskNova'
 import { useEffect, useState } from 'react'
@@ -86,6 +87,10 @@ export function Crown({ size = 28 }: { size?: number }) {
   )
 }
 
+/** Wall drops is a paid add-on: its menu tile and top-bar button only show for shops that have it (Logan, 2026-12-30).
+ *  Everyone else still finds it, and can ask to add it, under Lives. */
+const WALL = '/wall-drops'
+
 /** The menu (opened from More / Menu) is short on purpose: one big tile per area.
  *  Each area's own page has shortcut tiles to everything under it (see components/Shortcuts). */
 const AREAS: Shortcut[] = [
@@ -93,6 +98,7 @@ const AREAS: Shortcut[] = [
   { to: '/inventory', label: 'Stock', hint: 'Inventory, bins, labels', icon: 'inventory' },
   { to: '/scan', label: 'Scan', hint: 'Find or put away', icon: 'scan' },
   { to: '/planner', label: 'Lives', hint: 'Plan, calendar, giveaways', icon: 'sparkle' },
+  { to: WALL, label: 'Wall drops', hint: 'Sell from Facebook posts', icon: 'tag' },
   { to: '/orders', label: 'Orders', hint: 'Pick, pack and ship', icon: 'pack' },
   { to: '/customers', label: 'Customers', hint: 'Who bought what', icon: 'users' },
   { to: '/reports', label: 'Money', hint: 'Sales and reports', icon: 'dollar' },
@@ -113,19 +119,21 @@ const EXTRAS = [
 
 /** Computers and iPads sideways get a top bar with room for more buttons than the phone's bottom tabs.
  *  `fit` says from which screen width a button shows; narrower screens find it under More. */
-type TopItem = { to: string; label: string; icon: string; area: ReturnType<typeof sectionOf> | 'customers' | 'university' | 'settings'; fit?: 'wide' | 'wider' }
+type TopItem = { to: string; label: string; icon: string; area: ReturnType<typeof sectionOf> | 'customers' | 'university' | 'settings' | 'walldrops'; fit?: 'wide' | 'wider' | 'widest' }
 const TOP: TopItem[] = [
   { to: '/', label: 'Home', icon: 'dashboard', area: 'home' },
   { to: '/inventory', label: 'Stock', icon: 'inventory', area: 'stock' },
   { to: '/scan', label: 'Scan', icon: 'scan', area: 'scan' },
   { to: '/planner', label: 'Lives', icon: 'sparkle', area: 'lives' },
+  { to: WALL, label: 'Wall drops', icon: 'tag', area: 'walldrops', fit: 'widest' },
   { to: '/orders', label: 'Orders', icon: 'pack', area: 'orders' },
   { to: '/customers', label: 'Customers', icon: 'users', area: 'customers', fit: 'wide' },
   { to: '/reports', label: 'Money', icon: 'reports', area: 'money' },
   { to: '/lessons', label: 'University', icon: 'lessons', area: 'university', fit: 'wider' },
 ]
-/** Which top-bar button lights up. Customers and University have their own buttons up top. */
-function topArea(path: string): TopItem['area'] {
+/** Which top-bar button lights up. Customers and University have their own buttons up top, and so does Wall drops when the shop has it. */
+function topArea(path: string, wall: boolean): TopItem['area'] {
+  if (wall && path.startsWith(WALL)) return 'walldrops'
   if (path.startsWith('/customers')) return 'customers'
   if (path.startsWith('/lessons')) return 'university'
   if (path.startsWith('/settings')) return 'settings'
@@ -212,7 +220,8 @@ function Shell() {
   const recovering = useRecovering()
   useEffect(() => { setMenu(false) }, [pathname])
   const area = sectionOf(pathname)
-  const top = topArea(pathname)
+  const wall = useWallDrops() === true && shows(WALL)
+  const top = topArea(pathname, wall)
   // The on-stream product card for Prism / OBS: public, no sign-in, nothing else on the page.
   if (pathname.startsWith('/overlay/')) return <Routes><Route path="/overlay/:token/:part?" element={<Overlay />} /></Routes>
   // Room rules page shoppers open from the live's description: public, no sign-in.
@@ -237,10 +246,10 @@ function Shell() {
   return (
     <div className="shell">
       <ScrollTop />
-      <header className="topnav no-print" aria-label="Main menu">
+      <header className={`topnav no-print${wall ? ' has-wall' : ''}`} aria-label="Main menu">
         <NavLink to="/" className="topnav-brand" aria-label="Home"><BrandLogo /><BrandName /></NavLink>
         <nav className="topnav-links">
-          {TOP.filter(n => shows(n.to) && !(isTeam && OWNER_ONLY.has(n.to))).map(n => (
+          {TOP.filter(n => shows(n.to) && (n.to !== WALL || wall) && !(isTeam && OWNER_ONLY.has(n.to))).map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={() => `topnav-link${n.fit ? ` fit-${n.fit}` : ''}${top === n.area ? ' active' : ''}`}>
               <Icon name={n.icon} size={20} /><span>{n.label}</span>
             </NavLink>
@@ -248,7 +257,7 @@ function Shell() {
         </nav>
         <div className="topnav-end">
           <NavLink to="/settings" className={() => `topnav-link icon-only${top === 'settings' ? ' active' : ''}`} aria-label="Settings" title="Settings"><Icon name="settings" size={20} /></NavLink>
-          <button className={`topnav-link topnav-more${area === 'more' && top !== 'settings' && top !== 'university' ? ' active' : ''}${top === 'university' ? ' holds-wider' : top === 'customers' ? ' holds-wide' : ''}`} onClick={() => setMenu(true)} aria-label="More: everything in the app"><Icon name="menu" size={20} /><span>More</span></button>
+          <button className={`topnav-link topnav-more${area === 'more' && top !== 'settings' && top !== 'university' ? ' active' : ''}${top === 'walldrops' ? ' holds-widest' : top === 'university' ? ' holds-wider' : top === 'customers' ? ' holds-wide' : ''}`} onClick={() => setMenu(true)} aria-label="More: everything in the app"><Icon name="menu" size={20} /><span>More</span></button>
         </div>
       </header>
 
@@ -258,7 +267,7 @@ function Shell() {
       </header>
       <Sheet open={menu} onClose={() => setMenu(false)} title="Where to?">
         <div className="menu-sheet">
-          <ShortcutGrid items={AREAS} onPick={() => setMenu(false)} className="menu-areas" />
+          <ShortcutGrid items={wall ? AREAS : AREAS.filter(a => a.to !== WALL)} onPick={() => setMenu(false)} className="menu-areas" />
           <div className="stack tight-gap">
             <span className="nav-group">More for you</span>
             <div className="menu-links">
@@ -297,7 +306,8 @@ function Shell() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />
-          <Route path="/wall-drops" element={<PlanGate need="inventory"><WallDrops /></PlanGate>} />
+          {/* No PlanGate here: the page itself explains which plan wall drops needs. */}
+          <Route path="/wall-drops" element={<WallDrops />} />
           <Route path="/wall-drops/new" element={<PlanGate need="inventory"><NewWallDrop /></PlanGate>} />
           <Route path="/wall-drops/:id" element={<PlanGate need="inventory"><WallDropDetail /></PlanGate>} />
           <Route path="/lives/:id" element={<PlanGate need="bot"><LiveDetail /></PlanGate>} />

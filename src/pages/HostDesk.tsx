@@ -427,7 +427,7 @@ function SetWallDrops() {
   return (
     <section className="stack">
       <h2 className="section-title">Wall drops add-on</h2>
-      <p className="muted">${WALL_DROPS_PRICE.toFixed(2)} a month on top of {PLAN_NAMES.gem} or higher. Turn it on once she has paid, and off when she stops. Founder shops already have it.</p>
+      <p className="muted">${WALL_DROPS_PRICE.toFixed(2)} a month on top of {PLAN_NAMES.gem} or higher, because it needs the comment bot and Stock. Turn it on once she has paid, and off when she stops. Founder shops already have it.</p>
       <div className="host-free-add">
         <label>Her sign-in email<input type="email" value={email} onChange={e => { setEmail(e.target.value); setMsg(null) }} placeholder="name@email.com" /></label>
         <div className="row-gap"><button type="button" className="btn gold" disabled={!ok} onClick={() => go(true)}>Turn on</button><button type="button" className="btn ghost" disabled={!ok} onClick={() => go(false)}>Turn off</button></div>
