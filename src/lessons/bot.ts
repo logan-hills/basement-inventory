@@ -84,7 +84,7 @@ const lesson: Lesson = {
     { chapter: 'Practice first', queen: "Do a practice live with a friend before your first real one. Mistakes are cheaper with an audience of one.", kind: 'learn', title: 'Try a practice live', text: 'Practice with pretend buyers makes pretend buyers comment on tonight\'s items, so you can watch claims, waitlists and cancels happen with nothing real at stake. Practice claims never turn into orders or sales, real shoppers always go ahead of them, and they clear on their own when you tap Activate bot.' },
     { kind: 'howto', title: 'Your first practice live, step by step', text: 'Give yourself 15 minutes the day before your first real bot live. Nothing you do here is real, and it all gets cleared.',
       steps: [
-        { title: 'Check out a few items to the live', detail: 'Open Lives, Get ready, tap tomorrow\'s live, then Pick items. Add 5 or 6 pieces to the cart and tap Add these to my live. The bot only knows pieces that are on the live.' },
+        { title: 'Check out a few items to the live', detail: 'Open Lives, Get ready, tap tomorrow\'s live, then Pick items. Add 5 or 6 pieces to the cart and tap the green Add to my live button. The bot only knows pieces that are on the live.' },
         { title: 'Open the live and tap Comment bot', detail: 'From the calendar, open the live, then Comment bot.' },
         { title: 'Tap Practice with pretend buyers', detail: 'Pretend buyers start commenting on your items: DD and Duo claims, x2s, passes and chatter.' },
         { title: 'Watch the three places', detail: 'Comments shows everything as it comes in. Who got what shows each Live # and its winner. Waiting in line shows who is next when something sells out.' },

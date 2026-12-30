@@ -4631,6 +4631,8 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 .pick-find { scroll-margin-top: calc(max(var(--topnav-h), 62px) + 12px); }
 .pick-anchor { scroll-margin-top: calc(max(var(--topnav-h), 62px) + 12px); height: 0; margin-top: -14px; }
 
+.pick-mode { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -4px; }
+.pick-mode b { font-size: 1.1rem; }
 .pick-racks { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 10px; margin: -4px; scrollbar-width: thin; }
 .pick-rack { flex: none; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px 8px 8px; border-radius: 18px; border: 1px solid var(--border-strong); background: var(--raised); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .pick-rack:hover { border-color: var(--gold); }
@@ -4766,3 +4768,14 @@ body:has(.comment-dock) .studio-mini { bottom: calc(170px + var(--safe-b)); }
 .sync-card { border-color: var(--gold); }
 .sync-list { display: flex; flex-direction: column; gap: 6px; max-height: 38vh; overflow-y: auto; }
 .sync-list .btn { flex-shrink: 0; white-space: nowrap; }
+
+/* The cart for a live: the total and the checkout button stay on screen however long the cart is. */
+.cart-lines { display: flex; flex-direction: column; }
+.cart-empty { flex: none; }
+.cart-row { flex-wrap: nowrap; align-items: flex-end; padding: 10px 0; }
+.cart-row-name { flex: 1; min-width: 0; align-self: center; display: flex; flex-direction: column; gap: 2px; }
+.cart-foot { position: sticky; bottom: -20px; z-index: 2; display: flex; align-items: center; gap: 14px; margin: 0 -20px -20px; padding: 12px 20px calc(14px + var(--safe-b)); background: var(--surface); border-top: 1px solid var(--border-strong); box-shadow: 0 -10px 24px rgba(0, 0, 0, .35); }
+.cart-foot span { flex: none; display: flex; flex-direction: column; } .cart-foot span b { font-size: 1.25rem; } .cart-foot small { color: var(--muted); }
+.cart-foot .btn { flex: 1; min-width: 0; min-height: 56px; padding: 0 12px; justify-content: center; }
+@media (max-width: 899px) { .cart-foot { bottom: calc(-24px - var(--safe-b)); margin-bottom: calc(-24px - var(--safe-b)); } }
+@media (max-width: 560px) { .cart-row { flex-wrap: wrap; } .cart-row .cart-row-name { flex-basis: 100%; } .cart-row { gap: 6px 10px; align-items: center; } .cart-row .mini-field { flex: 1 1 0; width: auto; flex-direction: row; align-items: center; gap: 8px; font-size: .84rem; white-space: nowrap; } .cart-row .mini-field:nth-of-type(2) { flex-grow: 1.7; } .cart-row .mini-field input { width: 100%; } .cart-foot .btn { font-size: 1.05rem; padding: 0 8px; } }

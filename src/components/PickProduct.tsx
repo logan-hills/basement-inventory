@@ -70,6 +70,44 @@ export function ProductCard({ p, t }: { p: Product; t: PickTools }) {
   )
 }
 
+/** One size on its own card, for the entire list: type how many, then Add to cart. */
+export function PieceCard({ r, t }: { r: StockRow; t: PickTools }) {
+  const photo = r.item.photo && t.urls[r.item.photo], n = t.inCart(r), can = t.room(r)
+  return (
+    <div className={`shop-card pick-card${n ? ' in-cart' : ''}`}>
+      <button type="button" className="shop-photo" onClick={() => t.look(r)} aria-label={`See ${r.item.name}`}>
+        {photo ? <img src={photo} alt="" loading="lazy" /> : <Icon name="tag" size={30} />}
+        <span className="shop-live"><small>LIVE #</small>{showLive(r.live_number)}</span>
+        {r.ageDays >= t.oldDays && <span className="shop-age">{r.ageDays} days</span>}
+      </button>
+      <div className="shop-body">
+        <b className="shop-name">{r.item.name}</b>
+        {r.label !== 'One size' && <span className="variant-badge">{r.label}</span>}
+        <span className="muted small">{[r.item.brand, r.item.category].filter(Boolean).join(' · ')}</span>
+        <div className="shop-money"><span className="gold shop-price">{priceText([r])}</span><Margin m={margin({ price: r.price == null ? null : shelfPrice(r), cost: r.cost })} /></div>
+        <b className="small shelf-count">{r.inStock} on shelf</b>
+        {!can && !n ? <span className="pick-on">✓ On this live · {t.onLive(r)}</span> : n ? <Stepper r={r} t={t} /> : <AddQty max={can} live={showLive(r.live_number)} onAdd={q => t.set(r, q)} />}
+      </div>
+    </div>
+  )
+}
+
+/** Type how many (it starts at all of them), then add. */
+function AddQty({ max, live, onAdd }: { max: number; live: string; onAdd: (q: number) => void }) {
+  const [text, setText] = useState(String(max))
+  const q = Math.min(max, Math.max(0, parseInt(text || '0', 10) || 0))
+  return (
+    <form className="add-qty" onSubmit={e => { e.preventDefault(); if (q > 0) onAdd(q) }}>
+      <label className="add-qty-row">
+        <span>How many?</span>
+        <input className="qty-type-num" inputMode="numeric" pattern="[0-9]*" aria-label={`How many of #${live} to add`} value={text}
+          onFocus={e => e.target.select()} onChange={e => setText(e.target.value.replace(/\D/g, '').slice(0, 5))} />
+      </label>
+      <button className="btn outline-gold" disabled={q < 1}>Add {q || 0} to cart</button>
+    </form>
+  )
+}
+
 export function ProductLine({ p, t }: { p: Product; t: PickTools }) {
   const x = facts(p, t), picked = sum(p.rows, t.inCart) > 0
   return (

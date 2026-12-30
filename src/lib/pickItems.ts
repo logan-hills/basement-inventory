@@ -71,11 +71,11 @@ export function buildRacks(rows: StockRow[], h: History, theme: string, oldDays:
   const sold = [...soldBy.values()].sort((a, b) => b - a)
   const bar = Math.max(2, sold[Math.floor(sold.length / 4)] ?? 2)
   const all: Rack[] = [
+    { key: 'new', title: 'New arrivals', hint: 'Added in the last 7 days', icon: 'receive', sort: 'newest', ids: ids(r => r.ageDays <= 7) },
+    { key: 'old', title: 'Older stock', hint: `On your shelf ${oldDays}+ days, oldest first. Set a live price in your cart to move them`, icon: 'clock', sort: 'oldest', ids: ids(r => r.ageDays >= oldDays) },
     { key: 'theme', title: 'Fits your theme', hint: `Pieces that match "${theme}"`, icon: 'sparkle', sort: 'newest', ids: fits ? ids(fits) : new Set() },
     { key: 'never', title: 'Never shown', hint: 'Not on any past live\'s list yet', icon: 'live', sort: 'oldest', ids: h.last.size ? ids(r => !h.last.has(r.id)) : new Set() },
-    { key: 'new', title: 'New this week', hint: 'Added in the last 7 days', icon: 'receive', sort: 'newest', ids: ids(r => r.ageDays <= 7) },
     { key: 'best', title: 'Best sellers', hint: 'Sold the most, and you still have some', icon: 'trend', sort: 'sold', ids: ids(r => (soldBy.get(r.id) ?? 0) >= bar) },
-    { key: 'old', title: `Sitting ${oldDays}+ days`, hint: 'Oldest first. Set a live price in your cart to move them', icon: 'clock', sort: 'oldest', ids: ids(r => r.ageDays >= oldDays) },
     { key: 'last', title: 'From your last live', hint: h.lastLive ? `On ${h.lastLive.title}, ${shortDay(h.lastLive.at)}, and still on the shelf` : '', icon: 'calendar', sort: 'newest', ids: h.lastLive ? ids(r => h.lastLive!.ids.has(r.id)) : new Set() },
     { key: 'free', title: 'Free items', hint: 'Every free piece goes out as #100', icon: 'gift', sort: 'newest', ids: ids(r => isFree(r.live_number)) },
   ]
@@ -165,7 +165,7 @@ export function toSections(rows: StockRow[], by: GroupBy, oldDays: number): Sect
     }
     if (by === 'age') {
       const i = r.ageDays <= 7 ? 1 : r.ageDays >= oldDays ? 3 : 2
-      return { key: ages[i].key, title: ages[i].label, order: i }
+      return i === 2 ? { key: 'mid', title: ages[2].label, order: i } : { key: ages[i].key, title: i === 1 ? 'New arrivals' : 'Older stock', note: i === 1 ? 'Last 7 days' : `${oldDays}+ days`, order: i }
     }
     const v = by === 'bin' ? r.bins[0] : by === 'category' ? r.item.category?.trim() : r.item.brand?.trim()
     return v ? { key: v.toLowerCase(), title: v } : { key: '', title: by === 'bin' ? 'Not in a bin yet' : by === 'category' ? 'No category yet' : 'No brand' }
