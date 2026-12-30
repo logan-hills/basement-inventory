@@ -50,7 +50,7 @@ export function downloadLoyalShops(live: Live, items: LiveItem[]) {
     String(Number(li.variant.live_number)), '', botValue('title', li), li.qty, botValue('price', li),
     '', '', '', '', botValue('upc', li), botValue('sku', li), botValue('bins', li),
   ])
-  downloadFile(`${liveFileBase(live)}-loyal-shops.csv`, toCsv(rows) + '\r\n')
+  downloadFile(`${liveFileBase(live)}-bot.csv`, toCsv(rows) + '\r\n')
 }
 
 /** The seller's own bot CSV, with the columns chosen in Settings, Bot CSV columns. */

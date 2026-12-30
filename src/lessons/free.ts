@@ -101,7 +101,7 @@ const lesson: Lesson = {
       ],
       tip: 'Saying "I\'ll pick for you" up front means nobody is upset that she didn\'t choose. It also builds a little suspense for the box.' },
     { kind: 'learn', title: 'Loyal Shops and your live list',
-      text: 'If you run Loyal Shops, tap Download for Loyal Shops on the live page as usual. All your free items go in as one row: claim number 100, "Free item," price 0.00, with the total count of free pieces, and the Notes list which free products are in it. Buyers claim 100 in Loyal Shops, and when you upload the sales sheet afterwards, every 100 line comes in as a free spot to choose, at $0, even if the Free Item column says TRUE or FALSE. Free spots are never flagged as "not in inventory."',
+      text: 'If you run Loyal Shops, tap Download CSV on the live page as usual. All your free items go in as one row: claim number 100, "Free item," price 0.00, with the total count of free pieces, and the Notes list which free products are in it. Buyers claim 100 in Loyal Shops, and when you upload the sales sheet afterwards, every 100 line comes in as a free spot to choose, at $0, even if the Free Item column says TRUE or FALSE. Free spots are never flagged as "not in inventory."',
       table: { head: ['claim_number', 'product_title', 'quantity', 'price'], rows: [
         ['100', 'Free item', '12', '0.00'],
         ['4821', 'Croc handbag - Emerald', '2', '38.00'],
