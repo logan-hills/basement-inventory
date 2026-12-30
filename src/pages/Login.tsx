@@ -5,6 +5,7 @@ import { SITE_URL } from '../lib/site'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import { friendly, setRecovering, smsAvailable, toE164 } from '../lib/recovery'
+import { cursorReady } from '../lib/keyboard'
 
 // In the iPhone and Mac apps, email links must open the website (the app's own address only exists inside the app).
 // Sign in with Apple needs Apple's native sign-in there, so the app shows email sign-in only for now.
@@ -138,8 +139,8 @@ export default function Login() {
             </div>
           )}
           {via === 'email'
-            ? <label>Email on your account<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoFocus /></label>
-            : <label>Mobile number<input type="tel" required value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="(555) 123-4567" autoFocus /></label>}
+            ? <label>Email on your account<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoFocus={cursorReady()} /></label>
+            : <label>Mobile number<input type="tel" required value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" placeholder="(555) 123-4567" autoFocus={cursorReady()} /></label>}
           <button className="btn gold big" disabled={busy}>{busy ? 'Sending…' : 'Send my code'}</button>
           {msg && <p className="note" role="status">{msg}</p>}
           <button type="button" className="link-btn" onClick={() => go('in')}>Back to sign in</button>
@@ -154,7 +155,7 @@ export default function Login() {
           </div>
           <label>Your code
             <input className="auth-code" required value={code} onChange={e => setCode(e.target.value.replace(/[^\d ]/g, ''))}
-              inputMode="numeric" autoComplete="one-time-code" pattern="[\d ]{6,12}" maxLength={12} placeholder="123456" autoFocus />
+              inputMode="numeric" autoComplete="one-time-code" pattern="[\d ]{6,12}" maxLength={12} placeholder="123456" autoFocus={cursorReady()} />
           </label>
           <button className="btn gold big" disabled={busy || code.replace(/\D/g, '').length < 6}>{busy ? 'Checking…' : 'Continue'}</button>
           {msg && <p className="note" role="status">{msg}</p>}

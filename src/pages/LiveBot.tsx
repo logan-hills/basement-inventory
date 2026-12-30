@@ -21,6 +21,7 @@ import { findCustomer, loadShopCustomers, saveLink, type LinkCustomer } from '..
 import { useBot } from '../lib/botEngine'
 import { groupBuyers, makeOrders, type MadeOrders } from '../lib/botOrders'
 import { allocate, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESSAGE, type Allocation, type BotRules, type Claim } from '../lib/livebot'
+import { cursorReady } from '../lib/keyboard'
 
 /**
  * The comment bot's screen. On Air shows the same thing under the camera (`embed`): the claims, buyers, sign-ups and
@@ -424,7 +425,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
             {linking && (
               <div className="stack">
                 <span className="muted">Pick their customer record. {linking.fbId ? 'Their Facebook account is saved on it, so every claim they make from now on finds them by itself.' : 'Their Facebook name is saved on it.'}</span>
-                <input autoFocus placeholder="Search name, Facebook name, email or phone" value={linkQ} onChange={e => setLinkQ(e.target.value)} />
+                <input autoFocus={cursorReady()} placeholder="Search name, Facebook name, email or phone" value={linkQ} onChange={e => setLinkQ(e.target.value)} />
                 <div className="stack tight-gap">
                   {custs.filter(c => { const s = linkQ.trim().toLowerCase(); return !s || [c.name, c.handle, c.email, c.phone].some(v => (v ?? '').toLowerCase().includes(s)) })
                     .slice(0, 40).map(c => (

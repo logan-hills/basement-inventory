@@ -6,6 +6,7 @@ import type { Answer } from '../lib/novaBrain'
 import { hasCourses } from '../lib/plan'
 import { lessonById } from '../lessons'
 import { useSession } from '../lib/session'
+import { jumpTo } from '../lib/keyboard'
 
 /* Ask Nova: Nova floats in the corner of every screen. Tap her to ask how to do anything in the
    app. She answers from the Dazzle University lessons, takes you straight to the screen, and can
@@ -85,7 +86,7 @@ export default function AskNova() {
 
   const setGuide = (g: Guide | null) => { setGuideState(g); saveGuide(g) }
 
-  useEffect(() => { if (open) { void brain(); setTimeout(() => input.current?.focus(), 250) } }, [open])
+  useEffect(() => { if (open) { void brain(); setTimeout(() => jumpTo(input.current), 250) } }, [open])
 
   // Point at the button the current step talks about, on whatever screen she's on.
   const step = guide ? guide.steps[guide.i] : null

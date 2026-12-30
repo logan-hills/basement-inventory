@@ -5,6 +5,7 @@ import { joinTeam } from '../lib/team'
 import { HelpPicker, PlatformPicker } from '../components/ToolPicker'
 import { startOff, type HelpKey, type PlatformKey } from '../lib/tools'
 import type { Settings } from '../lib/settings'
+import { cursorReady } from '../lib/keyboard'
 
 /** A new seller names their shop and answers two quick questions, or a new team member joins with an invite code. */
 export default function CreateShop() {
@@ -45,7 +46,7 @@ export default function CreateShop() {
       <form className="card auth" onSubmit={submit}>
         <h1>Join your team</h1>
         <p className="muted">Type the code the shop owner sent you. It looks like ABCD-EFGH.</p>
-        <label>Invite code<input required autoFocus autoCapitalize="characters" autoComplete="off" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABCD-EFGH" className="mono" /></label>
+        <label>Invite code<input required autoFocus={cursorReady()} autoCapitalize="characters" autoComplete="off" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABCD-EFGH" className="mono" /></label>
         <button className="btn primary big" disabled={busy}>Join the team</button>
         <button type="button" className="link-btn" onClick={() => { setMode('shop'); setMsg('') }}>I'm starting my own shop instead</button>
         {msg && <p className="note" role="alert">{msg}</p>}
