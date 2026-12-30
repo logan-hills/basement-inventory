@@ -77,6 +77,13 @@ async function releaseFromOrder(claim: Claim): Promise<boolean> {
   return true
 }
 
+/** A wall drop shopper passed on a piece that's already on their order: takes it off, so the next in line gets it. */
+export async function releasePassed(claim: Claim): Promise<void> {
+  if (!(await releaseFromOrder(claim))) throw new Error('It’s already picked or packed. Open the order to change it.')
+  const { error } = await supabase.from('live_claims').update({ state: 'passed' }).eq('id', claim.id)
+  if (error) throw new Error(error.message)
+}
+
 /** The words an Edge Function sent back with an error. */
 const fnError = async (error: any): Promise<string> => (await error.context?.json?.().catch(() => null))?.error ?? error.message
 
@@ -93,6 +100,8 @@ export class LiveBotEngine {
   private shop: Shop | null = null
   private rules: BotRules = DEFAULT_BOT_RULES
   private wantedSlot: string | null = null
+  /** A wall drop: the wall-drops function reads its comments, so this never looks for a live on the Page. */
+  private wall = false
   private subs = new Set<() => void>()
   private viewers = 0
   private leftAt = 0
@@ -121,8 +130,9 @@ export class LiveBotEngine {
   private setClaims(claims: Claim[]) { this.set({ claims }) }
 
   /** The shop, its claim words, and (when known) the booked time this live runs in. */
-  setup(shop: Shop | null, rules: BotRules, slotId?: string | null) {
+  setup(shop: Shop | null, rules: BotRules, slotId?: string | null, wall?: boolean) {
     this.shop = shop; this.rules = rules
+    if (wall) this.wall = true
     if (slotId && slotId !== this.wantedSlot) { this.wantedSlot = slotId; if (this.timers.length) void this.findSlot() }
   }
 
@@ -226,6 +236,7 @@ export class LiveBotEngine {
   // from On Air, or the newest slot linked to this live) and keeps checking whether that slot is on air.
   // Opening the bot after the live still finds the slot, so the replay's comments can be read.
   private async findSlot() {
+    if (this.wall) return
     let s: Slot | null = null
     try {
       if (this.wantedSlot) s = await loadSlot(this.wantedSlot)
@@ -260,6 +271,7 @@ export class LiveBotEngine {
   // A host can also be live on the Page without a booked slot: then the bot finds the Page's current live.
   // A live that belongs to a booked slot is that seller's: its shoppers are never read into this one.
   private async findPage() {
+    if (this.wall) return
     if (this.state.mode !== 'idle' || !this.viewers) return
     if (this.state.slot) { if (this.state.pageLive) { this.set({ pageLive: null }); this.sync() } return }
     let l = await findPageLive()
@@ -629,12 +641,12 @@ function useRules(): BotRules {
 }
 
 /** This live's bot, for the screens that show it. Null until there's a live to show. */
-export function useBot(liveId: string | null | undefined, slotId?: string | null): LiveBotEngine | null {
+export function useBot(liveId: string | null | undefined, slotId?: string | null, wall?: boolean): LiveBotEngine | null {
   const { shop } = useSession()
   const rules = useRules()
   const bot = useMemo(() => (liveId ? getBot(liveId) : null), [liveId])
   const [, draw] = useState(0)
-  bot?.setup(shop, rules, slotId)
+  bot?.setup(shop, rules, slotId, wall)
   useEffect(() => {
     if (!bot) return
     const off = bot.subscribe(() => draw(n => n + 1))

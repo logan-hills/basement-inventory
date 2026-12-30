@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "Settings is where you make this app speak your language. Ten quiet minutes here saves you hours of typing later, so pour a cup of something nice and let's set it up together.",
     signoff: "Your lists, goals and checklists are set. Revisit them every season, because your shop will grow and your settings should grow with it.",
   },
-  covers: ['src/pages/Settings.tsx', 'src/lib/tools.ts', 'src/components/ToolPicker.tsx', 'src/components/Brand.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-27',
+  covers: ['src/pages/Settings.tsx', 'src/lib/tools.ts', 'src/components/ToolPicker.tsx', 'src/components/Brand.tsx', 'src/lib/settings.ts', 'src/lib/identity.ts', 'src/components/IdentityPicker.tsx', 'supabase/036_greeting_identity.sql'], updated: '2026-12-30',
   slides: [
     { chapter: 'Your lists', kind: 'learn', title: 'Your lists, your words', nova: 'Ten minutes here saves you hours later. Promise.',
       text: 'Settings holds the lists the whole app uses. It opens as a short list; tap a row to open just that page, and ‹ Settings brings you back. Add, rename or remove anything.',

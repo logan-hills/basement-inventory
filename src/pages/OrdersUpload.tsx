@@ -268,7 +268,7 @@ export default function OrdersUpload() {
       // Tie these orders to the live they came from, so the comment bot and the live see the same sales.
       // Two lives on one day? Then we can't tell which, and the date alone is used, like before.
       const from = new Date(`${liveDate}T00:00`), to = new Date(from); to.setDate(to.getDate() + 1)
-      const { data: thatDay } = liveDate ? await supabase.from('lives').select('id').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).neq('status', 'cancelled').limit(2) : { data: null }
+      const { data: thatDay } = liveDate ? await supabase.from('lives').select('id').gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()).not('status', 'in', '(cancelled,wall)').limit(2) : { data: null }
       const liveId = thatDay?.length === 1 ? thatDay[0].id as string : null
       for (const d of toAdd) {
         const f = split.get(d.key)!

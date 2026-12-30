@@ -25,10 +25,12 @@ import { allocate, buyerKey, buyerMessage, DEFAULT_BOT_RULES, DEFAULT_BUYER_MESS
 /**
  * The comment bot's screen. On Air shows the same thing under the camera (`embed`): the claims, buyers, sign-ups and
  * orders, without the parts On Air already has (turning the bot on, Sell an item and the comments).
+ * A wall drop shows it too (`embed.wall`): same claims and orders, with nothing about a live or its replay.
  */
-export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: string } }) {
+export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: string; wall?: boolean } }) {
   const page = useParams()
   const id = embed?.liveId ?? page.id
+  const wall = !!embed?.wall
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { shop, settings, updateSettings } = useSession()
@@ -36,7 +38,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
   const rules: BotRules = useMemo(() => ({ ...DEFAULT_BOT_RULES, ...(settings.botRules ?? {}) }), [settings.botRules])
 
   // The bot itself runs outside this page (lib/botEngine), so it keeps going when you open On Air or anything else.
-  const bot = useBot(id, embed?.slotId ?? params.get('slot'))!
+  const bot = useBot(id, embed?.slotId ?? params.get('slot'), wall)!
   const { live, products, claims, feed, mode, status, slot, pageLive, replayEnded, connectErr, watchErr, replyErr } = bot.state
   // The comment dock shows this live's comments only.
   useEffect(() => { liveCommentsFor(id) }, [id])
@@ -238,7 +240,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
         <div className="row-between">
           <h2 className="big-text">🛍️ Claims and buyers</h2>
           <div className="row-gap">
-            {!liveOver && mode === 'idle' && <button className="btn ghost small" onClick={() => bot.startPractice(() => toast('Practice live finished', { kind: 'ok' }))}>Practice with pretend buyers</button>}
+            {!wall && !liveOver && mode === 'idle' && <button className="btn ghost small" onClick={() => bot.startPractice(() => toast('Practice live finished', { kind: 'ok' }))}>Practice with pretend buyers</button>}
             {mode === 'practice' && <button className="btn ghost small" onClick={() => bot.stop()}>Stop practice</button>}
             <button className="btn ghost small" onClick={() => setRulesOpen(true)}>Bot settings</button>
           </div>
@@ -312,7 +314,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
         </div>
       )}
 
-      {liveOver && (
+      {liveOver && !wall && (
         <div className="card stack bot-connect replay-card">
           <b className="big-text">Shoppers still buying from the replay?</b>
           <span className="muted">Lots of buyers watch the replay after the live and claim in the comments. The bot reads those comments too. Tap <b>Check replay comments</b> any time: it reads every comment again, adds only the <b>new</b> claims, and skips the ones it already counted, so nobody is charged twice. <b>Passes after the show count too:</b> when someone writes Pass 7384 on the replay, it comes off their order (if it isn’t picked yet) and the next person in line gets it.</span>
@@ -340,7 +342,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
         </div>
       )}
 
-      <div className={embed && !liveOver ? 'stack' : 'bot-layout'}>
+      <div className={embed && (wall || !liveOver) ? 'stack' : 'bot-layout'}>
         <section className="stack">
           <div className="row-between">
             <h2 className={embed ? 'eyebrow' : ''}>{view === 'items' ? 'Who got what' : 'Buyers'}</h2>
@@ -394,7 +396,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
                     <span className={`bot-count ${sold >= cap && cap > 0 ? 'full' : ''}`}>{p ? `${sold} of ${cap}` : inv ? 'Not in inventory' : won.length ? 'Claimed' : 'Open'}</span>
                   </div>
                   <b>{p ? p.name : inv ? 'Unknown Live #' : `Live #${showLive(n)}`}</b>
-                  {p && <span className="muted small">{p.label !== 'One size' ? `${p.label} · ` : ''}{money(p.price)}{p.onList ? '' : ' · not on tonight’s list'}</span>}
+                  {p && <span className="muted small">{p.label !== 'One size' ? `${p.label} · ` : ''}{money(p.price)}{p.onList ? '' : wall ? ' · not in this drop' : ' · not on tonight’s list'}</span>}
                   {won.map(a => (
                     <div key={a.claim.id} className="bot-buyer">
                       <span className="grow">{a.claim.buyer_name}{a.won > 1 ? ` ×${a.won}` : ''}{a.claim.source !== 'facebook' && <span className="muted small"> · {a.claim.source === 'manual' ? 'by hand' : 'practice'}</span>}{a.claim.passed_at && <span className="warn-text small"> · passed after it was packed, check by hand</span>}</span>
@@ -452,7 +454,7 @@ export default function LiveBot({ embed }: { embed?: { liveId: string; slotId: s
           </details>
         </section>
 
-        {(!embed || liveOver) && <aside className="stack">
+        {(!embed || (liveOver && !wall)) && <aside className="stack">
           <div className="row-between">
             <h2>Comments</h2>
             <div className="seg-mini">

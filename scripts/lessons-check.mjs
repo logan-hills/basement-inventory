@@ -20,7 +20,8 @@ for (const f of files(dir).filter(f => f.endsWith('.ts') && !/\/(types|index|tim
 
 // Load the real lessons (Node strips the TypeScript; this hook fills in the missing .ts on imports).
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c) } catch (e) { if (s.startsWith('.') && !s.endsWith('.ts')) return n(s + '.ts', c); throw e } }`))
-const { ALL_LESSONS, lessonMinutes, lessonWords, DEEP_WORDS } = await import('../src/lessons/index.ts')
+const { ALL_LESSONS: SHARED, WALL_LESSONS, lessonMinutes, lessonWords, DEEP_WORDS } = await import('../src/lessons/index.ts')
+const ALL_LESSONS = [...SHARED, ...WALL_LESSONS]
 let short = 0
 console.log('\nLesson times (target 15 to 20 minutes):')
 for (const l of ALL_LESSONS) {

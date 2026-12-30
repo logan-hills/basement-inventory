@@ -119,6 +119,25 @@ export function parseComment(raw: string, rules: BotRules, known: Set<string>): 
   return { kind: 'none' }
 }
 
+/**
+ * Reads one comment on a wall drop (a regular post, not a live). When the comment sits on one piece's own post or photo
+ * (`only`), "SOLD", "mine please" or "pass" is enough: the shopper doesn't have to type the Live #.
+ */
+export function parseWallComment(raw: string, rules: BotRules, known: Set<string>, only: string | null): Parsed {
+  const parsed = parseComment(raw, rules, known)
+  if (parsed.kind !== 'none' || !only || raw.includes('?')) return parsed
+  const text = raw.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+  const qty = text.match(/(?:^| )(?:x ?(\d{1,2})|(\d{1,2}) ?x|q(?:ty)? ?(\d{1,2}))(?= |$)/)
+  // Only the words, a quantity and good manners. "I sold mine last week" is talk, not a claim.
+  const left = (qty ? text.replace(qty[0], ' ') : text).replace(/(^| )(please|pls|plz|for me|me|thanks|thank you)(?= |$)/g, ' ').replace(/ +/g, ' ').trim()
+  const is = (words: string[]) => words.some(w => w.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === left)
+  const n = Math.max(1, Math.min(20, Number(qty?.[1] ?? qty?.[2] ?? qty?.[3] ?? 1)))
+  if (!left) return parsed
+  if (is(passWords(rules))) return { kind: 'cancel', items: [{ liveNumber: only, qty: 1 }] }
+  if (is([...rules.claimWords, ...ALWAYS_PREFIX, ...(rules.prefixes ?? [])])) return { kind: 'claim', items: [{ liveNumber: only, qty: n }] }
+  return parsed
+}
+
 /** A saved claim, as kept in the live_claims table. */
 export type Claim = {
   id: string

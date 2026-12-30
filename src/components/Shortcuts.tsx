@@ -35,6 +35,7 @@ export const SHORTCUTS = {
     { to: '/live', label: 'Get ready for live', hint: 'Pick what you will sell', icon: 'live' },
     { to: '/planner/ideas', label: 'Theme ideas', hint: 'Themes that fit your date', icon: 'sparkle' },
     { to: '/giveaways', label: 'Giveaways', hint: 'Wheel, boxes, lucky number', icon: 'gift' },
+    { to: '/wall-drops', label: 'Wall drops', hint: 'Sell in posts between lives', icon: 'cart' },
     { to: '/shared-page', label: 'Shared Page', hint: 'Book a slot on our Page', icon: 'clock', ownerOnly: true },
   ],
   orders: [

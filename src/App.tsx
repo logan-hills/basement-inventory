@@ -56,6 +56,8 @@ import LiveBot from './pages/LiveBot'
 import { PullSamples, PutAwayLeftovers } from './pages/ShownPieces'
 import SharedPage from './pages/SharedPage'
 import OnAir from './pages/OnAir'
+import WallDrops from './pages/WallDrops'
+import WallDrop from './pages/WallDrop'
 import Overlay from './pages/Overlay'
 import RulesPage from './pages/RulesPage'
 import BuyerRegister from './pages/BuyerRegister'
@@ -291,6 +293,8 @@ function Shell() {
           <Route path="/shared-page" element={isTeam ? <OwnerOnly what="Shared Page lives" /> : <SharedPage />} />
           <Route path="/on-air/:id" element={isTeam ? <OwnerOnly what="Going live on the Shared Page" /> : <OnAir />} />
           <Route path="/giveaways" element={<Giveaways />} />
+          <Route path="/wall-drops" element={<PlanGate need="inventory"><WallDrops /></PlanGate>} />
+          <Route path="/wall-drops/:id" element={<PlanGate need="inventory"><WallDrop /></PlanGate>} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/terms" element={<Legal which="terms" />} />
           <Route path="/privacy" element={<Legal which="privacy" />} />

@@ -16,7 +16,7 @@ const lesson: Lesson = {
     welcome: "The live is over, the excitement is high, and now the real business begins: turning claims into orders. Let's make this part smooth and accurate.",
     signoff: "Export at the right time, check the names and addresses, and create your orders the same night. A clean upload makes every step after it easy.",
   },
-  covers: ['src/pages/OrdersUpload.tsx', 'src/pages/Orders.tsx', 'src/lib/customers.ts', 'src/lib/salesDedupe.ts', 'src/lib/sheetFile.ts', 'src/lib/orders.ts'], updated: '2026-12-28',
+  covers: ['src/pages/OrdersUpload.tsx', 'src/pages/Orders.tsx', 'src/lib/customers.ts', 'src/lib/salesDedupe.ts', 'src/lib/sheetFile.ts', 'src/lib/orders.ts'], updated: '2026-12-30',
   slides: [
     { chapter: 'Three ways in', kind: 'learn', title: 'Three ways in', nova: 'The live is over, the money is waiting. Let\'s turn claims into boxes.',
       text: 'Pick the one that matches how you sell.',

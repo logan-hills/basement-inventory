@@ -8,7 +8,7 @@ import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
 import { money } from '../lib/data'
 import { downloadBotCsv, downloadLoyalShops } from '../lib/liveExport'
-import { durationText, livePrice, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
+import { durationText, isWall, livePrice, liveWhen, loadLive, type Live, type LiveItem } from '../lib/lives'
 import { shelfPrice } from '../lib/stock'
 import { showLive } from '../lib/liveNumbers'
 import { isShownCode } from '../lib/shown'
@@ -16,6 +16,7 @@ import { can } from '../lib/plan'
 import { cancelSlotsFor, fmtDay, fmtTime, SLOT_FIELDS, STATUS_LABEL, type Slot } from '../lib/stage'
 import GoLiveNow from '../components/GoLiveNow'
 import { useTools } from '../lib/tools'
+import { dropOfLive } from '../lib/wall'
 
 export default function LiveDetail() {
   const { id } = useParams()
@@ -34,6 +35,7 @@ export default function LiveDetail() {
 
   const load = useCallback(async () => {
     const r = await loadLive(id!).catch(() => null)
+    if (r && isWall(r.live)) { const d = await dropOfLive(r.live.id).catch(() => null); if (d) { navigate(`/wall-drops/${d}`, { replace: true }); return } }
     setLive(r?.live ?? null); setItems(r?.items ?? [])
     if (r?.trimmed.length) toast(`Took ${r.trimmed.reduce((n, t) => n + t.removed, 0)} damaged or missing piece${r.trimmed.reduce((n, t) => n + t.removed, 0) === 1 ? '' : 's'} off this live: ${r.trimmed.map(t => `#${showLive(t.live)}`).join(', ')}`, { kind: 'ok' })
   }, [id])

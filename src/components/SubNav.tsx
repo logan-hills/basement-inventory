@@ -16,6 +16,7 @@ export const SECTIONS = {
     { to: '/calendar', label: 'Calendar' },
     { to: '/live', label: 'Get ready' },
     { to: '/giveaways', label: 'Giveaways' },
+    { to: '/wall-drops', label: 'Wall drops' },
     { to: '/shared-page', label: 'Shared Page' },
   ] },
   orders: { label: 'Orders', links: [
@@ -33,7 +34,7 @@ export function sectionOf(path: string): SectionKey | 'home' | 'scan' | 'money' 
   if (path === '/scan') return 'scan'
   if (path.startsWith('/reports')) return 'money'
   if (/^\/(inventory|intake|locations|layout|damaged|item|bin|bin-labels|labels|receive|audit|leftovers)/.test(path)) return 'stock'
-  if (/^\/(planner|calendar|live|lives|giveaways|shared-page|on-air)/.test(path)) return 'lives'
+  if (/^\/(planner|calendar|live|lives|giveaways|wall-drops|shared-page|on-air)/.test(path)) return 'lives'
   if (/^\/(orders|order|pick|box-labels|box-audit|shipping|customers)/.test(path)) return 'orders'
   return 'more'
 }

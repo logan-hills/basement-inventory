@@ -18,7 +18,7 @@ const lesson: Lesson = {
     signoff: "The button is the easy part. Your light, your voice and your energy are what make buyers stay. Check your camera early, start on time, and have fun with your people.",
   },
   covers: ['src/pages/LiveBot.tsx', 'src/components/LiveControl.tsx', 'src/components/GoLiveStudio.tsx', 'src/lib/studio.ts', 'supabase/functions/live-studio/index.ts', 'src/pages/OnAir.tsx', 'src/components/OnAirBar.tsx', 'src/components/StreamSetup.tsx', 'src/pages/StudioLayout.tsx'],
-  updated: '2026-12-29',
+  updated: '2026-12-30',
   slides: [
     { chapter: 'Module 1: Meet your built-in camera', kind: 'learn', title: 'Go live right inside NovaScan', text: 'You don\'t need another app to go live on the shared Page. The On Air screen for your slot has your camera built in: a big preview so you can see yourself, a Flip camera button, a Mic button, and one gold button, Go live on Facebook. Tap it and NovaScan sends your camera and voice to your slot\'s live on the Page. There is nothing to copy and nothing to paste. It works in the iPhone app, the Android app, and in Chrome, Safari or Edge on a computer with a webcam.',
       visual: { type: 'flow', caption: 'What happens when you tap Go live on Facebook.', steps: [

@@ -1,6 +1,7 @@
 import { useSession } from './session'
 import type { Settings } from './settings'
 import type { Feature } from './plan'
+import { useWallDrops } from './wall'
 
 /* Show each seller only the tools they use (Logan, 2026-12-27).
    Two sign-up questions (where do you sell, what do you want help with) decide which tools start on.
@@ -69,5 +70,7 @@ export function pathIsOn(s: Pick<Settings, 'toolsOff'>, to: string) {
 
 export function useTools() {
   const { settings } = useSession()
-  return { on: (key: ToolKey) => toolIsOn(settings, key), shows: (to: string) => pathIsOn(settings, to) }
+  // Wall drops only show for the one person who has them (src/lib/wall.ts).
+  const wall = useWallDrops() === true
+  return { on: (key: ToolKey) => toolIsOn(settings, key), shows: (to: string) => (to !== '/wall-drops' || wall) && pathIsOn(settings, to) }
 }

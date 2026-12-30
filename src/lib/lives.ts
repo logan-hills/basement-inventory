@@ -7,6 +7,9 @@ export type Live = {
   items?: { qty: number; sale_price: number | null; variant: { price: number | null; sale_price?: number | null } | null }[]
 }
 
+/** A wall drop (posts on the Page, src/lib/wall.ts) keeps its claims on a `lives` row of its own, marked with this status. */
+export const isWall = (l: Pick<Live, 'status'>) => l.status === 'wall'
+
 export type LiveItem = {
   id: string; live_id: string; variant_id: string; qty: number; sale_price: number | null; sort: number
   variant: {
@@ -19,7 +22,7 @@ export type LiveItem = {
 const LIVE_SELECT = 'id,title,theme,starts_at,duration_min,host,notes,status, items:live_items(qty,sale_price, variant:variants(price,sale_price))'
 
 export async function loadLives(from?: Date, to?: Date): Promise<Live[]> {
-  let q = supabase.from('lives').select(LIVE_SELECT).order('starts_at')
+  let q = supabase.from('lives').select(LIVE_SELECT).neq('status', 'wall').order('starts_at')
   if (from) q = q.gte('starts_at', from.toISOString())
   if (to) q = q.lt('starts_at', to.toISOString())
   const { data, error } = await q
