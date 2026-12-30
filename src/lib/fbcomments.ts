@@ -3,6 +3,9 @@
 import { supabase } from './supabase'
 import type { BotComment } from './livebot'
 
+/** Facebook's API version. Keep it the same as in supabase/functions/*. v25.0 works until July 29, 2028. */
+const GRAPH = 'https://graph.facebook.com/v25.0'
+
 /** Facebook hides who wrote a comment until Meta approves the app (App Review, advanced access to pages_read_user_content). */
 export const HIDDEN_NAME = 'Shopper (name hidden by Facebook)'
 
@@ -38,7 +41,7 @@ export async function findPageLive(): Promise<{ videoId: string; title: string; 
     const token = (data as any)?.access_token as string | undefined
     const pageId = (data as any)?.page_id as string | undefined
     if (error || !token || !pageId) return null
-    const url = `https://graph.facebook.com/${pageId}/live_videos?broadcast_status=${encodeURIComponent('["LIVE"]')}&fields=id,title,status&limit=1&access_token=${encodeURIComponent(token)}`
+    const url = `${GRAPH}/${pageId}/live_videos?broadcast_status=${encodeURIComponent('["LIVE"]')}&fields=id,title,status&limit=1&access_token=${encodeURIComponent(token)}`
     const j = await (await fetch(url)).json()
     const v = (j?.data ?? [])[0]
     return v?.id ? { videoId: String(v.id), title: v.title ?? 'Live on the Page', token } : null
@@ -80,7 +83,7 @@ export function listenToComments(
   async function poll() {
     if (stopped) return
     try {
-      const url = `https://graph.facebook.com/${videoId}/comments?order=reverse_chronological&live_filter=no_filter&filter=stream&limit=100&fields=id,message,created_time,from{id,name}&access_token=${encodeURIComponent(token)}`
+      const url = `${GRAPH}/${videoId}/comments?order=reverse_chronological&live_filter=no_filter&filter=stream&limit=100&fields=id,message,created_time,from{id,name}&access_token=${encodeURIComponent(token)}`
       const r = await fetch(url)
       const j = await r.json()
       if (j.error) throw new Error(j.error.message)
@@ -192,7 +195,7 @@ export async function readAllComments(opts: { slotId?: string | null; videoId?: 
   const fields = 'id,message,created_time,from{id,name}'
   const out = new Map<string, BotComment>()
   const read = async (objectId: string) => {
-    let next: string | null = `https://graph.facebook.com/${objectId}/comments?order=chronological&live_filter=no_filter&filter=stream&limit=100&fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(opts.token!)}`
+    let next: string | null = `${GRAPH}/${objectId}/comments?order=chronological&live_filter=no_filter&filter=stream&limit=100&fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(opts.token!)}`
     for (let page = 0; next && page < 50; page++) {
       const j = await (await fetch(next)).json()
       if (j.error) throw new Error(j.error.message)
@@ -203,7 +206,7 @@ export async function readAllComments(opts: { slotId?: string | null; videoId?: 
   await read(opts.videoId)
   // The replay can keep its comments on the video's own post: read those too.
   try {
-    const j = await (await fetch(`https://graph.facebook.com/${opts.videoId}?fields=video{id}&access_token=${encodeURIComponent(opts.token)}`)).json()
+    const j = await (await fetch(`${GRAPH}/${opts.videoId}?fields=video{id}&access_token=${encodeURIComponent(opts.token)}`)).json()
     if (j?.video?.id && j.video.id !== opts.videoId) await read(j.video.id)
   } catch { /* the live's own comments are enough */ }
   return [...out.values()].sort((a, b) => a.at.localeCompare(b.at))

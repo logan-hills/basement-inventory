@@ -20,7 +20,7 @@ export function loadFacebook(): Promise<any> {
   if (w.FB) return Promise.resolve(w.FB)
   if (loading) return loading
   loading = new Promise((resolve, reject) => {
-    w.fbAsyncInit = () => { w.FB.init({ appId: APP_ID, version: 'v21.0', xfbml: false, cookie: false }); resolve(w.FB) }
+    w.fbAsyncInit = () => { w.FB.init({ appId: APP_ID, version: 'v25.0', xfbml: false, cookie: false }); resolve(w.FB) }
     const s = document.createElement('script')
     s.src = 'https://connect.facebook.net/en_US/sdk.js'
     s.async = true; s.crossOrigin = 'anonymous'
