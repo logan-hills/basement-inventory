@@ -30,15 +30,15 @@ const lesson: Lesson = {
 
     { chapter: 'Module 2: Quick picks', queen: 'Start with what they have never seen. New to them is new, even if it has been in your basement since summer.', kind: 'learn', title: 'Start with a quick pick', text: 'The buttons across the top do the hunting for you. Each one shows how many Live #s it found. Tap it and only those pieces stay on the screen; tap Show everything to go back. A quick pick only shows up when it has something in it.',
       table: { head: ['Quick pick', 'What it finds', 'Good for'], rows: [
+        ['New arrivals', 'Added in the last 7 days', 'A new haul live'],
+        ['Older stock', 'On your shelf past your old-stock age (60 days, or the number you set), oldest first', 'Turning old stock back into cash'],
         ['Fits your theme', 'Pieces that match your live\'s theme by name, category, tag, color or season. A $2 Tuesday finds pieces up to $2', 'A table that matches the poster'],
         ['Never shown', 'Pieces that haven\'t been on any past live\'s list', 'Giving every piece its turn on camera'],
-        ['New this week', 'Added in the last 7 days', 'A new haul live'],
         ['Best sellers', 'What has sold the most and is still on your shelf', 'Payday nights'],
-        ['Sitting 60+ days', 'Past your old-stock age, oldest first', 'Turning old stock back into cash'],
         ['From your last live', 'On your last live\'s list and still here', 'A second chance for pieces that didn\'t sell'],
         ['Free items', 'Everything that goes out as #100', 'Adding a few freebies'],
       ] },
-      example: 'She has 600 products and 90 minutes to fill. She taps Never shown and adds 20 pieces, taps Best sellers and adds 15, then takes 10 from Sitting 60+ days. Her table is full in ten minutes and she never scrolled the whole list.',
+      example: 'She has 600 products and 90 minutes to fill. She taps Never shown and adds 20 pieces, taps Best sellers and adds 15, then takes 10 from Older stock. Her table is full in ten minutes and she never scrolled the whole list.',
       tip: 'Quick picks work together with categories and filters. Never shown plus the Bags tile shows only bags your buyers have never seen.' },
     { kind: 'tap', title: 'Practice: give them something new', prompt: 'You want pieces your buyers have never seen on a live. Which quick pick do you tap?', screen: { title: 'Pick what you\'ll sell', buttons: ['Fits your theme', 'Never shown', 'Best sellers', 'From your last live'] }, answer: 'Never shown', hint: 'It leaves out anything that was on a past live\'s list.' },
     { kind: 'scenario', title: 'Which pile first?', situation: 'It\'s Tuesday. Your live is a $2 Tuesday, and you have about 15 minutes to pick. Where do you start?',
@@ -66,6 +66,9 @@ const lesson: Lesson = {
         ['The oldest thing in each bin', 'Bin', 'Oldest first'],
       ] },
       tip: 'With lots of bins or brands, the sections start closed so you see a tidy list of names. Tap a name to open it. The page remembers how you like to group, so it\'s ready the same way next time.' },
+
+    { kind: 'learn', title: 'Want to see it all? View entire list', text: 'Some nights you just want to walk past everything. Tap View entire list at the top of the page and you get one long list, with a card for every size, just like the page looked before. Type how many you want on a card and tap Add to cart. The category tiles, search, filters and sort still work, and more cards load as you scroll. Your cart stays the same either way, so you can switch in the middle of picking. Tap Back to quick picks to return. The page remembers which one you like.',
+      screen: { title: 'Entire list', rows: ['LIVE # 4821 · Gold hoop set', '6 on shelf', 'How many? 6'], buttons: ['Add 6 to cart', 'Back to quick picks'], highlight: 'Back to quick picks' } },
 
     { chapter: 'Module 4: Scan and add', kind: 'howto', title: 'Scan pieces straight into the cart', text: 'Sometimes the fastest way to pick is to stand at the shelf. Your scanner or your phone camera adds pieces for you.',
       steps: [
@@ -98,9 +101,9 @@ const lesson: Lesson = {
       steps: [
         { title: 'Minutes 1 to 3: something new', detail: 'Tap Never shown. Add 20 pieces that make you excited to pick up the microphone.' },
         { title: 'Minutes 4 to 6: something proven', detail: 'Tap Best sellers. Add 15 pieces you know they love.' },
-        { title: 'Minutes 7 and 8: something old', detail: 'Tap Sitting 60+ days. Add 10 and plan to mark them down with a live price.' },
+        { title: 'Minutes 7 and 8: something old', detail: 'Tap Older stock. Add 10 and plan to mark them down with a live price.' },
         { title: 'Minute 9: fill the gap', detail: 'Look at Tonight\'s table. Tap whichever price range is short and add a few.' },
-        { title: 'Minute 10: add them to the live', detail: 'Tap Cart, look down the list, and tap Add these to my live. Next up: check your prices.', example: '48 pieces, $590 if everything sells: 14 door-openers, 26 core, 8 showstoppers.' },
+        { title: 'Minute 10: add them to the live', detail: 'Tap Cart, then the green Add to my live button, which stays at the bottom of the screen. On a computer you can also tap it right beside your shelves. Next up: check your prices.', example: '48 pieces, $590 if everything sells: 14 door-openers, 26 core, 8 showstoppers.' },
       ], tip: 'Stop when the table is full. You can come back and tap Add more items any time before the live.' },
     { kind: 'recap', title: 'Pick like a pro', points: [
       'Don\'t scroll everything. Start with a quick pick and let the right pile come to you.',
@@ -110,7 +113,7 @@ const lesson: Lesson = {
       'Scan one tag and every piece of that Live # goes in your cart.',
       'Tonight\'s table counts your mix. Tap a price range to fill a gap.',
     ] },
-    { kind: 'reflect', title: 'Your ten-minute plan', prompt: 'For your next live, which quick picks will you use, and how many pieces will you take from each?', placeholder: 'I\'ll start with…', example: '15 from Never shown, 15 Best sellers, 10 Sitting 60+ days, and 5 free items.' },
+    { kind: 'reflect', title: 'Your ten-minute plan', prompt: 'For your next live, which quick picks will you use, and how many pieces will you take from each?', placeholder: 'I\'ll start with…', example: '15 from Never shown, 15 Best sellers, 10 Older stock, and 5 free items.' },
     { kind: 'checklist', title: 'Try it now', prompt: 'Tick each one as you do it.', items: [
       'Open Get ready, choose your next live and tap Pick items',
       'Tap Never shown and add at least 5 pieces',

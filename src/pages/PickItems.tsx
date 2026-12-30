@@ -4,7 +4,7 @@ import CameraScanner from '../components/CameraScanner'
 import CategoryRail from '../components/CategoryRail'
 import Icon from '../components/Icon'
 import LineupCard from '../components/LineupCard'
-import { ProductCard, ProductLine, ProductSheet, TypedQty, type PickTools } from '../components/PickProduct'
+import { PieceCard, ProductCard, ProductLine, ProductSheet, TypedQty, type PickTools } from '../components/PickProduct'
 import ReadyBar from '../components/ReadyBar'
 import Sheet from '../components/Sheet'
 import StockFilters from '../components/StockFilters'
@@ -53,6 +53,8 @@ export default function PickItems() {
   const [sort, setSort] = useState<PickSort>(params.get('sale') ? 'oldest' : 'newest')
   const [group, setGroup] = useState<GroupBy>(() => recall('pickGroup', GROUPS.map(g => g.key), 'price'))
   const [view, setView] = useState<'photos' | 'list'>(() => recall('pickView', ['photos', 'list'] as const, window.matchMedia?.('(max-width: 640px)').matches ? 'list' : 'photos'))
+  /** The entire list: one long page with a card for every size, for sellers who'd rather scroll it all. */
+  const [whole, setWhole] = useState(() => !params.get('sale') && recall('pickWhole', ['yes', 'no'] as const, 'no') === 'yes')
   const [hidePicked, setHidePicked] = useState(false)
   const [look, setLook] = useState<string | null>(null)
   const [scanning, setScanning] = useState(false)
@@ -63,6 +65,7 @@ export default function PickItems() {
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => keep('pickGroup', group), [group])
   useEffect(() => keep('pickView', view), [view])
+  useEffect(() => keep('pickWhole', whole ? 'yes' : 'no'), [whole])
 
   useEffect(() => {
     Promise.all([loadStock(), loadOrderUse().then(u => u.promised, () => new Map<string, number>()), loadWallHeld()]).then(async ([all, promised, held]) => {
@@ -157,6 +160,11 @@ export default function PickItems() {
     if (next) reveal()
     if (params.get('sale') && next?.key !== 'old') setParams(p => { p.delete('sale'); if (!forLive) p.set('pick', '1'); return p }, { replace: true })
   }
+  function showWhole(on: boolean) {
+    if (rack) pickRack(''); else tap()
+    if (on) { setF(NO_FILTERS); setQ(''); setHidePicked(false) }
+    setWhole(on)
+  }
   function showTier(key: TierKey) {
     const t = TIERS.find(x => x.key === key)!
     tap(); setQ(''); setF({ ...NO_FILTERS, min: t.min, max: t.max })
@@ -231,7 +239,13 @@ export default function PickItems() {
 
       <div className="pick-layout">
         <div className="stack pick-main">
-          {racks.length > 0 && (
+          {all.length > 0 && (
+            <div className="pick-mode">
+              <b>{whole ? 'Entire list' : 'Shop by'}</b>
+              <button type="button" className="btn ghost small" onClick={() => showWhole(!whole)}>{whole ? 'Back to quick picks' : 'View entire list'}</button>
+            </div>
+          )}
+          {!whole && racks.length > 0 && (
             <div className="pick-racks" role="group" aria-label="Quick picks">
               {racks.map(x => (
                 <button key={x.key} type="button" className={`pick-rack rack-${x.key}${rack === x.key ? ' on' : ''}`} aria-pressed={rack === x.key} onClick={() => pickRack(x.key)}>
@@ -253,14 +267,14 @@ export default function PickItems() {
               <StockFilters slim rows={all} f={f} onChange={setF} oldDays={oldDays} showing={shown.length} />
             </div>
             <div className="pick-view">
-              <label>Group by<select value={group} onChange={e => setGroup(e.target.value as GroupBy)}>{GROUPS.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</select></label>
+              {!whole && <label>Group by<select value={group} onChange={e => setGroup(e.target.value as GroupBy)}>{GROUPS.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}</select></label>}
               <label>Sort<select value={sort} onChange={e => setSort(e.target.value as PickSort)}>{SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
-              <div className="seg" role="group" aria-label="Layout">
+              {!whole && <div className="seg" role="group" aria-label="Layout">
                 <button className={view === 'photos' ? 'on' : ''} aria-pressed={view === 'photos'} onClick={() => setView('photos')}>Photos</button>
                 <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
-              </div>
+              </div>}
               {(cart.lines.length > 0 || onLive.size > 0) && <button type="button" className={`btn small ${hidePicked ? 'gold' : 'ghost'}`} aria-pressed={hidePicked} onClick={() => { tap(); setHidePicked(!hidePicked) }}>{hidePicked ? '✓ Picked ones hidden' : 'Hide what I picked'}</button>}
-              {sections.length === 1 && !sections[0].title && <span className="muted small pick-total">{products.toLocaleString()} product{products === 1 ? '' : 's'}</span>}
+              {(whole || (sections.length === 1 && !sections[0].title)) && <span className="muted small pick-total">{products.toLocaleString()} product{products === 1 ? '' : 's'}</span>}
             </div>
           </>}
 
@@ -289,7 +303,7 @@ export default function PickItems() {
               {narrowed && all.length > 0 && <button className="btn outline-gold self-center" onClick={showEverything}>Show everything</button>}
               {!all.length && <Link className="btn primary self-center" to="/intake">Add an item</Link>}
             </div>
-          ) : (
+          ) : whole ? <WholeList rows={shown} sort={sort} tools={tools} /> : (
             <>
               {sections.map(s => <Group key={`${group}:${s.key}:${rack}`} s={s} sort={sort} view={view} tools={tools} many={sections.length > MANY} alone={sections.length === 1} onAddAll={() => addAll(s.rows, s.title)} />)}
             </>
@@ -301,9 +315,10 @@ export default function PickItems() {
           {cart.lines.length > 0 && (
             <div className="card pick-basket">
               <span className="eyebrow">In your cart</span>
+              {forLive && targetLive && <button className="btn primary" disabled={busy} onClick={checkout}>{busy ? 'Saving…' : `Add ${cart.count} to my live`}</button>}
+              <button className={`btn ${forLive ? 'ghost' : 'gold'}`} onClick={() => setShowCart(true)}>Review cart · {cart.count}</button>
               {cart.lines.slice(-5).reverse().map(l => <div key={l.variantId} className="pick-basket-line"><b className="gold">#{showLive(l.live)}</b><span>{l.name}{l.label !== 'One size' ? `, ${l.label}` : ''}</span><b>× {l.qty}</b></div>)}
               {cart.lines.length > 5 && <span className="muted small">and {cart.lines.length - 5} more</span>}
-              <button className="btn gold" onClick={() => setShowCart(true)}>Review cart · {cart.count}</button>
             </div>
           )}
         </aside>
@@ -323,39 +338,59 @@ export default function PickItems() {
         </div>
       </Sheet>
 
-      <Sheet open={showCart} onClose={() => setShowCart(false)} title={`Cart for a live · ${cart.count} item${cart.count === 1 ? '' : 's'}`}>
-        <div className="stack">
-          {cart.lines.length === 0 && <p className="muted">Your cart is empty. Tap Add on the items you want to sell.</p>}
-          {cart.lines.map(l => (
-            <div key={l.variantId} className="cart-line">
-              <span className="live-num small-live">#{showLive(l.live)}</span>
-              <div className="hit-text grow"><b>{l.name}</b><span className="muted small">{l.label !== 'One size' ? `${l.label} · ` : ''}<b className="shelf-count">{l.inStock ?? '?'} on shelf</b> · sells for {money(l.price)}</span></div>
-              <label className="mini-field">Qty<TypedQty value={l.qty} max={l.inStock ?? 99999} label={`How many of #${showLive(l.live)}`} onChange={n => cart.set(l.variantId, { qty: n })} /></label>
-              <label className="mini-field">Live price<input inputMode="decimal" defaultValue={l.salePrice ?? ''} placeholder={l.price != null ? Number(l.price).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); cart.set(l.variantId, { salePrice: v === '' || Number.isNaN(Number(v)) ? null : Number(v) }) }} /></label>
-              <button className="icon-btn" aria-label="Remove" onClick={() => cart.remove(l.variantId)}>×</button>
+      <Sheet open={showCart} onClose={() => setShowCart(false)} title={`Your cart · ${cart.count} piece${cart.count === 1 ? '' : 's'}`} wide>
+        {cart.lines.length === 0 ? <p className="muted">Your cart is empty. Tap Add on the items you want to sell.</p> : (
+          <div className="stack cart-sheet">
+            {forLive && targetLive ? <p className="ready-adding">Going on <b>{targetLive.title}</b> · {liveWhen(targetLive)}</p> : lives.length === 0 ? (
+              <p className="muted">No planned lives yet. <Link className="link-text" to="/calendar">Schedule one on the calendar</Link>, then come back. Your cart stays here.</p>
+            ) : (
+              <label>Which live is this for?
+                <select value={target} onChange={e => setTarget(e.target.value)}>
+                  {lives.map(l => <option key={l.id} value={l.id}>{l.title} · {liveWhen(l)}</option>)}
+                </select>
+              </label>
+            )}
+            <div className="row-between">
+              <span className="muted small">Change amounts or prices if you like.</span>
+              <button className="link-btn cart-empty" onClick={() => { const was = cart.lines; cart.clear(); toast('Cart emptied', { undo: () => cart.restore(was) }) }}>Empty cart</button>
             </div>
-          ))}
-          {cart.lines.length > 0 && (
-            <>
-              <div className="row-between total-row"><span>If everything sells</span><b className="gold">{money(cart.total)}</b></div>
-              <span className="eyebrow">Checkout</span>
-              {forLive && targetLive ? <p className="ready-adding">Adding to <b>{targetLive.title}</b> · {liveWhen(targetLive)}</p> : lives.length === 0 ? (
-                <p className="muted">No planned lives yet. <Link className="link-text" to="/calendar">Schedule one on the calendar</Link>, then come back. Your cart stays here.</p>
-              ) : (
-                <label>Link this cart to a live
-                  <select value={target} onChange={e => setTarget(e.target.value)}>
-                    {lives.map(l => <option key={l.id} value={l.id}>{l.title} · {liveWhen(l)}</option>)}
-                  </select>
-                </label>
-              )}
-              <button className="btn primary big" disabled={busy || !target} onClick={checkout}>{busy ? 'Saving…' : forLive ? 'Add these to my live' : 'Check out to this live'}</button>
-              <p className="muted small">Next you'll check prices, make your poster and load your bot, one step at a time.</p>
-              <button className="link-btn self-start" onClick={() => { const was = cart.lines; cart.clear(); toast('Cart emptied', { undo: () => cart.restore(was) }) }}>Empty cart</button>
-            </>
-          )}
-        </div>
+            <div className="cart-lines">
+              {cart.lines.slice().reverse().map(l => (
+                <div key={l.variantId} className="cart-line cart-row">
+                  <div className="cart-row-name"><b>{l.name}</b><span className="muted small"><b className="gold">#{showLive(l.live)}</b>{l.label !== 'One size' ? ` · ${l.label}` : ''} · {l.inStock ?? '?'} on shelf</span></div>
+                  <label className="mini-field">Qty<TypedQty value={l.qty} max={l.inStock ?? 99999} label={`How many of #${showLive(l.live)}`} onChange={n => cart.set(l.variantId, { qty: n })} /></label>
+                  <label className="mini-field">Live price<input inputMode="decimal" defaultValue={l.salePrice ?? ''} placeholder={l.price != null ? Number(l.price).toFixed(2) : ''} onBlur={e => { const v = e.target.value.trim(); cart.set(l.variantId, { salePrice: v === '' || Number.isNaN(Number(v)) ? null : Number(v) }) }} /></label>
+                  <button className="icon-btn" aria-label={`Remove ${l.name}`} onClick={() => cart.remove(l.variantId)}>×</button>
+                </div>
+              ))}
+            </div>
+            <div className="cart-foot">
+              <span><small>If it all sells</small><b className="gold">{money(cart.total)}</b></span>
+              <button className="btn primary big" disabled={busy || !target} onClick={checkout}>{busy ? 'Saving…' : forLive ? `Add ${cart.count} to my live` : 'Check out to this live'}</button>
+            </div>
+          </div>
+        )}
       </Sheet>
     </div>
+  )
+}
+
+/** Every size on its own card, sizes of one product side by side. More cards load as you scroll, so thousands stay quick. */
+function WholeList({ rows, sort, tools }: { rows: StockRow[]; sort: PickSort; tools: PickTools }) {
+  const pieces = useMemo(() => toProducts(rows, sort).flatMap(p => p.rows), [rows, sort])
+  const [limit, setLimit] = useState(PAGE)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!end.current) return
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) setLimit(n => n + PAGE) }, { rootMargin: '1200px' })
+    o.observe(end.current)
+    return () => o.disconnect()
+  }, [limit, pieces])
+  return (
+    <>
+      <div className="shop-grid">{pieces.slice(0, limit).map(r => <PieceCard key={r.id} r={r} t={tools} />)}</div>
+      {limit < pieces.length && <div ref={end} className="muted small self-center">Loading more…</div>}
+    </>
   )
 }
 
