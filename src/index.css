@@ -3363,6 +3363,9 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 @media (min-width: 900px) and (max-width: 1439px) { .topnav-brand b { display: none; } .topnav { gap: 10px; padding: 0 18px; } }
 @media (min-width: 900px) and (max-width: 1279px) { .topnav-link.fit-wider { display: none; } .topnav-more.holds-wider { background: var(--gold); color: #2A1A0C; border-color: var(--gold); } .topnav-link { padding: 0 13px; } }
 @media (min-width: 900px) and (max-width: 1139px) { .topnav-link.fit-wide { display: none; } .topnav-more.holds-wide { background: var(--gold); color: #2A1A0C; border-color: var(--gold); } .topnav-link { padding: 0 11px; font-size: .98rem; } }
+/* Shops with the wall drops add-on get one more button. It fits from 1360px once the shop name tucks away and the buttons sit a little closer. */
+@media (min-width: 900px) and (max-width: 1359px) { .topnav-link.fit-widest { display: none; } .topnav-more.holds-widest { background: var(--gold); color: #2A1A0C; border-color: var(--gold); } }
+@media (min-width: 1360px) and (max-width: 1679px) { .topnav.has-wall { gap: 10px; padding: 0 18px; } .has-wall .topnav-brand b { display: none; } .has-wall .topnav-links { gap: 2px; } .has-wall .topnav-links .topnav-link { padding: 0 12px; } }
 @media print { .topnav { display: none !important; } }
 /* Phones and iPads upright: every sub-page button stays in view. The row wraps instead of hiding buttons off the edge. */
 @media (max-width: 899px) {
@@ -3780,6 +3783,12 @@ button.uni-class-time { text-align: left; border: 1px solid color-mix(in srgb, v
 .menu-areas .shortcut { min-height: 0; padding: 14px; gap: 10px; }
 .menu-areas .shortcut-ico { width: 42px; height: 42px; }
 @media (max-width: 760px) { .menu-areas .shortcut { padding: 14px 6px 12px; } }
+/* Nova is taller than her bubble, so she needs room under the price. */
+.wall-offer-nova { margin-top: 34px; }
+/* Ten tiles (a shop with wall drops): the last one, Settings, runs the full width instead of sitting alone. */
+.menu-areas[data-count="10"] .shortcut:last-child { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; min-height: 0; padding: 12px 14px; }
+.menu-areas[data-count="10"] .shortcut:last-child .shortcut-text { align-items: flex-start; }
+.menu-areas[data-count="10"] .shortcut:last-child small { display: block; }
 
 /* Bin labels: choose which bins print (all, a from–to range, or ticked by hand). Big, simple targets. */
 .bin-mode { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
