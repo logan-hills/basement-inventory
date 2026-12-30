@@ -98,7 +98,7 @@ export default function LiveControl({ slotId, liveId, active, bot, hasBot, onAct
 /** The comment bot, right on the On Air screen: turn it on, and see who got what without leaving your camera. */
 function BotPanel({ bot, won, onActivate, onCancel, waiting, opening }: { bot: LiveBotEngine | null; won: { claim: { id: string; buyer_name: string; live_number: string; commented_at: string }; won: number }[]; onActivate: () => void; onCancel: () => void; waiting: boolean; opening: boolean }) {
   const on = bot?.state.mode === 'facebook'
-  const ready = !!bot?.slotReadable
+  const ready = !!bot && (bot.slotReadable || !!bot.state.pageLive)
   const trouble = on && bot.state.status?.s === 'error' ? bot.state.status.detail ?? 'Facebook didn’t answer' : ''
   const sales = bot ? won.reduce((s, a) => s + a.won * (bot.state.products.get(a.claim.live_number)?.price ?? 0), 0) : 0
   const last = [...won].sort((a, b) => b.claim.commented_at.localeCompare(a.claim.commented_at)).slice(0, 4)
