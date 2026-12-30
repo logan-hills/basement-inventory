@@ -47,9 +47,12 @@ export default function MoveToBinSheet({ rows, tags, presetBin, onClose, onDone 
   async function onScanned(code: string) {
     if (!shop) return
     setScan(false); setMiss('')
-    let b = await findBin(code, shop.id)
-    if (!b && isBinCode(code)) b = await createBinFromCode(shop.id, code)
-    if (!b) b = await matchBinLoose(shop.id, code)
+    let b: Bin | null
+    try {
+      b = await findBin(code, shop.id)
+      if (!b && isBinCode(code)) b = await createBinFromCode(shop.id, code)
+      if (!b) b = await matchBinLoose(shop.id, code)
+    } catch { toast('That didn’t go through. Check your internet and scan the bin again.', { kind: 'bad' }); return }
     if (!b) { setMiss(code); return }
     const found = b
     setBins(x => x && !x.some(y => y.id === found.id) ? [...x, found] : x)

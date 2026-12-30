@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { useToast } from '../lib/toast'
-import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard, useScanQueue } from '../lib/scanner'
 import { feedbackBad, feedbackOk, tap } from '../lib/feedback'
 import { money } from '../lib/data'
 import { showLive } from '../lib/liveNumbers'
@@ -70,7 +70,8 @@ function ChooseBin() {
     }).catch(e => { toast(e.message, { kind: 'bad' }); setBins([]) })
   }, [toast])
 
-  async function open(raw: string) {
+  const open = useScanQueue(openCode, code => { feedbackBad(); toast(`${code} didn't go through. Check your internet and scan it again.`, { kind: 'bad' }) })
+  async function openCode(raw: string) {
     const text = raw.trim()
     if (!text || !shop) return
     let bin = isBinCode(text) ? await findBin(text, shop.id) : null
@@ -221,7 +222,8 @@ function CountBin({ binId }: { binId: string }) {
     setFound(s => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
   }
 
-  async function handle(raw: string) {
+  const handle = useScanQueue(readScan, code => { feedbackBad(); toast(`${code} didn't go through. Check your internet and scan it again.`, { kind: 'bad' }) })
+  async function readScan(raw: string) {
     const text = raw.trim()
     if (!text || !shop || !bin) return
     const upper = text.toUpperCase()

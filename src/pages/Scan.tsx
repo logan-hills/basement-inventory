@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { scanBoxKeyDown, useQuietKeyboard } from '../lib/scanner'
+import { scanBoxKeyDown, useQuietKeyboard, useScanQueue } from '../lib/scanner'
 import { Link, useSearchParams } from 'react-router-dom'
 import CameraScanner from '../components/CameraScanner'
 import KeyboardButton from '../components/KeyboardButton'
@@ -83,7 +83,7 @@ export default function Scan() {
 
   useEffect(() => {
     const b = params.get('bin')
-    if (b) findBin(b, shop?.id).then(found => { if (found) setActiveBin(found) })
+    if (b) findBin(b, shop?.id).then(found => { if (found) setActiveBin(found) }, () => null)
   }, [params, shop?.id])
 
   useEffect(() => { try { localStorage.setItem('scanCamera', camera ? 'on' : 'off') } catch { /* ignore */ } }, [camera])
@@ -107,7 +107,8 @@ export default function Scan() {
     if (bin && waiting && shop) {
       // The bin answers the put-away prompt: link the waiting tag to it, then keep the bin open for more tags.
       try {
-        const g = groupRef.current
+        // The other tags may still be loading when the bin is scanned right after the tag: get them now.
+        const g = { justOne: groupRef.current.justOne, list: groupRef.current.list.length ? groupRef.current.list : await loadSiblings(waiting.variant.id) }
         const all = !g.justOne && g.list.length > 1
         if (all) {
           const undo = await moveUnitsTogether(shop.id, g.list, bin.id)
@@ -119,6 +120,8 @@ export default function Scan() {
         const movedIds = new Set(all ? g.list.map(u => u.id) : [waiting.id])
         const loc = { code: bin.code, name: bin.name }
         setHits(h => h.map(x => (x.kind === 'unit' && movedIds.has(x.unit.id) ? { ...x, unit: { ...x.unit, location: loc } } : x)))
+        // The refs change right away, so a scan already waiting its turn knows which bin is open.
+        pendingRef.current = null; binRef.current = bin
         setPending(null)
         setActiveBin(bin)
         await confirmStow(waiting.variant.id, waiting.variant.live_number, waiting.variant.item.name, bin, movedIds.size)
@@ -132,13 +135,15 @@ export default function Scan() {
     } else if (bin) {
       if (binRef.current?.id !== bin.id) toast(`${bin.code} is open. Now scan the items that go in it.`)
       setStow(null)
+      binRef.current = bin
       setActiveBin(bin)
       return { kind: 'bin', code, bin }
     }
     return { kind: 'miss', code }
   }
 
-  async function handle(raw: string) {
+  const handle = useScanQueue(readScan, code => { feedbackBad(); toast(`${code} didn't go through. Check your internet and scan it again.`, { kind: 'bad' }) })
+  async function readScan(raw: string) {
     const code = raw.trim().toUpperCase()
     if (!code) return
     let hit: Hit
@@ -189,6 +194,7 @@ export default function Scan() {
       hit = unit ? { kind: 'unit', code, unit } : { kind: 'miss', code }
       // No bin open and this tag has no home yet: ask for a bin (they can skip and just look).
       const ask = unit && !bin && unit.status === 'in_stock' && !unit.location ? unit : null
+      pendingRef.current = ask
       setPending(ask)
       if (ask || !bin) setStow(null)
     }

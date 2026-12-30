@@ -7,7 +7,7 @@ import { selectAll } from '../lib/selectAll'
 import { shelfPrice } from '../lib/stock'
 import { useSession } from '../lib/session'
 import { money } from '../lib/data'
-import { loadLives, liveWhen, projected, type Live } from '../lib/lives'
+import { liveEnd, loadLives, liveWhen, projected, type Live } from '../lib/lives'
 import Icon from '../components/Icon'
 import { CountUp } from '../components/Charts'
 import { progress, savePlan, stepKey, steps, type Plan } from '../lib/planner'
@@ -142,7 +142,8 @@ export default function Home() {
       setWork({ pick: orders.filter(o => o.status === 'open' || o.status === 'picking').length, ship: orders.filter(o => o.status === 'packed').length })
     })()
     loadLives(new Date(Date.now() - 4 * 3600e3)).then(async l => {
-      const n = l.find(x => x.status === 'planned')
+      // Yesterday's late show only counts while it's still running past midnight.
+      const n = l.find(x => x.status === 'planned' && (isToday(x.starts_at) || liveEnd(x).getTime() > Date.now()))
       if (!n) { setNext(null); return }
       const { data } = await supabase.from('lives').select('plan').eq('id', n.id).maybeSingle()
       setNext({ ...n, plan: ((data as any)?.plan ?? {}) as Plan })
@@ -161,6 +162,8 @@ export default function Home() {
     if (next && isToday(next.starts_at)) return <>Let's make <em>tonight</em> count.</>
     if (next) {
       const days = Math.ceil((new Date(next.starts_at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5)
+      // A late show that ran past midnight started yesterday.
+      if (days < 1) return <>Your live is <em>on now</em>.</>
       return days === 1 ? <>You go live <em>tomorrow</em>.</> : <><em>{days} days</em> until your next live.</>
     }
     return <>Let's get you <em>live</em> this week.</>

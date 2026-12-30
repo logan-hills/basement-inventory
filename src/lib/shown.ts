@@ -36,7 +36,8 @@ export type ShopUnit = UnitInfo & { location_id: string | null }
 /** A tag in this shop, by its code (scanners on other keyboards may send 2447?001). */
 export async function findTag(shopId: string, code: string): Promise<ShopUnit | null> {
   const clean = code.trim().toUpperCase().replace(/^(\d{4})[^0-9A-Z]+(\d{3,4})$/, '$1-$2')
-  const { data } = await supabase.from('units').select(`${UNIT_SELECT}, location_id`).eq('shop_id', shopId).eq('tag_code', clean).limit(1)
+  const { data, error } = await supabase.from('units').select(`${UNIT_SELECT}, location_id`).eq('shop_id', shopId).eq('tag_code', clean).limit(1)
+  if (error) throw error
   return ((data ?? [])[0] as any) ?? null
 }
 

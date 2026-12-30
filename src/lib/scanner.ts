@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 
 /* Hardware scanners (USB, Bluetooth, the 2.4G dongle kind and Android scanner phones) act like a keyboard:
    they "type" the barcode and then press Enter. Some come set to press Tab instead, which would jump
@@ -49,4 +49,24 @@ export function useQuietKeyboard(ref: RefObject<HTMLInputElement | null>) {
     showing,
     toggle: () => set(!showing),
   }
+}
+
+/* Scans are handled one at a time, in the order they came in. On slow internet a tag can still be looking itself
+   up when the bin is scanned: the bin waits its turn, so nothing is missed or put in the wrong place. Each scan
+   sees the screen as the one before it left it. `onFail` hears about a scan that didn't go through. */
+export function useScanQueue(read: (raw: string) => Promise<unknown>, onFail: (code: string) => void) {
+  const now = useRef({ read, onFail })
+  now.current = { read, onFail }
+  const line = useRef<Promise<void>>(Promise.resolve())
+  const [drawn, setDrawn] = useState(0)
+  const ready = useRef<(() => void) | null>(null)
+  useEffect(() => { ready.current?.() }, [drawn])
+  return useCallback((raw: string) => {
+    if (!raw.trim()) return
+    line.current = line.current.then(async () => {
+      try { await now.current.read(raw) } catch { now.current.onFail(raw.trim().toUpperCase()) }
+      // Wait for the screen to catch up. If this page was closed meanwhile, don't wait on it.
+      await new Promise<void>(done => { ready.current = done; setDrawn(n => n + 1); setTimeout(done, 200) })
+    })
+  }, [])
 }
