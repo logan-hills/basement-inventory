@@ -177,7 +177,7 @@ export default function CustomersImport() {
 
       <div className="card stack">
         <b>Choose your customer file (Excel or CSV)</b>
-        <span className="muted">The Loyal Shops export works as it is, and so does the template below or any list with names and addresses. I match the columns for you and you can fix any match. Upload the same list again any time: people you already have are updated, never doubled.</span>
+        <span className="muted">Your bot's export works as it is, and so does the template below or any list with names and addresses. I match the columns for you and you can fix any match. Upload the same list again any time: people you already have are updated, never doubled.</span>
         <label className="drop">
           <input type="file" accept={SHEET_ACCEPT} hidden onChange={e => { onFile(e.target.files?.[0]); e.target.value = '' }} />
           <span>{fileName ? `Choose a different file (${fileName})` : 'Choose the customer file'}</span>
@@ -187,16 +187,16 @@ export default function CustomersImport() {
       {!map && (
         <>
           <div className="card stack loyal-card">
-            <b>Using Loyal Shops?</b>
+            <b>Using another bot?</b>
             <ol className="big-steps">
-              <li>In Loyal Shops, export your customers, or open <b>Sales History</b> and tap <b>Export Sales</b>.</li>
+              <li>In your bot, export your customers or your sales as a CSV or Excel file.</li>
               <li>Come back here and tap <b>Choose the customer file</b>.</li>
             </ol>
             <span className="muted small">A sales export lists a buyer once per sale. That's fine: each buyer is saved once.</span>
           </div>
           <div className="card template-card">
             <div className="stack tight-gap">
-              <b>No Loyal Shops? Start with the template</b>
+              <b>No file yet? Start with the template</b>
               <span className="muted">Open it in Excel or Google Sheets, put one customer on each row, and upload it here. Keep it as Excel or save it as CSV. Every part of the address has its own column.</span>
               <div className="template-cols">{CUSTOMER_TEMPLATE_HEAD.map(h => <span key={h} className="chip-mini">{h}</span>)}</div>
             </div>

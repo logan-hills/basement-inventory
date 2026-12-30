@@ -58,7 +58,7 @@ const lesson: Lesson = {
         { title: 'Live themes and hosts', detail: 'Add the themes you run often and the name of everyone who hosts.' },
         { title: 'Live checklists', detail: 'Write your before, during and after steps. Start from the starter checklist later in this lesson.' },
         { title: 'Goals, alerts and defaults', detail: 'Set the monthly goal from real math, your old-stock days and your default live length.' },
-        { title: 'Bot CSV columns, only if you need them', detail: 'Skip this unless you use a comment bot other than ours or Loyal Shops.' },
+        { title: 'Bot CSV columns, only if you need them', detail: 'Skip this unless you use another comment bot and it asks for its own column names.' },
       ],
       queen: "Do your Settings before your first big haul, not after. It's much easier to start tidy than to clean up 300 items later." },
     { chapter: 'Goals and alerts', kind: 'learn', title: 'Goals, alerts and defaults', text: 'Set your monthly sales goal (Home tracks it), how many days before stock counts as "old" (it triggers Run a sale), and how long your lives usually run.' },
@@ -147,7 +147,7 @@ const lesson: Lesson = {
       'Set my old-stock days',
       'Write my before, during and after checklists',
     ] },
-    { chapter: 'Bot columns', kind: 'learn', title: 'Bot CSV columns', text: 'If you use a comment bot other than Loyal Shops or ours, it probably wants a file with certain column names. Bot CSV columns lets you name and order the columns to match. Preview shows exactly what the file will look like, and Reset to the basic 4 columns puts it back.' },
+    { chapter: 'Bot columns', kind: 'learn', title: 'Bot CSV columns', text: 'If you use another comment bot and the regular Download CSV file doesn\'t suit it, it probably wants certain column names. Bot CSV columns lets you name and order the columns to match. Preview shows exactly what the file will look like, and Reset to the basic 4 columns puts it back.' },
     { kind: 'howto', title: 'Match your bot\'s file in five minutes', text: 'Have your bot\'s help page or a sample file open next to the app, so you can copy its column names exactly.',
       steps: [
         { title: 'Find what your bot expects', detail: 'Look for a sample import file or a list of columns in your bot\'s help pages. Write down each column name and its order.', example: 'Her bot\'s sample file has four columns: SKU, Title, Price, Quantity.' },

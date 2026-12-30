@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import { SITE_URL } from './site'
 import { prettyCode } from './team'
+import { selectAll } from './selectAll'
 
 export type Stage = {
   id: string; name: string; fb_page_id: string | null; fb_page_name: string | null
@@ -20,8 +21,9 @@ export const SLOT_FIELDS = 'id,stage_id,user_id,live_id,seller_name,title,starts
 
 /** The shared Pages this person belongs to. */
 export async function loadMyStages(): Promise<{ stage: Stage; me: StageMember }[]> {
-  const { data: u } = await supabase.auth.getUser()
-  if (!u.user) return []
+  const { data: u, error: uErr } = await supabase.auth.getUser()
+  // Weak internet isn't the same as "on no Page": say so, so nothing gets scheduled without its shared time.
+  if (!u.user) { if (uErr) throw uErr; return [] }
   const { data, error } = await supabase.from('stage_members').select('stage_id,user_id,display_name,role,shop_id, stage:stages(*)').eq('user_id', u.user.id).order('created_at')
   if (error) throw error
   return (data ?? []).filter((r: any) => r.stage).map((r: any) => ({ stage: r.stage as Stage, me: { stage_id: r.stage_id, user_id: r.user_id, display_name: r.display_name, role: r.role, shop_id: r.shop_id } }))
@@ -140,9 +142,19 @@ const PAGE_KEY = 'shared-page-pick'
 export const pickedStageId = () => { try { return localStorage.getItem(PAGE_KEY) } catch { return null } }
 export const rememberStage = (id: string) => { try { localStorage.setItem(PAGE_KEY, id) } catch { /* private mode */ } }
 
-/** Every shared Page this seller can book on, the one they used last first. */
+/**
+ * Every shared Page this seller can book on, the one they used last first. Every seller belongs on the community
+ * calendar, so someone who isn't on any Page yet joins it here. Throws when it can't be read: a live must never be
+ * scheduled without its shared time just because the internet blinked.
+ */
 export async function myBookingStages(): Promise<Stage[]> {
-  const mine = (await loadMyStages().catch(() => [])).map(m => m.stage)
+  let all = await loadMyStages()
+  if (!all.length) {
+    const { error } = await supabase.rpc('join_open_stages')
+    if (error) throw error
+    all = await loadMyStages()
+  }
+  const mine = all.map(m => m.stage)
   const last = pickedStageId()
   return [...mine.filter(s => s.id === last), ...mine.filter(s => s.id !== last)]
 }
@@ -159,13 +171,23 @@ export function clashAt(slots: Slot[], start: Date, minutes = SHARED_SLOT_MIN, i
   return slots.find(s => s.id !== ignore && holdsTime(s) && Date.parse(s.starts_at) < b && Date.parse(s.ends_at) > a)
 }
 
-/** Book one slot on the shared calendar for a live. Returns an error message, or null when it's booked. */
+/** Book one slot on the shared calendar for a live. Returns an error message, or the slot's id when it's booked. */
 export async function bookSlotForLive(stageId: string, liveId: string | null, title: string, start: Date, minutes = SHARED_SLOT_MIN): Promise<{ id?: string; error?: string }> {
   const { data, error } = await supabase.from('live_slots').insert({
     stage_id: stageId, title, live_id: liveId,
     starts_at: start.toISOString(), ends_at: new Date(start.getTime() + minutes * 60000).toISOString(),
-  }).select('id').single()
-  return error ? { error: friendlySlotError(error.message) } : { id: (data as any)?.id }
+  }).select('id,live_id').single()
+  if (error) return { error: friendlySlotError(error.message) }
+  const made = data as { id: string; live_id: string | null }
+  // Sellers who joined the calendar before naming their shop get the slot without its live. Tie them together here.
+  if (liveId && !made.live_id) {
+    const { error: linkErr } = await supabase.rpc('link_slot_live', { p_slot: made.id, p_live: liveId })
+    if (linkErr) {
+      await supabase.rpc('cancel_slot', { p_slot: made.id })
+      return { error: linkErr.message }
+    }
+  }
+  return { id: made.id }
 }
 
 /**
@@ -192,17 +214,33 @@ export async function goLiveNow(stageId: string, liveId: string | null, title: s
   return r
 }
 
-/** The live's slots that haven't started yet (booked, getting a key, or in preview). */
+/** The live's slots that haven't started yet (booked, getting a key, or in preview). Throws when they can't be read. */
 export async function upcomingSlotsFor(liveId: string): Promise<Slot[]> {
-  const { data } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', liveId)
+  const { data, error } = await supabase.from('live_slots').select(SLOT_FIELDS).eq('live_id', liveId)
     .in('status', ['booked', 'preparing', 'ready']).order('starts_at')
+  if (error) throw error
   return (data ?? []) as Slot[]
+}
+
+/**
+ * Moves a live's shared time (or books its first one). If the new time can't be had, the old time is booked again
+ * and the reason comes back, so a seller never loses her spot by trying to move.
+ */
+export async function moveSlotForLive(stageId: string, liveId: string, old: Slot[], title: string, start: Date, minutes: number): Promise<string | null> {
+  for (const s of old) {
+    const { error } = await supabase.rpc('cancel_slot', { p_slot: s.id })
+    if (error) return error.message
+  }
+  const r = await bookSlotForLive(stageId, liveId, title, start, minutes)
+  if (!r.error) return null
+  for (const s of old) await bookSlotForLive(s.stage_id, liveId, s.title, new Date(s.starts_at), (Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60000)
+  return r.error
 }
 
 /** Frees the live's shared-calendar times that haven't started, so someone else can book them. */
 export async function cancelSlotsFor(liveId: string): Promise<number> {
   let n = 0
-  for (const s of await upcomingSlotsFor(liveId)) {
+  for (const s of await upcomingSlotsFor(liveId).catch(() => [] as Slot[])) {
     const { error } = await supabase.rpc('cancel_slot', { p_slot: s.id })
     if (!error) n++
   }
@@ -218,6 +256,74 @@ export async function extendSlot(slotId: string, minutes = 30): Promise<string> 
     throw new Error(m.replace(/^extend_\w+:\s*/, '').replace(/^./, c => c.toUpperCase()))
   }
   return data as string
+}
+
+// ---- Planned lives that aren't on the shared calendar yet --------------------------------------------------------
+// Lives planned before scheduling booked both calendars, or whose shared time was cancelled. Nothing is booked, moved
+// or dropped until the seller says so: SharedSync.tsx shows the list and one button.
+
+/** A shared time for a planned live: same start, its length rounded up to 30 minutes, 1.5 hours at most. */
+export const sharedMinutes = (min: number) => Math.min(SHARED_SLOT_MIN, Math.max(MINI_SHOW_MIN, Math.ceil(min / 30) * 30))
+export const onHalfHour = (d: Date | string) => new Date(d).getTime() % 1800000 === 0
+
+export type PlannedLive = { id: string; title: string; starts_at: string; duration_min: number }
+
+/** This shop's coming-up planned lives with no shared time booked. */
+export async function livesWithoutSlot(shopId: string): Promise<PlannedLive[]> {
+  const now = new Date().toISOString()
+  const [lives, slots] = await Promise.all([
+    selectAll<PlannedLive>((from, to) => supabase.from('lives').select('id,title,starts_at,duration_min')
+      .eq('shop_id', shopId).eq('kind', 'live').eq('status', 'planned').gt('starts_at', now).order('starts_at').order('id').range(from, to)),
+    selectAll<{ live_id: string }>((from, to) => supabase.from('live_slots').select('live_id')
+      .not('live_id', 'is', null).in('status', ['booked', 'preparing', 'ready', 'live']).gt('ends_at', now).order('id').range(from, to)),
+  ])
+  const has = new Set(slots.map(s => s.live_id))
+  return lives.filter(l => !has.has(l.id))
+}
+
+/** Where each planned live stands on a Page: free to book, already the seller's own time, taken, or an odd start time. */
+export type Fit = { live: PlannedLive; minutes: number; state: 'open' | 'mine' | 'taken' | 'odd'; slot?: Slot; by?: string }
+
+export async function fitLives(stageId: string, lives: PlannedLive[]): Promise<Fit[]> {
+  if (!lives.length) return []
+  const { data: u, error } = await supabase.auth.getUser()
+  if (error) throw error
+  const first = Date.parse(lives[0].starts_at), last = Date.parse(lives[lives.length - 1].starts_at)
+  const slots = (await selectAll<Slot>((from, to) => supabase.from('live_slots').select(SLOT_FIELDS).eq('stage_id', stageId)
+    .in('status', ['booked', 'preparing', 'ready', 'live'])
+    .lt('starts_at', new Date(last + SHARED_SLOT_MS).toISOString()).gt('ends_at', new Date(first).toISOString()).order('id').range(from, to)))
+  const used = new Set<string>()
+  // Two of the seller's own lives can want the same time. The first one gets it and the other one is shown.
+  const ours: { a: number; b: number; title: string }[] = []
+  return lives.map(live => {
+    const minutes = sharedMinutes(live.duration_min), a = Date.parse(live.starts_at), b = a + minutes * 60000
+    if (!onHalfHour(live.starts_at)) return { live, minutes, state: 'odd' as const }
+    const slot = clashAt(slots, new Date(a), minutes)
+    // She booked this time on the shared Page herself without picking the live: tie the two together.
+    if (slot && slot.user_id === u.user?.id && !slot.live_id && Date.parse(slot.starts_at) === a && !used.has(slot.id)) {
+      used.add(slot.id)
+      return { live, minutes: Math.round((Date.parse(slot.ends_at) - a) / 60000), state: 'mine' as const, slot }
+    }
+    if (slot) return { live, minutes, state: 'taken' as const, by: slot.user_id === u.user?.id ? `your own “${slot.title}”` : slot.seller_name }
+    const own = ours.find(o => o.a < b && o.b > a)
+    if (own) return { live, minutes, state: 'taken' as const, by: `your own “${own.title}”` }
+    ours.push({ a, b, title: live.title })
+    return { live, minutes, state: 'open' as const }
+  })
+}
+
+/** Puts one planned live on the shared calendar. Returns an error message, or null when it's there. */
+export async function putOnShared(stageId: string, f: Fit): Promise<string | null> {
+  if (f.state === 'mine' && f.slot) {
+    const { error } = await supabase.rpc('link_slot_live', { p_slot: f.slot.id, p_live: f.live.id })
+    if (error) return error.message
+  } else {
+    const r = await bookSlotForLive(stageId, f.live.id, f.live.title, new Date(f.live.starts_at), f.minutes)
+    if (r.error) return r.error
+  }
+  // Both calendars show the same length.
+  if (f.minutes !== f.live.duration_min) await supabase.from('lives').update({ duration_min: f.minutes }).eq('id', f.live.id)
+  return null
 }
 
 // ---- Facebook Live Codes (Enterprise, supabase/054) -------------------------------------------------------------

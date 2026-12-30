@@ -7,7 +7,7 @@ const lesson: Lesson = {
     'Make a new product free, or turn an item you already have into a free item',
     'Explain why every free item shares Live # 100 and how its tags still stay unique',
     'Print free tags that say FREE and #100',
-    'Handle "sold 100" from the comment bot and from the Loyal Shops sales sheet',
+    'Handle "sold 100" from the comment bot and from another bot\'s sales sheet',
     'Watch the replay and choose which free piece each buyer gets, at your desk or while packing',
     'Plan freebies that bring buyers back without giving away your profit',
   ],
@@ -17,7 +17,7 @@ const lesson: Lesson = {
     welcome: "A freebie is a thank-you, not a giveaway of your profit. Give it with a plan, track it like real stock, and every free piece will bring somebody back to your next live.",
     signoff: "Keep your freebies on one number, keep your tags on every piece, and watch the replay before you pack. That's how a free item stays a blessing and never turns into a headache.",
   },
-  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-28',
+  covers: ['src/lib/liveNumbers.ts', 'src/components/FreeChooser.tsx', 'src/lib/orders.ts'], updated: '2026-12-30',
   slides: [
     // ---------------- Module 1 ----------------
     { chapter: 'Module 1 · Why free items share #100', kind: 'learn', title: 'One number for every freebie', nova: 'Free items are fun. Let\'s keep them simple too.',
@@ -32,7 +32,7 @@ const lesson: Lesson = {
     { kind: 'learn', title: 'Why the app doesn\'t pick for you', queen: 'Freebies are personal. You know who just spent big, who has been with you for years, and who said she loves gold. Pick with your heart and your replay, not a random draw.',
       text: 'When forty buyers type "sold 100," the app can\'t know who should get the candle and who should get the scarf. Maybe you promised the scarf to the first person who bought a bag. Maybe you said "the candle goes to whoever shares the live." Those calls live in your replay, not in the comments. So the app does the counting and the holding, and you do the choosing. Every "sold 100" claim becomes a free spot in that buyer\'s order that says "Free item: pick which one from the replay." Nothing gets packed until you choose.',
       visual: { type: 'flow', caption: 'From the comment to the box.', steps: [
-        { label: 'Buyer types "sold 100"', note: 'Bot or Loyal Shops' },
+        { label: 'Buyer types "sold 100"', note: 'Our bot or yours' },
         { label: 'A free spot is held', note: 'In her order, $0' },
         { label: 'You watch the replay' },
         { label: 'You choose the free piece' },
@@ -100,8 +100,8 @@ const lesson: Lesson = {
         '"Shared the live? Tell me in the comments and I\'ll pick you a nice one."',
       ],
       tip: 'Saying "I\'ll pick for you" up front means nobody is upset that she didn\'t choose. It also builds a little suspense for the box.' },
-    { kind: 'learn', title: 'Loyal Shops and your live list',
-      text: 'If you run Loyal Shops, tap Download CSV on the live page as usual. All your free items go in as one row: claim number 100, "Free item," price 0.00, with the total count of free pieces, and the Notes list which free products are in it. Buyers claim 100 in Loyal Shops, and when you upload the sales sheet afterwards, every 100 line comes in as a free spot to choose, at $0, even if the Free Item column says TRUE or FALSE. Free spots are never flagged as "not in inventory."',
+    { kind: 'learn', title: 'Another bot and your live list',
+      text: 'If you use another bot, tap Download CSV on the live page as usual. All your free items go in as one row: claim number 100, "Free item," price 0.00, with the total count of free pieces, and the Notes list which free products are in it. Buyers claim 100 in your bot, and when you upload the sales sheet afterwards, every 100 line comes in as a free spot to choose, at $0, even if the Free Item column says TRUE or FALSE. Free spots are never flagged as "not in inventory."',
       table: { head: ['claim_number', 'product_title', 'quantity', 'price'], rows: [
         ['100', 'Free item', '12', '0.00'],
         ['4821', 'Croc handbag - Emerald', '2', '38.00'],
@@ -117,7 +117,7 @@ const lesson: Lesson = {
       'Make it free on Receive items, in the Stock pop-up, on the item page, or for many at once with Edit',
       'Free = $0 and Live # 100. Each piece still gets its own free tag',
       'Print new tags whenever something turns free or stops being free',
-      'Buyers type "sold 100." The bot and Loyal Shops hold a free spot, first come, first served',
+      'Buyers type "sold 100." Our bot, or the one you use, holds a free spot, first come, first served',
     ] },
 
     // ---------------- Module 4 ----------------
@@ -176,7 +176,7 @@ const lesson: Lesson = {
       'Free items are $0 and share Live # 100; every other number stays one per variation',
       'Each free piece has its own tag (0100-001 and up) and tags say FREE',
       'Make it free on Receive items, the Stock pop-up, the item page, or Edit for many at once',
-      'Buyers type "sold 100." The bot and Loyal Shops hold a free spot, first come, first served',
+      'Buyers type "sold 100." Our bot, or the one you use, holds a free spot, first come, first served',
       'You choose who gets which piece: Choose the free item on the order, or scan a free tag then her box',
       'Plan freebies on purpose: small, low cost, and tied to a purchase',
     ] },
